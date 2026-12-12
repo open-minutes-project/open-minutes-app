@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "public-meetings",
+  // Built by `nuxt build` (Nitro's cloudflare_module preset).
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".output/public",
+    // Declared here because Workers with static assets don't inject it.
+    "binding": "ASSETS",
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "public-meetings",
+      // No database_id: scripts/deploy.mjs looks it up by name (creating the
+      // database on first deploy) and passes a resolved config to wrangler.
+      "migrations_dir": "../../packages/db/migrations",
+    },
+  ],
+}

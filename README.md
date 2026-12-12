@@ -1,0 +1,80 @@
+# Public meetings
+
+Public meeting records for a handful of local bodies, organized, searchable, and
+in one place. See [PLAN.md](PLAN.md) for goals and design, and
+[LOCAL_BODIES.md](LOCAL_BODIES.md) for the bodies covered.
+
+Stack: Nuxt on Cloudflare Workers, D1 (SQLite) through Kysely, a PNPM monorepo
+with tools pinned by mise.
+
+## Layout
+
+| Path                  | What                                          |
+| --------------------- | --------------------------------------------- |
+| `apps/web`            | Nuxt app (public site and admin)              |
+| `workers/ingest`      | Import Worker for scheduled source runs       |
+| `packages/db`         | Schema types, queries, and D1 migrations      |
+| `packages/source-sdk` | Interface for source plugins                  |
+| `plugins/`            | One package per data source                   |
+| `e2e/`                | Playwright tests against the production build |
+
+## Local setup
+
+1. Install [mise](https://mise.jdx.dev/), then run `mise install` in the repo to
+   get the pinned Node, pnpm, shellcheck, and shfmt.
+2. `pnpm install`
+3. `pnpm --filter @pma/web migrate:local` to create the local D1 database
+   (stored under `apps/web/.wrangler/`).
+4. `pnpm dev`, then open <http://localhost:3000>.
+
+`nuxt dev` emulates the Cloudflare bindings in `apps/web/wrangler.jsonc`
+locally, so the dev server reads the same local D1 as `wrangler dev`.
+
+## Commands
+
+| Command                          | What                                              |
+| -------------------------------- | ------------------------------------------------- |
+| `pnpm check`                     | Lint (oxlint, shellcheck), format check, spelling |
+| `pnpm fix`                       | Auto-fix lint and formatting                      |
+| `pnpm typecheck`                 | TypeScript in every package                       |
+| `pnpm test`                      | Unit tests (Vitest)                               |
+| `pnpm build`                     | Build the web app for Workers                     |
+| `pnpm test:e2e`                  | Serve the build in workerd and run Playwright     |
+| `pnpm --filter @pma/web preview` | Serve the production build at port 3000           |
+
+`pnpm test:e2e` needs `pnpm build` first and a Playwright browser
+(`pnpm exec playwright install chromium`).
+
+## Migrations
+
+Migrations are plain SQL files in `packages/db/migrations`, applied with
+[wrangler's D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/).
+Each Worker's `wrangler.jsonc` points its `migrations_dir` there.
+
+- New migration:
+  `pnpm --filter @pma/web exec wrangler d1 migrations create DB <name>`, write
+  the SQL, then update the Kysely types in `packages/db/src/schema.ts`.
+- Apply locally: `pnpm --filter @pma/web migrate:local`
+- Apply to production: done by the deploy (below). To run it by hand, use
+  `pnpm deploy:web`, which resolves the database ID first.
+
+## Deploy
+
+Pushes to `main` deploy from GitHub Actions once the Cloudflare account is set
+up (issues #38 and #39). The deploy job needs:
+
+- Secret `CLOUDFLARE_API_TOKEN` (Workers Scripts, D1, R2: Edit; Account
+  Settings: Read)
+- Variable `CLOUDFLARE_ACCOUNT_ID`
+
+Until `CLOUDFLARE_ACCOUNT_ID` is set, the deploy job is skipped. When it runs,
+`scripts/deploy.ts` finds the `public-meetings` D1 database (creating it on the
+first deploy), applies pending migrations to it, and runs `wrangler deploy`. The
+site is served at `public-meetings.<account-subdomain>.workers.dev`.
+
+To deploy from a laptop, export the same two values and run
+`pnpm build && pnpm deploy:web`.
+
+## License
+
+Data: CC-BY. Government documents are linked and cached, not relicensed.

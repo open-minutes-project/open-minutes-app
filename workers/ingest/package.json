@@ -1,0 +1,19 @@
+{
+  "name": "@pma/ingest",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pma/db": "workspace:*",
+    "@pma/source-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.173.1"
+  }
+}

@@ -16,6 +16,7 @@ Dataverse
 dedup
 districtview
 dochub
+esbuild
 HACC
 happyvalleyor
 highbond
@@ -49,5 +50,6 @@ upserts
 USDS
 videolink
 WCAG
+workerd
 ysdc
 YYYYMMDDHHMM
