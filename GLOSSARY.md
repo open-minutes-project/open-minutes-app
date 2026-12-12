@@ -1,0 +1,101 @@
+# Public Meetings
+
+The language for tracking public bodies, their meetings, and the records those
+meetings produce. Terms follow Open Civic Data and Popolo where they have one
+(see [docs/adr/0001](docs/adr/0001-borrow-civic-vocabulary.md)).
+
+## Places and governments
+
+**Division**: A geographic area, such as a county, city or school district,
+identified by its Open Civic Data division ID. _Avoid_: Area, region, geography
+
+**Jurisdiction**: A government with legal authority over a **Division**, such as
+a county, a city, a school district, or a special district. _Avoid_: Government
+(alone), agency, municipality
+
+**Body**: A group that holds **Meetings** under open meeting law, such as a
+council, board, commission or committee. Belongs to one **Jurisdiction**.
+_Avoid_: Organization, committee (as the general term), group
+
+**Legal basis**: The law that makes a **Body** subject to open meeting
+requirements, and so the reason it is tracked.
+
+**Person**: An individual who serves on, or appears before, a **Body**. _Avoid_:
+Official, member (as the general term), legislator
+
+**Membership**: A **Person**'s seat on a **Body** for a span of time, with their
+role, and the **Jurisdiction** they sit on behalf of when it differs from the
+**Body**'s. _Avoid_: Role, term, appointment
+
+## Meetings and their records
+
+**Meeting**: One convening of one or more **Bodies** at a time and place. A
+joint session of two **Bodies** is one **Meeting**. _Avoid_: Event, session,
+hearing (as the general term)
+
+**Meeting status**: Whether a **Meeting** is scheduled, held, cancelled, or
+rescheduled. A **Meeting** is held only when a source or an **Artifact** shows
+it. _Avoid_: Passed, confirmed, tentative
+
+**Closed session**: A **Meeting**, or part of one, that the public may not
+attend, held under a cited legal authority. Oregon calls these executive
+sessions. _Avoid_: Private meeting
+
+**Agenda item**: One entry on one **Meeting**'s agenda. _Avoid_: Minutes item,
+agenda entry
+
+**Matter**: A subject that comes before **Bodies** across several **Meetings**,
+such as an application, ordinance or contract, linking its **Agenda items**.
+_Avoid_: Bill, legislation, file, issue
+
+**Artifact**: A published record of a **Meeting**, of one type: agenda, packet,
+minutes, attachment, video, audio, or transcript. _Avoid_: Document, asset,
+media, file
+
+**Artifact version**: One retrieved state of an **Artifact**. Draft and approved
+minutes are two versions of one **Artifact**. _Avoid_: Revision, copy
+
+**Packet**: The full set of materials distributed before a **Meeting**, usually
+the agenda with staff reports and attachments. _Avoid_: Agenda packet, board
+packet
+
+**Minutes**: The official written record of a **Meeting**, whatever the **Body**
+calls it (for example "notes").
+
+**Transcript**: A text record of what was said at a **Meeting**, labeled by
+origin: official, platform captions, or machine-generated. _Avoid_: Captions (as
+the general term)
+
+**Coverage**: Which expected **Artifacts** exist for each **Meeting** of a
+**Body**, and which are missing.
+
+## Press
+
+**Press item**: A news article about public business, stored as a link and
+metadata, never as text. Not an **Artifact**. _Avoid_: Article, story, coverage
+
+**Press link**: A connection from a **Press item** to a **Meeting**, **Agenda
+item**, **Body** or **Person** it covers.
+
+## Data collection
+
+**Source**: One configured way of collecting a **Body**'s data: a **Plugin**
+plus its settings. A **Body** can have several over time. _Avoid_: Feed,
+scraper, integration
+
+**Plugin**: A package that knows how to read one platform or website and return
+normalized records. _Avoid_: Scraper, adapter, connector
+
+**Import run**: One execution of a **Source**, with its outcome, counts, errors,
+and the **Plugin** version used. _Avoid_: Job, sync, crawl
+
+**Raw payload**: The untouched response a **Plugin** read, kept so records can
+be re-derived without fetching again. _Avoid_: Cache, snapshot
+
+**External identifier**: How a **Source** or standard refers to a record, as a
+scheme and value. _Avoid_: Source ID, foreign key
+
+**Provenance**: Who set a value (a **Plugin**, a user, or a moderator) and when.
+
+**Extras**: Fields specific to one platform or **Jurisdiction**, kept on a
+record until enough **Sources** share them to deserve a real field.
