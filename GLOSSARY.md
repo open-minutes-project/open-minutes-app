@@ -73,6 +73,12 @@ the general term)
 **Coverage**: Which expected **Artifacts** exist for each **Meeting** of a
 **Body**, and which are missing.
 
+**Artifact rule**: Which **Artifacts** a **Meeting** should have, by when and
+why: `required` by a **Legal authority**, `expected` from the **Body**'s
+practice, or `voluntary` (never a gap). **Coverage** judges each meeting by
+these and a default that expects every kind. _Avoid_: Requirement (alone),
+policy
+
 ## Press
 
 **Press item**: A news article about public business, stored as a link and

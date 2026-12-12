@@ -8,6 +8,8 @@ export type * from "./schema.ts";
 export * from "./bodies.ts";
 export * from "./artifacts.ts";
 export * from "./body-detail.ts";
+export * from "./coverage.ts";
+export * from "./coverage-assess.ts";
 export * from "./feeds.ts";
 export * from "./meeting-detail.ts";
 export * from "./meetings.ts";

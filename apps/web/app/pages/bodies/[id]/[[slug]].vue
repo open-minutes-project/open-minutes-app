@@ -172,6 +172,11 @@ function nameSpan(name: {
     </DataTable>
 
     <h2>Meetings</h2>
+    <p>
+      <NuxtLink :to="`/bodies/${body.id}/coverage`"
+        >See which meetings are missing records</NuxtLink
+      >
+    </p>
     <template v-for="group in ['upcoming', 'past'] as const" :key="group">
       <DataTable
         v-if="meetings[group].length"
