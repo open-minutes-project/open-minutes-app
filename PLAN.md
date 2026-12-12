@@ -2,8 +2,8 @@
 
 ## Problem
 
-Understanding what happens in public meetings at various levels of government
-is difficult:
+Understanding what happens in public meetings at various levels of government is
+difficult:
 
 - It's hard to know how decisions happen over time
 - Published meeting minutes may not give enough information
@@ -45,8 +45,8 @@ Outcomes, not features:
 
 ## First version
 
-A small set of local bodies across a county, a city, and a school district.
-The specific bodies and what's known about their sources are in
+A small set of local bodies across a county, a city, and a school district. The
+specific bodies and what's known about their sources are in
 [LOCAL_BODIES.md](LOCAL_BODIES.md).
 
 Scope:
@@ -63,12 +63,11 @@ Scope:
 - Source plugins, configured per body at runtime (see Source Plugins)
 - Manual and scheduled import jobs
 - Search and filter meetings, public bodies, documents, and transcripts
-- Subscriptions: iCal and RSS feeds, then email notifications per body
-  (double opt-in, one-click unsubscribe, no account required)
+- Subscriptions: iCal and RSS feeds, then email notifications per body (double
+  opt-in, one-click unsubscribe, no account required)
 - Transcripts: existing captions first; speech-to-text only when affordable
 - Press coverage: link news articles to the meetings, agenda items, bodies, and
-  people they cover. Added by hand from the admin page at first (see Data
-  Model)
+  people they cover. Added by hand from the admin page at first (see Data Model)
 - \[Future\] Suggested press links: a press feed (e.g. a local outlet's RSS)
   proposes articles that likely match a meeting by body, date, and topic, for
   approval in the admin page
@@ -80,8 +79,7 @@ Scope:
 Start from existing civic data standards rather than inventing one:
 [Open Civic Data](https://open-civic-data.readthedocs.io/) (OCD) and
 [Popolo](https://www.popoloproject.com/). OCD is dated, so treat it as a
-vocabulary to borrow from and extend for artifacts, transcripts, and
-provenance.
+vocabulary to borrow from and extend for artifacts, transcripts, and provenance.
 
 ```
 Division (geography) → Jurisdiction → Body ⇄ Meeting → AgendaItem
@@ -95,22 +93,22 @@ Source (plugin + config) → ImportRun (status, counts, errors, plugin version)
 - **Identifiers**: use OCD division IDs or Census GEOIDs so other places and
   countries fit later.
 - **Bodies** belong to a jurisdiction without having to sit inside one (e.g. a
-  coordinating committee of county and city officials). Bodies have a lifecycle: created,
-  renamed, merged, dissolved.
+  coordinating committee of county and city officials). Bodies have a lifecycle:
+  created, renamed, merged, dissolved.
 - **Meetings ⇄ bodies is many-to-many**: one session can convene several bodies
   at once (e.g. a county board also sitting as its housing authority).
 - **Meeting status**: scheduled, held, cancelled, rescheduled. Executive
   sessions are tagged as closed.
 - **Artifacts** are a typed table: agenda, packet, draft minutes, minutes,
   attachment, video, audio, transcript. Each has a source URL, retrieved-at
-  time, content hash, and version history; draft minutes become approved
-  minutes as a new version, not an overwrite. Some bodies call minutes "notes."
+  time, content hash, and version history; draft minutes become approved minutes
+  as a new version, not an overwrite. Some bodies call minutes "notes."
 - **Press coverage** is kept separate from official artifacts, since it isn't a
   government record. A press item stores the URL, headline, outlet, author,
-  published date, and an archived-copy link (e.g. Internet Archive), but not
-  the article text. A link table connects one press item to any number of
-  meetings, agenda items, bodies, or people, with who added the link and when.
-  Re-check press URLs with the same link-health job as artifacts.
+  published date, and an archived-copy link (e.g. Internet Archive), but not the
+  article text. A link table connects one press item to any number of meetings,
+  agenda items, bodies, or people, with who added the link and when. Re-check
+  press URLs with the same link-health job as artifacts.
 - **Raw payloads** are stored untouched; normalized records are derived from
   them, so an improved parser can re-run without re-fetching.
 - **Provenance per field**: who set it (plugin, user, moderator) and when. If
@@ -118,15 +116,13 @@ Source (plugin + config) → ImportRun (status, counts, errors, plugin version)
   flagged, so the next import doesn't overwrite it.
 - **Time zones**: store each meeting's local time zone, not just UTC.
 - **Stable agenda item IDs**: items that recur across meetings (Legistar's
-  "matters") keep one ID, so decision tracking can be added without a
-  migration.
+  "matters") keep one ID, so decision tracking can be added without a migration.
 - **Flexible extras**: a JSON column for jurisdiction- or platform-specific
   fields. Promote a field to a real column once several sources use it.
 - **Which bodies count**: lean toward inclusion, but only bodies actually
   subject to open meeting laws in their jurisdiction. Groups listed on
   government sites that aren't subject to them, such as some neighborhood
-  associations, are left out. Record the legal basis for each
-  tracked body.
+  associations, are left out. Record the legal basis for each tracked body.
 
 ## Source Plugins
 
@@ -137,13 +133,13 @@ contributors can add sources without changing the app.
   own package (e.g. `plugins/source-boarddocs`, or
   `plugins/source-<jurisdiction>` for a custom site).
 - **Interface** (sketch): `id`, `version`, `configSchema` (validates per-body
-  settings), `listMeetings(range)`, `getMeeting(ref)`. Plugins return
-  normalized records plus the raw payloads they were derived from.
+  settings), `listMeetings(range)`, `getMeeting(ref)`. Plugins return normalized
+  records plus the raw payloads they were derived from.
 - **Plugins don't touch storage or the network directly.** The host passes in a
   `fetch` that rate-limits per host, respects robots.txt, and sends an
-  identifying User-Agent, plus a logger and cache. The host validates and
-  stores whatever the plugin returns. This keeps plugins small and testable, and
-  a broken plugin can't corrupt data.
+  identifying User-Agent, plus a logger and cache. The host validates and stores
+  whatever the plugin returns. This keeps plugins small and testable, and a
+  broken plugin can't corrupt data.
 - **Registered at build time**: Workers can't install packages at runtime, so
   plugins are bundled into the ingest Worker. Which plugin a body uses, and its
   settings, is runtime data.
@@ -163,7 +159,8 @@ contributors can add sources without changing the app.
 - **Multiple sources per body**: a body can have more than one source over time
   (e.g. a city moving from an old platform to a new one).
 - **Link health**: re-check artifact links periodically and cache copies early.
-  Hosted videos get taken down and re-hosted elsewhere. Consider the Internet Archive for preservation.
+  Hosted videos get taken down and re-hosted elsewhere. Consider the Internet
+  Archive for preservation.
 
 ### Transcripts
 
@@ -187,15 +184,16 @@ audio only if needed for re-transcription.
 - Deployment: Cloudflare Workers with static assets, not Pages
   - Cloudflare recommends Workers for new full-stack apps; new features land
     there first, while Pages keeps working
-  - Workers can consume Queues and run Cron Triggers; Pages Functions can't,
-    so the ingest side would need a separate Worker anyway
+  - Workers can consume Queues and run Cron Triggers; Pages Functions can't, so
+    the ingest side would need a separate Worker anyway
   - Use Nitro's `cloudflare_module` preset and `wrangler deploy` (not
     `wrangler pages deploy`); assets are served from `.output/public`
   - Static asset requests are free on both, so cost doesn't decide it
   - Note: Workers serve static assets before running the Worker by default
-    (`run_worker_first` changes this), and the `ASSETS` binding must be
-    declared in wrangler config rather than injected
-  - Refs: [Nuxt on Workers](https://developers.cloudflare.com/workers/frameworks/framework-guides/nuxt/),
+    (`run_worker_first` changes this), and the `ASSETS` binding must be declared
+    in wrangler config rather than injected
+  - Refs:
+    [Nuxt on Workers](https://developers.cloudflare.com/workers/frameworks/framework-guides/nuxt/),
     [Workers vs. Pages](https://developers.cloudflare.com/workers/static-assets/compatibility-matrix/)
 - Authentication: Better Auth (Kysely adapter); only needed for admin at first
 - Persistence: Cloudflare D1, with SQLite FTS5 for search. Watch D1's
@@ -204,12 +202,12 @@ audio only if needed for re-transcription.
   and app migrations coexist
 - Storage: Cloudflare R2 (raw payloads, document copies, optional audio)
 - Scheduling: Cron Triggers
-- Background work: Cloudflare Queues; Workflows for multi-step jobs
-  (fetch → transcribe → index)
+- Background work: Cloudflare Queues; Workflows for multi-step jobs (fetch →
+  transcribe → index)
 - Headless browser: Cloudflare (details TBD)
 - Later: Vectorize for semantic search over transcripts
-- Email: a transactional email service for notifications (provider TBD; fits
-  the cost table)
+- Email: a transactional email service for notifications (provider TBD; fits the
+  cost table)
 - Design: Adhere to Gov UK and/or USDS design recommendations; meet WCAG
 
 ## Operations
@@ -228,9 +226,9 @@ Budget for the 1 hour/week upkeep:
 - The underlying government documents can't be relicensed; the app links to and
   indexes them, and caches copies for preservation.
 - Check the terms of third-party video hosts before copying media.
-- Press coverage is linked, never copied: store metadata and a link, not
-  article text. Press items aren't covered by the database's CC-BY license
-  beyond their metadata.
+- Press coverage is linked, never copied: store metadata and a link, not article
+  text. Press items aren't covered by the database's CC-BY license beyond their
+  metadata.
 - No commercial API access for now. Note that CC-BY itself allows commercial
   reuse of the data, so this limits API access, not the license.
 
@@ -314,8 +312,8 @@ tool became part of a nonprofit.
 ## Open Questions
 
 - How should each body's open meeting law requirements (notice, minutes,
-  recordings) be recorded? That's the legal baseline for "complete" coverage
-  and for which bodies to include.
+  recordings) be recorded? That's the legal baseline for "complete" coverage and
+  for which bodies to include.
 - Which email service, and does it fit the budget?
 - How many hours of recordings per month, and what does transcription cost at
   that volume?

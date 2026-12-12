@@ -5,10 +5,10 @@ The first public bodies to track, and what's known about their sources. See
 
 ## Initial bodies
 
-- **Clackamas County, Oregon**: Board of County Commissioners (business
-  meetings and policy sessions), C4 (Clackamas County Coordinating Committee),
-  and bodies that meet jointly with the Board (e.g. Housing Authority, North
-  Clackamas Parks and Recreation District, Water Environment Services)
+- **Clackamas County, Oregon**: Board of County Commissioners (business meetings
+  and policy sessions), C4 (Clackamas County Coordinating Committee), and bodies
+  that meet jointly with the Board (e.g. Housing Authority, North Clackamas
+  Parks and Recreation District, Water Environment Services)
 - **City of Happy Valley**: City Council, Planning Commission, Urban Renewal
   Agency
 - **North Clackamas School District**: Board meetings
@@ -19,8 +19,8 @@ Verify before building.
 
 ### Clackamas County
 
-- Runs a custom site, not a vendor platform, so it needs its own plugin
-  (e.g. `plugins/source-clackamas-county`).
+- Runs a custom site, not a vendor platform, so it needs its own plugin (e.g.
+  `plugins/source-clackamas-county`).
 - Meeting pages use date-based URLs (e.g. `/meetings/bcc/business/2025-09-11`),
   which make a natural dedup key.
 - Listings paginate with `?page=N`.
@@ -37,8 +37,8 @@ Verify before building.
 - C4 includes county commissioners and city officials, so it belongs to the
   county without fitting neatly under it.
 - Meetings stream on the county's YouTube channel. One business meeting video
-  was taken down by YouTube and re-hosted by the county: a reason to check
-  links and cache early.
+  was taken down by YouTube and re-hosted by the county: a reason to check links
+  and cache early.
 - At least one Board meeting video is mirrored on the Internet Archive;
   completeness unknown.
 
@@ -47,8 +47,8 @@ Verify before building.
 - Moved to a new meeting platform; pre-2025 records are on the old site. That's
   two sources for the same bodies.
 - New platform not yet identified. It determines which plugin to use.
-- Council meets the first and third Tuesdays (work session 6 pm, regular
-  session 7 pm).
+- Council meets the first and third Tuesdays (work session 6 pm, regular session
+  7 pm).
 - Calendar entries tag executive sessions with the Oregon statute that
   authorizes them.
 

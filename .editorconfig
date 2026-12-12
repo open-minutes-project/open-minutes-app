@@ -1,0 +1,23 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+max_line_length = 80
+
+[*.md]
+trim_trailing_whitespace = false
+
+# shfmt options (https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd)
+[{*.sh,*.bash}]
+binary_next_line = true
+switch_case_indent = true
+space_redirects = true
+
+# Paths shfmt skips
+[{node_modules,.claude/skills}/**]
+ignore = true
