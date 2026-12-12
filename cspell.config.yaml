@@ -3,6 +3,7 @@ version: "0.2"
 language: en-US
 useGitignore: true
 ignorePaths:
+  - .git/**
   - .claude/skills/**
   - pnpm-lock.yaml
   - skills-lock.json
