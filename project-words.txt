@@ -8,6 +8,7 @@ boardbook
 boarddocs
 ccts
 Clackamas
+codebook
 contentinfo
 Councilmatic
 Crockford
@@ -15,6 +16,7 @@ datamade
 Datasette
 Dataverse
 dedup
+Deepgram
 districtview
 dochub
 esbuild
@@ -49,6 +51,8 @@ shellcheckrc
 shfmt
 Sparq
 UCDZICB
+uncaptioned
+untranscribed
 upserts
 USDS
 USWDS
