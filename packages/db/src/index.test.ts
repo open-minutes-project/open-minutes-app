@@ -18,7 +18,7 @@ afterAll(async () => {
 
 describe("getMeta", () => {
   test("reads the site name seeded by the first migration", async () => {
-    expect(await getMeta(db, "site_name")).toBe("Public Meetings");
+    expect(await getMeta(db, "site_name")).toBe("Open Minutes Project");
   });
 
   test("returns undefined for a missing key", async () => {

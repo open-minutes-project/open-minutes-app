@@ -10,7 +10,7 @@ import { buildNewsFeed } from "@pma/feeds";
 export default defineEventHandler(async (event) => {
   const body = await requireFeedBody(event);
   const news = await listFeedNews(useDb(event), body.id);
-  const { origin } = getRequestURL(event);
+  const origin = siteOrigin(event);
   setResponseHeaders(event, {
     "content-type": "application/rss+xml; charset=utf-8",
     "cache-control": "public, max-age=900",

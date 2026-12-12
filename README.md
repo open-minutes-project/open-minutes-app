@@ -1,4 +1,4 @@
-# Public meetings
+# Open Minutes Project
 
 Public meeting records for a handful of local bodies, organized, searchable, and
 in one place. See [PLAN.md](PLAN.md) for goals and design, and
@@ -82,7 +82,8 @@ Pushes to `main` deploy from GitHub Actions once the Cloudflare account is set
 up (issues #38 and #39). The deploy job needs:
 
 - Secret `CLOUDFLARE_API_TOKEN` (Workers Scripts, D1, Workers R2 Storage,
-  Queues: Edit; Account Settings: Read)
+  Queues: Edit; Account Settings: Read; and, for the `openminutesproject.org`
+  zone, Workers Routes: Edit)
 - Variable `CLOUDFLARE_ACCOUNT_ID`
 
 Until `CLOUDFLARE_ACCOUNT_ID` is set, the deploy job is skipped. When it runs,
@@ -91,7 +92,10 @@ first deploy), applies pending migrations to it, creates the ingest Worker's R2
 bucket and queue if they're missing, and deploys the ingest Worker and then the
 web app. On the first deploy it also generates the Worker secret
 `BETTER_AUTH_SECRET`, which signs session cookies; nobody needs to set or see
-it. The site is served at `public-meetings.<account-subdomain>.workers.dev`.
+it. The site is served at <https://openminutesproject.org> (a Workers Custom
+Domain declared in `apps/web/wrangler.jsonc`; `www.` redirects there), and still
+at `public-meetings.<account-subdomain>.workers.dev`. Pages and feeds name
+`openminutesproject.org` as canonical (`siteUrl` in `apps/web/nuxt.config.ts`).
 
 Imports run from the ingest Worker every six hours for each enabled source. An
 admin can start one for a single source with

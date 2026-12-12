@@ -162,7 +162,7 @@ export function buildCalendar(
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    `PRODID:-//${options.host}//Public meetings//EN`,
+    `PRODID:-//${options.host}//Open Minutes Project//EN`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `NAME:${escapeText(options.name)}`,
