@@ -1,0 +1,70 @@
+import { search, type ArtifactType, type SearchParams } from "@pma/db";
+
+const artifactTypes = new Set<string>([
+  "agenda",
+  "packet",
+  "minutes",
+  "attachment",
+  "video",
+  "audio",
+  "transcript",
+]);
+
+/**
+ * Reads one query parameter as a trimmed string.
+ * @param value The raw value; repeated parameters arrive as an array.
+ * @returns The first value, or `undefined` when missing or blank.
+ */
+function text(value: unknown): string | undefined {
+  const first: unknown = Array.isArray(value) ? value[0] : value;
+  if (typeof first !== "string") return undefined;
+  return first.trim() || undefined;
+}
+
+/**
+ * Reads a `YYYY-MM-DD` date parameter.
+ * @param value The raw value.
+ * @returns The date, or `undefined` when missing or malformed.
+ */
+function date(value: unknown): string | undefined {
+  const s = text(value);
+  return s && /^\d{4}-\d{2}-\d{2}$/u.test(s) && !Number.isNaN(Date.parse(s))
+    ? s
+    : undefined;
+}
+
+/**
+ * Full-text search over meetings, agenda items and document titles. Takes
+ * `q`, and optional `body`, `jurisdiction`, `from`, `to` (local dates),
+ * `type` (document type), `sort` (`newest`) and `page`. Unknown filter values
+ * are ignored rather than refused, so a stale link still shows results.
+ * @param event The current request.
+ * @returns One page of results, each with the path of the page to open.
+ */
+export default defineEventHandler(async (event) => {
+  const query = getQuery(event);
+  const type = text(query.type);
+  const params: SearchParams = {
+    query: (text(query.q) ?? "").slice(0, 200),
+    bodyId: text(query.body),
+    jurisdictionId: text(query.jurisdiction),
+    from: date(query.from),
+    to: date(query.to),
+    artifactType:
+      type && artifactTypes.has(type) ? (type as ArtifactType) : undefined,
+    sort: text(query.sort) === "newest" ? "newest" : "relevance",
+    page: Math.min(Math.max(Number(text(query.page)) || 1, 1), 500),
+  };
+  const found = await search(useDb(event), params);
+  return Object.assign(found, {
+    results: found.results.map((r) => {
+      const meeting = meetingPath(r.meeting);
+      const anchor =
+        r.kind === "agenda_item" ? r.id : (r.agendaItemId ?? undefined);
+      return Object.assign(r, {
+        path: anchor ? `${meeting}#${anchor}` : meeting,
+        meetingPath: meeting,
+      });
+    }),
+  });
+});
