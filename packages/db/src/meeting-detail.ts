@@ -36,6 +36,8 @@ export interface ArtifactVersion {
   byteSize: number | null;
   contentHash: string | null;
   stage: MinutesStage | null;
+  /** Whether a copy is kept in the document cache (#21). */
+  cached: boolean;
 }
 
 export interface Artifact {
@@ -198,13 +200,19 @@ async function loadArtifacts(db: Db, id: string): Promise<Artifact[]> {
         "v.byte_size as byteSize",
         "v.content_hash as contentHash",
         "v.stage",
+        "v.r2_key",
       ])
       .where("a.meeting_id", "=", id)
       .orderBy("v.retrieved_at", "desc")
       .orderBy("v.created_at", "desc")
       .execute(),
   ]);
-  const byArtifact = Map.groupBy(versions, (v) => v.artifactId);
+  const byArtifact = Map.groupBy(
+    versions.map(({ r2_key, ...v }) =>
+      Object.assign(v, { cached: r2_key !== null }),
+    ),
+    (v) => v.artifactId,
+  );
   return artifacts.map((artifact) =>
     Object.assign(artifact, {
       versions: byArtifact.get(artifact.id) ?? [],

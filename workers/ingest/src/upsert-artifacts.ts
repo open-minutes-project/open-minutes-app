@@ -4,10 +4,9 @@
  * and title. A new version is added only when the URL, stage or content hash
  * changed; nothing is ever deleted.
  */
-import { newTypeId, versionDiffers } from "@pma/db";
+import { newTypeId } from "@pma/db";
 import type { Artifact, Meeting } from "@pma/source-sdk";
 
-import { byteLength, sha256Hex } from "./blobs.ts";
 import {
   changedFields,
   loadLocks,
@@ -16,6 +15,7 @@ import {
   type PlanContext,
   type Statements,
 } from "./plan.ts";
+import { planVersion, type LatestVersion } from "./upsert-versions.ts";
 
 interface StoredArtifact {
   id: string;
@@ -27,14 +27,9 @@ interface StoredArtifact {
   origin: string | null;
   extras: string;
   source_id: string | null;
+  content_checked_at: string | null;
   urls: Set<string>;
-  latest:
-    | {
-        source_url: string;
-        content_hash: string | null;
-        stage: "draft" | "approved" | null;
-      }
-    | undefined;
+  latest: LatestVersion | undefined;
 }
 
 /**
@@ -61,13 +56,21 @@ async function loadArtifacts(
         "origin",
         "extras",
         "source_id",
+        "content_checked_at",
       ])
       .where("meeting_id", "=", meetingId)
       .execute(),
     ctx.db
       .selectFrom("artifact_version as v")
       .innerJoin("artifact as a", "a.id", "v.artifact_id")
-      .select(["v.artifact_id", "v.source_url", "v.content_hash", "v.stage"])
+      .select([
+        "v.id",
+        "v.artifact_id",
+        "v.source_url",
+        "v.content_hash",
+        "v.r2_key",
+        "v.stage",
+      ])
       .where("a.meeting_id", "=", meetingId)
       .orderBy("v.retrieved_at")
       .orderBy("v.created_at")
@@ -178,7 +181,7 @@ async function planArtifact(
     });
     statements.push(ctx.db.insertInto("artifact").values(row).compile());
   }
-  return await planVersion(ctx, id, current?.latest, artifact, statements);
+  return await planVersion(ctx, id, current, artifact, statements);
 }
 
 /**
@@ -216,58 +219,4 @@ export async function planArtifacts(
     if (await planArtifact(plan, artifact)) versionsAdded += 1;
   }
   return versionsAdded;
-}
-
-/**
- * Adds a version when the artifact changed. Inline content is hashed and its
- * text kept in R2; linked files aren't downloaded here (that's the document
- * cache, #21), so only their URL and stage are compared.
- * @param ctx The plan context.
- * @param artifactId The artifact.
- * @param latest Its latest stored version, if any.
- * @param artifact The plugin's artifact.
- * @param statements Where writes go.
- * @returns Whether a version was added.
- */
-async function planVersion(
-  ctx: PlanContext,
-  artifactId: string,
-  latest: StoredArtifact["latest"],
-  artifact: Artifact,
-  statements: Statements,
-): Promise<boolean> {
-  const inline = artifact.inline;
-  const contentHash = inline ? await sha256Hex(inline.text) : null;
-  const stage = artifact.stage ?? null;
-  if (
-    latest &&
-    !versionDiffers(latest, { sourceUrl: artifact.url, contentHash, stage })
-  ) {
-    return false;
-  }
-  const versionId = newTypeId("artifact_version");
-  let r2Key: string | null = null;
-  if (inline) {
-    r2Key = `artifacts/${artifactId}/${versionId}`;
-    await ctx.blobs.put(r2Key, inline.text, {
-      httpMetadata: { contentType: inline.mediaType },
-    });
-  }
-  statements.push(
-    ctx.db
-      .insertInto("artifact_version")
-      .values({
-        id: versionId,
-        artifact_id: artifactId,
-        source_url: artifact.url,
-        retrieved_at: ctx.now,
-        media_type: inline?.mediaType ?? artifact.mediaType ?? null,
-        byte_size: inline ? byteLength(inline.text) : null,
-        content_hash: contentHash,
-        r2_key: r2Key,
-        stage,
-      })
-      .compile(),
-  );
-  return true;
 }

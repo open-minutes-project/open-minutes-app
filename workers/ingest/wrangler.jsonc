@@ -19,12 +19,17 @@
       "migrations_dir": "../../packages/db/migrations",
     },
   ],
-  // Raw payloads and inline artifact text. scripts/deploy.ts creates the
-  // bucket if it's missing.
+  // Raw payloads, and cached copies of artifacts' documents keyed by content
+  // hash (the web app reads the second). scripts/deploy.ts creates the buckets
+  // if they're missing.
   "r2_buckets": [
     {
       "binding": "RAW",
       "bucket_name": "public-meetings-raw",
+    },
+    {
+      "binding": "DOCUMENTS",
+      "bucket_name": "public-meetings-documents",
     },
   ],
   // One message per import. scripts/deploy.ts creates the queue if it's

@@ -71,3 +71,12 @@ test("an agenda item can be linked by its ID", async ({ page }) => {
   await page.goto(`${meetingPath}#${id}`);
   await expect(page.locator(`#${id}`)).toContainText("II.A");
 });
+
+test("a version without a saved copy has no copy page", async ({ request }) => {
+  const missing = await request.get(
+    "/documents/artifact_version_01m9nx1hnafqv8dves3c34zq0m",
+  );
+  expect(missing.status()).toBe(404);
+  const malformed = await request.get("/documents/not-an-id");
+  expect(malformed.status()).toBe(404);
+});
