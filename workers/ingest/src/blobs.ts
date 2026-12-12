@@ -2,7 +2,7 @@
  * The slice of R2 the pipeline uses, so tests can pass an in-memory store.
  */
 
-/** Where raw payloads and inline artifact text are kept. */
+/** Where raw payloads are kept. */
 export interface BlobStore {
   put(
     key: string,

@@ -160,3 +160,22 @@ describe("replayImport", () => {
     expect(run).toStrictEqual({ trigger: "replay", replay_of_id: first.runId });
   });
 });
+
+describe("runImport, time budget", () => {
+  it("leaves the rest for the next run when time runs out", async () => {
+    const deps = Object.assign(h.deps(), { timeBudgetMs: 0 });
+    const summary = await runImport(deps, {
+      sourceId: h.sourceId,
+      trigger: "schedule",
+      range: DECEMBER,
+    });
+    expect(summary).toMatchObject({
+      status: "partial",
+      meetingsListed: 5,
+      meetingsCreated: 0,
+      meetingsDeferred: 5,
+    });
+    const finished = await importDecember();
+    expect(finished).toMatchObject({ status: "succeeded", meetingsCreated: 5 });
+  });
+});

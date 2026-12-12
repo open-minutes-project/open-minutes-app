@@ -22,6 +22,14 @@
       "migrations_dir": "../../packages/db/migrations",
     },
   ],
+  // Cached copies of artifacts' documents (#21), written by the ingest
+  // Worker, which creates the bucket on deploy.
+  "r2_buckets": [
+    {
+      "binding": "DOCUMENTS",
+      "bucket_name": "public-meetings-documents",
+    },
+  ],
   // Manual imports from the admin API; the ingest Worker consumes them.
   "queues": {
     "producers": [

@@ -1,64 +1,36 @@
-import type { D1Database } from "@cloudflare/workers-types";
 /**
  * Runs one import: lists a source's meetings, reads each, keeps every raw
  * payload, validates the plugin's output, and stores each meeting atomically.
  * A meeting that fails validation or storage is skipped and recorded on the
  * run; it never leaves partial records behind.
  */
-import { newTypeId, type Db, type ImportTrigger } from "@pma/db";
+import { newTypeId, type ImportTrigger } from "@pma/db";
 import {
-  createPoliteFetch,
   createReplayFetch,
-  parseConfig,
   parseGetMeetingResult,
   parseListMeetingsResult,
   responsesFromRaw,
   type DateRange,
-  type PluginContext,
   type PluginFetch,
-  type SourcePlugin,
 } from "@pma/source-sdk";
 
-import type { BlobStore } from "./blobs.ts";
-import { createRunLogger, createSourceCache, type LogLine } from "./context.ts";
+import type { LogLine } from "./context.ts";
 import type { PlanContext } from "./plan.ts";
 import { loadRaw, salvageRaw, storeRaw } from "./raw.ts";
 import {
   emptySummary,
   finishRun,
-  loadBodyMap,
   runStatus,
   sourceRange,
   startRun,
   type ImportSummary,
-  type SourceRow,
 } from "./run-record.ts";
+import { prepareRun, type ImportDeps, type RunState } from "./run-state.ts";
 import { SkipMeeting } from "./skip.ts";
 import { planMeeting } from "./upsert.ts";
 
 export { defaultRange, type ImportSummary } from "./run-record.ts";
-
-/** What the pipeline runs against. */
-export interface ImportDeps {
-  db: Db;
-  /** The same database, for atomic batches. */
-  d1: D1Database;
-  blobs: BlobStore;
-  plugins: ReadonlyMap<string, SourcePlugin<unknown>>;
-  /**
-   * The polite fetch plugins get (rate limits, robots.txt, retries). Share
-   * one per isolate so its per-host limits hold across runs; defaults to a
-   * new one per run.
-   */
-  fetch?: PluginFetch;
-  /**
-   * The same, without robots.txt, for sources exempted from it
-   * (`source.obey_robots = 0`). Defaults to a new one per run.
-   */
-  fetchIgnoringRobots?: PluginFetch;
-  /** The clock; defaults to the real time. */
-  now?: () => Date;
-}
+export type { ImportDeps } from "./run-state.ts";
 
 /** One import to run. */
 export interface ImportRequest {
@@ -77,18 +49,6 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** What one run carries while it imports meetings. */
-interface RunState {
-  deps: ImportDeps;
-  source: SourceRow;
-  plugin: SourcePlugin<unknown>;
-  ctx: PluginContext<unknown>;
-  runId: string;
-  now: () => Date;
-  bodyMap: Map<string, string>;
-  summary: ImportSummary;
-}
-
 /**
  * Reads, validates, and stores one meeting in a single batch.
  * @param state The run.
@@ -102,7 +62,7 @@ async function importMeeting(state: RunState, ref: string): Promise<void> {
   const { meeting } = parseGetMeetingResult(result);
   const planCtx: PlanContext = {
     db: deps.db,
-    blobs: deps.blobs,
+    documents: state.documents,
     source: { id: source.id, pluginId: plugin.id },
     runId,
     rawPayloadId: rawIds[0] ?? null,
@@ -116,6 +76,20 @@ async function importMeeting(state: RunState, ref: string): Promise<void> {
   if (plan.created) state.summary.meetingsCreated += 1;
   else state.summary.meetingsUpdated += 1;
   state.summary.versionsAdded += plan.versionsAdded;
+}
+
+/**
+ * Leaves the rest of the listing for the next run. The source's last success
+ * doesn't move, so a backfill picks up again from its start, finding the
+ * meetings already stored unchanged.
+ * @param state The run.
+ * @param count Meetings not reached.
+ */
+function deferRest(state: RunState, count: number): void {
+  state.summary.meetingsDeferred = count;
+  state.summary.errors.push({
+    message: `time budget reached; ${count} meetings left for the next run`,
+  });
 }
 
 /**
@@ -134,7 +108,12 @@ async function importListed(state: RunState, range: DateRange): Promise<void> {
   );
   const listing = parseListMeetingsResult(listResult);
   state.summary.meetingsListed = listing.meetings.length;
-  for (const { ref } of listing.meetings) {
+  const deadline = Date.now() + (deps.timeBudgetMs ?? 10 * 60_000);
+  for (const [index, { ref }] of listing.meetings.entries()) {
+    if (Date.now() >= deadline) {
+      deferRest(state, listing.meetings.length - index);
+      break;
+    }
     try {
       // oxlint-disable-next-line no-await-in-loop -- one request at a time is polite to the source
       await importMeeting(state, ref);
@@ -148,36 +127,6 @@ async function importListed(state: RunState, range: DateRange): Promise<void> {
       }
     }
   }
-}
-
-/**
- * The fetch a source's plugin gets: polite, and obeying robots.txt unless
- * the source is exempt.
- * @param deps What the pipeline runs against.
- * @param source The source.
- * @returns The fetch.
- */
-function hostFetch(deps: ImportDeps, source: SourceRow): PluginFetch {
-  if (source.obey_robots === 0) {
-    return deps.fetchIgnoringRobots ?? createPoliteFetch({ obeyRobots: false });
-  }
-  return deps.fetch ?? createPoliteFetch();
-}
-
-/**
- * Finds the plugin a source names.
- * @param deps What the pipeline runs against.
- * @param pluginId The source's plugin.
- * @returns The plugin.
- */
-function bundledPlugin(
-  deps: ImportDeps,
-  pluginId: string,
-): SourcePlugin<unknown> {
-  const plugin = deps.plugins.get(pluginId);
-  if (!plugin)
-    throw new Error(`plugin "${pluginId}" isn't bundled in this Worker`);
-  return plugin;
 }
 
 /**
@@ -211,23 +160,23 @@ export async function runImport(
   const summary = emptySummary(runId);
   const log: LogLine[] = [];
   let listed = false;
+  let state: RunState | undefined;
   try {
-    const plugin = bundledPlugin(deps, source.plugin_id);
-    const ctx: PluginContext<unknown> = {
-      config: parseConfig(plugin, JSON.parse(source.config)),
-      fetch: replay?.fetch ?? hostFetch(deps, source),
-      log: createRunLogger(log),
-      cache: createSourceCache(deps.db, source.id, now),
-      now,
-    };
-    const bodyMap = await loadBodyMap(deps.db, source.id);
-    const state = { deps, source, plugin, ctx, runId, now, bodyMap, summary };
+    state = await prepareRun(
+      deps,
+      source,
+      { runId, summary, log, now },
+      replay,
+    );
     if (range) await importListed(state, range);
-    else ctx.log.info("nothing to list: the source's date limits are past");
+    else
+      state.ctx.log.info("nothing to list: the source's date limits are past");
     listed = true;
   } catch (error) {
     summary.errors.push({ message: message(error) });
   }
+  summary.documentsStored = state?.documents.stats.stored ?? 0;
+  summary.bytesStored = state?.documents.stats.bytes ?? 0;
   summary.status = runStatus(summary, listed);
   await finishRun(deps.db, source.id, summary, log, now().toISOString());
   return summary;

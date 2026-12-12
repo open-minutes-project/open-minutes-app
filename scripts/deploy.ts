@@ -8,7 +8,8 @@
  * 2. Writes `wrangler.deploy.json` (gitignored) for each Worker with that ID
  *    filled in.
  * 3. Applies pending migrations to the remote database.
- * 4. Creates the R2 bucket and queue the ingest Worker uses, if missing. This
+ * 4. Creates the R2 buckets and queue the ingest Worker uses (the web app
+ *    reads one of the buckets too), if missing. This
  *    needs the token's "Workers R2 Storage: Edit" and "Queues: Edit"; if it
  *    fails, nothing new is deployed.
  * 5. Deploys the ingest Worker, then the web app. If the web Worker has no

@@ -67,6 +67,9 @@ export interface ImportRunTable {
   /** Meetings of bodies the source doesn't map. */
   meetings_skipped: Generated<number>;
   versions_added: Generated<number>;
+  /** Documents written to R2 for the first time, and their bytes. */
+  documents_stored: Generated<number>;
+  bytes_stored: Generated<number>;
   /** JSON array of `{ ref?, message }`. */
   errors: Generated<string>;
   /** JSON array of the plugin's log lines. */
