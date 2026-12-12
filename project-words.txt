@@ -1,10 +1,14 @@
 Acquia
 advancedsearch
 Ahrefs
+autoincrement
+biglocalnews
 boarddocs
 ccts
 Clackamas
 Councilmatic
+Crockford
+datamade
 dedup
 dochub
 HACC
@@ -13,8 +17,10 @@ landuse
 Legistar
 mediastream
 Milwaukie
+NCES
 NCPRD
 nullary
+opencivicdata
 oxfmt
 oxlint
 Popolo
@@ -24,5 +30,8 @@ shellcheck
 shellcheckrc
 shfmt
 UCDZICB
+upserts
 USDS
 WCAG
+ysdc
+YYYYMMDDHHMM
