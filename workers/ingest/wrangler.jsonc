@@ -7,9 +7,14 @@
   "observability": {
     "enabled": true,
   },
-  // Queues one import per enabled source, every six hours (UTC).
+  // Queues one import per enabled source four times a day (UTC), avoiding
+  // BoardBook's midnight to 5 a.m. Central maintenance window.
   "triggers": {
-    "crons": ["0 */6 * * *"],
+    "crons": ["0 0,4,12,18 * * *"],
+  },
+  // A first run backfills a source's history; parsing pages takes CPU.
+  "limits": {
+    "cpu_ms": 300000,
   },
   "d1_databases": [
     {

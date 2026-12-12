@@ -34,8 +34,11 @@ same on every push.
 - `workers/ingest`: import Worker. A cron queues one import per enabled
   `source`; the queue consumer runs it (`src/run.ts`): raw payloads go to R2,
   plugin output is validated, and each meeting is written in one D1 batch.
-  Register a new plugin in `src/plugins.ts`. Tests use `src/test-harness.ts`
-  (in-memory D1 and R2, example plugin fixtures).
+  Register a new plugin in `src/plugins.ts`. Sources (plugin, settings, date
+  limits) and their body mappings are rows in `source` and `source_body`, added
+  by migration like other seed data; `src/sources.test.ts` checks each against
+  its plugin's settings schema. Tests use `src/test-harness.ts` (in-memory D1
+  and R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations

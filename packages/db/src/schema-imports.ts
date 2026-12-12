@@ -14,6 +14,10 @@ export interface SourceTable {
   enabled: Generated<number>;
   lookback_days: Generated<number>;
   lookahead_days: Generated<number>;
+  /** Never list before this date (`YYYY-MM-DD`); also where the first run starts. */
+  earliest_date: Generated<string | null>;
+  /** Never list after this date (`YYYY-MM-DD`). */
+  latest_date: Generated<string | null>;
   last_run_id: string | null;
   last_success_run_id: string | null;
   last_success_at: string | null;
@@ -58,6 +62,8 @@ export interface ImportRunTable {
   meetings_created: Generated<number>;
   meetings_updated: Generated<number>;
   meetings_failed: Generated<number>;
+  /** Meetings of bodies the source doesn't map. */
+  meetings_skipped: Generated<number>;
   versions_added: Generated<number>;
   /** JSON array of `{ ref?, message }`. */
   errors: Generated<string>;

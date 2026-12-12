@@ -8,6 +8,7 @@ import type { ExternalIdentifier } from "@pma/source-sdk";
 import type { CompiledQuery } from "kysely";
 
 import type { BlobStore } from "./blobs.ts";
+import { SkipMeeting } from "./skip.ts";
 
 /** Everything a plan needs about the run it's part of. */
 export interface PlanContext {
@@ -50,16 +51,34 @@ export function idKey(id: ExternalIdentifier): string {
  * Maps a plugin's body identifier to a body, through the source's mapping.
  * @param ctx The plan context.
  * @param id The body identifier the plugin emitted.
- * @returns The body ID.
+ * @returns The body ID, or null when the source doesn't map it.
  */
-export function mapBody(ctx: PlanContext, id: ExternalIdentifier): string {
-  const bodyId = ctx.bodyMap.get(idKey(id));
-  if (bodyId === undefined) {
-    throw new ImportError(
-      `no body is mapped for ${id.scheme} "${id.value}" in this source`,
-    );
+export function mapBody(
+  ctx: PlanContext,
+  id: ExternalIdentifier,
+): string | null {
+  return ctx.bodyMap.get(idKey(id)) ?? null;
+}
+
+/**
+ * Maps a meeting's bodies, dropping ones the source doesn't map. The first
+ * mapped body is the convening one.
+ * @param ctx The plan context.
+ * @param ids The meeting's body identifiers, convening body first.
+ * @returns Distinct body IDs, in order.
+ */
+export function mapMeetingBodies(
+  ctx: PlanContext,
+  ids: readonly ExternalIdentifier[],
+): string[] {
+  const bodyIds = ids
+    .map((id) => mapBody(ctx, id))
+    .filter((id): id is string => id !== null);
+  if (bodyIds.length === 0) {
+    const names = ids.map((id) => `${id.scheme} "${id.value}"`).join(", ");
+    throw new SkipMeeting(`no body is mapped for ${names} in this source`);
   }
-  return bodyId;
+  return [...new Set(bodyIds)];
 }
 
 /**

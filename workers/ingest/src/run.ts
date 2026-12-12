@@ -24,15 +24,16 @@ import { createRunLogger, createSourceCache, type LogLine } from "./context.ts";
 import type { PlanContext } from "./plan.ts";
 import { loadRaw, salvageRaw, storeRaw } from "./raw.ts";
 import {
-  defaultRange,
   emptySummary,
   finishRun,
   loadBodyMap,
   runStatus,
+  sourceRange,
   startRun,
   type ImportSummary,
   type SourceRow,
 } from "./run-record.ts";
+import { SkipMeeting } from "./skip.ts";
 import { planMeeting } from "./upsert.ts";
 
 export { defaultRange, type ImportSummary } from "./run-record.ts";
@@ -133,8 +134,13 @@ async function importListed(state: RunState, range: DateRange): Promise<void> {
       // oxlint-disable-next-line no-await-in-loop -- one request at a time is polite to the source
       await importMeeting(state, ref);
     } catch (error) {
-      state.summary.meetingsFailed += 1;
-      state.summary.errors.push({ ref, message: message(error) });
+      if (error instanceof SkipMeeting) {
+        state.summary.meetingsSkipped += 1;
+        state.ctx.log.info(`skipped ${ref}: ${error.message}`);
+      } else {
+        state.summary.meetingsFailed += 1;
+        state.summary.errors.push({ ref, message: message(error) });
+      }
     }
   }
 }
@@ -173,9 +179,7 @@ export async function runImport(
     .selectAll()
     .where("id", "=", request.sourceId)
     .executeTakeFirstOrThrow();
-  const range =
-    request.range ??
-    defaultRange(now(), source.lookback_days, source.lookahead_days);
+  const range = request.range ?? sourceRange(source, now());
   const runId = newTypeId("import_run");
   await startRun(deps.db, source, {
     pluginVersion: deps.plugins.get(source.plugin_id)?.version ?? "missing",
@@ -199,7 +203,8 @@ export async function runImport(
     };
     const bodyMap = await loadBodyMap(deps.db, source.id);
     const state = { deps, source, plugin, ctx, runId, now, bodyMap, summary };
-    await importListed(state, range);
+    if (range) await importListed(state, range);
+    else ctx.log.info("nothing to list: the source's date limits are past");
     listed = true;
   } catch (error) {
     summary.errors.push({ message: message(error) });

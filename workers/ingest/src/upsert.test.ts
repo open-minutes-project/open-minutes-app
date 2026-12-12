@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { runImport } from "./run.ts";
 import {
+  BODIES,
   createHarness,
   DECEMBER,
   editResponse,
@@ -93,19 +94,38 @@ describe("locked fields", () => {
 });
 
 describe("failures", () => {
-  it("skips meetings of an unmapped body and imports the rest", async () => {
+  it("skips meetings of bodies the source doesn't map", async () => {
     await h.db
       .deleteFrom("source_body")
+      .where("source_id", "=", h.sourceId)
       .where("value", "=", "planning")
       .execute();
     const summary = await importDecember();
     expect(summary).toMatchObject({
-      status: "partial",
+      status: "succeeded",
       meetingsCreated: 2,
-      meetingsFailed: 3,
+      meetingsSkipped: 3,
+      meetingsFailed: 0,
     });
-    expect(summary.errors[0]?.message).toMatch(/example:body "planning"/u);
     expect(await storedMeeting("102")).toBeUndefined();
+  });
+});
+
+describe("unmapped bodies in joint meetings", () => {
+  it("drops an unmapped body from a joint meeting", async () => {
+    await h.db
+      .deleteFrom("source_body")
+      .where("source_id", "=", h.sourceId)
+      .where("value", "=", "ura")
+      .execute();
+    await importDecember();
+    const bodies = await h.db
+      .selectFrom("meeting_body as mb")
+      .innerJoin("meeting as m", "m.id", "mb.meeting_id")
+      .select("mb.body_id")
+      .where("m.source_ref", "=", "101")
+      .execute();
+    expect(bodies).toStrictEqual([{ body_id: BODIES.council }]);
   });
 
   it("stores nothing for invalid output but keeps its raw payload", async () => {
@@ -145,5 +165,34 @@ describe("parseCitations", () => {
     ["pending litigation", []],
   ])("normalizes %j", (text, expected) => {
     expect(parseCitations(text)).toStrictEqual(expected);
+  });
+});
+
+describe("the same meeting from two sources", () => {
+  it("is matched by convening body and start, not duplicated", async () => {
+    await h.db
+      .insertInto("meeting")
+      .values({
+        id: "meeting_01m9nx1hnafqv8dves3c34zq0n",
+        title: "Regular Session",
+        status: "scheduled",
+        start_at: "2026-12-02T03:00:00Z",
+        time_zone: "America/Los_Angeles",
+      })
+      .execute();
+    await h.db
+      .insertInto("meeting_body")
+      .values({
+        meeting_id: "meeting_01m9nx1hnafqv8dves3c34zq0n",
+        body_id: BODIES.council,
+        position: 0,
+      })
+      .execute();
+    const summary = await importDecember();
+    expect(summary.meetingsUpdated).toBe(1);
+    expect(await storedMeeting("101")).toStrictEqual({
+      id: "meeting_01m9nx1hnafqv8dves3c34zq0n",
+      title: "City Council and Urban Renewal Agency Regular Session",
+    });
   });
 });

@@ -16,6 +16,8 @@ export interface ImportSummary {
   meetingsCreated: number;
   meetingsUpdated: number;
   meetingsFailed: number;
+  /** Meetings of bodies the source doesn't map. */
+  meetingsSkipped: number;
   versionsAdded: number;
   errors: { ref?: string; message: string }[];
 }
@@ -33,6 +35,7 @@ export function emptySummary(runId: string): ImportSummary {
     meetingsCreated: 0,
     meetingsUpdated: 0,
     meetingsFailed: 0,
+    meetingsSkipped: 0,
     versionsAdded: 0,
     errors: [],
   };
@@ -67,6 +70,37 @@ export function defaultRange(
   };
 }
 
+/**
+ * The dates a run lists. A source's first run starts at its `earliest_date`
+ * (a backfill); later runs use the lookback and lookahead. Either way the
+ * range stays within the source's `earliest_date` and `latest_date`, so two
+ * sources for one body never overlap.
+ * @param source The source.
+ * @param now The current time.
+ * @returns The range, or undefined when nothing is left to list.
+ */
+export function sourceRange(
+  source: Pick<
+    SourceRow,
+    | "lookback_days"
+    | "lookahead_days"
+    | "earliest_date"
+    | "latest_date"
+    | "last_success_run_id"
+  >,
+  now: Date,
+): DateRange | undefined {
+  const window = defaultRange(now, source.lookback_days, source.lookahead_days);
+  const backfill = source.last_success_run_id === null;
+  const earliest = source.earliest_date;
+  let { from, to } = window;
+  if (earliest !== null && (backfill || from < earliest)) from = earliest;
+  if (source.latest_date !== null && to > source.latest_date) {
+    to = source.latest_date;
+  }
+  return from <= to ? { from, to } : undefined;
+}
+
 /** A stored source. */
 export type SourceRow = Selectable<Database["source"]>;
 
@@ -90,7 +124,7 @@ export async function startRun(
     trigger: ImportTrigger;
     replayOf: string | null;
     pluginVersion: string;
-    range: DateRange;
+    range: DateRange | undefined;
     startedAt: string;
   },
 ): Promise<void> {
@@ -103,8 +137,8 @@ export async function startRun(
       replay_of_id: fields.replayOf,
       plugin_id: source.plugin_id,
       plugin_version: fields.pluginVersion,
-      range_from: fields.range.from,
-      range_to: fields.range.to,
+      range_from: fields.range?.from ?? null,
+      range_to: fields.range?.to ?? null,
       started_at: fields.startedAt,
     })
     .execute();
@@ -127,7 +161,8 @@ export function runStatus(
 ): ImportStatus {
   if (!listed) return "failed";
   if (summary.meetingsFailed === 0) return "succeeded";
-  if (summary.meetingsFailed === summary.meetingsListed) return "failed";
+  const attempted = summary.meetingsListed - summary.meetingsSkipped;
+  if (summary.meetingsFailed === attempted) return "failed";
   return "partial";
 }
 
@@ -173,6 +208,7 @@ export async function finishRun(
       meetings_created: summary.meetingsCreated,
       meetings_updated: summary.meetingsUpdated,
       meetings_failed: summary.meetingsFailed,
+      meetings_skipped: summary.meetingsSkipped,
       versions_added: summary.versionsAdded,
       errors: JSON.stringify(summary.errors),
       log: JSON.stringify(log),
