@@ -33,32 +33,61 @@ async function signIn(): Promise<void> {
 </script>
 
 <template>
-  <main>
-    <h1>Sign in</h1>
+  <PageHeading title="Sign in">
     <p>For the site's admin. There's no public sign-up.</p>
-    <form @submit.prevent="signIn">
-      <p>
-        <label for="email">Email</label><br />
-        <input
-          id="email"
-          v-model="email"
-          type="email"
-          autocomplete="username"
-          required
-        />
-      </p>
-      <p>
-        <label for="password">Password</label><br />
-        <input
-          id="password"
-          v-model="password"
-          type="password"
-          autocomplete="current-password"
-          required
-        />
-      </p>
-      <p v-if="error" role="alert">{{ error }}</p>
-      <button type="submit" :disabled="pending">Sign in</button>
-    </form>
-  </main>
+  </PageHeading>
+  <form class="sign-in" @submit.prevent="signIn">
+    <div class="sign-in__field">
+      <label for="email">Email</label>
+      <input
+        id="email"
+        v-model="email"
+        type="email"
+        autocomplete="username"
+        required
+      />
+    </div>
+    <div class="sign-in__field">
+      <label for="password">Password</label>
+      <input
+        id="password"
+        v-model="password"
+        type="password"
+        autocomplete="current-password"
+        required
+      />
+    </div>
+    <p v-if="error" role="alert" class="sign-in__error">{{ error }}</p>
+    <button type="submit" class="button" :disabled="pending">Sign in</button>
+  </form>
 </template>
+
+<style scoped>
+.sign-in {
+  max-width: 24rem;
+}
+
+.sign-in__field {
+  margin-bottom: var(--space-3);
+}
+
+.sign-in__field label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 700;
+}
+
+.sign-in__field input {
+  width: 100%;
+  padding: var(--space-1);
+  border: 2px solid var(--color-ink);
+  font: inherit;
+}
+
+.sign-in__error {
+  padding: var(--space-1) var(--space-2);
+  border-left: 0.25rem solid var(--tag-red-fg);
+  background: var(--tag-red-bg);
+  color: var(--tag-red-fg);
+}
+</style>

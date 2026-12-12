@@ -15,9 +15,8 @@ async function signOut(): Promise<void> {
 </script>
 
 <template>
-  <main>
-    <h1>Admin</h1>
+  <PageHeading title="Admin">
     <p data-testid="signed-in-as">Signed in as {{ admin?.email }}.</p>
-    <button type="button" @click="signOut">Sign out</button>
-  </main>
+  </PageHeading>
+  <button type="button" class="button" @click="signOut">Sign out</button>
 </template>
