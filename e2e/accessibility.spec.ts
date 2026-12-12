@@ -16,6 +16,10 @@ const pages = [
     path: "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
   },
   {
+    name: "body coverage",
+    path: "/bodies/body_01m9nvzyrnf25txmsjrdjbrec4/coverage",
+  },
+  {
     name: "meeting",
     path: "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03",
   },
