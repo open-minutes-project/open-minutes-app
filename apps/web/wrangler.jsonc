@@ -17,9 +17,18 @@
     {
       "binding": "DB",
       "database_name": "public-meetings",
-      // No database_id: scripts/deploy.mjs looks it up by name (creating the
+      // No database_id: scripts/deploy.ts looks it up by name (creating the
       // database on first deploy) and passes a resolved config to wrangler.
       "migrations_dir": "../../packages/db/migrations",
     },
   ],
+  // Manual imports from the admin API; the ingest Worker consumes them.
+  "queues": {
+    "producers": [
+      {
+        "binding": "IMPORT_QUEUE",
+        "queue": "public-meetings-imports",
+      },
+    ],
+  },
 }

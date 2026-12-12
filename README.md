@@ -78,16 +78,21 @@ fit with the migrations is in
 Pushes to `main` deploy from GitHub Actions once the Cloudflare account is set
 up (issues #38 and #39). The deploy job needs:
 
-- Secret `CLOUDFLARE_API_TOKEN` (Workers Scripts, D1, R2: Edit; Account
-  Settings: Read)
+- Secret `CLOUDFLARE_API_TOKEN` (Workers Scripts, D1, Workers R2 Storage,
+  Queues: Edit; Account Settings: Read)
 - Variable `CLOUDFLARE_ACCOUNT_ID`
 
 Until `CLOUDFLARE_ACCOUNT_ID` is set, the deploy job is skipped. When it runs,
 `scripts/deploy.ts` finds the `public-meetings` D1 database (creating it on the
-first deploy), applies pending migrations to it, and runs `wrangler deploy`. On
-the first deploy it also generates the Worker secret `BETTER_AUTH_SECRET`, which
-signs session cookies; nobody needs to set or see it. The site is served at
-`public-meetings.<account-subdomain>.workers.dev`.
+first deploy), applies pending migrations to it, creates the ingest Worker's R2
+bucket and queue if they're missing, and deploys the ingest Worker and then the
+web app. On the first deploy it also generates the Worker secret
+`BETTER_AUTH_SECRET`, which signs session cookies; nobody needs to set or see
+it. The site is served at `public-meetings.<account-subdomain>.workers.dev`.
+
+Imports run from the ingest Worker every six hours for each enabled source. An
+admin can start one for a single source with
+`POST /api/admin/sources/{id}/import`.
 
 To deploy from a laptop, export the same two values and run
 `pnpm build && pnpm deploy:web`.

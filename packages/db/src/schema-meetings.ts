@@ -22,6 +22,12 @@ export interface MeetingTable {
   closed: Generated<number>;
   url: string | null;
   extras: Generated<string>;
+  /** The source that owns this record (ADR 0006); null if hand-entered. */
+  source_id: Generated<string | null>;
+  last_import_run_id: Generated<string | null>;
+  last_raw_payload_id: Generated<string | null>;
+  /** The latest ref to read this meeting with; matching uses identifiers. */
+  source_ref: Generated<string | null>;
   created_at: Generated<string>;
   updated_at: Generated<string>;
 }
@@ -55,6 +61,7 @@ export interface MatterTable {
   classification: MatterClassification | null;
   description: string | null;
   extras: Generated<string>;
+  source_id: Generated<string | null>;
   created_at: Generated<string>;
   updated_at: Generated<string>;
 }
@@ -72,6 +79,9 @@ export interface AgendaItemTable {
   title: string;
   description: string | null;
   extras: Generated<string>;
+  /** The source that owns this record (ADR 0006); null if hand-entered. */
+  source_id: Generated<string | null>;
+  last_import_run_id: Generated<string | null>;
   created_at: Generated<string>;
   updated_at: Generated<string>;
 }
@@ -99,6 +109,9 @@ export interface ArtifactTable {
   /** Transcripts only. */
   origin: TranscriptOrigin | null;
   extras: Generated<string>;
+  /** The source that owns this record (ADR 0006); null if hand-entered. */
+  source_id: Generated<string | null>;
+  last_import_run_id: Generated<string | null>;
   created_at: Generated<string>;
   updated_at: Generated<string>;
 }

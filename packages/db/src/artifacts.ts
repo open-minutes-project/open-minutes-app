@@ -50,9 +50,11 @@ export async function recordArtifactVersion(
     .executeTakeFirst();
   if (
     latest &&
-    latest.source_url === retrieval.sourceUrl &&
-    latest.content_hash === contentHash &&
-    latest.stage === stage
+    !versionDiffers(latest, {
+      sourceUrl: retrieval.sourceUrl,
+      contentHash,
+      stage,
+    })
   ) {
     return { id: latest.id, created: false };
   }
@@ -71,4 +73,41 @@ export async function recordArtifactVersion(
     })
     .execute();
   return { id, created: true };
+}
+
+/**
+ * Whether a retrieval needs a new version. It does when the URL or minutes
+ * stage changed, or when both sides have a content hash and they differ. A
+ * retrieval without a hash (the bytes weren't read) never counts as changed
+ * content.
+ * @param latest The artifact's current version.
+ * @param latest.source_url Its URL.
+ * @param latest.content_hash Its hash, if known.
+ * @param latest.stage Its minutes stage, if any.
+ * @param next What was just retrieved.
+ * @param next.sourceUrl The URL it was read from.
+ * @param next.contentHash Its hash, if the bytes were read.
+ * @param next.stage Its minutes stage, if any.
+ * @returns True when a new version should be recorded.
+ */
+export function versionDiffers(
+  latest: {
+    source_url: string;
+    content_hash: string | null;
+    stage: MinutesStage | null;
+  },
+  next: {
+    sourceUrl: string;
+    contentHash: string | null;
+    stage: MinutesStage | null;
+  },
+): boolean {
+  if (latest.source_url !== next.sourceUrl || latest.stage !== next.stage) {
+    return true;
+  }
+  return (
+    next.contentHash !== null &&
+    latest.content_hash !== null &&
+    next.contentHash !== latest.content_hash
+  );
 }

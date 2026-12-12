@@ -181,9 +181,24 @@ importers:
       '@pma/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@pma/source-boardbook':
+        specifier: workspace:*
+        version: link:../../plugins/source-boardbook
+      '@pma/source-clackamas-county':
+        specifier: workspace:*
+        version: link:../../plugins/source-clackamas-county
+      '@pma/source-diligent-community':
+        specifier: workspace:*
+        version: link:../../plugins/source-diligent-community
+      '@pma/source-example':
+        specifier: workspace:*
+        version: link:../../plugins/source-example
       '@pma/source-sdk':
         specifier: workspace:*
         version: link:../../packages/source-sdk
+      kysely:
+        specifier: ^0.29.9
+        version: 0.29.9
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261210.1
