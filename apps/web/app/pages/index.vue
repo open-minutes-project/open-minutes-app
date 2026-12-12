@@ -1,11 +1,11 @@
 <script setup lang="ts">
 const { data: site } = await useFetch("/api/site");
 
-useHead({ title: () => site.value?.name ?? "Public Meetings" });
+useHead({ title: () => site.value?.name ?? "Open Minutes Project" });
 </script>
 
 <template>
-  <PageHeading :title="site?.name ?? 'Public Meetings'">
+  <PageHeading :title="site?.name ?? 'Open Minutes Project'">
     <p>
       Agendas, packets, minutes and recordings from local public bodies,
       gathered in one place.

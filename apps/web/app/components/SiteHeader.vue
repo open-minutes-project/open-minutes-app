@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { data: site } = await useFetch("/api/site");
-const siteName = computed(() => site.value?.name ?? "Public Meetings");
+const siteName = computed(() => site.value?.name ?? "Open Minutes Project");
 </script>
 
 <template>

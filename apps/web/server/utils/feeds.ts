@@ -16,14 +16,24 @@ export async function requireFeedBody(event: H3Event): Promise<BodyDetail> {
 }
 
 /**
+ * The site's canonical origin, for links read outside the site. Feeds use it
+ * whichever host served them, so subscribers see one set of links and UIDs.
+ * @param event The current request.
+ * @returns An origin such as `https://openminutesproject.org`.
+ */
+export function siteOrigin(event: H3Event): string {
+  return new URL(useRuntimeConfig(event).public.siteUrl).origin;
+}
+
+/**
  * Builds absolute meeting links for feeds, which are read outside the site.
- * @param event The current request, for the site's origin.
+ * @param event The current request.
  * @returns A function from a meeting to its page's absolute URL.
  */
 export function absoluteMeetingUrl(
   event: H3Event,
 ): (meeting: Parameters<typeof meetingPath>[0]) => string {
-  const { origin } = getRequestURL(event);
+  const origin = siteOrigin(event);
   return (meeting) => `${origin}${meetingPath(meeting)}`;
 }
 

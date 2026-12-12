@@ -10,6 +10,15 @@
     // Declared here because Workers with static assets don't inject it.
     "binding": "ASSETS",
   },
+  // Served on the project's domain (a zone in the same Cloudflare account);
+  // `wrangler deploy` creates the Custom Domains and their DNS records. The
+  // deploy token needs "Workers Routes: Edit" on that zone. workers.dev stays
+  // on, so the old URL keeps working; pages name the domain as canonical.
+  "routes": [
+    { "pattern": "openminutesproject.org", "custom_domain": true },
+    { "pattern": "www.openminutesproject.org", "custom_domain": true },
+  ],
+  "workers_dev": true,
   "observability": {
     "enabled": true,
   },

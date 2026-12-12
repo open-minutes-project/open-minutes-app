@@ -5,7 +5,7 @@
  */
 
 const UA =
-  "PublicMeetingsBot/1.0 (+https://github.com/htunnicliff/public-meetings-app)";
+  "OpenMinutesBot/1.0 (+https://github.com/htunnicliff/public-meetings-app)";
 
 /** One transcript line with its start time in seconds. */
 export interface Segment {
