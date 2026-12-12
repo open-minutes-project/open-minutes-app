@@ -249,6 +249,19 @@ Legistar, Granicus, CivicClerk and PrimeGov, none of which these bodies use, and
 civic-scraper is no longer publicly maintained. Its terms forbid "data mining"
 and "any automated extraction", so it can't be a source even if it did.
 
+## Open questions
+
+- Do NCSD's YouTube board meeting videos each have a caption track?
+  DistrictView's transcripts suggest most do, but per-video tracks weren't
+  checked because YouTube rate-limits requests from cloud machines. Check with
+  the YouTube Data API (`captions.list`) when building the NCSD plugin.
+- Do Happy Valley's Zoom cloud recordings include Zoom's audio transcript or
+  captions? The share pages need a browser session, so this wasn't checked. It
+  decides whether Happy Valley needs speech-to-text.
+- How long does Happy Valley keep Zoom recordings? A November 2026 link worked
+  and August 2025 links were gone, so the retention period is somewhere in
+  between. Archiving them promptly is tracked in its own issue.
+
 Sources: the sites and datasets linked above, read 2026-12-12. LocalView and
 DistrictView counts come from `meta_localview.parquet` and
 `meta_districtview.parquet` in their Dataverse releases.
