@@ -1,0 +1,163 @@
+<script setup lang="ts">
+const route = useRoute();
+
+const { data: body } = await useFetch(() => `/api/bodies/${route.params.id}`);
+
+if (!body.value) {
+  throw createError({
+    statusCode: 404,
+    statusMessage: "Body not found",
+    fatal: true,
+  });
+}
+
+// IDs are permanent; the slug follows the current name. Send old or missing
+// slugs to the canonical URL.
+if (route.path !== body.value.path) {
+  await navigateTo(body.value.path, { redirectCode: 301, replace: true });
+}
+
+useHead({ title: () => body.value?.name ?? "Body" });
+
+const details = computed(() => {
+  const b = body.value!;
+  return [
+    {
+      label: "Jurisdiction",
+      value: b.jurisdiction.name,
+      to: b.jurisdiction.path,
+    },
+    { label: "Part of", value: b.parent?.name, to: b.parent?.path },
+    { label: "Kind", value: bodyKindLabels[b.classification] },
+    {
+      label: "Founded",
+      value: b.foundingDate ? formatDate(b.foundingDate) : null,
+    },
+    {
+      label: "Dissolved",
+      value: b.dissolutionDate ? formatDate(b.dissolutionDate) : null,
+    },
+    {
+      label: "Website",
+      value: b.url ? "Official page" : null,
+      href: b.url ?? undefined,
+    },
+  ];
+});
+
+const relationText: Record<string, Record<string, string>> = {
+  succeeded_by: { to: "Succeeded by", from: "Succeeded" },
+  merged_into: { to: "Merged into", from: "Absorbed" },
+};
+
+/**
+ * Describes when a name was in use.
+ * @param name An other-name entry.
+ * @param name.startDate When it started, if known.
+ * @param name.endDate When it stopped, if known.
+ * @returns Such as "until June 2020", or an empty string.
+ */
+function nameSpan(name: {
+  startDate: string | null;
+  endDate: string | null;
+}): string {
+  const { startDate, endDate } = name;
+  if (startDate && endDate) {
+    return `${formatDate(startDate)} to ${formatDate(endDate)}`;
+  }
+  if (endDate) return `until ${formatDate(endDate)}`;
+  if (startDate) return `from ${formatDate(startDate)}`;
+  return "";
+}
+</script>
+
+<template>
+  <template v-if="body">
+    <AppBreadcrumbs
+      :items="[
+        { label: 'Home', to: '/' },
+        { label: 'Jurisdictions', to: '/jurisdictions' },
+        { label: body.jurisdiction.name, to: body.jurisdiction.path },
+        { label: body.name },
+      ]"
+    />
+    <PageHeading :title="body.name" :caption="body.jurisdiction.name">
+      <p v-if="body.description">{{ body.description }}</p>
+    </PageHeading>
+
+    <DetailList :items="details" />
+
+    <template v-if="body.subcommittees.length">
+      <h2>Subcommittees</h2>
+      <ul>
+        <li v-for="sub in body.subcommittees" :key="sub.id">
+          <NuxtLink :to="sub.path">{{ sub.name }}</NuxtLink>
+        </li>
+      </ul>
+    </template>
+
+    <template v-if="body.otherNames.length || body.relations.length">
+      <h2>History</h2>
+      <ul>
+        <li v-for="name in body.otherNames" :key="name.name">
+          Also known as {{ name.name }}
+          <template v-if="nameSpan(name)">({{ nameSpan(name) }})</template>
+        </li>
+        <li v-for="rel in body.relations" :key="rel.kind + rel.body.id">
+          {{ relationText[rel.kind]?.[rel.direction] }}
+          <NuxtLink :to="rel.body.path">{{ rel.body.name }}</NuxtLink>
+          <template v-if="rel.date"> on {{ formatDate(rel.date) }}</template>
+        </li>
+      </ul>
+    </template>
+
+    <h2>Why it's tracked</h2>
+    <template v-if="body.legalBasis.length">
+      <p>
+        The legal basis that makes this body subject to Oregon's Public Meetings
+        Law.
+      </p>
+      <ul class="legal-basis">
+        <li v-for="(basis, index) in body.legalBasis" :key="index">
+          <strong>{{ subjectKindLabels[basis.subjectKind] }}</strong>
+          <template v-if="basis.actsThrough">
+            ({{ ""
+            }}<NuxtLink :to="basis.actsThrough.path">{{
+              basis.actsThrough.name
+            }}</NuxtLink
+            >)</template
+          >
+          <template v-if="basis.authority">
+            under
+            <a
+              v-if="basis.authority.sourceUrl"
+              :href="basis.authority.sourceUrl"
+              rel="external noopener"
+              >{{ basis.authority.citation }}</a
+            >
+            <template v-else>{{ basis.authority.citation }}</template>:
+            {{ basis.authority.label }}.
+          </template>
+          <template v-if="basis.note"> {{ basis.note }}</template>
+          <template v-if="basis.evidenceUrl">
+            {{ " "
+            }}<ExternalDocumentLink
+              :href="basis.evidenceUrl"
+              label="Evidence"
+            />
+          </template>
+          <span v-if="basis.verifiedAt" class="text-muted">
+            Checked {{ formatDate(basis.verifiedAt) }}.</span
+          >
+        </li>
+      </ul>
+    </template>
+    <p v-else>No legal basis has been recorded for this body yet.</p>
+  </template>
+</template>
+
+<style scoped>
+.legal-basis li + li {
+  margin-top: var(--space-1);
+}
+</style>

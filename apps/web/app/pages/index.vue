@@ -11,6 +11,11 @@ useHead({ title: () => site.value?.name ?? "Public Meetings" });
       gathered in one place.
     </p>
   </PageHeading>
+  <p>
+    <NuxtLink to="/jurisdictions"
+      >Browse jurisdictions and public bodies</NuxtLink
+    >
+  </p>
   <p v-if="site?.name" data-testid="db-status">Connected to the database.</p>
   <p v-else data-testid="db-status">The database has no site name yet.</p>
 </template>

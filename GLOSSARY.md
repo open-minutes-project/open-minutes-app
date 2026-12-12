@@ -20,6 +20,10 @@ _Avoid_: Organization, committee (as the general term), group
 **Legal basis**: The law that makes a **Body** subject to open meeting
 requirements, and so the reason it is tracked.
 
+**Legal authority**: One citable provision of law, such as `ORS 192.660(2)(e)`,
+that a **Legal basis** or a **Closed session** cites. _Avoid_: Statute (alone),
+rule, code section
+
 **Person**: An individual who serves on, or appears before, a **Body**. _Avoid_:
 Official, member (as the general term), legislator
 

@@ -23,6 +23,7 @@ esbuild
 HACC
 happyvalleyor
 highbond
+hjkmnp
 ical
 Kysely
 landuse
@@ -50,6 +51,7 @@ shellcheck
 shellcheckrc
 shfmt
 Sparq
+strftime
 UCDZICB
 uncaptioned
 untranscribed
