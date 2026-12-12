@@ -11,6 +11,10 @@ export interface CloudflareEnv {
    * `scripts/deploy.ts`); `.dev.vars` locally.
    */
   BETTER_AUTH_SECRET?: string;
+  /**
+   * YouTube Data API key, optional. Only the #35 captions spike reads it.
+   */
+  YOUTUBE_API_KEY?: string;
 }
 
 declare module "h3" {
