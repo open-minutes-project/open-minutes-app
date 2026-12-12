@@ -6,7 +6,10 @@ import type { Database } from "./schema.ts";
 
 export type * from "./schema.ts";
 export * from "./bodies.ts";
+export * from "./artifacts.ts";
 export * from "./body-detail.ts";
+export * from "./meeting-detail.ts";
+export * from "./meetings.ts";
 export * from "./provenance.ts";
 export * from "./typeid.ts";
 

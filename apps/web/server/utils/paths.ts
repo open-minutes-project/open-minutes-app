@@ -1,4 +1,4 @@
-import { slugify } from "@pma/db";
+import { localDate, slugify } from "@pma/db";
 
 /**
  * Canonical page path for a jurisdiction. The ID does the lookup; the slug is
@@ -25,4 +25,24 @@ export function jurisdictionPath(jurisdiction: {
  */
 export function bodyPath(body: { id: string; name: string }): string {
   return `/bodies/${body.id}/${slugify(body.name)}`;
+}
+
+/**
+ * Canonical page path for a meeting: the ID, then its title and local date
+ * for people reading the URL. See {@link jurisdictionPath}.
+ * @param meeting The meeting's ID, title, start and time zone.
+ * @param meeting.id Its TypeID.
+ * @param meeting.title Its current title.
+ * @param meeting.startAt Its start, UTC ISO 8601.
+ * @param meeting.timeZone Its IANA time zone.
+ * @returns A path such as `/meetings/meeting_01…/business-meeting-2026-12-03`.
+ */
+export function meetingPath(meeting: {
+  id: string;
+  title: string;
+  startAt: string;
+  timeZone: string;
+}): string {
+  const date = localDate(meeting.startAt, meeting.timeZone);
+  return `/meetings/${meeting.id}/${slugify(meeting.title)}-${date}`;
 }

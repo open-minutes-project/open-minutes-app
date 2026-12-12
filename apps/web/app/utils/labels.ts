@@ -51,3 +51,81 @@ export function formatDate(date: string): string {
   if (!monthName) return year!;
   return day ? `${Number(day)} ${monthName} ${year}` : `${monthName} ${year}`;
 }
+
+export const artifactTypeLabels: Record<string, string> = {
+  agenda: "Agenda",
+  packet: "Packet",
+  minutes: "Minutes",
+  attachment: "Attachment",
+  video: "Video",
+  audio: "Audio",
+  transcript: "Transcript",
+};
+
+/**
+ * Names an artifact by type, saying whether minutes are draft or approved.
+ * @param type The artifact type.
+ * @param stage The current version's minutes stage, if any.
+ * @returns Such as "Agenda" or "Draft minutes".
+ */
+export function artifactLabel(type: string, stage?: string | null): string {
+  if (type === "minutes" && stage === "draft") return "Draft minutes";
+  if (type === "minutes" && stage === "approved") return "Approved minutes";
+  return artifactTypeLabels[type] ?? type;
+}
+
+/**
+ * Short file format name for a media type, shown next to document links.
+ * @param mediaType Such as `application/pdf`.
+ * @returns Such as "PDF", or `undefined` for web pages and unknown types.
+ */
+export function formatName(mediaType: string | null): string | undefined {
+  if (!mediaType) return undefined;
+  if (mediaType === "application/pdf") return "PDF";
+  if (mediaType.startsWith("audio/")) return "Audio";
+  if (mediaType.startsWith("video/")) return "Video";
+  return undefined;
+}
+
+/**
+ * Parts of an instant in a time zone.
+ * @param instant UTC ISO 8601.
+ * @param timeZone IANA time zone.
+ * @returns Named parts from `Intl.DateTimeFormat`.
+ */
+function zonedParts(instant: string, timeZone: string): Record<string, string> {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).formatToParts(new Date(instant));
+  return Object.fromEntries(parts.map((p) => [p.type, p.value]));
+}
+
+/**
+ * A meeting's local date, the way people write it.
+ * @param instant UTC ISO 8601.
+ * @param timeZone The meeting's IANA time zone.
+ * @returns Such as "3 December 2026".
+ */
+export function formatMeetingDate(instant: string, timeZone: string): string {
+  const p = zonedParts(instant, timeZone);
+  return `${p.day} ${p.month} ${p.year}`;
+}
+
+/**
+ * A meeting's local start, with weekday, time and zone.
+ * @param instant UTC ISO 8601.
+ * @param timeZone The meeting's IANA time zone.
+ * @returns Such as "Thursday 3 December 2026, 10:00 am PST".
+ */
+export function formatMeetingTime(instant: string, timeZone: string): string {
+  const p = zonedParts(instant, timeZone);
+  const period = (p.dayPeriod ?? "").toLowerCase();
+  return `${p.weekday} ${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} ${period} ${p.timeZoneName}`;
+}

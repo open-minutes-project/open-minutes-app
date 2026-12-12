@@ -19,6 +19,40 @@ if (route.path !== body.value.path) {
 
 useHead({ title: () => body.value?.name ?? "Body" });
 
+const { data: meetings } = await useFetch(
+  () => `/api/bodies/${route.params.id}/meetings`,
+  { default: () => ({ upcoming: [], past: [] }) },
+);
+
+const meetingColumns = [
+  { key: "date", label: "Date" },
+  { key: "title", label: "Meeting" },
+  { key: "status", label: "Status" },
+  { key: "records", label: "Records" },
+];
+
+/**
+ * Shapes meetings as table rows.
+ * @param list Meetings from the API.
+ * @returns One row per meeting.
+ */
+function meetingRows(list: typeof meetings.value.upcoming) {
+  const now = new Date();
+  return list.map((m) => ({
+    id: m.id,
+    path: m.path,
+    date: formatMeetingDate(m.startAt, m.timeZone),
+    title: m.title,
+    status: m.status,
+    closed: m.closed,
+    past: new Date(m.startAt) < now,
+    records: m.artifactTypes
+      .filter((t) => t !== "attachment")
+      .map((t) => artifactTypeLabels[t])
+      .join(", "),
+  }));
+}
+
 const details = computed(() => {
   const b = body.value!;
   return [
@@ -86,6 +120,38 @@ function nameSpan(name: {
     </PageHeading>
 
     <DetailList :items="details" />
+
+    <h2>Meetings</h2>
+    <template v-for="group in ['upcoming', 'past'] as const" :key="group">
+      <DataTable
+        v-if="meetings[group].length"
+        :caption="group === 'upcoming' ? 'Upcoming meetings' : 'Past meetings'"
+        :columns="meetingColumns"
+        :rows="meetingRows(meetings[group])"
+        row-key="id"
+        row-header="date"
+      >
+        <template #cell-date="{ row }">
+          <NuxtLink :to="row.path">{{ row.date }}</NuxtLink>
+        </template>
+        <template #cell-status="{ row }">
+          <MeetingStatusTag :status="row.status" :past="row.past" />
+          <template v-if="row.closed">
+            {{ " " }}<AppTag tone="red">Closed session</AppTag>
+          </template>
+        </template>
+        <template #cell-records="{ row }">
+          {{ row.records || "None found yet" }}
+        </template>
+      </DataTable>
+      <p v-else>
+        {{
+          group === "upcoming"
+            ? "No upcoming meetings are known."
+            : "No past meetings have been recorded yet."
+        }}
+      </p>
+    </template>
 
     <template v-if="body.subcommittees.length">
       <h2>Subcommittees</h2>

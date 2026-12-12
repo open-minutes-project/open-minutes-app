@@ -50,17 +50,28 @@ export async function createTestDatabase(): Promise<TestDatabase> {
 }
 
 /**
- * Splits a migration file into statements. Good enough for plain DDL and
- * inserts; not for triggers or string literals containing `;`.
+ * Splits a migration file into statements. Handles plain DDL, inserts and
+ * triggers (whose bodies hold their own `;` up to `END`); not string
+ * literals containing `;`.
  * @param sql The contents of a migration file.
  * @returns Each statement, without comments.
  */
 export function splitStatements(sql: string): string[] {
-  return sql
+  const statements: string[] = [];
+  let current = "";
+  const parts = sql
     .split("\n")
     .filter((line) => !line.trimStart().startsWith("--"))
     .join("\n")
-    .split(";")
-    .map((s) => s.trim())
-    .filter(Boolean);
+    .split(";");
+  for (const part of parts) {
+    current = current ? `${current};${part}` : part;
+    const inTrigger =
+      /^\s*CREATE\s+TRIGGER\b/iu.test(current) && !/\bEND\s*$/iu.test(current);
+    if (!inTrigger) {
+      if (current.trim()) statements.push(current.trim());
+      current = "";
+    }
+  }
+  return statements;
 }
