@@ -140,6 +140,25 @@ export function ensureResources(dir: string): void {
 }
 
 /**
+ * Explains a missing database. The usual cause is wrangler pointing at a
+ * different account from the one CI deploys to, so name the account searched.
+ * @param name The database name.
+ * @returns A message that says how to point wrangler at the right account.
+ */
+function missingDatabaseMessage(name: string): string {
+  const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+  return [
+    `No D1 database named "${name}" in ${account ? `account ${account}` : "the account wrangler chose"}.`,
+    "It's created by the first deploy, in the account set by the repo's CLOUDFLARE_ACCOUNT_ID variable.",
+    "Point wrangler at that account and try again:",
+    "  export CLOUDFLARE_ACCOUNT_ID=<the repo variable's value>",
+    "and either run `pnpm --filter @pma/web exec wrangler login` with a user who can reach it,",
+    "or export CLOUDFLARE_API_TOKEN=<a token for that account with D1 Edit>.",
+    "`pnpm --filter @pma/web exec wrangler whoami` shows which accounts wrangler can see.",
+  ].join("\n");
+}
+
+/**
  * Writes `wrangler.deploy.json` next to a Worker's `wrangler.jsonc`, with
  * each D1 database's ID filled in, looked up by name, so IDs never have to be
  * copied into the repo.
@@ -161,7 +180,7 @@ export function writeDeployConfig(
       id = findDatabaseId(db.database_name);
     }
     if (!id) {
-      throw new Error(`Couldn't find D1 database "${db.database_name}"`);
+      throw new Error(missingDatabaseMessage(db.database_name));
     }
     db.database_id = id;
   }
