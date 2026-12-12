@@ -23,6 +23,11 @@ const pages = [
     name: "person",
     path: "/people/person_01m9nxjx1re7grhsn2rqs12h3f/craig-roberts",
   },
+  { name: "search", path: "/search" },
+  {
+    name: "search results",
+    path: "/search?q=bridge&jurisdiction=jurisdiction_01m9nvzyrmf25txmqrqmgdywqe",
+  },
   { name: "admin sign-in", path: "/admin/sign-in" },
 ];
 
