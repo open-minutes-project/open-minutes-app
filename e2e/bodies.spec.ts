@@ -71,3 +71,10 @@ test("an unknown ID is a 404", async ({ page }) => {
   );
   expect(response?.status()).toBe(404);
 });
+
+test("a body page says when its records were last verified", async ({
+  page,
+}) => {
+  await page.goto(c4Path);
+  await expect(page.getByText("Last verified")).toBeVisible();
+});

@@ -93,6 +93,26 @@ const rows: {
     <CoverageStatus state="not_expected" />
   </p>
 
+  <h2>Import status tags</h2>
+  <p>
+    <ImportStatusTag status="running" />
+    {{ " " }}
+    <ImportStatusTag status="succeeded" />
+    {{ " " }}
+    <ImportStatusTag status="partial" />
+    {{ " " }}
+    <ImportStatusTag status="failed" />
+  </p>
+
+  <h2>Buttons</h2>
+  <p>
+    <button type="button" class="button">Primary action</button>
+    {{ " " }}
+    <button type="button" class="button button--secondary">
+      Secondary action
+    </button>
+  </p>
+
   <h2>Links to external documents</h2>
   <ul>
     <li>

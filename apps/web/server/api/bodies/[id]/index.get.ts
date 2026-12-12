@@ -1,4 +1,4 @@
-import { getBody, type BodyRef } from "@pma/db";
+import { getBody, getBodyLastVerifiedAt, type BodyRef } from "@pma/db";
 
 /**
  * Adds the canonical page path to a body reference.
@@ -10,18 +10,21 @@ function withPath(ref: BodyRef): BodyRef & { path: string } {
 }
 
 /**
- * One body with its jurisdiction, related bodies and legal basis.
+ * One body with its jurisdiction, related bodies, legal basis, and when an
+ * import last confirmed its records.
  * @param event The current request; `id` is a body TypeID.
  * @returns The body, with canonical paths for every linked record.
  */
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") ?? "";
-  const body = await getBody(useDb(event), id);
+  const db = useDb(event);
+  const body = await getBody(db, id);
   if (!body) {
     throw createError({ statusCode: 404, statusMessage: "No such body" });
   }
   return {
     ...body,
+    lastVerifiedAt: await getBodyLastVerifiedAt(db, body.id),
     path: bodyPath(body),
     feeds: feedPaths(body.id),
     jurisdiction: {

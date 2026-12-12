@@ -4,9 +4,9 @@
  * manual imports the same way.
  */
 import { createDb } from "@pma/db";
+import { plugins } from "@pma/plugins";
 import { createPoliteFetch } from "@pma/source-sdk";
 
-import { plugins } from "./plugins.ts";
 import {
   replayImport,
   runImport,

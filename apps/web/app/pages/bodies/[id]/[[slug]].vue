@@ -113,6 +113,12 @@ const details = computed(() => {
       value: b.url ? "Official page" : null,
       href: b.url ?? undefined,
     },
+    {
+      label: "Last verified",
+      value: b.lastVerifiedAt
+        ? `${formatTimestamp(b.lastVerifiedAt)}, from the official source`
+        : "Not yet checked against an official source",
+    },
   ];
 });
 
