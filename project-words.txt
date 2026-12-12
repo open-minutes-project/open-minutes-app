@@ -2,6 +2,7 @@ Acquia
 advancedsearch
 agendawatch
 Ahrefs
+Aspose
 autoincrement
 biglocalnews
 boardbook
@@ -19,6 +20,7 @@ dedup
 Deepgram
 districtview
 dochub
+domhandler
 esbuild
 HACC
 happyvalleyor
@@ -34,6 +36,7 @@ localview
 lookback
 mediastream
 Milwaukie
+Minutespdf
 Multnomah
 NCES
 nclack
