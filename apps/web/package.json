@@ -17,9 +17,12 @@
     "@pma/auth": "workspace:*",
     "@pma/db": "workspace:*",
     "@pma/feeds": "workspace:*",
+    "@pma/plugins": "workspace:*",
+    "kysely": "^0.29.9",
     "nuxt": "^4.7.1",
     "vue": "^3.5.47",
-    "vue-router": "^5.7.1"
+    "vue-router": "^5.7.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",

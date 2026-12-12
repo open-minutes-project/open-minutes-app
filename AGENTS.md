@@ -31,14 +31,16 @@ same on every push.
   plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only
   (lint blocks `node:` imports outside tests). How to write and test one:
   `packages/source-sdk/README.md`; copy `plugins/source-example`.
+- `packages/plugins`: the plugin registry (`src/registry.ts`; register new
+  plugins there), shared by the ingest Worker and the admin sources pages, which
+  check settings against each plugin's `configSchema`.
 - `workers/ingest`: import Worker. A cron queues one import per enabled
   `source`; the queue consumer runs it (`src/run.ts`): raw payloads go to R2,
   plugin output is validated, and each meeting is written in one D1 batch.
   Documents (not video) are copied to the `DOCUMENTS` bucket keyed by SHA-256
   (`src/documents.ts`, `src/upsert-versions.ts`); the web app serves a version's
-  copy at `/documents/{versionId}`. Register a new plugin in `src/plugins.ts`.
-  Tests use `src/test-harness.ts` (in-memory D1 and R2, example plugin
-  fixtures).
+  copy at `/documents/{versionId}`. Tests use `src/test-harness.ts` (in-memory
+  D1 and R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations

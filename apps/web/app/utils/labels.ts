@@ -129,3 +129,17 @@ export function formatMeetingTime(instant: string, timeZone: string): string {
   const period = (p.dayPeriod ?? "").toLowerCase();
   return `${p.weekday} ${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} ${period} ${p.timeZoneName}`;
 }
+
+/** The zone admin and verification times are shown in: the site's area. */
+export const siteTimeZone = "America/Los_Angeles";
+
+/**
+ * A moment, such as when an import ran, in the site's time zone.
+ * @param instant UTC ISO 8601.
+ * @returns Such as "12 December 2026, 1:27 pm PST".
+ */
+export function formatTimestamp(instant: string): string {
+  const p = zonedParts(instant, siteTimeZone);
+  const period = (p.dayPeriod ?? "").toLowerCase();
+  return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} ${period} ${p.timeZoneName}`;
+}
