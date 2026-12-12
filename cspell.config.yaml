@@ -8,6 +8,8 @@ ignorePaths:
   - pnpm-lock.yaml
   - skills-lock.json
   - .gitignore
+  # Saved source pages and snapshots of what plugins read from them.
+  - plugins/*/fixtures/**
 dictionaries:
   - project-words
 dictionaryDefinitions:
