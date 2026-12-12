@@ -1,0 +1,102 @@
+/**
+ * Creates the admin account, or resets its password. Public sign-up is off,
+ * so this is how the owner gets in.
+ *
+ *   pnpm admin:create --email you@example.org --name "Your Name"           # local D1
+ *   pnpm admin:create --email you@example.org --name "Your Name" --remote  # production
+ *
+ * Asks for the password (or reads ADMIN_PASSWORD), hashes it with Better
+ * Auth, and runs the SQL from `adminSql` with `wrangler d1 execute`. Running
+ * it again for the same email sets a new password and signs out every
+ * session. `--remote` needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,
+ * or `wrangler login`.
+ */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+
+import { adminSql } from "../packages/auth/src/admin-sql.ts";
+import { deployConfig, wrangler, writeDeployConfig } from "./lib/wrangler.ts";
+
+/**
+ * Reads a line from the terminal without echoing it.
+ * @param prompt Shown before the input.
+ * @returns What was typed, without the newline.
+ */
+function readHidden(prompt: string): Promise<string> {
+  const { stdin, stdout } = process;
+  if (!stdin.isTTY) {
+    throw new Error("No terminal to ask for a password: set ADMIN_PASSWORD");
+  }
+  stdout.write(prompt);
+  stdin.setRawMode(true);
+  stdin.resume();
+  stdin.setEncoding("utf8");
+  return new Promise((resolve, reject) => {
+    let value = "";
+    const onData = (chunk: string): void => {
+      for (const char of chunk) {
+        if (char === "\r" || char === "\n") {
+          stdin.setRawMode(false);
+          stdin.pause();
+          stdin.off("data", onData);
+          stdout.write("\n");
+          resolve(value);
+          return;
+        }
+        if (char === "\u0003") {
+          stdin.setRawMode(false);
+          reject(new Error("Cancelled"));
+          return;
+        }
+        value = char === "\u007F" ? value.slice(0, -1) : value + char;
+      }
+    };
+    stdin.on("data", onData);
+  });
+}
+
+const { values } = parseArgs({
+  options: {
+    email: { type: "string" },
+    name: { type: "string" },
+    remote: { type: "boolean", default: false },
+  },
+});
+
+if (!values.email) {
+  throw new Error(
+    'Usage: pnpm admin:create --email <email> [--name "<name>"] [--remote]',
+  );
+}
+
+let password = process.env.ADMIN_PASSWORD;
+if (!password) {
+  password = await readHidden("Password: ");
+  if ((await readHidden("Again: ")) !== password) {
+    throw new Error("Passwords don't match");
+  }
+}
+
+const sql = await adminSql({
+  email: values.email,
+  name: values.name ?? values.email,
+  password,
+});
+
+const dir = mkdtempSync(join(tmpdir(), "create-admin-"));
+try {
+  const file = join(dir, "admin.sql");
+  writeFileSync(file, sql, { mode: 0o600 });
+  const target = values.remote
+    ? ["--remote", "--config", deployConfig]
+    : ["--local"];
+  if (values.remote) {
+    writeDeployConfig(false);
+  }
+  wrangler(["d1", "execute", "DB", ...target, "--file", file, "--yes"]);
+  console.log(`${values.email} is an admin.`);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}

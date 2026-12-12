@@ -21,6 +21,10 @@ same on every push.
   AA.
 - `packages/db`: Kysely schema types, queries, and the SQL migrations shared by
   every Worker. Query helpers live here so they're unit-testable.
+- `packages/auth`: Better Auth config shared by the web app and its tests.
+  Admin-only server routes go under `server/api/admin/`, which
+  `server/middleware/admin.ts` guards; admin pages go under `app/pages/admin/`.
+  Better Auth's tables are ordinary migrations (ADR 0007).
 - `packages/source-sdk`, `plugins/source-*`: source plugin interface and
   plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only
   (lint blocks `node:` imports outside tests). How to write and test one:

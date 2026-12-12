@@ -2,6 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "admin:create": "node scripts/create-admin.ts",
     "build": "pnpm --filter @pma/web build",
     "check": "pnpm run lint && pnpm run format:check && pnpm run spell",
     "deploy:web": "node scripts/deploy.ts",
