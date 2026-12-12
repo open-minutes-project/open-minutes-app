@@ -3,6 +3,14 @@ import { defineConfig, devices } from "@playwright/test";
 const isCI = Boolean(process.env.CI);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 
+/** The admin that `e2e/admin.spec.ts` signs in as, created before the server starts. */
+export const e2eAdmin = {
+  email: "e2e-admin@example.org",
+  password: "e2e admin password",
+};
+// Only signs cookies for the local test server.
+const e2eSecret = "e2e-only-secret-not-used-anywhere-else";
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -16,10 +24,13 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   // Serves the production build (`pnpm build` first) in workerd via
-  // `wrangler dev`, against a local D1 with migrations applied.
+  // `wrangler dev`, against a local D1 with migrations applied and an admin.
   webServer: {
-    command:
-      "pnpm --filter @pma/web migrate:local && pnpm --filter @pma/web preview",
+    command: [
+      "pnpm --filter @pma/web migrate:local",
+      `ADMIN_PASSWORD='${e2eAdmin.password}' pnpm admin:create --email ${e2eAdmin.email}`,
+      `pnpm --filter @pma/web preview --var BETTER_AUTH_SECRET:${e2eSecret}`,
+    ].join(" && "),
     url: baseURL,
     reuseExistingServer: !isCI,
   },
