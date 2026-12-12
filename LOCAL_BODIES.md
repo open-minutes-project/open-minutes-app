@@ -236,8 +236,10 @@ Details, URL patterns and API shapes:
   city's WordPress calendar repeats it, but that site blocks cloud requests, so
   parse the agenda instead.
 - Recordings are Zoom cloud links at the end of the minutes, marked "not a
-  permanent link". Links from 2025 are already dead. Cache recordings as soon as
-  minutes appear. No YouTube.
+  permanent link". Links from mid-2025 are already dead; December 2025 still
+  plays. Each recording carries Zoom's own audio transcript (WebVTT, with
+  speaker labels), so the Council needs no speech-to-text. Capture the
+  transcript, and cache recordings, as soon as minutes appear. No YouTube.
 
 ### North Clackamas School District
 
@@ -282,7 +284,9 @@ Checked 2026-12-12; details in
 
 - Where are C4 agendas and minutes from before March 2024?
 - Does YouTube have captions on recent meetings that the Internet Archive copies
-  lack?
+  lack? It matters most for Board business meetings, which have had no captions
+  in the Archive since January 2023 (about 4 hours a month; see
+  [docs/research/recordings-and-costs.md](docs/research/recordings-and-costs.md#clackamas-county)).
 - ~~What does Oregon's Public Meetings Law require for notice, minutes, and
   recordings, and which local bodies are subject to it?~~ All initial bodies are
   subject; see

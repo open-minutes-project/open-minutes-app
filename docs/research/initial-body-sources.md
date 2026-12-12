@@ -255,12 +255,13 @@ and "any automated extraction", so it can't be a source even if it did.
   DistrictView's transcripts suggest most do, but per-video tracks weren't
   checked because YouTube rate-limits requests from cloud machines. Check with
   the YouTube Data API (`captions.list`) when building the NCSD plugin.
-- Do Happy Valley's Zoom cloud recordings include Zoom's audio transcript or
-  captions? The share pages need a browser session, so this wasn't checked. It
-  decides whether Happy Valley needs speech-to-text.
-- How long does Happy Valley keep Zoom recordings? A November 2026 link worked
-  and August 2025 links were gone, so the retention period is somewhere in
-  between. Archiving them promptly is tracked in its own issue.
+- ~~Do Happy Valley's Zoom cloud recordings include Zoom's audio transcript or
+  captions?~~ Yes: all 15 Council recordings checked load a WebVTT transcript
+  with speaker labels
+  ([recordings-and-costs.md](recordings-and-costs.md#city-of-happy-valley)).
+- How long does Happy Valley keep Zoom recordings? A December 2025 link still
+  worked on 2026-12-12 and August 2025 links were gone, so somewhere between 12
+  and 16 months. Archiving them promptly is tracked in its own issue.
 
 Sources: the sites and datasets linked above, read 2026-12-12. LocalView and
 DistrictView counts come from `meta_localview.parquet` and

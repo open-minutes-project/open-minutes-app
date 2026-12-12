@@ -262,19 +262,25 @@ James.
 
 ## Cost Estimate
 
-To be filled in with current pricing. Rough shape:
+Current pricing, read 2026-12-12. Usage, sizes and sources are in
+[docs/research/recordings-and-costs.md](docs/research/recordings-and-costs.md).
 
-| Item                               | Est. / month |
-| ---------------------------------- | ------------ |
-| Workers Paid plan                  | $5           |
-| D1 (beyond included usage)         | ?            |
-| R2 storage (beyond free tier)      | ?            |
-| Workers AI transcription (minutes) | ?            |
-| Email sending                      | $0–$8        |
-| **Total**                          | **≤ $25**    |
+| Item                                                                                                                                                                                                                     | Est. / month    | Basis                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | --------------------------------------------------------- |
+| [Workers Paid plan](https://developers.cloudflare.com/workers/platform/pricing/)                                                                                                                                         | $5              | Subscription; imports stay inside included usage          |
+| [D1](https://developers.cloudflare.com/d1/platform/pricing/)                                                                                                                                                             | $0              | About 0.45 GB after the backfill; 5 GB included           |
+| [R2](https://developers.cloudflare.com/r2/pricing/)                                                                                                                                                                      | $0.55–$0.90     | About 40 GB of cached documents, +4 GB a year; 10 GB free |
+| [Workers AI transcription](https://developers.cloudflare.com/workers-ai/platform/pricing/)                                                                                                                               | $0              | 5–20 hours a month; inside the free daily Neurons         |
+| [Queues](https://developers.cloudflare.com/queues/platform/pricing/), [Workflows](https://developers.cloudflare.com/workflows/reference/pricing/), [Browser Run](https://developers.cloudflare.com/browser-run/pricing/) | $0              | Inside included usage                                     |
+| [Email sending](https://developers.cloudflare.com/email-service/platform/pricing/)                                                                                                                                       | $0–$8           | $0 for the owner; about $7 at 1,000 subscribers           |
+| **Total**                                                                                                                                                                                                                | **about $5.60** | **Cap $25; up to about $14 with 1,000 subscribers**       |
+
+D1's per-database limit is 10 GB and can't be raised; transcripts with their FTS
+index are the largest part. Watch it if coverage grows well beyond the initial
+bodies.
 
 When approaching the cap, pause transcription first, then reduce import
-frequency.
+frequency. At current prices neither is close to needed.
 
 ## Constraints
 
@@ -329,5 +335,10 @@ tool became part of a nonprofit.
   subscribers, both $0 on Workers Paid; about $7 a month at 1,000 subscribers.
   It's in beta and its terms say transactional only, so recheck before opening
   sign-ups to the public. Needs a domain with DNS on Cloudflare.
-- How many hours of recordings per month, and what does transcription cost at
-  that volume?
+- ~~How many hours of recordings per month, and what does transcription cost at
+  that volume?~~ Answered in
+  [docs/research/recordings-and-costs.md](docs/research/recordings-and-costs.md):
+  about 20 hours a month, 15 of them already transcribed (YouTube captions, Zoom
+  transcripts). Whisper on the rest costs about $0.16 a month at list price and
+  falls inside the free allocation. The archive backfill is about 1,800 hours,
+  280 without any transcript: about $9, or $0 paced over 80 days.
