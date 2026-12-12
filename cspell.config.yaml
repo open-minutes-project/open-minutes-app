@@ -8,11 +8,17 @@ ignorePaths:
   - pnpm-lock.yaml
   - skills-lock.json
   - .gitignore
-  # Saved source pages and snapshots of what plugins read from them.
-  - plugins/*/fixtures/**
+  # Saved third-party responses, and snapshots of what plugins parse from them.
+  - plugins/*/fixtures/*/responses/**
+  - plugins/*/fixtures/*/output.json
 dictionaries:
   - project-words
 dictionaryDefinitions:
   - name: project-words
     path: ./project-words.txt
     addWords: true
+ignoreRegExpList:
+  # TypeID suffixes (Crockford base32), e.g. body_01m9nvzyrnf25txmsjrdjbrec4.
+  - /\b[a-z_]*_?[0-7][0-9a-hjkmnp-tv-z]{25}\b/gi
+  # YouTube channel IDs, e.g. UCzbqv6ZzSAwdI9zaydC1NuQ.
+  - /\bUC[\w-]{22}\b/g

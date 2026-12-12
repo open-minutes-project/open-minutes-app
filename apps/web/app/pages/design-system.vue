@@ -116,6 +116,24 @@ const rows: {
     </template>
   </DataTable>
 
+  <h2>Detail lists</h2>
+  <DetailList
+    :items="[
+      {
+        label: 'Jurisdiction',
+        value: 'Clackamas County',
+        to: '/jurisdictions',
+      },
+      { label: 'Kind', value: 'Board' },
+      { label: 'Dissolved', value: null },
+      {
+        label: 'Website',
+        value: 'Official page',
+        href: 'https://www.clackamas.us',
+      },
+    ]"
+  />
+
   <h2>Text</h2>
   <p>
     Body text is 19 pixels on wider screens and 16 on phones, with lines kept

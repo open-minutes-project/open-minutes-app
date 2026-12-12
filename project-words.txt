@@ -23,6 +23,7 @@ esbuild
 HACC
 happyvalleyor
 highbond
+hjkmnp
 ical
 Kysely
 landuse
@@ -30,6 +31,7 @@ lede
 Legistar
 loadall
 localview
+lookback
 mediastream
 Milwaukie
 Multnomah
@@ -50,6 +52,7 @@ shellcheck
 shellcheckrc
 shfmt
 Sparq
+strftime
 UCDZICB
 uncaptioned
 untranscribed

@@ -1,0 +1,131 @@
+/**
+ * Read helpers for divisions, jurisdictions and bodies (issue #14). Pages and
+ * API routes call these instead of writing queries inline.
+ */
+import type { Db } from "./index.ts";
+import type {
+  BodyClassification,
+  JurisdictionClassification,
+} from "./schema.ts";
+import { parseTypeId } from "./typeid.ts";
+
+export interface JurisdictionSummary {
+  id: string;
+  name: string;
+  classification: JurisdictionClassification;
+  divisionId: string;
+  divisionName: string;
+  bodyCount: number;
+}
+
+export interface BodySummary {
+  id: string;
+  name: string;
+  classification: BodyClassification;
+  parentId: string | null;
+  dissolutionDate: string | null;
+}
+
+export interface JurisdictionDetail {
+  id: string;
+  name: string;
+  classification: JurisdictionClassification;
+  description: string | null;
+  url: string | null;
+  foundingDate: string | null;
+  dissolutionDate: string | null;
+  division: { id: string; name: string; censusGeoid: string | null };
+  bodies: BodySummary[];
+}
+
+/**
+ * Every jurisdiction with its division and number of bodies, ordered by
+ * division and then name.
+ * @param db The database.
+ * @returns One summary per jurisdiction.
+ */
+export async function listJurisdictions(
+  db: Db,
+): Promise<JurisdictionSummary[]> {
+  return await db
+    .selectFrom("jurisdiction as j")
+    .innerJoin("division as d", "d.id", "j.division_id")
+    .leftJoin("body as b", "b.jurisdiction_id", "j.id")
+    .select((eb) => [
+      "j.id",
+      "j.name",
+      "j.classification",
+      "d.id as divisionId",
+      "d.name as divisionName",
+      eb.fn.count<number>("b.id").as("bodyCount"),
+    ])
+    .groupBy("j.id")
+    .orderBy("d.name")
+    .orderBy("j.name")
+    .execute();
+}
+
+/**
+ * One jurisdiction with its division and bodies.
+ * @param db The database.
+ * @param id A jurisdiction TypeID, such as from a URL.
+ * @returns The jurisdiction, or `undefined` if the ID is malformed or unknown.
+ */
+export async function getJurisdiction(
+  db: Db,
+  id: string,
+): Promise<JurisdictionDetail | undefined> {
+  if (!parseTypeId(id, "jurisdiction")) return undefined;
+  const row = await db
+    .selectFrom("jurisdiction as j")
+    .innerJoin("division as d", "d.id", "j.division_id")
+    .select([
+      "j.id",
+      "j.name",
+      "j.classification",
+      "j.description",
+      "j.url",
+      "j.founding_date as foundingDate",
+      "j.dissolution_date as dissolutionDate",
+      "d.id as divisionId",
+      "d.name as divisionName",
+      "d.census_geoid as censusGeoid",
+    ])
+    .where("j.id", "=", id)
+    .executeTakeFirst();
+  if (!row) return undefined;
+  const bodies = await db
+    .selectFrom("body")
+    .select([
+      "id",
+      "name",
+      "classification",
+      "parent_id as parentId",
+      "dissolution_date as dissolutionDate",
+    ])
+    .where("jurisdiction_id", "=", id)
+    .orderBy("name")
+    .execute();
+  const { divisionId, divisionName, censusGeoid, ...jurisdiction } = row;
+  return Object.assign(jurisdiction, {
+    division: { id: divisionId, name: divisionName, censusGeoid },
+    bodies,
+  });
+}
+
+/**
+ * Turns a name into the readable part of a URL. Lookups never use it: it only
+ * decorates the ID, and a stale one redirects to the current one.
+ * @param name A record's current name.
+ * @returns Lowercase ASCII words joined by hyphens, such as
+ *   `"clackamas-county-coordinating-committee-c4"`.
+ */
+export function slugify(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replaceAll(/[̀-ͯ]/gu, "")
+    .toLowerCase()
+    .replaceAll("&", " and ")
+    .replaceAll(/[^a-z0-9]+/gu, "-")
+    .replaceAll(/^-|-$/gu, "");
+}
