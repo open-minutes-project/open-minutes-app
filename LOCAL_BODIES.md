@@ -146,9 +146,8 @@ Sampled about six meetings a year.
 - Meetings stream on the county YouTube channel, now titled "#ClackCo TV"
   (`@ClackCoTV`, channel ID `UCDZICB24FA1oRTOuXM7cEug`; the old URL
   `youtube.com/user/ClackamasCounty` still works). The channel has a public Atom
-  feed:
-  `https://www.youtube.com/feeds/videos.xml?user=ClackamasCounty`
-  (latest 15 uploads).
+  feed: `https://www.youtube.com/feeds/videos.xml?user=ClackamasCounty` (latest
+  15 uploads).
 - A video can cover several sessions. Policy session pages link one video with a
   time offset (`watch?v=…&t=7309s`).
 - The 2021-06-10 business meeting video was removed by YouTube and re-hosted by
