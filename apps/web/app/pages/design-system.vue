@@ -80,6 +80,19 @@ const rows: {
     <MeetingStatusTag status="scheduled" past />
   </p>
 
+  <h2>Coverage status</h2>
+  <p>
+    <CoverageStatus state="present" />
+    {{ " " }}
+    <CoverageStatus state="missing" level="expected" />
+    {{ " " }}
+    <CoverageStatus state="missing" level="required" />
+    {{ " " }}
+    <CoverageStatus state="pending" due="24 December 2026" />
+    {{ " " }}
+    <CoverageStatus state="not_expected" />
+  </p>
+
   <h2>Links to external documents</h2>
   <ul>
     <li>

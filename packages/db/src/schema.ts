@@ -4,6 +4,7 @@
  */
 import type { Generated } from "kysely";
 
+import type { ArtifactRuleTable } from "./schema-coverage.ts";
 import type {
   ImportRunTable,
   RawPayloadTable,
@@ -23,6 +24,7 @@ import type {
 } from "./schema-meetings.ts";
 import type { MembershipTable, PersonTable } from "./schema-people.ts";
 
+export type * from "./schema-coverage.ts";
 export type * from "./schema-meetings.ts";
 export type * from "./schema-imports.ts";
 export type * from "./schema-people.ts";
@@ -244,6 +246,7 @@ export interface Database {
   agenda_item: AgendaItemTable;
   app_meta: AppMetaTable;
   artifact: ArtifactTable;
+  artifact_rule: ArtifactRuleTable;
   artifact_version: ArtifactVersionTable;
   auth_user: AuthUserTable;
   auth_session: AuthSessionTable;
