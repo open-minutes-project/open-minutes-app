@@ -2,6 +2,12 @@
 export default defineNuxtConfig({
   compatibilityDate: "2026-12-01",
   devtools: { enabled: true },
+  css: ["~/assets/css/main.css"],
+  app: {
+    head: {
+      htmlAttrs: { lang: "en" },
+    },
+  },
   nitro: {
     // Builds a Workers module (`.output/server/index.mjs`) plus static assets
     // (`.output/public`); `wrangler.jsonc` points `wrangler deploy` at both.

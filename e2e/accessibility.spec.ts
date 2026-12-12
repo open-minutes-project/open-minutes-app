@@ -1,0 +1,50 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+// Every page added to the site should be listed here, so axe checks it
+// against WCAG 2.2 A and AA in CI.
+const pages = [
+  { name: "home", path: "/" },
+  { name: "design system", path: "/design-system" },
+];
+
+for (const { name, path } of pages) {
+  test(`${name} page has no detectable WCAG 2.2 AA violations`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
+}
+
+test("skip link is the first stop and moves focus to the main content", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  const skipLink = page.getByRole("link", { name: "Skip to main content" });
+  await expect(skipLink).toBeFocused();
+  await expect(skipLink).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+});
+
+test("layout has the expected landmarks", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByRole("main")).toBeVisible();
+  await expect(page.getByRole("contentinfo")).toContainText("CC-BY");
+  await expect(page.getByRole("contentinfo")).toContainText("not relicensed");
+});
+
+test("breadcrumbs mark the current page", async ({ page }) => {
+  await page.goto("/design-system");
+  const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(trail.getByRole("link", { name: "Home" })).toBeVisible();
+  await expect(trail.locator('[aria-current="page"]')).toHaveText(
+    "Design system",
+  );
+});
