@@ -23,6 +23,7 @@ export default defineEventHandler(async (event) => {
   return {
     ...body,
     path: bodyPath(body),
+    feeds: feedPaths(body.id),
     jurisdiction: {
       ...body.jurisdiction,
       path: jurisdictionPath(body.jurisdiction),

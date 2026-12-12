@@ -16,6 +16,7 @@
   "dependencies": {
     "@pma/auth": "workspace:*",
     "@pma/db": "workspace:*",
+    "@pma/feeds": "workspace:*",
     "nuxt": "^4.7.1",
     "vue": "^3.5.47",
     "vue-router": "^5.7.1"

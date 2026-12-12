@@ -17,7 +17,23 @@ if (route.path !== body.value.path) {
   await navigateTo(body.value.path, { redirectCode: 301, replace: true });
 }
 
-useHead({ title: () => body.value?.name ?? "Body" });
+useHead({
+  title: () => body.value?.name ?? "Body",
+  link: () => [
+    {
+      rel: "alternate",
+      type: "application/rss+xml",
+      title: `${body.value?.name}: new meetings and records`,
+      href: body.value?.feeds.news,
+    },
+  ],
+});
+
+// Calendar apps subscribe to webcal: links instead of downloading once.
+const requestUrl = useRequestURL();
+const calendarSubscribeUrl = computed(
+  () => `webcal://${requestUrl.host}${body.value?.feeds.calendar}`,
+);
 
 const { data: meetings } = await useFetch(
   () => `/api/bodies/${route.params.id}/meetings`,
@@ -187,6 +203,20 @@ function nameSpan(name: {
       </p>
     </template>
 
+    <h2>Follow this body</h2>
+    <ul class="feeds">
+      <li>
+        <a :href="calendarSubscribeUrl">Subscribe to its meeting calendar</a>
+        in your calendar app, or
+        <a :href="body.feeds.calendar" download>download the calendar file</a>
+        (iCalendar). Cancelled and rescheduled meetings update in place.
+      </li>
+      <li>
+        <a :href="body.feeds.news">News feed</a> (RSS) of new meetings and of
+        agendas, packets, minutes and recordings as they're found.
+      </li>
+    </ul>
+
     <template v-if="body.subcommittees.length">
       <h2>Subcommittees</h2>
       <ul>
@@ -257,6 +287,7 @@ function nameSpan(name: {
 </template>
 
 <style scoped>
+.feeds li + li,
 .legal-basis li + li {
   margin-top: var(--space-1);
 }
