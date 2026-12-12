@@ -1,10 +1,17 @@
+autoincrement
+biglocalnews
 boarddocs
 Clackamas
 Councilmatic
+Crockford
+datamade
 dedup
 Kysely
 Legistar
+NCES
+NCPRD
 nullary
+opencivicdata
 oxfmt
 oxlint
 Popolo
@@ -12,5 +19,8 @@ SCRIPTDIR
 shellcheck
 shellcheckrc
 shfmt
+upserts
 USDS
 WCAG
+ysdc
+YYYYMMDDHHMM
