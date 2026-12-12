@@ -37,6 +37,8 @@ function wrangler(args: string[], capture = false): string {
   const output = execFileSync("pnpm", ["exec", "wrangler", ...args], {
     cwd: webDir,
     encoding: "utf8",
+    // Keeps wrangler's banner out of captured `--json` output.
+    env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
     stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit",
   });
   return output ?? "";
