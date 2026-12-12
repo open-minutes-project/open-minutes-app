@@ -4,6 +4,7 @@
  * manual imports the same way.
  */
 import { createDb } from "@pma/db";
+import { createPoliteFetch } from "@pma/source-sdk";
 
 import { plugins } from "./plugins.ts";
 import {
@@ -25,13 +26,22 @@ export type ImportMessage =
   | { sourceId: string; trigger: "schedule" | "manual" }
   | { replayRunId: string };
 
+/** One per isolate, so per-host rate limits hold across imports. */
+const politeFetch = createPoliteFetch();
+
 /**
  * Builds the pipeline's dependencies from the Worker's bindings.
  * @param env The bindings.
  * @returns The dependencies.
  */
 function deps(env: Env): ImportDeps {
-  return { db: createDb(env.DB), d1: env.DB, blobs: env.RAW, plugins };
+  return {
+    db: createDb(env.DB),
+    d1: env.DB,
+    blobs: env.RAW,
+    plugins,
+    fetch: politeFetch,
+  };
 }
 
 /**

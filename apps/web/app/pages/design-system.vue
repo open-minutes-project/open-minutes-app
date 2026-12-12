@@ -170,6 +170,20 @@ const rows: {
     ]"
   />
 
+  <h2>Search matches</h2>
+  <p>
+    <HighlightedText
+      :segments="[
+        {
+          text: 'Approval of an agreement for the Bull Run River ',
+          match: false,
+        },
+        { text: 'Bridge', match: true },
+        { text: ' Project', match: false },
+      ]"
+    />
+  </p>
+
   <h2>Text</h2>
   <p>
     Body text is 19 pixels on wider screens and 16 on phones, with lines kept

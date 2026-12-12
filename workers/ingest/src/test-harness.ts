@@ -9,7 +9,11 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { newTypeId, type Db } from "@pma/db";
 import { createTestDatabase } from "@pma/db/testing";
 import examplePlugin from "@pma/source-example";
-import type { SavedResponse, SourcePlugin } from "@pma/source-sdk";
+import {
+  createPoliteFetch,
+  type SavedResponse,
+  type SourcePlugin,
+} from "@pma/source-sdk";
 import { loadFixture } from "@pma/source-sdk/testing";
 
 import type { BlobStore } from "./blobs.ts";
@@ -75,6 +79,25 @@ function servingFetch(responses: Map<string, SavedResponse>): typeof fetch {
 }
 
 /**
+ * Maps the example plugin's body codes to the Happy Valley bodies.
+ * @param db The database.
+ * @param sourceId The example source.
+ */
+async function mapBodies(db: Db, sourceId: string): Promise<void> {
+  await db
+    .insertInto("source_body")
+    .values(
+      Object.entries(BODIES).map(([value, bodyId]) => ({
+        source_id: sourceId,
+        scheme: "example:body",
+        value,
+        body_id: bodyId,
+      })),
+    )
+    .execute();
+}
+
+/**
  * Sets up a database with an example source.
  * @returns The harness.
  */
@@ -96,17 +119,7 @@ export async function createHarness(): Promise<Harness> {
       config: JSON.stringify(fixture.config),
     })
     .execute();
-  await db
-    .insertInto("source_body")
-    .values(
-      Object.entries(BODIES).map(([value, bodyId]) => ({
-        source_id: sourceId,
-        scheme: "example:body",
-        value,
-        body_id: bodyId,
-      })),
-    )
-    .execute();
+  await mapBodies(db, sourceId);
   const blobs = new Map<string, string>();
   const responses = new Map(fixture.responses);
   const now = fixture.now;
@@ -122,7 +135,11 @@ export async function createHarness(): Promise<Harness> {
       d1,
       blobs: memoryBlobs(blobs),
       plugins: new Map(plugins.map((p) => [p.id, p])),
-      fetch: servingFetch(responses),
+      fetch: createPoliteFetch({
+        fetch: servingFetch(responses),
+        minIntervalMs: 0,
+        retries: 0,
+      }),
       now: () => new Date(now),
     }),
     dispose,

@@ -3,16 +3,7 @@
  * kept with the run, and a key-value cache scoped to the source.
  */
 import type { Db } from "@pma/db";
-import type {
-  LogFields,
-  PluginCache,
-  PluginFetch,
-  PluginLogger,
-} from "@pma/source-sdk";
-
-/** Sent with every request so publishers can see who is reading. */
-export const USER_AGENT =
-  "public-meetings-app (+https://github.com/htunnicliff/public-meetings-app)";
+import type { LogFields, PluginCache, PluginLogger } from "@pma/source-sdk";
 
 /** Log lines kept per run, so a noisy plugin can't bloat the row. */
 const MAX_LOG_LINES = 500;
@@ -22,20 +13,6 @@ export interface LogLine {
   level: "debug" | "info" | "warn" | "error";
   message: string;
   fields?: LogFields;
-}
-
-/**
- * Wraps `fetch` to identify the app. Rate limits and robots.txt come with the
- * polite fetch (#19).
- * @param base The underlying fetch.
- * @returns The fetch plugins use.
- */
-export function createHostFetch(base: typeof fetch): PluginFetch {
-  return (input, init) => {
-    const headers = new Headers(init?.headers);
-    headers.set("user-agent", USER_AGENT);
-    return base(input, { ...init, headers });
-  };
 }
 
 /**

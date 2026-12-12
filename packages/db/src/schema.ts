@@ -223,6 +223,23 @@ export interface AuthRateLimitTable {
   last_request: number;
 }
 
+export type SearchEntryKind = "meeting" | "agenda_item" | "artifact";
+
+/** Maps an indexed record to its `search_index` rowid. Filled by triggers. */
+export interface SearchEntryTable {
+  id: Generated<number>;
+  record_id: string;
+  kind: SearchEntryKind;
+  meeting_id: string;
+}
+
+/** FTS5 table; `rowid` is `search_entry.id`. Filled by triggers. */
+export interface SearchIndexTable {
+  rowid: number;
+  title: string;
+  body: string | null;
+}
+
 export interface Database {
   agenda_item: AgendaItemTable;
   app_meta: AppMetaTable;
@@ -250,6 +267,8 @@ export interface Database {
   membership: MembershipTable;
   person: PersonTable;
   raw_payload: RawPayloadTable;
+  search_entry: SearchEntryTable;
+  search_index: SearchIndexTable;
   source: SourceTable;
   source_body: SourceBodyTable;
   source_cache: SourceCacheTable;

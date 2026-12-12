@@ -129,3 +129,31 @@ export function slugify(name: string): string {
     .replaceAll(/[^a-z0-9]+/gu, "-")
     .replaceAll(/^-|-$/gu, "");
 }
+
+/** A body to filter by, with its jurisdiction. */
+export interface SearchBodyOption {
+  id: string;
+  name: string;
+  jurisdictionId: string;
+  jurisdictionName: string;
+}
+
+/**
+ * Every body, for the search page's filters.
+ * @param db The database.
+ * @returns Bodies ordered by jurisdiction name, then body name.
+ */
+export function listSearchBodies(db: Db): Promise<SearchBodyOption[]> {
+  return db
+    .selectFrom("body as b")
+    .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
+    .select([
+      "b.id",
+      "b.name",
+      "j.id as jurisdictionId",
+      "j.name as jurisdictionName",
+    ])
+    .orderBy("j.name")
+    .orderBy("b.name")
+    .execute();
+}

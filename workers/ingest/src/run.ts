@@ -7,6 +7,7 @@ import type { D1Database } from "@cloudflare/workers-types";
  */
 import { newTypeId, type Db, type ImportTrigger } from "@pma/db";
 import {
+  createPoliteFetch,
   createReplayFetch,
   parseConfig,
   parseGetMeetingResult,
@@ -19,12 +20,7 @@ import {
 } from "@pma/source-sdk";
 
 import type { BlobStore } from "./blobs.ts";
-import {
-  createHostFetch,
-  createRunLogger,
-  createSourceCache,
-  type LogLine,
-} from "./context.ts";
+import { createRunLogger, createSourceCache, type LogLine } from "./context.ts";
 import type { PlanContext } from "./plan.ts";
 import { loadRaw, salvageRaw, storeRaw } from "./raw.ts";
 import {
@@ -48,8 +44,12 @@ export interface ImportDeps {
   d1: D1Database;
   blobs: BlobStore;
   plugins: ReadonlyMap<string, SourcePlugin<unknown>>;
-  /** Network access for plugins; defaults to the global `fetch`. */
-  fetch?: typeof fetch;
+  /**
+   * The polite fetch plugins get (rate limits, robots.txt, retries). Share
+   * one per isolate so its per-host limits hold across runs; defaults to a
+   * new one per run.
+   */
+  fetch?: PluginFetch;
   /** The clock; defaults to the real time. */
   now?: () => Date;
 }
@@ -192,7 +192,7 @@ export async function runImport(
     const plugin = bundledPlugin(deps, source.plugin_id);
     const ctx: PluginContext<unknown> = {
       config: parseConfig(plugin, JSON.parse(source.config)),
-      fetch: replay?.fetch ?? createHostFetch(deps.fetch ?? fetch),
+      fetch: replay?.fetch ?? deps.fetch ?? createPoliteFetch(),
       log: createRunLogger(log),
       cache: createSourceCache(deps.db, source.id, now),
       now,

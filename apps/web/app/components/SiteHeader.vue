@@ -10,6 +10,9 @@ const siteName = computed(() => site.value?.name ?? "Public Meetings");
       <p class="site-header__tagline">
         Agendas, minutes and recordings from local public bodies
       </p>
+      <nav class="site-header__nav" aria-label="Site">
+        <NuxtLink to="/search" class="site-header__link">Search</NuxtLink>
+      </nav>
     </div>
   </header>
 </template>
@@ -46,6 +49,25 @@ const siteName = computed(() => site.value?.name ?? "Public Meetings");
 
 /* The shared focus style restores dark text on the yellow fill. */
 .site-header__name:focus-visible {
+  color: var(--color-focus-text);
+}
+
+.site-header__nav {
+  margin-inline-start: auto;
+}
+
+.site-header__link,
+.site-header__link:visited,
+.site-header__link:hover {
+  color: #fff;
+  font-weight: 700;
+}
+
+.site-header__link:hover {
+  text-decoration-thickness: 3px;
+}
+
+.site-header__link:focus-visible {
   color: var(--color-focus-text);
 }
 
