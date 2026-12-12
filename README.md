@@ -14,6 +14,7 @@ with tools pinned by mise.
 | `apps/web`            | Nuxt app (public site and admin)              |
 | `workers/ingest`      | Import Worker for scheduled source runs       |
 | `packages/db`         | Schema types, queries, and D1 migrations      |
+| `packages/auth`       | Admin sign-in (Better Auth)                   |
 | `packages/source-sdk` | Interface for source plugins                  |
 | `plugins/`            | One package per data source                   |
 | `e2e/`                | Playwright tests against the production build |
@@ -25,7 +26,11 @@ with tools pinned by mise.
 2. `pnpm install`
 3. `pnpm --filter @pma/web migrate:local` to create the local D1 database
    (stored under `apps/web/.wrangler/`).
-4. `pnpm dev`, then open <http://localhost:3000>.
+4. `cp apps/web/.dev.vars.example apps/web/.dev.vars` for the local auth secret.
+5. `pnpm admin:create --email you@example.org --name "Your Name"` to make a
+   local admin (it asks for a password).
+6. `pnpm dev`, then open <http://localhost:3000>. Admin pages are under
+   `/admin`.
 
 `nuxt dev` emulates the Cloudflare bindings in `apps/web/wrangler.jsonc`
 locally, so the dev server reads the same local D1 as `wrangler dev`.
@@ -58,6 +63,16 @@ Each Worker's `wrangler.jsonc` points its `migrations_dir` there.
 - Apply to production: done by the deploy (below). To run it by hand, use
   `pnpm deploy:web`, which resolves the database ID first.
 
+## Admin sign-in
+
+The owner signs in at `/admin/sign-in`. There is no public sign-up: accounts are
+made with `pnpm admin:create`, which hashes the password and writes the account
+straight into D1. Add `--remote` to create the production admin (needs the
+deploy credentials below, or `wrangler login`). Running it again for the same
+email resets the password and signs out every session. How Better Auth's tables
+fit with the migrations is in
+[ADR 0007](docs/adr/0007-auth-schema-in-app-migrations.md).
+
 ## Deploy
 
 Pushes to `main` deploy from GitHub Actions once the Cloudflare account is set
@@ -69,8 +84,10 @@ up (issues #38 and #39). The deploy job needs:
 
 Until `CLOUDFLARE_ACCOUNT_ID` is set, the deploy job is skipped. When it runs,
 `scripts/deploy.ts` finds the `public-meetings` D1 database (creating it on the
-first deploy), applies pending migrations to it, and runs `wrangler deploy`. The
-site is served at `public-meetings.<account-subdomain>.workers.dev`.
+first deploy), applies pending migrations to it, and runs `wrangler deploy`. On
+the first deploy it also generates the Worker secret `BETTER_AUTH_SECRET`, which
+signs session cookies; nobody needs to set or see it. The site is served at
+`public-meetings.<account-subdomain>.workers.dev`.
 
 To deploy from a laptop, export the same two values and run
 `pnpm build && pnpm deploy:web`.

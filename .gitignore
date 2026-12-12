@@ -165,3 +165,6 @@ vite.config.ts.timestamp-*
 # Wrangler (local D1 state, generated deploy config)
 .wrangler/
 wrangler.deploy.json
+
+# Local Worker secrets for `nuxt dev` and `wrangler dev`
+.dev.vars

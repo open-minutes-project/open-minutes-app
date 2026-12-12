@@ -1,0 +1,3 @@
+# Copy to .dev.vars (gitignored) for `pnpm dev`. Any random string of 32+
+# characters works locally, e.g. the output of `openssl rand -base64 32`.
+BETTER_AUTH_SECRET=replace-with-a-random-string-of-32-characters

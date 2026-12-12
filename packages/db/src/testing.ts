@@ -1,7 +1,3 @@
-/**
- * Test helper: a local in-memory D1 with every migration applied. Only test
- * files import this.
- */
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -14,17 +10,25 @@ interface Env {
   DB: D1Database;
 }
 
+/** An in-memory D1 with every migration applied, for unit tests. */
+export interface TestDatabase {
+  /** The raw D1 binding. */
+  d1: D1Database;
+  /** A typed Kysely instance over `d1`. */
+  db: Db;
+  /** Shuts down the local workerd that backs `d1`. */
+  dispose: () => Promise<void>;
+}
+
 const packageDir = join(import.meta.dirname, "..");
 const migrationsDir = join(packageDir, "migrations");
 
 /**
- * Starts a fresh in-memory D1 and applies every migration in order.
- * @returns The typed database and a function that shuts the D1 down.
+ * Starts an in-memory D1 through wrangler and applies every migration in
+ * `migrations/`, in order. Call `dispose()` in `afterAll`.
+ * @returns The database and a way to shut it down.
  */
-export async function createTestDb(): Promise<{
-  db: Db;
-  dispose: () => Promise<void>;
-}> {
+export async function createTestDatabase(): Promise<TestDatabase> {
   const proxy = await getPlatformProxy<Env>({
     configPath: join(packageDir, "wrangler.test.jsonc"),
     persist: false,
@@ -42,7 +46,7 @@ export async function createTestDb(): Promise<{
       .flatMap((source) => splitStatements(source))
       .map((sql) => d1.prepare(sql)),
   );
-  return { db: createDb(d1), dispose: () => proxy.dispose() };
+  return { d1, db: createDb(d1), dispose: () => proxy.dispose() };
 }
 
 /**
@@ -51,7 +55,7 @@ export async function createTestDb(): Promise<{
  * @param sql The contents of a migration file.
  * @returns Each statement, without comments.
  */
-function splitStatements(sql: string): string[] {
+export function splitStatements(sql: string): string[] {
   return sql
     .split("\n")
     .filter((line) => !line.trimStart().startsWith("--"))

@@ -1,5 +1,5 @@
 -- Places, governments and the public bodies they convene (issue #14), per
--- docs/adr/0002, 0003, 0006 and 0007. Dates are ISO 8601 text and may be
+-- docs/adr/0002, 0003, 0006 and 0008. Dates are ISO 8601 text and may be
 -- partial ("1990", "1990-11"); timestamps are UTC ISO 8601 text.
 
 -- A geographic area, keyed by its OCD division ID. Only divisions in use are
@@ -94,7 +94,7 @@ CREATE TABLE body_relation (
 
 CREATE INDEX body_relation_other ON body_relation (other_body_id);
 
--- A citable provision of law (ADR 0007), shared by every body in a state.
+-- A citable provision of law (ADR 0008), shared by every body in a state.
 CREATE TABLE legal_authority (
   id TEXT PRIMARY KEY NOT NULL CHECK (id GLOB 'legal_authority_[0-7]*'),
   division_id TEXT NOT NULL REFERENCES division (id),

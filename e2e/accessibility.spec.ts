@@ -15,6 +15,7 @@ const pages = [
     name: "body",
     path: "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
   },
+  { name: "admin sign-in", path: "/admin/sign-in" },
 ];
 
 for (const { name, path } of pages) {

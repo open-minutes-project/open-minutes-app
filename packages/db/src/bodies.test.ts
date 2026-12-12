@@ -7,7 +7,7 @@ import {
   slugify,
   type Db,
 } from "./index.ts";
-import { createTestDb } from "./testing.ts";
+import { createTestDatabase } from "./testing.ts";
 
 let db: Db;
 let dispose: () => Promise<void>;
@@ -19,7 +19,7 @@ const hacc = "body_01m9nvzyrnf25txmtaj79548ze";
 const county = "jurisdiction_01m9nvzyrmf25txmqrqmgdywqe";
 
 beforeAll(async () => {
-  ({ db, dispose } = await createTestDb());
+  ({ db, dispose } = await createTestDatabase());
 });
 
 afterAll(async () => {

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 
 import { listFieldProvenance, recordFieldSet, type Db } from "./index.ts";
-import { createTestDb } from "./testing.ts";
+import { createTestDatabase } from "./testing.ts";
 
 let db: Db;
 let dispose: () => Promise<void>;
@@ -9,7 +9,7 @@ let dispose: () => Promise<void>;
 const bcc = "body_01m9nvzyrnf25txmsjrdjbrec4";
 
 beforeAll(async () => {
-  ({ db, dispose } = await createTestDb());
+  ({ db, dispose } = await createTestDatabase());
 });
 
 afterAll(async () => {

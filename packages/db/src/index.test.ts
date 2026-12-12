@@ -1,17 +1,19 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import { getMeta, type Db } from "./index.ts";
-import { createTestDb } from "./testing.ts";
+import type { Db } from "./index.ts";
+import { getMeta } from "./index.ts";
+import { createTestDatabase, type TestDatabase } from "./testing.ts";
 
+let testDb: TestDatabase;
 let db: Db;
-let dispose: () => Promise<void>;
 
 beforeAll(async () => {
-  ({ db, dispose } = await createTestDb());
+  testDb = await createTestDatabase();
+  ({ db } = testDb);
 });
 
 afterAll(async () => {
-  await dispose();
+  await testDb.dispose();
 });
 
 describe("getMeta", () => {
