@@ -9,7 +9,8 @@
     "jsdoc",
     "promise",
     "node",
-    "vue"
+    "vue",
+    "vitest"
   ],
   "categories": {
     "correctness": "error",

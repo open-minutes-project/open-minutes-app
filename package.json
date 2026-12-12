@@ -10,12 +10,15 @@
     "format": "oxfmt && shfmt --write .",
     "format:check": "oxfmt --check && shfmt --diff .",
     "spell": "cspell --no-progress --gitignore --dot \"**\"",
-    "test:e2e": "playwright test --pass-with-no-tests"
+    "test:e2e": "playwright test --pass-with-no-tests",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "cspell": "^10.7.0",
     "oxfmt": "^0.82.0",
-    "oxlint": "^1.97.0"
+    "oxlint": "^1.97.0",
+    "vitest": "^5.1.2"
   }
 }
