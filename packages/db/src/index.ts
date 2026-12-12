@@ -1,0 +1,36 @@
+import type { D1Database } from "@cloudflare/workers-types";
+import { Kysely } from "kysely";
+import { D1Dialect } from "kysely-d1";
+
+import type { Database } from "./schema.ts";
+
+export type * from "./schema.ts";
+
+export type Db = Kysely<Database>;
+
+/**
+ * Wraps a D1 binding in a typed Kysely instance.
+ * @param database A D1 binding, such as `env.DB`.
+ * @returns A Kysely instance typed with this package's schema.
+ */
+export function createDb(database: D1Database): Db {
+  return new Kysely<Database>({ dialect: new D1Dialect({ database }) });
+}
+
+/**
+ * Reads one `app_meta` value.
+ * @param db The database.
+ * @param key The setting to read, such as `"site_name"`.
+ * @returns The value, or `undefined` if the key isn't set.
+ */
+export async function getMeta(
+  db: Db,
+  key: string,
+): Promise<string | undefined> {
+  const row = await db
+    .selectFrom("app_meta")
+    .select("value")
+    .where("key", "=", key)
+    .executeTakeFirst();
+  return row?.value;
+}

@@ -23,5 +23,9 @@
     "node": true,
     "es2024": true
   },
-  "ignorePatterns": [".claude/skills/**"]
+  "ignorePatterns": [".claude/skills/**"],
+  "rules": {
+    "jsdoc/require-param-type": "off",
+    "jsdoc/require-returns-type": "off"
+  }
 }

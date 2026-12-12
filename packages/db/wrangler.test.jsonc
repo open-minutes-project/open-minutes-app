@@ -1,0 +1,13 @@
+// Used only by the unit tests, via wrangler's getPlatformProxy(), to get a
+// local in-memory D1 binding. Deployed Workers declare their own bindings.
+{
+  "name": "db-test",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "db-test",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

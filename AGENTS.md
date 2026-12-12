@@ -1,0 +1,48 @@
+# Agent guide
+
+Read [PLAN.md](PLAN.md) for what the app is and why; the GitHub issues and
+milestones are the work queue. [README.md](README.md) covers setup and commands.
+
+## Done means green
+
+Before pushing, run what CI runs: `pnpm check`, `pnpm typecheck`, `pnpm test`,
+then `pnpm build && pnpm test:e2e`. CI (`.github/workflows/ci.yml`) runs the
+same on every push.
+
+## Layout
+
+- `apps/web`: Nuxt app, deployed as one Worker (Nitro `cloudflare_module`).
+  Server code reaches D1 through `useDb(event)` (`server/utils/db.ts`), never
+  through the raw binding. Bindings are typed in `server/env.d.ts`; add one
+  there and in `wrangler.jsonc` together.
+- `packages/db`: Kysely schema types, queries, and the SQL migrations shared by
+  every Worker. Query helpers live here so they're unit-testable.
+- `packages/source-sdk`, `plugins/source-*`: source plugin interface and
+  plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only.
+- `workers/ingest`: import Worker (stub until #18).
+- `scripts/deploy.ts`: CI deploy; see its header comment.
+
+## Migrations
+
+- Add a numbered SQL file in `packages/db/migrations` (`NNNN_name.sql`, next
+  number in sequence) and update `packages/db/src/schema.ts` in the same commit.
+  Migrations are append-only: once merged, fix forward with a new file.
+- Only one open PR at a time should add a migration. If `main` gained one while
+  your PR was open, renumber yours before merge.
+- Unit tests apply every migration to an in-memory D1 (see
+  `packages/db/src/index.test.ts`), so a broken migration fails `pnpm test`.
+
+## Conventions
+
+- TypeScript everywhere, run directly by Node 26 (type stripping): use only
+  erasable syntax (no `enum`, no parameter properties) in scripts.
+- Imports between workspace packages use `workspace:*` and point at `src/` (no
+  build step for internal packages).
+- oxlint runs with the pedantic category: exported and top-level functions need
+  a JSDoc with `@param` and `@returns` (types come from TypeScript).
+- Add new real words to `project-words.txt` (kept sorted) when cspell flags
+  them.
+- New dependencies that run install scripts must be approved in
+  `pnpm-workspace.yaml` under `allowBuilds`.
+- Cloudflare resources (D1, R2, queues) are created by CI with the repo's
+  Cloudflare token, never by hand; extend `scripts/deploy.ts` when adding one.

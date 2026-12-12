@@ -2,17 +2,21 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "pnpm --filter @pma/web build",
     "check": "pnpm run lint && pnpm run format:check && pnpm run spell",
-    "lint": "pnpm run lint:js && pnpm run lint:sh",
-    "lint:js": "oxlint --deny-warnings",
-    "lint:sh": "shfmt -f . | xargs -r shellcheck",
+    "deploy:web": "node scripts/deploy.ts",
+    "dev": "pnpm --filter @pma/web dev",
     "fix": "oxlint --fix && pnpm run format",
     "format": "oxfmt && shfmt --write .",
     "format:check": "oxfmt --check && shfmt --diff .",
+    "lint": "pnpm run lint:js && pnpm run lint:sh",
+    "lint:js": "oxlint --deny-warnings",
+    "lint:sh": "shfmt -f . | xargs -r shellcheck",
     "spell": "cspell --no-progress --gitignore --dot \"**\"",
-    "test:e2e": "playwright test --pass-with-no-tests",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:e2e": "playwright test",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --parallel typecheck"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

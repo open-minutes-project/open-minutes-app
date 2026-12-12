@@ -161,3 +161,7 @@ vite.config.ts.timestamp-*
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Wrangler (local D1 state, generated deploy config)
+.wrangler/
+wrangler.deploy.json

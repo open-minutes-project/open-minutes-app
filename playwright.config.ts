@@ -15,10 +15,12 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  // Start the app before the tests once `apps/web` exists, e.g.:
-  // webServer: {
-  //   command: "pnpm --filter web dev",
-  //   url: baseURL,
-  //   reuseExistingServer: !isCI,
-  // },
+  // Serves the production build (`pnpm build` first) in workerd via
+  // `wrangler dev`, against a local D1 with migrations applied.
+  webServer: {
+    command:
+      "pnpm --filter @pma/web migrate:local && pnpm --filter @pma/web preview",
+    url: baseURL,
+    reuseExistingServer: !isCI,
+  },
 });

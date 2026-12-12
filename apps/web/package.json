@@ -1,0 +1,28 @@
+{
+  "name": "@pma/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "deploy": "wrangler deploy",
+    "dev": "nuxt dev",
+    "migrate:local": "wrangler d1 migrations apply DB --local --force",
+    "migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "postinstall": "nuxt prepare",
+    "preview": "wrangler dev --port 3000",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@pma/db": "workspace:*",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.4.1",
+    "wrangler": "^4.173.1"
+  }
+}

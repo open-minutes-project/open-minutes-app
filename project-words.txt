@@ -2,6 +2,7 @@ boarddocs
 Clackamas
 Councilmatic
 dedup
+esbuild
 Kysely
 Legistar
 nullary
@@ -14,3 +15,4 @@ shellcheckrc
 shfmt
 USDS
 WCAG
+workerd
