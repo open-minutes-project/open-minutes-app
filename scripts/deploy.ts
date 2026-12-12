@@ -1,14 +1,20 @@
 /**
- * Deploys the web app to Cloudflare Workers. Runs in CI on pushes to `main`,
- * or locally with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID set.
+ * Deploys the app's two Workers to Cloudflare: the ingest Worker
+ * (`workers/ingest`) and the web app. Runs in CI on pushes to `main`, or
+ * locally with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID set.
  *
  * 1. Finds the D1 database named in `apps/web/wrangler.jsonc`, creating it on
  *    the first deploy, so its ID never has to be copied into the repo.
- * 2. Writes `wrangler.deploy.json` (gitignored) with that ID filled in.
+ * 2. Writes `wrangler.deploy.json` (gitignored) for each Worker with that ID
+ *    filled in.
  * 3. Applies pending migrations to the remote database.
- * 4. Deploys. If the Worker has no `BETTER_AUTH_SECRET` yet (the first
- *    deploy), generates one and uploads it with the deploy. It is never
- *    printed or stored anywhere else; replacing it signs everyone out.
+ * 4. Creates the R2 bucket and queue the ingest Worker uses, if missing. This
+ *    needs the token's "Workers R2 Storage: Edit" and "Queues: Edit"; if it
+ *    fails, nothing new is deployed.
+ * 5. Deploys the ingest Worker, then the web app. If the web Worker has no
+ *    `BETTER_AUTH_SECRET` yet (the first deploy), generates one and uploads
+ *    it with the deploy. It is never printed or stored anywhere else;
+ *    replacing it signs everyone out.
  *
  * Expects `pnpm build` to have run first.
  */
@@ -17,7 +23,13 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { deployConfig, wrangler, writeDeployConfig } from "./lib/wrangler.ts";
+import {
+  deployConfig,
+  ensureResources,
+  ingestDir,
+  wrangler,
+  writeDeployConfig,
+} from "./lib/wrangler.ts";
 
 const AUTH_SECRET = "BETTER_AUTH_SECRET";
 
@@ -52,6 +64,10 @@ for (const db of databases) {
     deployConfig,
   ]);
 }
+
+ensureResources(ingestDir);
+writeDeployConfig(false, ingestDir);
+wrangler(["deploy", "--config", deployConfig], { cwd: ingestDir });
 
 const deployArgs = ["deploy", "--config", deployConfig];
 const secretsDir = mkdtempSync(join(tmpdir(), "deploy-secrets-"));

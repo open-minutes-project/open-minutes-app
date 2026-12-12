@@ -4,6 +4,8 @@ import type { SessionUser } from "@pma/auth";
 export interface CloudflareEnv {
   ASSETS: Fetcher;
   DB: D1Database;
+  /** Queues imports for the ingest Worker (`workers/ingest`). */
+  IMPORT_QUEUE: Queue<{ sourceId: string; trigger: "manual" }>;
   /**
    * Signs session cookies. A Worker secret in production (set by
    * `scripts/deploy.ts`); `.dev.vars` locally.

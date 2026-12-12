@@ -1,6 +1,7 @@
 /**
- * Helpers for scripts that run wrangler against the web app's Worker and D1
- * database, locally or in the Cloudflare account.
+ * Helpers for scripts that run wrangler against the app's Workers (the web
+ * app and the ingest Worker) and their D1 database, R2 bucket and queue,
+ * locally or in the Cloudflare account.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -18,23 +19,33 @@ interface D1ListEntry {
 }
 
 export const webDir = join(import.meta.dirname, "..", "..", "apps", "web");
+export const ingestDir = join(
+  import.meta.dirname,
+  "..",
+  "..",
+  "workers",
+  "ingest",
+);
 
-/** Config written by `writeDeployConfig`, relative to `webDir`. Gitignored. */
+/**
+ * Config written by `writeDeployConfig`, relative to the Worker's directory.
+ * Gitignored.
+ */
 export const deployConfig = "wrangler.deploy.json";
 
 /**
- * Runs wrangler from `apps/web`.
+ * Runs wrangler, from `apps/web` unless `cwd` says otherwise.
  * @param args Arguments for wrangler.
  * @param options `capture` returns stdout instead of printing it; `input`
- *   is written to stdin.
+ *   is written to stdin; `cwd` is the Worker's directory.
  * @returns Captured stdout, or an empty string.
  */
 export function wrangler(
   args: string[],
-  options: { capture?: boolean; input?: string } = {},
+  options: { capture?: boolean; input?: string; cwd?: string } = {},
 ): string {
   const output = execFileSync("pnpm", ["exec", "wrangler", ...args], {
-    cwd: webDir,
+    cwd: options.cwd ?? webDir,
     encoding: "utf8",
     // Keeps wrangler's banner out of captured `--json` output.
     env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
@@ -76,16 +87,71 @@ function parseJsonc(text: string): Record<string, unknown> {
 }
 
 /**
- * Writes `wrangler.deploy.json`: `apps/web/wrangler.jsonc` with each D1
- * database's ID filled in, looked up by name, so IDs never have to be copied
- * into the repo.
+ * Reads a Worker's `wrangler.jsonc`.
+ * @param dir The Worker's directory.
+ * @returns The parsed config.
+ */
+export function readConfig(dir: string): Record<string, unknown> {
+  return parseJsonc(readFileSync(join(dir, "wrangler.jsonc"), "utf8"));
+}
+
+/**
+ * Checks whether a wrangler lookup succeeds, without printing its output.
+ * @param args Arguments for wrangler, such as `["queues", "info", name]`.
+ * @returns Whether wrangler exited cleanly.
+ */
+function exists(args: string[]): boolean {
+  try {
+    wrangler(args, { capture: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Creates the R2 buckets and queues a Worker's config names, if missing.
+ * @param dir The Worker's directory.
+ */
+export function ensureResources(dir: string): void {
+  const config = readConfig(dir);
+  const buckets = (config.r2_buckets ?? []) as { bucket_name: string }[];
+  const queueConfig = (config.queues ?? {}) as {
+    producers?: { queue: string }[];
+    consumers?: { queue: string }[];
+  };
+  const queues = new Set(
+    [...(queueConfig.producers ?? []), ...(queueConfig.consumers ?? [])].map(
+      (q) => q.queue,
+    ),
+  );
+  for (const { bucket_name: name } of buckets) {
+    if (!exists(["r2", "bucket", "info", name])) {
+      console.log(`Creating R2 bucket "${name}"…`);
+      wrangler(["r2", "bucket", "create", name]);
+    }
+  }
+  for (const name of queues) {
+    if (!exists(["queues", "info", name])) {
+      console.log(`Creating queue "${name}"…`);
+      wrangler(["queues", "create", name]);
+    }
+  }
+}
+
+/**
+ * Writes `wrangler.deploy.json` next to a Worker's `wrangler.jsonc`, with
+ * each D1 database's ID filled in, looked up by name, so IDs never have to be
+ * copied into the repo.
  * @param create Create a database that doesn't exist yet (the first deploy).
+ * @param dir The Worker's directory; the web app by default.
  * @returns The D1 bindings, with IDs.
  */
-export function writeDeployConfig(create: boolean): D1Binding[] {
-  const config = parseJsonc(
-    readFileSync(join(webDir, "wrangler.jsonc"), "utf8"),
-  );
+export function writeDeployConfig(
+  create: boolean,
+  dir: string = webDir,
+): D1Binding[] {
+  const config = readConfig(dir);
   const databases = (config.d1_databases ?? []) as D1Binding[];
   for (const db of databases) {
     let id = findDatabaseId(db.database_name);
@@ -100,7 +166,7 @@ export function writeDeployConfig(create: boolean): D1Binding[] {
     db.database_id = id;
   }
   writeFileSync(
-    join(webDir, deployConfig),
+    join(dir, deployConfig),
     `${JSON.stringify(config, undefined, 2)}\n`,
   );
   return databases;

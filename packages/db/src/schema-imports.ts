@@ -1,0 +1,80 @@
+/**
+ * Kysely table types for the import pipeline (migration 0006). Part of
+ * `schema.ts`, split for length.
+ */
+import type { Generated } from "kysely";
+
+/** One configured way of collecting data: a plugin plus its settings. */
+export interface SourceTable {
+  id: string;
+  plugin_id: string;
+  name: string;
+  /** JSON, validated against the plugin's configSchema before each run. */
+  config: Generated<string>;
+  enabled: Generated<number>;
+  lookback_days: Generated<number>;
+  lookahead_days: Generated<number>;
+  last_run_id: string | null;
+  last_success_run_id: string | null;
+  last_success_at: string | null;
+  created_at: Generated<string>;
+  updated_at: Generated<string>;
+}
+
+/** Maps a plugin's body identifier to a body in the app. */
+export interface SourceBodyTable {
+  source_id: string;
+  scheme: string;
+  value: string;
+  body_id: string;
+}
+
+/** The plugin's key-value store for one source. */
+export interface SourceCacheTable {
+  source_id: string;
+  key: string;
+  value: string;
+  expires_at: string | null;
+}
+
+export type ImportTrigger = "schedule" | "manual" | "replay";
+
+export type ImportStatus = "running" | "succeeded" | "partial" | "failed";
+
+/** One execution of a source. */
+export interface ImportRunTable {
+  id: string;
+  source_id: string;
+  trigger: ImportTrigger;
+  replay_of_id: string | null;
+  status: Generated<ImportStatus>;
+  plugin_id: string;
+  plugin_version: string;
+  range_from: string | null;
+  range_to: string | null;
+  started_at: string;
+  finished_at: string | null;
+  meetings_listed: Generated<number>;
+  meetings_created: Generated<number>;
+  meetings_updated: Generated<number>;
+  meetings_failed: Generated<number>;
+  versions_added: Generated<number>;
+  /** JSON array of `{ ref?, message }`. */
+  errors: Generated<string>;
+  /** JSON array of the plugin's log lines. */
+  log: Generated<string>;
+}
+
+/** An untouched response a plugin read; the body is in R2. */
+export interface RawPayloadTable {
+  id: string;
+  import_run_id: string;
+  url: string;
+  media_type: string;
+  status: number | null;
+  byte_size: number;
+  content_hash: string;
+  r2_key: string;
+  ref: string | null;
+  created_at: Generated<string>;
+}

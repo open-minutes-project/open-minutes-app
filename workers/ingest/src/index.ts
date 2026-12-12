@@ -1,14 +1,118 @@
 /**
- * Ingest Worker: runs source plugins on a schedule and from queues. A stub in
- * the walking skeleton; the import pipeline lands with issue #18, which also
- * adds its cron trigger, queue bindings, and deploy step.
+ * Ingest Worker. A Cron Trigger queues one message per enabled source; the
+ * queue consumer runs each import (run.ts). The web app's admin API queues
+ * manual imports the same way.
  */
+import { createDb } from "@pma/db";
+import { createPoliteFetch } from "@pma/source-sdk";
+
+import { plugins } from "./plugins.ts";
+import {
+  replayImport,
+  runImport,
+  type ImportDeps,
+  type ImportSummary,
+} from "./run.ts";
+
 export interface Env {
   DB: D1Database;
+  /** Raw payloads and inline artifact text. */
+  RAW: R2Bucket;
+  IMPORT_QUEUE: Queue<ImportMessage>;
+}
+
+/** A queued import. */
+export type ImportMessage =
+  | { sourceId: string; trigger: "schedule" | "manual" }
+  | { replayRunId: string };
+
+/** One per isolate, so per-host rate limits hold across imports. */
+const politeFetch = createPoliteFetch();
+
+/**
+ * Builds the pipeline's dependencies from the Worker's bindings.
+ * @param env The bindings.
+ * @returns The dependencies.
+ */
+function deps(env: Env): ImportDeps {
+  return {
+    db: createDb(env.DB),
+    d1: env.DB,
+    blobs: env.RAW,
+    plugins,
+    fetch: politeFetch,
+  };
+}
+
+/**
+ * Checks a queue message's shape.
+ * @param body The message body.
+ * @returns Whether it's an import message.
+ */
+function isImportMessage(body: unknown): body is ImportMessage {
+  if (typeof body !== "object" || body === null) return false;
+  const b = body as Record<string, unknown>;
+  if (typeof b.replayRunId === "string") return true;
+  return (
+    typeof b.sourceId === "string" &&
+    (b.trigger === "schedule" || b.trigger === "manual")
+  );
+}
+
+/**
+ * Runs what one queue message asks for.
+ * @param importDeps What the pipeline runs against.
+ * @param body The message.
+ * @returns The run's outcome.
+ */
+async function runMessage(
+  importDeps: ImportDeps,
+  body: ImportMessage,
+): Promise<ImportSummary> {
+  if ("replayRunId" in body) {
+    return await replayImport(importDeps, body.replayRunId);
+  }
+  return await runImport(importDeps, body);
 }
 
 export default {
   fetch(): Response {
     return new Response("Not found", { status: 404 });
   },
-} satisfies ExportedHandler<Env>;
+
+  async scheduled(_controller, env): Promise<void> {
+    const sources = await createDb(env.DB)
+      .selectFrom("source")
+      .select("id")
+      .where("enabled", "=", 1)
+      .execute();
+    if (sources.length === 0) return;
+    await env.IMPORT_QUEUE.sendBatch(
+      sources.map((s) => ({
+        body: { sourceId: s.id, trigger: "schedule" as const },
+      })),
+    );
+  },
+
+  async queue(batch, env): Promise<void> {
+    for (const message of batch.messages) {
+      const body: unknown = message.body;
+      if (!isImportMessage(body)) {
+        console.error("Dropping a malformed import message", body);
+        message.ack();
+        continue;
+      }
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- imports run one at a time to stay polite to sources
+        const summary = await runMessage(deps(env), body);
+        console.log("Import finished", summary);
+        message.ack();
+      } catch (error) {
+        // Only setup failures (the source is gone, D1 is down) land here;
+        // plugin failures are recorded on the run.
+        console.error("Import failed to run", error);
+        message.retry();
+      }
+    }
+  },
+} satisfies ExportedHandler<Env, ImportMessage>;

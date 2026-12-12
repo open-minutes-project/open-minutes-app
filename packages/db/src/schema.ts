@@ -5,6 +5,13 @@
 import type { Generated } from "kysely";
 
 import type {
+  ImportRunTable,
+  RawPayloadTable,
+  SourceBodyTable,
+  SourceCacheTable,
+  SourceTable,
+} from "./schema-imports.ts";
+import type {
   AgendaItemTable,
   ArtifactTable,
   ArtifactVersionTable,
@@ -17,6 +24,7 @@ import type {
 import type { MembershipTable, PersonTable } from "./schema-people.ts";
 
 export type * from "./schema-meetings.ts";
+export type * from "./schema-imports.ts";
 export type * from "./schema-people.ts";
 
 export interface AppMetaTable {
@@ -249,6 +257,7 @@ export interface Database {
   division: DivisionTable;
   external_identifier: ExternalIdentifierTable;
   field_provenance: FieldProvenanceTable;
+  import_run: ImportRunTable;
   jurisdiction: JurisdictionTable;
   legal_authority: LegalAuthorityTable;
   matter: MatterTable;
@@ -257,6 +266,10 @@ export interface Database {
   meeting_closed_authority: MeetingClosedAuthorityTable;
   membership: MembershipTable;
   person: PersonTable;
+  raw_payload: RawPayloadTable;
   search_entry: SearchEntryTable;
   search_index: SearchIndexTable;
+  source: SourceTable;
+  source_body: SourceBodyTable;
+  source_cache: SourceCacheTable;
 }

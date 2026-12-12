@@ -1,0 +1,149 @@
+import examplePlugin from "@pma/source-example";
+import type { SourcePlugin } from "@pma/source-sdk";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { runImport } from "./run.ts";
+import {
+  createHarness,
+  DECEMBER,
+  editResponse,
+  type Harness,
+} from "./test-harness.ts";
+import { parseCitations } from "./upsert.ts";
+
+const MEETING_101 = "https://meetings.example.gov/api/meetings/101";
+
+let h: Harness;
+
+beforeEach(async () => {
+  h = await createHarness();
+});
+
+afterEach(async () => {
+  await h.dispose();
+});
+
+/**
+ * Runs a manual import of December.
+ * @param plugins Plugins to run with, if not the example plugin.
+ * @returns The run's summary.
+ */
+async function importDecember(plugins?: SourcePlugin<unknown>[]) {
+  return await runImport(h.deps(plugins), {
+    sourceId: h.sourceId,
+    trigger: "manual",
+    range: DECEMBER,
+  });
+}
+
+/**
+ * Reads a meeting the example plugin calls `ref`.
+ * @param ref The plugin's meeting ref.
+ * @returns Its stored row, if any.
+ */
+async function storedMeeting(ref: string) {
+  return await h.db
+    .selectFrom("meeting")
+    .select(["id", "title"])
+    .where("source_ref", "=", ref)
+    .executeTakeFirst();
+}
+
+describe("locked fields", () => {
+  it("keeps a locked value and holds the new one for review", async () => {
+    await importDecember();
+    const { id } = await h.db
+      .selectFrom("meeting")
+      .select("id")
+      .where("source_ref", "=", "101")
+      .executeTakeFirstOrThrow();
+    await h.db
+      .insertInto("field_provenance")
+      .values({
+        record_id: id,
+        field: "title",
+        set_by: "moderator",
+        setter_id: "moderator",
+        locked: 1,
+      })
+      .execute();
+    editResponse(h, MEETING_101, (body) => {
+      body.title = "Renamed upstream";
+    });
+    await importDecember();
+    expect((await storedMeeting("101"))?.title).toBe(
+      "City Council and Urban Renewal Agency Regular Session",
+    );
+    const provenance = await h.db
+      .selectFrom("field_provenance")
+      .select("pending_value")
+      .where("record_id", "=", id)
+      .executeTakeFirstOrThrow();
+    expect(provenance.pending_value).toBe(JSON.stringify("Renamed upstream"));
+  });
+
+  it("writes unlocked changes", async () => {
+    await importDecember();
+    editResponse(h, MEETING_101, (body) => {
+      body.title = "Renamed upstream";
+    });
+    await importDecember();
+    expect((await storedMeeting("101"))?.title).toBe("Renamed upstream");
+  });
+});
+
+describe("failures", () => {
+  it("skips meetings of an unmapped body and imports the rest", async () => {
+    await h.db
+      .deleteFrom("source_body")
+      .where("value", "=", "planning")
+      .execute();
+    const summary = await importDecember();
+    expect(summary).toMatchObject({
+      status: "partial",
+      meetingsCreated: 2,
+      meetingsFailed: 3,
+    });
+    expect(summary.errors[0]?.message).toMatch(/example:body "planning"/u);
+    expect(await storedMeeting("102")).toBeUndefined();
+  });
+
+  it("stores nothing for invalid output but keeps its raw payload", async () => {
+    const broken: SourcePlugin<unknown> = Object.assign(
+      Object.create(examplePlugin) as SourcePlugin<unknown>,
+      {
+        getMeeting: async () => {
+          const raw = {
+            url: MEETING_101,
+            mediaType: "application/json",
+            body: "{}",
+          };
+          return await Promise.resolve({ meeting: { title: "" }, raw: [raw] });
+        },
+      },
+    );
+    const summary = await importDecember([broken]);
+    expect(summary).toMatchObject({ status: "failed", meetingsFailed: 5 });
+    expect(await storedMeeting("101")).toBeUndefined();
+    const kept = await h.db
+      .selectFrom("raw_payload")
+      .select("ref")
+      .where("import_run_id", "=", summary.runId)
+      .where("ref", "=", "101")
+      .execute();
+    expect(kept).toHaveLength(1);
+  });
+});
+
+describe("parseCitations", () => {
+  it.each([
+    ["ORS 192.660(2)(e)", ["ORS 192.660(2)(e)"]],
+    [
+      "ORS 192.660 (2)(E) and ORS 192.660(2)(h)",
+      ["ORS 192.660(2)(e)", "ORS 192.660(2)(h)"],
+    ],
+    ["pending litigation", []],
+  ])("normalizes %j", (text, expected) => {
+    expect(parseCitations(text)).toStrictEqual(expected);
+  });
+});

@@ -4,11 +4,45 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+  },
+  // Queues one import per enabled source, every six hours (UTC).
+  "triggers": {
+    "crons": ["0 */6 * * *"],
+  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "public-meetings",
+      // No database_id: scripts/deploy.ts looks it up by name.
       "migrations_dir": "../../packages/db/migrations",
     },
   ],
+  // Raw payloads and inline artifact text. scripts/deploy.ts creates the
+  // bucket if it's missing.
+  "r2_buckets": [
+    {
+      "binding": "RAW",
+      "bucket_name": "public-meetings-raw",
+    },
+  ],
+  // One message per import. scripts/deploy.ts creates the queue if it's
+  // missing. Imports run one at a time so sources see polite traffic.
+  "queues": {
+    "producers": [
+      {
+        "binding": "IMPORT_QUEUE",
+        "queue": "public-meetings-imports",
+      },
+    ],
+    "consumers": [
+      {
+        "queue": "public-meetings-imports",
+        "max_batch_size": 1,
+        "max_concurrency": 1,
+        "max_retries": 3,
+      },
+    ],
+  },
 }

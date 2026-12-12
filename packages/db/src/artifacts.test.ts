@@ -82,6 +82,19 @@ describe("recordArtifactVersion", () => {
   });
 });
 
+describe("recordArtifactVersion, unchanged retrievals", () => {
+  test("a retrieval that didn't read the bytes isn't a change", async () => {
+    const [latest] = await versionsOf(minutesId);
+    const result = await recordArtifactVersion(db, {
+      artifactId: minutesId,
+      sourceUrl: latest!.sourceUrl,
+      retrievedAt: "2026-12-20T01:00:00Z",
+      stage: latest!.stage,
+    });
+    expect(result).toEqual({ id: latest!.id, created: false });
+  });
+});
+
 describe("artifact versions are append-only", () => {
   test("rejects changing a recorded version", async () => {
     await expect(
