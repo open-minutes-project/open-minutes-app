@@ -51,6 +51,7 @@ nclack
 NCPRD
 NCSD
 ncsdtv
+nosniff
 nullary
 nuxt
 opencivicdata

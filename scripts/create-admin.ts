@@ -8,8 +8,9 @@
  * Asks for the password (or reads ADMIN_PASSWORD), hashes it with Better
  * Auth, and runs the SQL from `adminSql` with `wrangler d1 execute`. Running
  * it again for the same email sets a new password and signs out every
- * session. `--remote` needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,
- * or `wrangler login`.
+ * session. `--remote` must reach the account CI deploys to: export
+ * CLOUDFLARE_ACCOUNT_ID (the repo variable's value), then either
+ * `wrangler login` or export CLOUDFLARE_API_TOKEN.
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -71,6 +72,12 @@ if (!values.email) {
   );
 }
 
+// Find the production database before asking for a password, so a wrong
+// account fails fast.
+if (values.remote) {
+  writeDeployConfig(false);
+}
+
 let password = process.env.ADMIN_PASSWORD;
 if (!password) {
   password = await readHidden("Password: ");
@@ -92,9 +99,6 @@ try {
   const target = values.remote
     ? ["--remote", "--config", deployConfig]
     : ["--local"];
-  if (values.remote) {
-    writeDeployConfig(false);
-  }
   wrangler(["d1", "execute", "DB", ...target, "--file", file, "--yes"]);
   console.log(`${values.email} is an admin.`);
 } finally {

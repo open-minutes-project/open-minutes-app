@@ -16,8 +16,10 @@ import {
 
 export interface Env {
   DB: D1Database;
-  /** Raw payloads and inline artifact text. */
+  /** Raw payloads. */
   RAW: R2Bucket;
+  /** Cached copies of artifacts' documents (#21). */
+  DOCUMENTS: R2Bucket;
   IMPORT_QUEUE: Queue<ImportMessage>;
 }
 
@@ -39,6 +41,7 @@ function deps(env: Env): ImportDeps {
     db: createDb(env.DB),
     d1: env.DB,
     blobs: env.RAW,
+    documents: env.DOCUMENTS,
     plugins,
     fetch: politeFetch,
   };

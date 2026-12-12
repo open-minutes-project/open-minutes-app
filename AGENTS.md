@@ -36,8 +36,11 @@ same on every push.
   check settings against each plugin's `configSchema`.
 - `workers/ingest`: import Worker. A cron queues one import per enabled
   `source`; the queue consumer runs it (`src/run.ts`): raw payloads go to R2,
-  plugin output is validated, and each meeting is written in one D1 batch. Tests
-  use `src/test-harness.ts` (in-memory D1 and R2, example plugin fixtures).
+  plugin output is validated, and each meeting is written in one D1 batch.
+  Documents (not video) are copied to the `DOCUMENTS` bucket keyed by SHA-256
+  (`src/documents.ts`, `src/upsert-versions.ts`); the web app serves a version's
+  copy at `/documents/{versionId}`. Tests use `src/test-harness.ts` (in-memory
+  D1 and R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations

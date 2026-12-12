@@ -21,6 +21,11 @@ import {
 
 import type { BlobStore } from "./blobs.ts";
 import { createRunLogger, createSourceCache, type LogLine } from "./context.ts";
+import {
+  createDocumentCache,
+  type DocumentCache,
+  type DocumentStore,
+} from "./documents.ts";
 import type { PlanContext } from "./plan.ts";
 import { loadRaw, salvageRaw, storeRaw } from "./raw.ts";
 import {
@@ -42,7 +47,10 @@ export interface ImportDeps {
   db: Db;
   /** The same database, for atomic batches. */
   d1: D1Database;
+  /** Raw payloads. */
   blobs: BlobStore;
+  /** Cached copies of artifacts' documents, keyed by content hash. */
+  documents: DocumentStore;
   plugins: ReadonlyMap<string, SourcePlugin<unknown>>;
   /**
    * The polite fetch plugins get (rate limits, robots.txt, retries). Share
@@ -80,6 +88,7 @@ interface RunState {
   runId: string;
   now: () => Date;
   bodyMap: Map<string, string>;
+  documents: DocumentCache;
   summary: ImportSummary;
 }
 
@@ -96,7 +105,7 @@ async function importMeeting(state: RunState, ref: string): Promise<void> {
   const { meeting } = parseGetMeetingResult(result);
   const planCtx: PlanContext = {
     db: deps.db,
-    blobs: deps.blobs,
+    documents: state.documents,
     source: { id: source.id, pluginId: plugin.id },
     runId,
     rawPayloadId: rawIds[0] ?? null,
@@ -156,6 +165,49 @@ function bundledPlugin(
 }
 
 /**
+ * Sets up what a run needs: the plugin, its context, the body mapping and the
+ * document cache.
+ * @param deps What the pipeline runs against.
+ * @param source The source.
+ * @param run The run's own pieces.
+ * @param run.runId Its ID.
+ * @param run.summary Its outcome so far.
+ * @param run.log Where the plugin's log lines go.
+ * @param run.now The clock.
+ * @param replay For a replay: the fetch that serves saved payloads.
+ * @returns The run's state.
+ */
+async function prepareRun(
+  deps: ImportDeps,
+  source: SourceRow,
+  run: {
+    runId: string;
+    summary: ImportSummary;
+    log: LogLine[];
+    now: () => Date;
+  },
+  replay?: { fetch: PluginFetch },
+): Promise<RunState> {
+  const { runId, summary, log, now } = run;
+  const plugin = bundledPlugin(deps, source.plugin_id);
+  const ctx: PluginContext<unknown> = {
+    config: parseConfig(plugin, JSON.parse(source.config)),
+    fetch: replay?.fetch ?? deps.fetch ?? createPoliteFetch(),
+    log: createRunLogger(log),
+    cache: createSourceCache(deps.db, source.id, now),
+    now,
+  };
+  const bodyMap = await loadBodyMap(deps.db, source.id);
+  // A replay parses saved payloads only, so it downloads nothing.
+  const documents = createDocumentCache({
+    store: deps.documents,
+    fetch: replay ? null : ctx.fetch,
+    log: ctx.log,
+  });
+  return { deps, source, plugin, ctx, runId, now, bodyMap, documents, summary };
+}
+
+/**
  * Runs an import for one source and records it.
  * @param deps What the pipeline runs against.
  * @param request The source and why it's running.
@@ -188,22 +240,21 @@ export async function runImport(
   const summary = emptySummary(runId);
   const log: LogLine[] = [];
   let listed = false;
+  let state: RunState | undefined;
   try {
-    const plugin = bundledPlugin(deps, source.plugin_id);
-    const ctx: PluginContext<unknown> = {
-      config: parseConfig(plugin, JSON.parse(source.config)),
-      fetch: replay?.fetch ?? deps.fetch ?? createPoliteFetch(),
-      log: createRunLogger(log),
-      cache: createSourceCache(deps.db, source.id, now),
-      now,
-    };
-    const bodyMap = await loadBodyMap(deps.db, source.id);
-    const state = { deps, source, plugin, ctx, runId, now, bodyMap, summary };
+    state = await prepareRun(
+      deps,
+      source,
+      { runId, summary, log, now },
+      replay,
+    );
     await importListed(state, range);
     listed = true;
   } catch (error) {
     summary.errors.push({ message: message(error) });
   }
+  summary.documentsStored = state?.documents.stats.stored ?? 0;
+  summary.bytesStored = state?.documents.stats.bytes ?? 0;
   summary.status = runStatus(summary, listed);
   await finishRun(deps.db, source.id, summary, log, now().toISOString());
   return summary;

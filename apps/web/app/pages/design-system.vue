@@ -121,6 +121,7 @@ const rows: {
         label="Agenda"
         format="PDF"
       />
+      {{ " · " }}<SavedCopyLink href="#" label="Agenda" />
     </li>
     <li>
       <ExternalDocumentLink

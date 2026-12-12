@@ -7,12 +7,13 @@ import type { Db } from "@pma/db";
 import type { ExternalIdentifier } from "@pma/source-sdk";
 import type { CompiledQuery } from "kysely";
 
-import type { BlobStore } from "./blobs.ts";
+import type { DocumentCache } from "./documents.ts";
 
 /** Everything a plan needs about the run it's part of. */
 export interface PlanContext {
   db: Db;
-  blobs: BlobStore;
+  /** Where artifact content is copied. */
+  documents: DocumentCache;
   source: { id: string; pluginId: string };
   runId: string;
   /** The raw payload the meeting was parsed from. */

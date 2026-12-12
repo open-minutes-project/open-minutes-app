@@ -46,6 +46,17 @@ const details = computed(() => [
   },
 ]);
 
+/**
+ * The saved copy of a version, if one is kept (#21).
+ * @param version The version.
+ * @param version.id Its ID.
+ * @param version.cached Whether a copy is kept.
+ * @returns Its URL on this site, or null.
+ */
+function copyHref(version: { id: string; cached: boolean }): string | null {
+  return version.cached ? `/documents/${version.id}` : null;
+}
+
 /** Meeting-level records, such as the agenda, minutes and video. */
 const records = computed(() =>
   m.value.artifacts
@@ -56,9 +67,16 @@ const records = computed(() =>
         id: a.id,
         record: artifactLabel(a.type, current.stage),
         href: current.sourceUrl,
+        copyHref: copyHref(current),
         format: formatName(current.mediaType),
         retrieved: formatMeetingDate(current.retrievedAt, m.value.timeZone),
         versions: a.versions.length,
+        earlier: a.versions.slice(1).map((v) => ({
+          id: v.id,
+          label: `${artifactLabel(a.type, v.stage)}, ${formatMeetingDate(v.retrievedAt, m.value.timeZone)}`,
+          href: v.sourceUrl,
+          copyHref: copyHref(v),
+        })),
       };
     }),
 );
@@ -97,6 +115,7 @@ const agenda = computed<AgendaEntry[]>(() => {
         id: a.id,
         label: a.title ?? artifactLabel(a.type),
         href: a.versions[0]!.sourceUrl,
+        copyHref: copyHref(a.versions[0]!) ?? undefined,
         format: formatName(a.versions[0]!.mediaType),
       })),
       children: [],
@@ -191,6 +210,27 @@ const agenda = computed<AgendaEntry[]>(() => {
           :label="row.record"
           :format="row.format"
         />
+        <template v-if="row.copyHref">
+          <br /><SavedCopyLink :href="row.copyHref" :label="row.record" />
+        </template>
+      </template>
+      <template #cell-versions="{ row }">
+        <template v-if="row.earlier.length === 0">1</template>
+        <details v-else class="versions">
+          <summary>
+            {{ row.versions }}
+            <span class="visually-hidden">versions of {{ row.record }}</span>
+          </summary>
+          <p>Earlier versions:</p>
+          <ul>
+            <li v-for="v in row.earlier" :key="v.id">
+              <ExternalDocumentLink :href="v.href" :label="v.label" />
+              <template v-if="v.copyHref">
+                <br /><SavedCopyLink :href="v.copyHref" :label="v.label" />
+              </template>
+            </li>
+          </ul>
+        </details>
       </template>
     </DataTable>
     <template v-else>
@@ -203,3 +243,10 @@ const agenda = computed<AgendaEntry[]>(() => {
     <p v-else>No agenda items have been recorded for this meeting.</p>
   </template>
 </template>
+
+<style scoped>
+.versions > :not(summary) {
+  min-width: 16rem;
+  text-align: left;
+}
+</style>
