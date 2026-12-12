@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 const pages = [
   { name: "home", path: "/" },
   { name: "design system", path: "/design-system" },
+  { name: "admin sign-in", path: "/admin/sign-in" },
 ];
 
 for (const { name, path } of pages) {
