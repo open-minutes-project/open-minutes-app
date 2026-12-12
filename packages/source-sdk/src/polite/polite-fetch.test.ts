@@ -83,6 +83,25 @@ describe("robots.txt", () => {
   });
 });
 
+describe("robots.txt exemptions", () => {
+  test("obeyRobots: false skips robots.txt but still identifies itself", async () => {
+    const net = testNetwork({
+      [robotsUrl]: reply("User-agent: *\nDisallow: /"),
+      [`${site}/a`]: reply("a"),
+    });
+    const fetch = createPoliteFetch({
+      fetch: net.fetch,
+      clock: net.clock,
+      obeyRobots: false,
+    });
+    const response = await fetch(`${site}/a`);
+    expect(await response.text()).toBe("a");
+    expect(net.seen.map((r) => [r.url, r.headers.get("user-agent")])).toEqual([
+      [`${site}/a`, defaultUserAgent],
+    ]);
+  });
+});
+
 describe("rate limits", () => {
   test("spaces requests to one host, not across hosts", async () => {
     const net = testNetwork({});

@@ -28,6 +28,8 @@ export type ImportMessage =
 
 /** One per isolate, so per-host rate limits hold across imports. */
 const politeFetch = createPoliteFetch();
+/** For sources exempted from robots.txt; same rate limits and User-Agent. */
+const politeFetchIgnoringRobots = createPoliteFetch({ obeyRobots: false });
 
 /**
  * Builds the pipeline's dependencies from the Worker's bindings.
@@ -41,6 +43,7 @@ function deps(env: Env): ImportDeps {
     blobs: env.RAW,
     plugins,
     fetch: politeFetch,
+    fetchIgnoringRobots: politeFetchIgnoringRobots,
   };
 }
 

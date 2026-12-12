@@ -58,6 +58,12 @@ export interface PoliteFetchOptions {
   maxRetryDelayMs?: number;
   /** How long to trust a robots.txt (RFC 9309: at most 24 h). */
   robotsTtlMs?: number;
+  /**
+   * Whether to obey robots.txt. Default true. Turn off only for a source the
+   * app's owner has decided to read anyway, such as public records behind a
+   * vendor's blanket bot block; rate limits and the User-Agent still apply.
+   */
+  obeyRobots?: boolean;
   clock?: Clock;
 }
 
@@ -84,6 +90,7 @@ function settings(options: PoliteFetchOptions): Settings {
     retryBaseDelayMs: options.retryBaseDelayMs ?? 2000,
     maxRetryDelayMs: options.maxRetryDelayMs ?? 60_000,
     robotsTtlMs: options.robotsTtlMs ?? 24 * 60 * 60 * 1000,
+    obeyRobots: options.obeyRobots ?? true,
     clock: options.clock ?? systemClock,
   };
 }
@@ -115,7 +122,7 @@ class PoliteFetcher {
   async fetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
     const url = new URL(String(input));
     const policy =
-      url.pathname === "/robots.txt"
+      url.pathname === "/robots.txt" || !this.#s.obeyRobots
         ? allowAll
         : await this.#robotsFor(url.origin);
     if (!isAllowed(policy, url)) {

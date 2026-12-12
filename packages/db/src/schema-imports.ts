@@ -18,6 +18,8 @@ export interface SourceTable {
   earliest_date: Generated<string | null>;
   /** Never list after this date (`YYYY-MM-DD`). */
   latest_date: Generated<string | null>;
+  /** 0 exempts the source from robots.txt (an owner's decision). */
+  obey_robots: Generated<number>;
   last_run_id: string | null;
   last_success_run_id: string | null;
   last_success_at: string | null;

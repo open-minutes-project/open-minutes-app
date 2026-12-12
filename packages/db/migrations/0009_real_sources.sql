@@ -9,15 +9,21 @@ ALTER TABLE source ADD COLUMN latest_date TEXT CHECK (latest_date IS NULL OR dat
 
 -- Meetings of bodies a source doesn't map (such as district committees the
 -- app doesn't track) are skipped, not failed.
+-- 0 exempts a source from robots.txt, an owner's decision for public
+-- records behind a vendor's blanket bot block. Rate limits and the app's
+-- User-Agent still apply.
+ALTER TABLE source ADD COLUMN obey_robots INTEGER NOT NULL DEFAULT 1 CHECK (obey_robots IN (0, 1));
+
 ALTER TABLE import_run ADD COLUMN meetings_skipped INTEGER NOT NULL DEFAULT 0;
 
 -- Settings come from each plugin's README. Clackamas County history before
 -- 2025 and NCSD before 2025 are left to the archive backfill. NCSD has no
 -- YouTube matching: YouTube's robots.txt disallows the channel feed. Happy
--- Valley's sources start disabled: the portal's robots.txt disallows every
--- bot, so they wait on a decision about that.
+-- Valley's portal robots.txt disallows every bot (Diligent's blanket
+-- blocklist); the owner chose to read these public records anyway
+-- (2026-12-12), so its two sources don't obey it.
 -- cspell:disable
-INSERT INTO source (id, plugin_id, name, config, earliest_date, latest_date, enabled) VALUES
+INSERT INTO source (id, plugin_id, name, config, earliest_date, latest_date, obey_robots) VALUES
   ('source_01m9p2hwsaf1w89wtypbqdrsj0', 'clackamas-county', 'Clackamas County: BCC business meetings', '{"listing":"/meetings/bcc/business","body":"bcc"}', '2025-01-01', NULL, 1),
   ('source_01m9p2hwshf8xvax8eazfq8svt', 'clackamas-county', 'Clackamas County: BCC policy sessions', '{"listing":"/meetings/bcc/presentation","body":"bcc"}', '2025-01-01', NULL, 1),
   ('source_01m9p2hwshefz8qg41aw597n3q', 'clackamas-county', 'Clackamas County: BCC issues and updates', '{"listing":"/meetings/bcc/issues","body":"bcc"}', '2025-01-01', NULL, 1),
