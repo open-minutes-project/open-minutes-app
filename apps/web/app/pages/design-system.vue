@@ -76,6 +76,8 @@ const rows: {
     <MeetingStatusTag status="cancelled" />
     {{ " " }}
     <MeetingStatusTag status="rescheduled" />
+    {{ " " }}
+    <MeetingStatusTag status="scheduled" past />
   </p>
 
   <h2>Links to external documents</h2>
@@ -130,6 +132,40 @@ const rows: {
         label: 'Website',
         value: 'Official page',
         href: 'https://www.clackamas.us',
+      },
+    ]"
+  />
+
+  <h2>Agendas</h2>
+  <AgendaList
+    :items="[
+      {
+        id: 'example-section',
+        number: 'II',
+        title: 'Housing Authority consent agenda',
+        description: 'Routine items approved in one motion.',
+        body: { name: 'Housing Authority', path: '/jurisdictions' },
+        matter: null,
+        documents: [],
+        children: [
+          {
+            id: 'example-item',
+            number: 'II.A',
+            title: 'Approval of an intergovernmental agreement',
+            description: null,
+            body: null,
+            matter: { title: 'Zone change, File No. Z0000-00' },
+            documents: [
+              {
+                id: 'example-doc',
+                label: 'Staff report',
+                href: 'https://www.clackamas.us/meetings/bcc/business',
+                format: 'PDF',
+              },
+            ],
+            children: [],
+          },
+        ],
       },
     ]"
   />

@@ -4,6 +4,19 @@
  */
 import type { Generated } from "kysely";
 
+import type {
+  AgendaItemTable,
+  ArtifactTable,
+  ArtifactVersionTable,
+  ExternalIdentifierTable,
+  MatterTable,
+  MeetingBodyTable,
+  MeetingClosedAuthorityTable,
+  MeetingTable,
+} from "./schema-meetings.ts";
+
+export type * from "./schema-meetings.ts";
+
 export interface AppMetaTable {
   key: string;
   value: string;
@@ -201,7 +214,10 @@ export interface AuthRateLimitTable {
 }
 
 export interface Database {
+  agenda_item: AgendaItemTable;
   app_meta: AppMetaTable;
+  artifact: ArtifactTable;
+  artifact_version: ArtifactVersionTable;
   auth_user: AuthUserTable;
   auth_session: AuthSessionTable;
   auth_account: AuthAccountTable;
@@ -212,7 +228,12 @@ export interface Database {
   body_other_name: BodyOtherNameTable;
   body_relation: BodyRelationTable;
   division: DivisionTable;
+  external_identifier: ExternalIdentifierTable;
   field_provenance: FieldProvenanceTable;
   jurisdiction: JurisdictionTable;
   legal_authority: LegalAuthorityTable;
+  matter: MatterTable;
+  meeting: MeetingTable;
+  meeting_body: MeetingBodyTable;
+  meeting_closed_authority: MeetingClosedAuthorityTable;
 }
