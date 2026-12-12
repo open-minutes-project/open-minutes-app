@@ -283,7 +283,9 @@ Checked 2026-12-12; details in
 - Where are C4 agendas and minutes from before March 2024?
 - Does YouTube have captions on recent meetings that the Internet Archive copies
   lack?
-- What does Oregon's Public Meetings Law require for notice, minutes, and
-  recordings, and which local bodies are subject to it?
+- ~~What does Oregon's Public Meetings Law require for notice, minutes, and
+  recordings, and which local bodies are subject to it?~~ All initial bodies are
+  subject; see
+  [docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md#the-initial-bodies).
 - Which other cities and special districts in the county to add next, and which
   platforms they use?

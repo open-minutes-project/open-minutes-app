@@ -122,7 +122,9 @@ Source (plugin + config) → ImportRun (status, counts, errors, plugin version)
 - **Which bodies count**: lean toward inclusion, but only bodies actually
   subject to open meeting laws in their jurisdiction. Groups listed on
   government sites that aren't subject to them, such as some neighborhood
-  associations, are left out. Record the legal basis for each tracked body.
+  associations, are left out. Record the legal basis for each tracked body, and
+  which artifacts the law requires, expects or leaves voluntary (proposal in
+  [docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md#proposal-recording-legal-basis-and-required-artifacts)).
 
 ## Source Plugins
 
@@ -206,8 +208,9 @@ audio only if needed for re-transcription.
   transcribe → index)
 - Headless browser: Cloudflare (details TBD)
 - Later: Vectorize for semantic search over transcripts
-- Email: a transactional email service for notifications (provider TBD; fits the
-  cost table)
+- Email: Cloudflare Email Service (`send_email` binding) behind a small sender
+  interface, with Amazon SES or Resend as fallbacks; see
+  [docs/research/email-provider.md](docs/research/email-provider.md)
 - Design: Adhere to Gov UK and/or USDS design recommendations; meet WCAG
 
 ## Operations
@@ -267,7 +270,7 @@ To be filled in with current pricing. Rough shape:
 | D1 (beyond included usage)         | ?            |
 | R2 storage (beyond free tier)      | ?            |
 | Workers AI transcription (minutes) | ?            |
-| Email sending                      | ?            |
+| Email sending                      | $0–$8        |
 | **Total**                          | **≤ $25**    |
 
 When approaching the cap, pause transcription first, then reduce import
@@ -311,9 +314,20 @@ tool became part of a nonprofit.
 
 ## Open Questions
 
-- How should each body's open meeting law requirements (notice, minutes,
-  recordings) be recorded? That's the legal baseline for "complete" coverage and
-  for which bodies to include.
-- Which email service, and does it fit the budget?
+- ~~How should each body's open meeting law requirements (notice, minutes,
+  recordings) be recorded?~~ Answered in
+  [docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md):
+  Oregon requires notice and either minutes or a recording within a reasonable
+  time, but not online posting, except that school boards must post video within
+  seven days (ORS 192.655). All initial bodies are subject. Proposed: a
+  `legal_authority` table of citations, a `body_legal_basis` per body, and
+  `artifact_rule`s marked required, expected or voluntary, so coverage can tell
+  a legal gap from a missing courtesy copy. Needs an ADR before the schema.
+- ~~Which email service, and does it fit the budget?~~ Answered in
+  [docs/research/email-provider.md](docs/research/email-provider.md): Cloudflare
+  Email Service. About 80 emails a month for the owner alone and 2,500 at 100
+  subscribers, both $0 on Workers Paid; about $7 a month at 1,000 subscribers.
+  It's in beta and its terms say transactional only, so recheck before opening
+  sign-ups to the public. Needs a domain with DNS on Cloudflare.
 - How many hours of recordings per month, and what does transcription cost at
   that volume?
