@@ -46,6 +46,8 @@ opencivicdata
 oxfmt
 oxlint
 Popolo
+Savas
+Schrader
 SCRIPTDIR
 Semrush
 shellcheck

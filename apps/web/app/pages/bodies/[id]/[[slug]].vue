@@ -24,6 +24,27 @@ const { data: meetings } = await useFetch(
   { default: () => ({ upcoming: [], past: [] }) },
 );
 
+const { data: members } = await useFetch(
+  () => `/api/bodies/${route.params.id}/members`,
+  { default: () => [] },
+);
+
+const memberColumns = [
+  { key: "name", label: "Name" },
+  { key: "role", label: "Role" },
+  { key: "onBehalfOf", label: "On behalf of" },
+];
+
+const memberRows = computed(() =>
+  members.value.map((m) => ({
+    id: m.membershipId,
+    name: m.person.name,
+    path: m.person.path,
+    role: m.role,
+    onBehalfOf: m.onBehalfOf?.name ?? "",
+  })),
+);
+
 const meetingColumns = [
   { key: "date", label: "Date" },
   { key: "title", label: "Meeting" },
@@ -120,6 +141,19 @@ function nameSpan(name: {
     </PageHeading>
 
     <DetailList :items="details" />
+
+    <DataTable
+      v-if="memberRows.length > 0"
+      caption="Current members"
+      :columns="memberColumns"
+      :rows="memberRows"
+      row-key="id"
+      row-header="name"
+    >
+      <template #cell-name="{ row }">
+        <NuxtLink :to="row.path">{{ row.name }}</NuxtLink>
+      </template>
+    </DataTable>
 
     <h2>Meetings</h2>
     <template v-for="group in ['upcoming', 'past'] as const" :key="group">

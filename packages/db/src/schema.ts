@@ -14,8 +14,10 @@ import type {
   MeetingClosedAuthorityTable,
   MeetingTable,
 } from "./schema-meetings.ts";
+import type { MembershipTable, PersonTable } from "./schema-people.ts";
 
 export type * from "./schema-meetings.ts";
+export type * from "./schema-people.ts";
 
 export interface AppMetaTable {
   key: string;
@@ -236,4 +238,6 @@ export interface Database {
   meeting: MeetingTable;
   meeting_body: MeetingBodyTable;
   meeting_closed_authority: MeetingClosedAuthorityTable;
+  membership: MembershipTable;
+  person: PersonTable;
 }

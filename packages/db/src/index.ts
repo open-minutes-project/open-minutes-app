@@ -10,6 +10,7 @@ export * from "./artifacts.ts";
 export * from "./body-detail.ts";
 export * from "./meeting-detail.ts";
 export * from "./meetings.ts";
+export * from "./people.ts";
 export * from "./provenance.ts";
 export * from "./typeid.ts";
 
