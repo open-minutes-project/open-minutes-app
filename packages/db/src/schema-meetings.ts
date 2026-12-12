@@ -112,6 +112,8 @@ export interface ArtifactTable {
   /** The source that owns this record (ADR 0006); null if hand-entered. */
   source_id: Generated<string | null>;
   last_import_run_id: Generated<string | null>;
+  /** When the import last downloaded its document to compare hashes. */
+  content_checked_at: Generated<string | null>;
   created_at: Generated<string>;
   updated_at: Generated<string>;
 }
@@ -128,6 +130,7 @@ export interface ArtifactVersionTable {
   byte_size: number | null;
   /** SHA-256, lowercase hex. */
   content_hash: string | null;
+  /** Key of the cached copy in the documents bucket: `sha256/{hash}`. */
   r2_key: string | null;
   /** Minutes only. */
   stage: MinutesStage | null;

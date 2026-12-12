@@ -52,6 +52,7 @@ test("the admin can sign in and out", async ({ page }) => {
   await expect(page.getByTestId("signed-in-as")).toHaveText(
     `Signed in as ${e2eAdmin.email}.`,
   );
+  await expect(page.getByTestId("storage")).toContainText("documents");
 
   // A full page load is rendered on the server with the session cookie.
   await page.reload();

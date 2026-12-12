@@ -4,6 +4,8 @@ export interface AgendaDocument {
   id: string;
   label: string;
   href: string;
+  /** The saved copy on this site, if one is kept. */
+  copyHref?: string;
   format?: string;
 }
 
@@ -49,6 +51,9 @@ defineProps<{ items: AgendaEntry[] }>();
             :label="doc.label"
             :format="doc.format"
           />
+          <template v-if="doc.copyHref">
+            {{ " · " }}<SavedCopyLink :href="doc.copyHref" :label="doc.label" />
+          </template>
         </li>
       </ul>
       <AgendaList v-if="item.children.length" :items="item.children" />
