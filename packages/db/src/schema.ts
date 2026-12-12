@@ -12,6 +12,7 @@ import type {
   SourceCacheTable,
   SourceTable,
 } from "./schema-imports.ts";
+import type { LinkCheckTable } from "./schema-links.ts";
 import type {
   AgendaItemTable,
   ArtifactTable,
@@ -27,6 +28,7 @@ import type { MembershipTable, PersonTable } from "./schema-people.ts";
 export type * from "./schema-coverage.ts";
 export type * from "./schema-meetings.ts";
 export type * from "./schema-imports.ts";
+export type * from "./schema-links.ts";
 export type * from "./schema-people.ts";
 
 export interface AppMetaTable {
@@ -263,6 +265,7 @@ export interface Database {
   import_run: ImportRunTable;
   jurisdiction: JurisdictionTable;
   legal_authority: LegalAuthorityTable;
+  link_check: LinkCheckTable;
   matter: MatterTable;
   meeting: MeetingTable;
   meeting_body: MeetingBodyTable;

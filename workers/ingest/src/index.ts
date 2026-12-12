@@ -6,6 +6,7 @@
 import { createDb } from "@pma/db";
 import { createPoliteFetch } from "@pma/source-sdk";
 
+import { runLinkChecks } from "./links.ts";
 import { plugins } from "./plugins.ts";
 import {
   replayImport,
@@ -27,6 +28,9 @@ export interface Env {
 export type ImportMessage =
   | { sourceId: string; trigger: "schedule" | "manual" }
   | { replayRunId: string };
+
+/** The cron in `wrangler.jsonc` that runs link-health checks (#31). */
+const LINK_CHECK_CRON = "30 * * * *";
 
 /** One per isolate, so per-host rate limits hold across imports. */
 const politeFetch = createPoliteFetch();
@@ -83,7 +87,13 @@ export default {
     return new Response("Not found", { status: 404 });
   },
 
-  async scheduled(_controller, env): Promise<void> {
+  async scheduled(controller, env): Promise<void> {
+    if (controller.cron === LINK_CHECK_CRON) {
+      const db = createDb(env.DB);
+      const summary = await runLinkChecks({ db, fetch: politeFetch });
+      console.log("Link checks finished", summary);
+      return;
+    }
     const sources = await createDb(env.DB)
       .selectFrom("source")
       .select("id")

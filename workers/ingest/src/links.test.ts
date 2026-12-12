@@ -1,0 +1,186 @@
+import { getMeeting, listProblemLinks } from "@pma/db";
+import { RobotsDisallowedError, type PluginFetch } from "@pma/source-sdk";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { checkLink, RECHECK_LINK_MS, runLinkChecks } from "./links.ts";
+import { runImport } from "./run.ts";
+import { createHarness, DECEMBER, type Harness } from "./test-harness.ts";
+
+const AGENDA = "https://meetings.example.gov/files/2026-12-01-agenda.pdf";
+const VIDEO = "https://www.youtube.com/watch?v=exampleVideo";
+
+let h: Harness;
+/** URL → status the fake network answers; anything else is 200. */
+let statuses: Map<string, number>;
+let requested: string[];
+
+const network: PluginFetch = (input) => {
+  const url = String(input);
+  requested.push(url);
+  if (url.startsWith("https://archive.org/wayback/")) {
+    const target = new URL(url).searchParams.get("url");
+    return Promise.resolve(
+      Response.json({
+        archived_snapshots: {
+          closest: {
+            available: true,
+            url: `http://web.archive.org/web/2026/${target}`,
+          },
+        },
+      }),
+    );
+  }
+  const oembed = url.startsWith("https://www.youtube.com/oembed")
+    ? new URL(url).searchParams.get("url")
+    : null;
+  const status = statuses.get(oembed ?? url) ?? 200;
+  return Promise.resolve(new Response(null, { status }));
+};
+
+/**
+ * A network whose robots.txt refuses everything.
+ * @param input The URL.
+ * @returns A rejection.
+ */
+const refused: PluginFetch = (input) =>
+  Promise.reject(new RobotsDisallowedError(String(input)));
+
+/**
+ * A network that redirects everything to one new URL.
+ * @returns The redirected response.
+ */
+const moved: PluginFetch = () => {
+  const response = new Response(null, { status: 200 });
+  Object.defineProperty(response, "url", {
+    value: "https://new.example.gov/a.pdf",
+  });
+  return Promise.resolve(response);
+};
+
+beforeEach(async () => {
+  h = await createHarness();
+  statuses = new Map();
+  requested = [];
+  await runImport(h.deps(), {
+    sourceId: h.sourceId,
+    trigger: "manual",
+    range: DECEMBER,
+  });
+});
+
+afterEach(async () => {
+  await h.dispose();
+});
+
+/**
+ * Runs the link checks at a time.
+ * @param at UTC ISO 8601; the fixture's time by default.
+ * @returns How it went.
+ */
+async function check(at = h.now) {
+  return await runLinkChecks({
+    db: h.db,
+    fetch: network,
+    now: () => new Date(at),
+  });
+}
+
+/**
+ * A time a recheck later.
+ * @param n How many recheck intervals after the fixture's time.
+ * @returns UTC ISO 8601.
+ */
+function later(n: number): string {
+  const ms = Date.parse(h.now) + n * (RECHECK_LINK_MS + 60_000);
+  return new Date(ms).toISOString();
+}
+
+describe("runLinkChecks", () => {
+  it("checks every artifact's current link and records it as ok", async () => {
+    const summary = await check();
+    expect(summary.checked).toBeGreaterThan(5);
+    const rows = await h.db
+      .selectFrom("link_check")
+      .select(["status", "checked_at"])
+      .where("status", "!=", "ok")
+      .execute();
+    expect(rows).toStrictEqual([]);
+  });
+
+  it("doesn't check a link again until it's due", async () => {
+    await check();
+    requested = [];
+    expect((await check()).checked).toBe(0);
+    expect(requested).toStrictEqual([]);
+  });
+
+  it("marks a link broken after two failed checks, and finds a snapshot", async () => {
+    statuses.set(AGENDA, 404);
+    await check();
+    expect(await listProblemLinks(h.db)).toStrictEqual([]);
+    const second = await check(later(1));
+    expect(second).toMatchObject({ broken: 1, archived: 1 });
+    const [problem] = await listProblemLinks(h.db);
+    expect(problem).toMatchObject({
+      url: AGENDA,
+      status: "broken",
+      httpStatus: 404,
+      archiveUrl: `https://web.archive.org/web/2026/${AGENDA}`,
+      artifact: { type: "agenda", cached: false },
+    });
+  });
+
+  it("flags a removed YouTube video through oEmbed", async () => {
+    statuses.set(VIDEO, 404);
+    await check();
+    await check(later(1));
+    const problems = await listProblemLinks(h.db);
+    expect(problems.map((p) => [p.artifact.type, p.status])).toStrictEqual([
+      ["video", "broken"],
+    ]);
+  });
+
+});
+
+describe("runLinkChecks, broken links", () => {
+  it("shows a broken link's status on the meeting page data", async () => {
+    statuses.set(AGENDA, 410);
+    await check();
+    await check(later(1));
+    const [problem] = await listProblemLinks(h.db);
+    const meeting = await getMeeting(h.db, String(problem?.meeting.id));
+    const agenda = meeting?.artifacts.find((a) => a.type === "agenda");
+    expect(agenda?.versions[0]?.link).toMatchObject({ status: "broken" });
+  });
+
+  it("recovers a link that answers again", async () => {
+    statuses.set(AGENDA, 404);
+    await check();
+    await check(later(1));
+    statuses.delete(AGENDA);
+    await check(later(2));
+    expect(await listProblemLinks(h.db)).toStrictEqual([]);
+  });
+});
+
+describe("checkLink", () => {
+  it("treats a server error or a robots.txt refusal as unknown, not broken", async () => {
+    statuses.set(AGENDA, 503);
+    expect(await checkLink(network, AGENDA)).toMatchObject({
+      outcome: "unknown",
+      httpStatus: 503,
+    });
+    expect(await checkLink(refused, AGENDA)).toMatchObject({
+      outcome: "unknown",
+      detail: "The site's robots.txt doesn't allow checking it",
+    });
+  });
+
+  it("reports where a moved link ends up", async () => {
+    expect(await checkLink(moved, AGENDA)).toStrictEqual({
+      outcome: "ok",
+      httpStatus: 200,
+      finalUrl: "https://new.example.gov/a.pdf",
+    });
+  });
+});

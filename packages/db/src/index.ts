@@ -11,6 +11,7 @@ export * from "./body-detail.ts";
 export * from "./coverage.ts";
 export * from "./coverage-assess.ts";
 export * from "./document-cache.ts";
+export * from "./link-health.ts";
 export * from "./feeds.ts";
 export * from "./meeting-detail.ts";
 export * from "./meetings.ts";
