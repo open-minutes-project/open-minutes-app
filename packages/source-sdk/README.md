@@ -211,8 +211,8 @@ const fetch = createPoliteFetch({ store: responseCache });
   robots.txt allows everything; a 5xx, 429 or network error forbids everything.
   A refused URL throws `RobotsDisallowedError`, so the run logs it rather than
   importing a gap silently. `obeyRobots: false` turns this off; the ingest
-  Worker uses it only for sources marked `obey_robots = 0` (an owner's
-  decision, recorded in the migration that sets it).
+  Worker uses it only for sources marked `obey_robots = 0` (an owner's decision,
+  recorded in the migration that sets it).
 - **Rate-limits per host**: requests to one host start at least 1 second apart,
   or the site's `Crawl-delay` (capped at 30 seconds). The limits live in memory,
   so they space requests within one invocation; run one import per source at a

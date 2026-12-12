@@ -58,11 +58,7 @@ export interface PoliteFetchOptions {
   maxRetryDelayMs?: number;
   /** How long to trust a robots.txt (RFC 9309: at most 24 h). */
   robotsTtlMs?: number;
-  /**
-   * Whether to obey robots.txt. Default true. Turn off only for a source the
-   * app's owner has decided to read anyway, such as public records behind a
-   * vendor's blanket bot block; rate limits and the User-Agent still apply.
-   */
+  /** Obey robots.txt (default). False only for an owner-approved source. */
   obeyRobots?: boolean;
   clock?: Clock;
 }

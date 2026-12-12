@@ -19,8 +19,8 @@ ALTER TABLE import_run ADD COLUMN meetings_skipped INTEGER NOT NULL DEFAULT 0;
 -- Settings come from each plugin's README. Clackamas County history before
 -- 2025 and NCSD before 2025 are left to the archive backfill. NCSD has no
 -- YouTube matching: YouTube's robots.txt disallows the channel feed. Happy
--- Valley's portal robots.txt disallows every bot (Diligent's blanket
--- blocklist); the owner chose to read these public records anyway
+-- Valley's portal robots.txt disallows every bot (Diligent's blanket bot
+-- block list); the owner chose to read these public records anyway
 -- (2026-12-12), so its two sources don't obey it.
 -- cspell:disable
 INSERT INTO source (id, plugin_id, name, config, earliest_date, latest_date, obey_robots) VALUES
