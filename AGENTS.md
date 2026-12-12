@@ -15,6 +15,10 @@ same on every push.
   Server code reaches D1 through `useDb(event)` (`server/utils/db.ts`), never
   through the raw binding. Bindings are typed in `server/env.d.ts`; add one
   there and in `wrangler.jsonc` together.
+- UI: build pages from the shared components in `apps/web/app/components` (shown
+  together at `/design-system`) and the tokens in `app/assets/css/main.css`. Add
+  each new page to `e2e/accessibility.spec.ts` so axe checks it against WCAG 2.2
+  AA.
 - `packages/db`: Kysely schema types, queries, and the SQL migrations shared by
   every Worker. Query helpers live here so they're unit-testable.
 - `packages/auth`: Better Auth config shared by the web app and its tests.

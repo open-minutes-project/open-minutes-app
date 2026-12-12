@@ -1,0 +1,210 @@
+/*
+ * Design foundation. Follows USWDS design tokens (spacing on an 8px grid,
+ * system type stack, color grades chosen for contrast) and GOV.UK patterns
+ * (skip link, high-visibility focus, plain tags). Every text/background pair
+ * below meets WCAG 2.2 AA; the ratio is noted where it isn't obvious.
+ */
+
+:root {
+  /* Color. Ink and paper first, then roles. */
+  --color-ink: #1b1b1b; /* 17.2:1 on paper */
+  --color-ink-muted: #565c65; /* USWDS gray-cool-60, 6.7:1 on paper */
+  --color-paper: #ffffff;
+  --color-paper-muted: #f0f0f0; /* table stripes, footer */
+  --color-rule: #898d90; /* 3.3:1 on paper, for non-text boundaries */
+  --color-brand: #162e51; /* USWDS blue-warm-80v, header band, 13.6:1 with white */
+  --color-brand-accent: #e5a000; /* gold rule under the header band */
+  --color-link: #005ea2; /* USWDS blue-60v, 6.7:1 on paper */
+  --color-link-hover: #1a4480; /* USWDS blue-warm-70v, 9.6:1 */
+  --color-link-visited: #54278f; /* USWDS violet-70v, 10.2:1 */
+  --color-focus: #ffbf47; /* focus fill */
+  --color-focus-text: #0b0c0c;
+
+  /* Tag tones: dark text on a pale tint, each 8:1 or better. */
+  --tag-blue-bg: #d9e8f6;
+  --tag-blue-fg: #0b2a4a;
+  --tag-green-bg: #dbf0e0;
+  --tag-green-fg: #154c21;
+  --tag-red-bg: #f8dfe2;
+  --tag-red-fg: #6f1a1a;
+  --tag-yellow-bg: #faf3d1;
+  --tag-yellow-fg: #5c4400;
+  --tag-gray-bg: #e6e6e6;
+  --tag-gray-fg: #2e2e2e;
+
+  /* Type. System faces: fast, legible, no font loading. */
+  --font-body:
+    "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --text-sm: 0.9375rem; /* 15px, captions and metadata */
+  --text-base: 1.1875rem; /* 19px, GOV.UK body size */
+  --text-lg: 1.5rem;
+  --text-xl: 2rem;
+  --text-2xl: 2.5rem;
+  --leading-body: 1.55;
+  --leading-heading: 1.2;
+  --measure: 66ch;
+
+  /* Space: USWDS 1 unit = 8px. */
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-6: 3rem;
+  --space-8: 4rem;
+
+  --page-width: 72rem;
+  --page-gutter: clamp(1rem, 4vw, 2rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+}
+
+/* Keep the footer at the bottom of short pages. */
+#__nuxt {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0 0 var(--space-2);
+  font-weight: 700;
+  line-height: var(--leading-heading);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--text-2xl);
+}
+
+h2 {
+  margin-top: var(--space-6);
+  font-size: var(--text-xl);
+}
+
+h3 {
+  margin-top: var(--space-4);
+  font-size: var(--text-lg);
+}
+
+p,
+ul,
+ol,
+dl {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-2);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+/* Links: underlined always, so they never rely on color alone. */
+a {
+  color: var(--color-link);
+  text-decoration-thickness: max(1px, 0.0625rem);
+  text-underline-offset: 0.15em;
+}
+
+a:visited {
+  color: var(--color-link-visited);
+}
+
+a:hover {
+  color: var(--color-link-hover);
+  text-decoration-thickness: max(3px, 0.1875rem);
+}
+
+/*
+ * Focus (GOV.UK pattern): a yellow fill with a dark bar beneath. Works on
+ * both the white page and the dark header, and is far above the WCAG 2.2
+ * focus-appearance minimum.
+ */
+a:focus-visible {
+  outline: 3px solid transparent; /* shows in forced-colors mode */
+  background-color: var(--color-focus);
+  box-shadow:
+    0 -2px var(--color-focus),
+    0 4px var(--color-focus-text);
+  color: var(--color-focus-text);
+  text-decoration: none;
+}
+
+:where(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-focus-text);
+  outline-offset: 0;
+  box-shadow: 0 0 0 6px var(--color-focus);
+}
+
+/* Hidden visually, still read by screen readers. */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.page-width {
+  width: 100%;
+  max-width: var(--page-width);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+.lede {
+  font-size: var(--text-lg);
+  line-height: 1.4;
+}
+
+.text-muted {
+  color: var(--color-ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --text-base: 1rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5rem;
+    --text-2xl: 2rem;
+  }
+}
