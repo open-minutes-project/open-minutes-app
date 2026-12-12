@@ -46,3 +46,14 @@ export function meetingPath(meeting: {
   const date = localDate(meeting.startAt, meeting.timeZone);
   return `/meetings/${meeting.id}/${slugify(meeting.title)}-${date}`;
 }
+
+/**
+ * Canonical page path for a person. See {@link jurisdictionPath}.
+ * @param person The person's ID and current name.
+ * @param person.id Their TypeID.
+ * @param person.name Their current name.
+ * @returns A path such as `/people/person_01…/craig-roberts`.
+ */
+export function personPath(person: { id: string; name: string }): string {
+  return `/people/${person.id}/${slugify(person.name)}`;
+}
