@@ -5,6 +5,10 @@ import { D1Dialect } from "kysely-d1";
 import type { Database } from "./schema.ts";
 
 export type * from "./schema.ts";
+export * from "./bodies.ts";
+export * from "./body-detail.ts";
+export * from "./provenance.ts";
+export * from "./typeid.ts";
 
 export type Db = Kysely<Database>;
 

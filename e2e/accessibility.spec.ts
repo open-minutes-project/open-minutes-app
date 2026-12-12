@@ -6,6 +6,15 @@ import { expect, test } from "@playwright/test";
 const pages = [
   { name: "home", path: "/" },
   { name: "design system", path: "/design-system" },
+  { name: "jurisdiction list", path: "/jurisdictions" },
+  {
+    name: "jurisdiction",
+    path: "/jurisdictions/jurisdiction_01m9nvzyrmf25txmqrqmgdywqe/clackamas-county",
+  },
+  {
+    name: "body",
+    path: "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
+  },
 ];
 
 for (const { name, path } of pages) {

@@ -14,3 +14,6 @@ dictionaryDefinitions:
   - name: project-words
     path: ./project-words.txt
     addWords: true
+ignoreRegExpList:
+  # TypeID suffixes (Crockford base32), e.g. body_01m9nvzyrnf25txmsjrdjbrec4.
+  - /\b[a-z_]*_?[0-7][0-9a-hjkmnp-tv-z]{25}\b/gi
