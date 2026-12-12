@@ -44,23 +44,64 @@ Verify before building.
 
 ### City of Happy Valley
 
-- Moved to a new meeting platform; pre-2025 records are on the old site. That's
-  two sources for the same bodies.
-- New platform not yet identified. It determines which plugin to use.
+Details, URL patterns and API shapes:
+[docs/research/initial-body-sources.md](docs/research/initial-body-sources.md#city-of-happy-valley-3).
+
+- The new platform is **Diligent Community** (formerly iCompass / CivicWeb) at
+  `happyvalleyor.community.highbond.com`. It's a vendor platform, so use a
+  vendor plugin (e.g. `plugins/source-diligent-community`).
+- It has an unauthenticated JSON API:
+  `/Services/MeetingsService.svc/meetings?from=…&to=…&loadall=true` lists
+  meetings, and `/meetings/{id}/meetingDocuments` lists the agenda (structured
+  HTML), agenda packet (PDF) and minutes (PDF). Meeting records start
+  2025-08-19.
+- The "old site" no longer hosts records. The 2024 to 2025-07-15 agenda packets
+  and minutes were moved into the same portal's Document Library (flat PDFs,
+  listed by `/api/documents`). No overlap with the new records. Nothing before
+  2024 was found online.
+- So one plugin covers both periods, with a second, simpler path for the
+  Document Library PDFs.
 - Council meets the first and third Tuesdays (work session 6 pm, regular session
   7 pm).
-- Calendar entries tag executive sessions with the Oregon statute that
-  authorizes them.
+- Executive sessions are an agenda section that cites the statute, e.g.
+  "Executive Session Pursuant to ORS 192.660(2)(e) & ORS 192.660(2)(f)". The
+  city's WordPress calendar repeats it, but that site blocks cloud requests, so
+  parse the agenda instead.
+- Recordings are Zoom cloud links at the end of the minutes, marked "not a
+  permanent link". Links from 2025 are already dead. Cache recordings as soon as
+  minutes appear. No YouTube.
 
 ### North Clackamas School District
 
-- Board meeting platform unknown.
+Details:
+[docs/research/initial-body-sources.md](docs/research/initial-body-sources.md#north-clackamas-school-district-4).
+
+- Board meetings are on **BoardBook Premier** (Sparq Data Solutions),
+  organization 1564: `meetings.boardbook.org/Public/Organization/1564`. A vendor
+  plugin (e.g. `plugins/source-boardbook`) would serve other districts too.
+- No API or feed. One listing page holds every meeting since 2015-08-27 (297
+  meetings), with stable meeting IDs. Per meeting: agenda (HTML), agenda packet
+  (one PDF), minutes (PDF, draft then final), attachments, and translated
+  agendas under "Extras".
+- Executive sessions are separate meetings whose agenda cites ORS 192.660.
+- Recordings stream to the district YouTube channel; BoardBook links the
+  channel, not each video, so match by date in the video title. Videos go back
+  to July 2020 and have YouTube automatic captions. The district's Cablecast
+  site has no board meetings.
 
 ## Existing coverage
 
-No existing project found so far covers any of these bodies. Earlier searches
-couldn't query Civic Band, LocalView, Council Data Project, or Agenda Watch
-directly, so check each.
+Checked 2026-12-12; details in
+[docs/research/initial-body-sources.md](docs/research/initial-body-sources.md#existing-coverage-5).
+
+- **DistrictView** (LocalView's school board companion, CC0) has 138 NCSD board
+  meeting videos with auto-caption transcripts, 2020-07 to 2026-06. Usable as a
+  cross-check and caption backfill; it lags about six months.
+- **Civic Band**, **LocalView** and **Council Data Project** have nothing for
+  Clackamas County, Happy Valley or NCSD.
+- **Agenda Watch** needs a verified-newsroom login to see coverage, so it's
+  unchecked. It's unlikely to cover these bodies (its scraper doesn't support
+  their platforms), and its terms forbid automated extraction anyway.
 
 ## Milestones
 
@@ -70,10 +111,6 @@ directly, so check each.
 
 ## Open questions
 
-- Which platform does Happy Valley's new meeting site use?
-- Which platform does North Clackamas School District use for board meetings?
-- Do Civic Band, LocalView, Council Data Project, or Agenda Watch already hold
-  data for these bodies?
 - What does Oregon's Public Meetings Law require for notice, minutes, and
   recordings, and which local bodies are subject to it?
 - Which other cities and special districts in the county to add next, and which
