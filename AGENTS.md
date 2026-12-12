@@ -26,7 +26,9 @@ same on every push.
   `server/middleware/admin.ts` guards; admin pages go under `app/pages/admin/`.
   Better Auth's tables are ordinary migrations (ADR 0007).
 - `packages/source-sdk`, `plugins/source-*`: source plugin interface and
-  plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only.
+  plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only
+  (lint blocks `node:` imports outside tests). How to write and test one:
+  `packages/source-sdk/README.md`; copy `plugins/source-example`.
 - `workers/ingest`: import Worker (stub until #18).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
