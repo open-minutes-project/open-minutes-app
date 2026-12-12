@@ -4,5 +4,10 @@
   "proseWrap": "always",
   "sortImports": true,
   "sortPackageJson": true,
-  "ignorePatterns": [".claude/skills/**", "skills-lock.json", "pnpm-lock.yaml"]
+  "ignorePatterns": [
+    ".claude/skills/**",
+    "skills-lock.json",
+    "pnpm-lock.yaml",
+    "plugins/*/fixtures/**"
+  ]
 }

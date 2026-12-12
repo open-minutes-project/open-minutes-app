@@ -18,7 +18,9 @@ same on every push.
 - `packages/db`: Kysely schema types, queries, and the SQL migrations shared by
   every Worker. Query helpers live here so they're unit-testable.
 - `packages/source-sdk`, `plugins/source-*`: source plugin interface and
-  plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only.
+  plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only
+  (lint blocks `node:` imports outside tests). How to write and test one:
+  `packages/source-sdk/README.md`; copy `plugins/source-example`.
 - `workers/ingest`: import Worker (stub until #18).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
