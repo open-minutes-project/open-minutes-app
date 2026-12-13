@@ -26,6 +26,7 @@ export * from "./search-text.ts";
 export * from "./source-alerts.ts";
 export * from "./source-save.ts";
 export * from "./sources.ts";
+export * from "./transcripts.ts";
 export * from "./typeid.ts";
 
 export type Db = Kysely<Database>;
