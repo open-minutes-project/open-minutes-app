@@ -15,8 +15,8 @@ import {
   type Mailbox,
 } from "@pma/email";
 
-/** How alerts are sent. */
-export interface AlertMailer {
+/** How the ingest Worker sends email. */
+export interface Mailer {
   sender: EmailSender;
   from: Mailbox;
   /** The site's origin, for links to the admin pages. */
@@ -33,7 +33,7 @@ export interface AlertMailer {
  */
 export async function alertAfterRun(
   db: Db,
-  mailer: AlertMailer | undefined,
+  mailer: Mailer | undefined,
   runId: string,
   now: string,
 ): Promise<void> {

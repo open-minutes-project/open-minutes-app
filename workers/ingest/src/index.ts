@@ -3,14 +3,15 @@
  * one caption lookup (captions.ts); the queue consumer runs each in turn
  * (run.ts). The web app's admin API queues manual imports the same way.
  */
-import { createDb } from "@pma/db";
-import { cloudflareSender } from "@pma/email";
+import { createDb, purgeUnconfirmed } from "@pma/db";
+import { cloudflareSender, SITE_NAME } from "@pma/email";
 import { plugins } from "@pma/plugins";
 import { createPoliteFetch } from "@pma/source-sdk";
 
-import { alertAfterRun, type AlertMailer } from "./alerts.ts";
+import { alertAfterRun, type Mailer } from "./alerts.ts";
 import { runCaptions, type CaptionSummary } from "./captions.ts";
 import { runLinkChecks } from "./links.ts";
+import { sendNotices } from "./notices.ts";
 import {
   replayImport,
   runImport,
@@ -25,12 +26,14 @@ export interface Env {
   /** Cached copies of artifacts' documents (#21). */
   DOCUMENTS: R2Bucket;
   IMPORT_QUEUE: Queue<ImportMessage>;
-  /** Cloudflare Email Service, for failure alerts. */
+  /** Cloudflare Email Service, for failure alerts and subscriber notices. */
   EMAIL?: SendEmail;
   /** The site's origin, for links in emails. */
   SITE_URL: string;
   /** The address alerts come from, on the onboarded sending domain. */
   ALERTS_FROM: string;
+  /** The address subscriber notices come from. */
+  NOTICES_FROM: string;
 }
 
 /** A queued import. */
@@ -75,15 +78,16 @@ function deps(env: Env): ImportDeps {
 }
 
 /**
- * Builds the alert mailer from the Worker's bindings.
+ * Builds a mailer from the Worker's bindings.
  * @param env The bindings.
+ * @param from The address to send from.
  * @returns The mailer, or undefined without an email binding.
  */
-function mailer(env: Env): AlertMailer | undefined {
+function mailer(env: Env, from: string): Mailer | undefined {
   if (!env.EMAIL) return undefined;
   return {
     sender: cloudflareSender(env.EMAIL),
-    from: { email: env.ALERTS_FROM, name: "Open Minutes Project" },
+    from: { email: from, name: SITE_NAME },
     siteUrl: env.SITE_URL,
   };
 }
@@ -120,8 +124,9 @@ async function runMessage(
 }
 
 /**
- * Runs one queued import, then checks the source's failure alert; or runs
- * the caption lookup.
+ * Runs one queued import, then checks the source's failure alert and tells
+ * subscribers what's new (email trouble never fails the import); or runs the
+ * caption lookup.
  * @param env The bindings.
  * @param body The message.
  * @returns The run's outcome.
@@ -140,7 +145,20 @@ async function runAndAlert(
   }
   const summary = await runMessage(importDeps, body);
   const now = new Date().toISOString();
-  await alertAfterRun(importDeps.db, mailer(env), summary.runId, now);
+  await alertAfterRun(
+    importDeps.db,
+    mailer(env, env.ALERTS_FROM),
+    summary.runId,
+    now,
+  );
+  const notices = mailer(env, env.NOTICES_FROM);
+  if (notices) {
+    try {
+      await sendNotices(importDeps.db, notices, now);
+    } catch (error) {
+      console.error("Sending notices failed", error);
+    }
+  }
   return summary;
 }
 
@@ -156,7 +174,9 @@ export default {
       console.log("Link checks finished", summary);
       return;
     }
-    const sources = await createDb(env.DB)
+    const db = createDb(env.DB);
+    await purgeUnconfirmed(db, new Date().toISOString());
+    const sources = await db
       .selectFrom("source")
       .select("id")
       .where("enabled", "=", 1)

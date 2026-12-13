@@ -15,3 +15,16 @@ export interface EmailSendTable {
   error: string | null;
   sent_at: string;
 }
+
+/** One address following one body. Deleted on unsubscribe. */
+export interface EmailSubscriptionTable {
+  id: string;
+  /** Lowercased and trimmed. */
+  email: string;
+  body_id: string;
+  /** Secret in confirm and unsubscribe links. */
+  token: string;
+  created_at: string;
+  confirmed_at: string | null;
+  confirmation_sent_at: string | null;
+}

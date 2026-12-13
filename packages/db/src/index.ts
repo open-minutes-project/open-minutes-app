@@ -16,6 +16,7 @@ export * from "./link-health.ts";
 export * from "./feeds.ts";
 export * from "./meeting-detail.ts";
 export * from "./meetings.ts";
+export * from "./notices.ts";
 export * from "./people.ts";
 export * from "./provenance.ts";
 export * from "./local-dates.ts";
@@ -24,6 +25,7 @@ export * from "./search-text.ts";
 export * from "./source-alerts.ts";
 export * from "./source-save.ts";
 export * from "./sources.ts";
+export * from "./subscriptions.ts";
 export * from "./transcripts.ts";
 export * from "./typeid.ts";
 
