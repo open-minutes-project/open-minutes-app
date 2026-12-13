@@ -1,6 +1,6 @@
 <template>
   <footer class="site-footer">
-    <div class="page-width site-footer__inner">
+    <div class="site-footer__inner">
       <h2 class="visually-hidden">About this site</h2>
       <p>
         Meeting data on this site is available under the
@@ -26,13 +26,14 @@
 <style scoped>
 .site-footer {
   flex-shrink: 0;
-  background: var(--color-paper-muted);
-  border-top: 1px solid var(--color-rule);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-ink-muted);
   font-size: var(--text-sm);
 }
 
 .site-footer__inner {
-  padding-block: var(--space-4);
+  max-width: var(--page-width);
+  padding: var(--space-3) var(--page-gutter);
 }
 
 .site-footer__inner p:last-child {

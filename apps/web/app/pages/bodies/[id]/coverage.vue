@@ -48,7 +48,7 @@ const summaryRows = computed(() =>
 );
 
 const meetingColumns = [
-  { key: "date", label: "Date" },
+  { key: "date", label: "Date", mono: true },
   { key: "title", label: "Meeting" },
   ...Object.entries(columnLabels).map(([key, label]) => ({ key, label })),
 ];

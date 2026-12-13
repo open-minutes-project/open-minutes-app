@@ -264,12 +264,6 @@ async function submit(): Promise<void> {
 .field select,
 .field textarea {
   width: 100%;
-  min-height: 2.75rem;
-  padding: var(--space-1);
-  border: 2px solid var(--color-ink);
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font: inherit;
 }
 
 .field textarea,
@@ -317,7 +311,9 @@ async function submit(): Promise<void> {
 .source-form__bodies {
   margin: 0 0 var(--space-3);
   padding: var(--space-2) var(--space-3) var(--space-3);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-paper);
 }
 
 .source-form__bodies legend {

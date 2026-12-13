@@ -62,7 +62,7 @@ const memberRows = computed(() =>
 );
 
 const meetingColumns = [
-  { key: "date", label: "Date" },
+  { key: "date", label: "Date", mono: true },
   { key: "title", label: "Meeting" },
   { key: "status", label: "Status" },
   { key: "records", label: "Records" },

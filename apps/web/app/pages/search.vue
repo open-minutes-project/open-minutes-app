@@ -242,16 +242,6 @@ function pageLink(page: number) {
   flex: 1 1 16rem;
 }
 
-.field input,
-.field select {
-  min-height: 2.75rem;
-  padding: var(--space-1);
-  border: 2px solid var(--color-ink);
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font: inherit;
-}
-
 .field select,
 .filters .field input {
   width: 100%;
@@ -263,23 +253,38 @@ function pageLink(page: number) {
   gap: var(--space-2) var(--space-3);
   margin: var(--space-3) 0 0;
   padding: var(--space-2) var(--space-3) var(--space-3);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
 }
 
+/* Floated, the legend sits inside the card as its heading row. */
 .filters legend {
-  padding-inline: var(--space-1);
+  float: left;
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-bottom: calc(-1 * var(--space-1));
+  padding: 0;
   font-weight: 700;
 }
 
 .results {
   max-width: none;
   padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
   list-style: none;
 }
 
 .result {
-  padding-block: var(--space-2);
-  border-bottom: 1px solid var(--color-rule);
+  padding: var(--space-2) var(--space-3);
+}
+
+.result + .result {
+  border-top: 1px solid var(--color-border);
 }
 
 .result p {
