@@ -96,6 +96,15 @@ function readConfig(dir: string): Record<string, unknown> {
 }
 
 /**
+ * The web app's custom domains, from its routes.
+ * @returns Hostnames, such as `openminutesproject.org`.
+ */
+export function webHostnames(): string[] {
+  const routes = (readConfig(webDir).routes ?? []) as { pattern: string }[];
+  return routes.map((route) => route.pattern);
+}
+
+/**
  * Checks whether a wrangler lookup succeeds, without printing its output.
  * @param args Arguments for wrangler, such as `["queues", "info", name]`.
  * @returns Whether wrangler exited cleanly.

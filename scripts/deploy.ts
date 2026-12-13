@@ -15,7 +15,9 @@
  * 5. Deploys the ingest Worker, then the web app. If the web Worker has no
  *    `BETTER_AUTH_SECRET` yet (the first deploy), generates one and uploads
  *    it with the deploy. It is never printed or stored anywhere else;
- *    replacing it signs everyone out.
+ *    replacing it signs everyone out. If it has no Turnstile keys yet, finds
+ *    or creates the sign-in widget (`lib/turnstile.ts`) and uploads its keys
+ *    as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
  *
  * Expects `pnpm build` to have run first.
  */
@@ -24,15 +26,18 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { ensureTurnstile } from "./lib/turnstile.ts";
 import {
   deployConfig,
   ensureResources,
   ingestDir,
+  webHostnames,
   wrangler,
   writeDeployConfig,
 } from "./lib/wrangler.ts";
 
 const AUTH_SECRET = "BETTER_AUTH_SECRET";
+const TURNSTILE_SECRET = "TURNSTILE_SECRET_KEY";
 
 /**
  * Lists the names of the deployed Worker's secrets.
@@ -73,14 +78,22 @@ wrangler(["deploy", "--config", deployConfig], { cwd: ingestDir });
 const deployArgs = ["deploy", "--config", deployConfig];
 const secretsDir = mkdtempSync(join(tmpdir(), "deploy-secrets-"));
 try {
-  if (!secretNames().includes(AUTH_SECRET)) {
+  const existing = secretNames();
+  const secrets: Record<string, string> = {};
+  if (!existing.includes(AUTH_SECRET)) {
     console.log(`Generating ${AUTH_SECRET} for the first deploy…`);
+    secrets[AUTH_SECRET] = randomBytes(32).toString("base64");
+  }
+  if (!existing.includes(TURNSTILE_SECRET)) {
+    const keys = await ensureTurnstile(webHostnames());
+    if (keys) {
+      secrets.TURNSTILE_SITE_KEY = keys.siteKey;
+      secrets[TURNSTILE_SECRET] = keys.secretKey;
+    }
+  }
+  if (Object.keys(secrets).length > 0) {
     const file = join(secretsDir, "secrets.json");
-    writeFileSync(
-      file,
-      JSON.stringify({ [AUTH_SECRET]: randomBytes(32).toString("base64") }),
-      { mode: 0o600 },
-    );
+    writeFileSync(file, JSON.stringify(secrets), { mode: 0o600 });
     // Additive: secrets already on the Worker are kept.
     deployArgs.push("--secrets-file", file);
   }

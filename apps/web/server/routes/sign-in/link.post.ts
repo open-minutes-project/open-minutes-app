@@ -20,6 +20,9 @@ export default defineEventHandler(async (event) => {
       303,
     );
   if (!email.safeParse(address).success) return back("email");
+  if (!(await passesTurnstile(event, form[TURNSTILE_FIELD]))) {
+    return back("check");
+  }
   const origin = getRequestURL(event).origin;
   const response = await useAuth(event).handler(
     new Request(`${origin}/api/auth/sign-in/magic-link`, {
