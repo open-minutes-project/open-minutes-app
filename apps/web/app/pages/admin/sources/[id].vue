@@ -36,6 +36,10 @@ const initial = computed(() => {
       value,
       bodyId,
     })),
+    titleRules: s.titleRules.map((r) => ({
+      titleIncludes: r.titleIncludes,
+      bodyId: r.bodyId ?? "",
+    })),
   };
 });
 

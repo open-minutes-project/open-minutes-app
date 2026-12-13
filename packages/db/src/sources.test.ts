@@ -38,6 +38,7 @@ async function save(input: Partial<SourceInput>, id?: string): Promise<string> {
       lookaheadDays: 60,
       alertAfterRuns: 3,
       expectsMeetings: true,
+      titleRules: [],
       bodies: [],
       ...input,
     },

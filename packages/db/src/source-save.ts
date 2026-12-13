@@ -6,6 +6,7 @@
 import type { CompiledQuery } from "kysely";
 
 import type { Db } from "./index.ts";
+import type { TitleRule } from "./title-rules.ts";
 import { newTypeId } from "./typeid.ts";
 
 /** What the admin enters for a source. */
@@ -22,6 +23,8 @@ export interface SourceInput {
   /** Whether a run listing no meetings is a problem. */
   expectsMeetings: boolean;
   bodies: { scheme: string; value: string; bodyId: string }[];
+  /** Route or skip meetings by title, first match wins. */
+  titleRules: TitleRule[];
 }
 
 /**
@@ -50,6 +53,7 @@ export function buildSaveSource(
     lookahead_days: input.lookaheadDays,
     alert_after_runs: input.alertAfterRuns,
     expects_meetings: input.expectsMeetings ? 1 : 0,
+    title_rules: JSON.stringify(input.titleRules),
     updated_at: options.now,
   };
   const statements: CompiledQuery[] = [

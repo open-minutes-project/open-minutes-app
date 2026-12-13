@@ -16,6 +16,7 @@ import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
 import type {
   ImportRunTable,
   PluginVersionTable,
+  RecordingChannelTable,
   RawPayloadTable,
   SourceBodyTable,
   SourceCacheTable,
@@ -246,6 +247,7 @@ export interface Database {
   membership: MembershipTable;
   person: PersonTable;
   plugin_version: PluginVersionTable;
+  recording_channel: RecordingChannelTable;
   press_item: PressItemTable;
   press_link: PressLinkTable;
   raw_payload: RawPayloadTable;
