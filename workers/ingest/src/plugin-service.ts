@@ -1,9 +1,9 @@
 import { createDb, type Db } from "@pma/db";
+import type { BodiesResult, PluginServiceRpc, TestRun } from "@pma/plugins";
 import type {
   BodyListing,
   ConfigCheck,
   DateRange,
-  PluginCallResult,
   PluginSummary,
 } from "@pma/source-sdk";
 /**
@@ -27,18 +27,14 @@ import {
   type SandboxDeps,
 } from "./sandbox.ts";
 
-/** A test run's outcome, for the admin editor. */
-export interface TestRun {
-  summary: PluginSummary | null;
-  listing: PluginCallResult | null;
-  meeting: PluginCallResult | null;
-}
-
 /**
  * What the web app's admin pages ask of plugin code, over a service binding.
  * Nothing here writes to the database.
  */
-export class PluginService extends WorkerEntrypoint<SandboxEnv> {
+export class PluginService
+  extends WorkerEntrypoint<SandboxEnv>
+  implements PluginServiceRpc
+{
   /**
    * The sandbox dependencies, which need the Worker Loader.
    * @returns The dependencies.
@@ -188,13 +184,7 @@ export class PluginService extends WorkerEntrypoint<SandboxEnv> {
    * @param config The settings.
    * @returns Its bodies and tenant, or the error.
    */
-  async listBodies(
-    pluginId: string,
-    config: unknown,
-  ): Promise<
-    | { ok: true; tenant: string; bodies: BodyListing[] }
-    | { ok: false; error: string; issues?: string[] }
-  > {
+  async listBodies(pluginId: string, config: unknown): Promise<BodiesResult> {
     const entry = await this.#entry(pluginId);
     const now = new Date().toISOString();
     const cache = this.#deps().rpcCache(memoryCache());

@@ -5,7 +5,10 @@
 import {
   checkPluginConfig,
   describePlugin,
+  type BodyListing,
   type ConfigCheck,
+  type DateRange,
+  type PluginCallResult,
   type PluginSummary,
   type SourcePlugin,
 } from "@pma/source-sdk";
@@ -13,7 +16,45 @@ import {
 import { plugins } from "./registry.ts";
 
 export { plugins };
-export type { ConfigCheck, PluginSummary };
+export type { BodyListing, ConfigCheck, PluginCallResult, PluginSummary };
+
+/** A test run's outcome, for the admin editor. */
+export interface TestRun {
+  summary: PluginSummary | null;
+  listing: PluginCallResult | null;
+  meeting: PluginCallResult | null;
+}
+
+/** A platform's bodies and the tenant for some settings, or the error. */
+export type BodiesResult =
+  | { ok: true; tenant: string; bodies: BodyListing[] }
+  | { ok: false; error: string; issues?: string[] };
+
+/**
+ * What the ingest Worker's `PluginService` entrypoint offers the web app's
+ * admin pages over a service binding: plugin code run in sandboxes.
+ */
+export interface PluginServiceRpc {
+  /** Reads what unsaved code declares, checking that it loads. */
+  describeCode(code: string): Promise<PluginSummary>;
+  /** Describes a plugin's current code. */
+  describe(pluginId: string): Promise<PluginSummary>;
+  /** Checks settings against a plugin's current code. */
+  checkConfig(pluginId: string, config: unknown): Promise<ConfigCheck>;
+  /** Lists meetings and reads the first, storing nothing. */
+  testRun(
+    code: string,
+    config: unknown,
+    range: DateRange,
+    now: string,
+  ): Promise<TestRun>;
+  /** The plugins that recognize a URL, with the settings each proposes. */
+  detect(
+    url: string,
+  ): Promise<{ pluginId: string; config: Record<string, unknown> }[]>;
+  /** A platform's bodies for some settings. */
+  listBodies(pluginId: string, config: unknown): Promise<BodiesResult>;
+}
 
 /**
  * Lists the plugins a source can use.

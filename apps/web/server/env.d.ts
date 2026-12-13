@@ -1,4 +1,5 @@
 import type { SessionUser } from "@pma/auth";
+import type { PluginServiceRpc } from "@pma/plugins";
 
 /** Bindings declared in `wrangler.jsonc`, plus Worker secrets. */
 export interface CloudflareEnv {
@@ -8,6 +9,12 @@ export interface CloudflareEnv {
   DOCUMENTS: R2Bucket;
   /** Queues imports for the ingest Worker (`workers/ingest`). */
   IMPORT_QUEUE: Queue<{ sourceId: string; trigger: "manual" }>;
+  /**
+   * The ingest Worker's `PluginService`: runs plugin code in sandboxes for
+   * the admin plugin editor. Absent when the ingest Worker isn't running
+   * (local development).
+   */
+  INGEST?: PluginServiceRpc;
   /** Cloudflare Email Service, for subscription confirmations. */
   EMAIL?: SendEmail;
   /** The address subscription email comes from. */

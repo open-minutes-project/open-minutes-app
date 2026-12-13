@@ -19,6 +19,7 @@ export * from "./meetings.ts";
 export * from "./nav.ts";
 export * from "./notices.ts";
 export * from "./people.ts";
+export * from "./plugin-versions.ts";
 export * from "./press.ts";
 export * from "./press-links.ts";
 export * from "./press-list.ts";
