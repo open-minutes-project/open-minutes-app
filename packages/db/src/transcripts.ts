@@ -1,5 +1,5 @@
 /**
- * Transcripts (issue #36): the parsed lines of transcript artifacts, the
+ * Transcripts: the parsed lines of transcript artifacts, the
  * Internet Archive caption lookups that create them, and the passages shown
  * on a meeting's transcript page.
  */

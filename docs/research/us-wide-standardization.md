@@ -6,7 +6,8 @@ Hunter asked (2026-12-13) for the app to be ready for use across the US, with
 standardized pieces and as little custom work per body as possible. This is an
 audit of what is specific to Oregon or to one body today, a survey of the
 meeting platforms most US bodies use and of prior art, and a phased proposal.
-Nothing here is built yet; the decisions become ADRs as each phase is approved.
+Phases 1–3 are built; see [What was built](#what-was-built-2026-12-13) and
+ADR 0011.
 
 Checked 2026-12-13.
 

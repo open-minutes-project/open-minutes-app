@@ -1,5 +1,5 @@
 /**
- * Link-health checks (#31). A scheduled job re-checks published URLs through
+ * Link-health checks. A scheduled job re-checks published URLs through
  * the polite fetch, records what it found, and looks up an Internet Archive
  * snapshot for links that broke. Nothing here is specific to artifacts except
  * which URLs get queued, so other links (such as press coverage) can join.
@@ -24,13 +24,13 @@ import {
 } from "./zoom.ts";
 
 /** Links checked per run. At one request a second per host, a few minutes. */
-export const LINKS_PER_RUN = 60;
+const LINKS_PER_RUN = 60;
 
 /** A link is checked again after this long. */
 export const RECHECK_LINK_MS = 7 * 86_400_000;
 
 /** A broken link with no snapshot is looked up again after this long. */
-export const RETRY_ARCHIVE_MS = 30 * 86_400_000;
+const RETRY_ARCHIVE_MS = 30 * 86_400_000;
 
 const YOUTUBE_HOSTS = new Set([
   "youtube.com",
@@ -171,7 +171,7 @@ export async function checkLink(
  * @param url The broken link.
  * @returns The snapshot's URL, or null if there's none.
  */
-export async function findArchiveSnapshot(
+async function findArchiveSnapshot(
   fetch: PluginFetch,
   url: string,
 ): Promise<string | null> {

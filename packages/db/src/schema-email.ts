@@ -1,5 +1,5 @@
 /**
- * Kysely table types for email (issues #30 and #32). Part of `schema.ts`,
+ * Kysely table types for email. Part of `schema.ts`,
  * split for length.
  */
 

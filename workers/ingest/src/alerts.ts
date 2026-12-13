@@ -1,6 +1,6 @@
 /**
  * Emails the owner when a source starts failing, keeps returning nothing, or
- * recovers (issue #30). Alerting never fails an import.
+ * recovers. Alerting never fails an import.
  */
 import {
   adminEmails,

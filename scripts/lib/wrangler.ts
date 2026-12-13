@@ -18,7 +18,7 @@ interface D1ListEntry {
   uuid: string;
 }
 
-export const webDir = join(import.meta.dirname, "..", "..", "apps", "web");
+const webDir = join(import.meta.dirname, "..", "..", "apps", "web");
 export const ingestDir = join(
   import.meta.dirname,
   "..",
@@ -91,7 +91,7 @@ function parseJsonc(text: string): Record<string, unknown> {
  * @param dir The Worker's directory.
  * @returns The parsed config.
  */
-export function readConfig(dir: string): Record<string, unknown> {
+function readConfig(dir: string): Record<string, unknown> {
   return parseJsonc(readFileSync(join(dir, "wrangler.jsonc"), "utf8"));
 }
 

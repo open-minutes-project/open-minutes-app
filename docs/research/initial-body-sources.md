@@ -3,7 +3,7 @@
 <!-- cspell:ignore Czbqv zayd -->
 
 Research for issues #3, #4 and #5. The summary and the decisions that follow
-from it are in [LOCAL_BODIES.md](../../LOCAL_BODIES.md).
+from it are in [initial-bodies.md](initial-bodies.md).
 
 Checked 2026-12-12 by requesting each site directly from a cloud machine, unless
 a note says otherwise. URLs with `{…}` are patterns.

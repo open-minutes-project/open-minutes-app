@@ -1,5 +1,5 @@
 /**
- * People and memberships (issue #16): who sits on a body, and every seat a
+ * People and memberships: who sits on a body, and every seat a
  * person has held.
  */
 import type { BodyRef } from "./body-detail.ts";

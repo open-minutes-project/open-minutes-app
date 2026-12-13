@@ -1,5 +1,5 @@
 /**
- * The full view of one body for its page (issue #14): jurisdiction, parent,
+ * The full view of one body for its page: jurisdiction, parent,
  * subcommittees, other names, lifecycle links and legal basis.
  */
 import { profileFor } from "@pma/legal";

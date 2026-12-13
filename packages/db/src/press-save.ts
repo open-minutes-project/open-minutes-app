@@ -1,7 +1,7 @@
 /**
- * Writes for adding, editing and deleting press items from the admin pages
- * (issue #33). Links are checked to exist by the caller; this module only
- * builds the statements.
+ * Writes for adding, editing and deleting press items from the admin pages.
+ * Links are checked to exist by the caller; this module only builds the
+ * statements.
  */
 import type { CompiledQuery } from "kysely";
 

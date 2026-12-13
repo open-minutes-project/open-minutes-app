@@ -2,8 +2,8 @@
 
 <!-- cspell:ignore Czbqv zayd -->
 
-Research for issues #9 and #10. The cost table and the answered open question
-are in [PLAN.md](../../PLAN.md#cost-estimate).
+Research for issues #9 and #10. The cost table is in
+[PLAN.md](../../PLAN.md#cost-estimate).
 
 Checked 2026-12-12 from a cloud machine. Pricing is from Cloudflare's docs as
 published that day; each figure links its page.
@@ -43,7 +43,7 @@ with the
 and each item's `/metadata/{identifier}/files`. Dates are Archive item dates,
 which follow the meeting by a few days.
 
-Only bodies in scope are counted (see [LOCAL_BODIES.md](../../LOCAL_BODIES.md)):
+Only bodies in scope are counted (see [initial-bodies.md](initial-bodies.md)):
 Board business meetings, issues and policy sessions, Board land use hearings,
 C4, the C4 Metro Subcommittee, and the NCPRD Board. Hearings officer hearings,
 the county Planning Commission, advisory committees and promotional videos are

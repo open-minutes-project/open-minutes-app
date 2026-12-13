@@ -1,5 +1,5 @@
 /**
- * A body's coverage: which meetings are missing which records (issue #24).
+ * A body's coverage: which meetings are missing which records.
  */
 import { sql } from "kysely";
 

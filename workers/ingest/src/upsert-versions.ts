@@ -1,5 +1,5 @@
 /**
- * Plans an artifact's next version (ADR 0004) and caches its document (#21).
+ * Plans an artifact's next version (ADR 0004) and caches its document.
  * Documents are downloaded and hashed, so a file changed at the same URL,
  * such as draft minutes replaced by approved ones, becomes a new version.
  */
@@ -35,7 +35,7 @@ export const RECHECK_MS = 3 * 86_400_000;
  * @param artifact The plugin's artifact.
  * @returns True for agendas, packets, minutes, attachments and transcripts.
  */
-export function isCachedDocument(artifact: Artifact): boolean {
+function isCachedDocument(artifact: Artifact): boolean {
   if (artifact.type === "video" || artifact.type === "audio") return false;
   const via = artifact.extras?.via;
   return via === undefined || via === "zoom-share-page";

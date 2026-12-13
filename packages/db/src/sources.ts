@@ -1,5 +1,5 @@
 /**
- * Source health for the admin sources page (issue #29): each source with its
+ * Source health for the admin sources page: each source with its
  * bodies, last successful import and recent failures, and its run history.
  */
 import { sql } from "kysely";

@@ -1,5 +1,5 @@
 /**
- * Link-health checks (#31): which published URLs to check, what each check
+ * Link-health checks: which published URLs to check, what each check
  * found, and the broken links an admin should look at. Keyed by URL, so any
  * kind of link can be checked; artifacts' current URLs are queued today.
  */

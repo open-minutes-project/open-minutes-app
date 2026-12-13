@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Sign-up for a body's email updates (issue #32). A plain form post, so it
+ * Sign-up for a body's email updates. A plain form post, so it
  * works without JavaScript.
  */
 const props = defineProps<{

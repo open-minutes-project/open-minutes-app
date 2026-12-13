@@ -58,8 +58,8 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     needs: [unit, check]
-    # Only from main, and only once the Cloudflare account is configured
-    # (issues #38 and #39). Until then this job is skipped, not failed.
+    # Only from main, and only where the Cloudflare account is configured (so
+    # forks skip it rather than fail).
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       vars.CLOUDFLARE_ACCOUNT_ID != ''

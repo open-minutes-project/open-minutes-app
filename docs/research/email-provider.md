@@ -34,7 +34,7 @@ public.
 
 ### Meetings per month
 
-Estimates from the bodies in [LOCAL_BODIES.md](../../LOCAL_BODIES.md).
+Estimates from the bodies in [initial-bodies.md](initial-bodies.md).
 
 | Body                                     | Meetings / month | Basis                                                                   |
 | ---------------------------------------- | ---------------- | ----------------------------------------------------------------------- |

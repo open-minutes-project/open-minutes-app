@@ -1,6 +1,6 @@
 /**
  * Which links to show for an artifact version: the publisher's, the saved
- * copy (#21), and, once link-health checks (#31) find the publisher's link
+ * copy, and, once link-health checks find the publisher's link
  * broken, the saved copy or an Internet Archive snapshot in its place.
  */
 

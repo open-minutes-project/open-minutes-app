@@ -1,5 +1,5 @@
 /**
- * NCSD recordings backfill from DistrictView (#55). DistrictView (CC0) lists
+ * NCSD recordings backfill from DistrictView. DistrictView (CC0) lists
  * the district's YouTube videos from July 2020 with their automatic captions.
  * Each video is matched to a board meeting by date; a matched video becomes
  * the meeting's `video` artifact, and its captions a transcript. Videos that

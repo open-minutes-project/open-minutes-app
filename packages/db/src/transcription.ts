@@ -1,5 +1,5 @@
 /**
- * Speech-to-text jobs (issue #37): which recordings need Whisper, and how
+ * Speech-to-text jobs: which recordings need Whisper, and how
  * many audio minutes have been spent this day and month.
  */
 import { sql } from "kysely";
