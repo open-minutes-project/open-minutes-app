@@ -253,6 +253,7 @@ const agenda = computed<AgendaEntry[]>(() => {
 /* The record first; the meeting's facts beside it on wide screens. */
 .meeting-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0 var(--space-5);
 }
 

@@ -76,3 +76,15 @@ test("a body page says when its records were last verified", async ({
   await page.goto(c4Path);
   await expect(page.getByText("Last verified")).toBeVisible();
 });
+
+test("the jurisdiction list can be narrowed by name", async ({ page }) => {
+  await page.goto("/jurisdictions");
+  await page.getByLabel("Name or area").fill("housing");
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page).toHaveURL(/find=housing/u);
+  const table = page.getByRole("table", { name: "Matching places" });
+  await expect(table.getByRole("rowheader")).toHaveText([
+    "Housing Authority of Clackamas County",
+  ]);
+  await expect(page.getByRole("status")).toContainText("Showing 1 of");
+});

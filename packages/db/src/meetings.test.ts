@@ -1,6 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import { getMeeting, listBodyMeetings, localDate, type Db } from "./index.ts";
+import {
+  getMeeting,
+  listBodyMeetings,
+  listPastMeetingsInYear,
+  listPastMeetingYears,
+  localDate,
+  type Db,
+} from "./index.ts";
 import { createTestDatabase } from "./testing.ts";
 
 let db: Db;
@@ -83,6 +90,28 @@ describe("listBodyMeetings", () => {
       upcoming: [],
       past: [],
     });
+  });
+});
+
+describe("past meetings by year", () => {
+  test("counts years by the meeting's local date", async () => {
+    expect(await listPastMeetingYears(db, bcc, "2026-12-12T00:00:00Z")).toEqual(
+      [{ year: 2026, count: 1 }],
+    );
+    expect(await listPastMeetingYears(db, council)).toEqual([]);
+  });
+
+  test("lists one year's meetings", async () => {
+    const in2026 = await listPastMeetingsInYear(
+      db,
+      bcc,
+      2026,
+      "2026-12-12T00:00:00Z",
+    );
+    expect(in2026.map((m) => m.id)).toEqual([seeded]);
+    expect(
+      await listPastMeetingsInYear(db, bcc, 2025, "2026-12-12T00:00:00Z"),
+    ).toEqual([]);
   });
 });
 

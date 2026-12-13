@@ -25,8 +25,10 @@ const captionId = useId();
 
 <template>
   <!--
-    Wide tables scroll inside a focusable region so keyboard users can scroll
-    them too (WCAG 2.1.1) without the whole page scrolling sideways.
+    On wide screens, a table that is still too wide scrolls inside a
+    focusable region so keyboard users can scroll it too (WCAG 2.1.1). On
+    narrow screens each row becomes a card, with every cell labelled by its
+    column. The explicit roles keep table semantics when CSS changes display.
   -->
   <div
     class="table-scroll"
@@ -34,33 +36,38 @@ const captionId = useId();
     :aria-labelledby="captionId"
     tabindex="0"
   >
-    <table class="data-table">
+    <table class="data-table" role="table">
       <caption :id="captionId">
         {{ caption }}
       </caption>
-      <thead>
-        <tr>
+      <thead role="rowgroup">
+        <tr role="row">
           <th
             v-for="column in columns"
             :key="column.key"
             scope="col"
+            role="columnheader"
             :class="{ numeric: column.numeric }"
           >
             {{ column.label }}
           </th>
         </tr>
       </thead>
-      <tbody>
-        <tr v-for="row in rows" :key="String(row[rowKey])">
+      <tbody role="rowgroup">
+        <tr v-for="row in rows" :key="String(row[rowKey])" role="row">
           <template v-for="column in columns" :key="column.key">
             <component
               :is="column.key === rowHeader ? 'th' : 'td'"
               :scope="column.key === rowHeader ? 'row' : undefined"
+              :role="column.key === rowHeader ? 'rowheader' : 'cell'"
               :class="{ numeric: column.numeric, mono: column.mono }"
+              :data-label="column.label"
             >
-              <slot :name="`cell-${column.key}`" :row="row">
-                {{ row[column.key] }}
-              </slot>
+              <div class="cell">
+                <slot :name="`cell-${column.key}`" :row="row">{{
+                  row[column.key]
+                }}</slot>
+              </div>
             </component>
           </template>
         </tr>
@@ -72,6 +79,7 @@ const captionId = useId();
 <style scoped>
 /* A card holding the table; wide tables scroll inside it. */
 .table-scroll {
+  container-type: inline-size;
   max-width: 100%;
   margin-bottom: var(--space-4);
   overflow-x: auto;
@@ -139,5 +147,74 @@ tbody th {
 
 .numeric {
   text-align: right;
+}
+
+/*
+ * Narrow: each row is a card. The row's name leads, then each other cell on
+ * its own line under its column's label.
+ */
+@container (max-width: 36rem) {
+  .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .data-table tbody,
+  .data-table tr {
+    display: block;
+  }
+
+  .data-table tbody tr {
+    padding: 0.75rem var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .data-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .data-table tbody tr > * {
+    display: grid;
+    grid-template-columns: minmax(6rem, 35%) 1fr;
+    gap: var(--space-1);
+    padding: 0.125rem 0;
+    border-bottom: 0;
+    text-align: left;
+  }
+
+  .data-table tbody tr > *::before {
+    content: attr(data-label);
+    color: var(--color-ink-muted);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: 1.9;
+  }
+
+  /* The row's name needs no label: it is the card's title. */
+  .data-table tbody th[scope="row"] {
+    display: block;
+    padding-bottom: 0.25rem;
+    font-size: var(--text-base);
+  }
+
+  .data-table tbody th[scope="row"]::before {
+    content: none;
+  }
+
+  .data-table tbody tr > :has(> .cell:empty) {
+    display: none;
+  }
+
+  .data-table tbody tr:hover {
+    background: var(--color-highlight-tint);
+  }
+
+  caption {
+    padding-inline: var(--space-2);
+  }
 }
 </style>

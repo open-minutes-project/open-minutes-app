@@ -166,6 +166,8 @@ body {
   font-family: var(--font-body);
   font-size: var(--text-base);
   line-height: var(--leading-body);
+  /* Long file names and addresses wrap instead of widening the page. */
+  overflow-wrap: break-word;
 }
 
 /* Keep the footer at the bottom of short pages. */

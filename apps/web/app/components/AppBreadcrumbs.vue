@@ -55,4 +55,35 @@ defineProps<{
 .breadcrumbs a:visited {
   color: var(--color-link);
 }
+
+/*
+ * Phones: only a link back up one level, as the page's own heading already
+ * names where you are. Saves lines that would otherwise wrap.
+ */
+@media (max-width: 40rem) {
+  .breadcrumbs li {
+    display: none;
+  }
+
+  .breadcrumbs li:nth-last-child(2) {
+    display: block;
+  }
+
+  .breadcrumbs li:nth-last-child(2)::before {
+    content: "";
+    border: 0;
+    display: inline-block;
+    width: 0.4em;
+    height: 0.4em;
+    margin-inline: 0.15em 0.5em;
+    border-bottom: 1px solid var(--color-ink-muted);
+    border-left: 1px solid var(--color-ink-muted);
+    transform: translateY(-0.1em) rotate(45deg);
+  }
+
+  .breadcrumbs li:nth-last-child(2) a {
+    display: inline-block;
+    padding-block: 0.5rem;
+  }
+}
 </style>

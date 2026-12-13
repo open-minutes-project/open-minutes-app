@@ -14,6 +14,12 @@
   padding-block: var(--space-5) var(--space-8);
 }
 
+@media (max-width: 40rem) {
+  .site-main {
+    padding-block: var(--space-3) var(--space-6);
+  }
+}
+
 /* Focus lands here from the skip link; no ring around the whole page. */
 .site-main:focus {
   outline: none;
