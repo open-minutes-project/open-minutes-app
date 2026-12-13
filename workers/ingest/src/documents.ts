@@ -5,6 +5,8 @@
  */
 import type { PluginFetch, PluginLogger } from "@pma/source-sdk";
 
+import { fetchZoomTranscript } from "./zoom.ts";
+
 /** The slice of the documents bucket the cache uses. */
 export interface DocumentStore {
   head(key: string): Promise<unknown>;
@@ -39,6 +41,12 @@ export interface DocumentCache {
   readonly canDownload: boolean;
   readonly stats: CacheStats;
   /**
+   * Downloads that failed for documents that may soon disappear (Zoom
+   * transcripts), to surface as import errors: the window to fetch them is
+   * limited.
+   */
+  readonly urgentFailures: { url: string; message: string }[];
+  /**
    * Stores content a plugin returned inline.
    * @param text The content.
    * @param mediaType Its type.
@@ -49,10 +57,45 @@ export interface DocumentCache {
    * Downloads and stores the document at a URL. Failures are logged, not
    * thrown: the artifact is still recorded, and the next run tries again.
    * @param url Where the document is published.
-   * @param expected The media type the plugin said it has, if any.
+   * @param options How to get it.
    * @returns The cached copy, or null if it couldn't be cached.
    */
-  download(url: string, expected?: string): Promise<CachedDocument | null>;
+  download(
+    url: string,
+    options?: DownloadOptions,
+  ): Promise<CachedDocument | null>;
+}
+
+/** How to get one document. */
+export interface DownloadOptions {
+  /** The media type the plugin said it has, if any. */
+  expected?: string | undefined;
+  /**
+   * How it's reached when `url` isn't the file itself (the artifact's
+   * `extras.via`): `"zoom-share-page"` reads a Zoom recording's transcript.
+   */
+  via?: string | undefined;
+  /** It may soon disappear, so a failure is an import error. */
+  urgent?: boolean;
+}
+
+/** Ways of reaching a document through a page, by `extras.via`. */
+const VIA: Record<
+  string,
+  (fetch: PluginFetch, url: string) => Promise<FetchedDocument>
+> = {
+  async "zoom-share-page"(fetch, url) {
+    return {
+      bytes: await fetchZoomTranscript(fetch, url),
+      mediaType: "text/vtt",
+    };
+  },
+};
+
+/** Downloaded bytes and their type. */
+interface FetchedDocument {
+  bytes: ArrayBuffer;
+  mediaType: string | null;
 }
 
 /**
@@ -136,7 +179,7 @@ async function fetchDocument(
   fetch: PluginFetch,
   url: string,
   expected: string | undefined,
-): Promise<{ bytes: ArrayBuffer; mediaType: string | null }> {
+): Promise<FetchedDocument> {
   const response = await fetch(url);
   const mediaType = essence(response.headers.get("content-type"));
   if (!response.ok) {
@@ -196,23 +239,30 @@ export function createDocumentCache(options: {
 }): DocumentCache {
   const { store, fetch, log } = options;
   const stats: CacheStats = { stored: 0, bytes: 0 };
+  const urgentFailures: DocumentCache["urgentFailures"] = [];
   return {
     canDownload: fetch !== null,
     stats,
+    urgentFailures,
     async storeText(text, mediaType) {
       const bytes = new TextEncoder().encode(text);
       return await put(store, stats, bytes.slice().buffer, mediaType);
     },
-    async download(url, expected) {
+    async download(url, how = {}) {
       if (!fetch) return null;
+      const { expected, via, urgent = false } = how;
       try {
-        const { bytes, mediaType } = await fetchDocument(fetch, url, expected);
+        const reader = via === undefined ? undefined : VIA[via];
+        if (via !== undefined && !reader)
+          throw new Error(`can't read via ${via}`);
+        const { bytes, mediaType } = reader
+          ? await reader(fetch, url)
+          : await fetchDocument(fetch, url, expected);
         return await put(store, stats, bytes, mediaType);
       } catch (error) {
-        log.warn("couldn't cache document", {
-          url,
-          error: error instanceof Error ? error.message : String(error),
-        });
+        const message = error instanceof Error ? error.message : String(error);
+        log.warn("couldn't cache document", { url, error: message });
+        if (urgent) urgentFailures.push({ url, message });
         return null;
       }
     },
