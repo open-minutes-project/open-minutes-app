@@ -23,6 +23,8 @@ export type TypeIdPrefix =
   | "person"
   | "membership"
   | "source"
+  | "source_alert"
+  | "email_send"
   | "import_run"
   | "raw_payload"
   | "press_item"
