@@ -15,7 +15,7 @@ const siteName = computed(() => site.value?.name ?? "Open Minutes Project");
         <rect width="24" height="24" rx="5" fill="currentColor" />
         <path
           d="M7 8h10M7 12h10M7 16h6"
-          stroke="var(--color-top-bar)"
+          stroke="#fff"
           stroke-width="2"
           stroke-linecap="round"
         />
@@ -29,17 +29,9 @@ const siteName = computed(() => site.value?.name ?? "Open Minutes Project");
 </template>
 
 <style scoped>
-/* Slim dark top bar, as in a product dashboard. */
+/* A quiet masthead on the page background: the name, then what it's for. */
 .site-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--space-3);
-  row-gap: 0.25rem;
-  min-height: var(--top-bar-height);
-  padding: var(--space-1) var(--page-gutter);
-  background: var(--color-top-bar);
-  color: #fff;
+  padding: var(--space-2) var(--sheet-inset) 0;
 }
 
 .site-header__name,
@@ -47,27 +39,24 @@ const siteName = computed(() => site.value?.name ?? "Open Minutes Project");
   display: inline-flex;
   gap: 0.625rem;
   align-items: center;
-  color: #fff;
+  color: var(--color-ink);
   font-size: var(--text-base);
   font-weight: 700;
+  line-height: 1.3;
   text-decoration: none;
 }
 
 .site-header__mark {
+  flex: none;
   width: 1.5rem;
   height: 1.5rem;
-  color: #fff;
+  color: var(--color-brand);
 }
 
 .site-header__name:hover {
-  color: #fff;
+  color: var(--color-ink);
   text-decoration: underline;
   text-decoration-thickness: 2px;
-}
-
-/* The shared focus style restores dark text on the yellow fill. */
-.site-header__name:focus-visible {
-  color: var(--color-focus-text);
 }
 
 .site-header__name:focus-visible .site-header__mark {
@@ -75,14 +64,15 @@ const siteName = computed(() => site.value?.name ?? "Open Minutes Project");
 }
 
 .site-header__tagline {
-  margin: 0;
-  color: var(--color-top-bar-muted);
-  font-size: var(--text-sm);
+  margin: 0.25rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
 }
 
-@media (max-width: 40rem) {
-  .site-header__tagline {
-    font-size: var(--text-xs);
+@media (min-width: 64rem) {
+  .site-header {
+    padding: var(--space-3) var(--space-2) 0 calc(var(--space-2) + 0.75rem);
   }
 }
 </style>

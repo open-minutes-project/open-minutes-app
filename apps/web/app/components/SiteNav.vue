@@ -116,11 +116,9 @@ function inSection(item: NavItem): boolean {
 </template>
 
 <style scoped>
-/* Narrow screens: a row of the top-level links under the top bar. */
+/* Narrow screens: a row of the top-level links above the sheet. */
 .site-nav {
-  padding: var(--space-1) var(--page-gutter);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-paper);
+  padding: var(--space-1) var(--sheet-inset);
 }
 
 .site-nav__heading {
@@ -165,7 +163,7 @@ function inSection(item: NavItem): boolean {
 .site-nav__body:hover,
 .site-nav__page:hover,
 .site-nav__more:hover {
-  background: var(--color-canvas);
+  background: var(--color-hover);
   color: var(--color-ink);
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -184,17 +182,10 @@ function inSection(item: NavItem): boolean {
   color: var(--color-focus-text);
 }
 
-/* Wide screens: a sidebar beside the content, scrolling on its own. */
+/* Wide screens: a sidebar beside the sheet, under the site name. */
 @media (min-width: 64rem) {
   .site-nav {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    max-height: 100vh;
-    overflow-y: auto;
-    padding: var(--space-3) var(--space-2) var(--space-4);
-    border-bottom: 0;
-    background: none;
+    padding: var(--space-4) var(--space-2) var(--space-4);
   }
 
   .site-nav__heading {

@@ -26,14 +26,13 @@
 <style scoped>
 .site-footer {
   flex-shrink: 0;
-  border-top: 1px solid var(--color-border);
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
 }
 
 .site-footer__inner {
   max-width: var(--page-width);
-  padding: var(--space-3) var(--page-gutter);
+  padding: var(--space-3) var(--space-1);
 }
 
 .site-footer__inner p:last-child {
