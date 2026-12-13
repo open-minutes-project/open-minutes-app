@@ -40,6 +40,16 @@ async function signOut(): Promise<void> {
   <PageHeading title="Admin">
     <p data-testid="signed-in-as">Signed in as {{ admin?.email }}.</p>
   </PageHeading>
+  <StatusNotice
+    v-if="admin && !admin.twoFactorEnabled"
+    title="Turn on a second factor"
+  >
+    <p>
+      Your account signs in with a password alone.
+      <NuxtLink to="/admin/security">Set up an authenticator app</NuxtLink>
+      before adding another admin.
+    </p>
+  </StatusNotice>
   <p>
     <NuxtLink to="/admin/governments/new" class="button">
       Add a government

@@ -23,6 +23,19 @@ export interface AuthUserTable {
   contributor_requested_at: string | null;
   /** 1 to email a contributor when their proposal is decided. */
   notify_decisions: Generated<number>;
+  /** 1 once an admin has turned on a second factor. */
+  two_factor_enabled: Generated<number | null>;
+}
+
+/** An admin's TOTP secret and backup codes, encrypted by Better Auth. */
+export interface AuthTwoFactorTable {
+  id: string;
+  secret: string;
+  backup_codes: string;
+  user_id: string;
+  verified: number | null;
+  failed_verification_count: number | null;
+  locked_until: string | null;
 }
 
 export interface AuthSessionTable {

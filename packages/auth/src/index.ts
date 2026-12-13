@@ -1,6 +1,6 @@
 import type { Db } from "@pma/db";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
-import { magicLink } from "better-auth/plugins";
+import { magicLink, twoFactor } from "better-auth/plugins";
 
 import { can } from "./roles.ts";
 
@@ -115,6 +115,21 @@ const schemaOptions = {
 } satisfies BetterAuthOptions;
 
 /**
+ * Whether an address belongs to an admin.
+ * @param db The database.
+ * @param email The address, as typed.
+ * @returns `true` for an admin's address.
+ */
+async function isAdminEmail(db: Db, email: string): Promise<boolean> {
+  const user = await db
+    .selectFrom("auth_user")
+    .select("role")
+    .where("email", "=", email.trim().toLowerCase())
+    .executeTakeFirst();
+  return user?.role === ADMIN_ROLE;
+}
+
+/**
  * Email-link sign-in for readers (ADR 0012). The first sign-in with an
  * address creates a reader.
  * @param config Where to send links.
@@ -130,7 +145,33 @@ function signInLinks(config: AuthConfig) {
       if (!config.sendSignInLink) {
         throw new Error("Sign-in links aren't configured");
       }
+      // Admins sign in with a password and second factor; an emailed link
+      // would skip both. Answer as if sent, so the form reveals nothing.
+      if (await isAdminEmail(config.db, email)) return;
       await config.sendSignInLink({ email, token, request: ctx?.request });
+    },
+  });
+}
+
+/**
+ * A second factor (TOTP, with backup codes) for password sign-in, which only
+ * admins use (ADR 0012). Its table and column follow our naming (ADR 0007).
+ * @returns The Better Auth plugin.
+ */
+function adminSecondFactor() {
+  return twoFactor({
+    issuer: "Open Minutes Project",
+    schema: {
+      user: { fields: { twoFactorEnabled: "two_factor_enabled" } },
+      twoFactor: {
+        modelName: "auth_two_factor",
+        fields: {
+          backupCodes: "backup_codes",
+          userId: "user_id",
+          failedVerificationCount: "failed_verification_count",
+          lockedUntil: "locked_until",
+        },
+      },
     },
   });
 }
@@ -178,7 +219,7 @@ export function authOptions(config: AuthConfig) {
       // API. Everyone else signs in with an emailed link.
       disableSignUp: true,
     },
-    plugins: [signInLinks(config)],
+    plugins: [signInLinks(config), adminSecondFactor()],
     databaseHooks: refuseSuspended(config.db),
     advanced: {
       // Cloudflare sets this to the visitor's IP; used for rate limiting.
