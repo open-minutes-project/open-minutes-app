@@ -81,7 +81,13 @@ export interface AuthRateLimitTable {
   last_request: number;
 }
 
-export type ProposalKind = "meeting" | "press" | "report";
+export type ProposalKind =
+  | "meeting"
+  | "press"
+  | "report"
+  | "record"
+  | "channel"
+  | "place";
 
 export type ProposalStatus =
   | "pending"
