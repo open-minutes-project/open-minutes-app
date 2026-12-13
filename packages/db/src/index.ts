@@ -16,6 +16,7 @@ export * from "./link-health.ts";
 export * from "./feeds.ts";
 export * from "./meeting-detail.ts";
 export * from "./meetings.ts";
+export * from "./nav.ts";
 export * from "./notices.ts";
 export * from "./people.ts";
 export * from "./press.ts";

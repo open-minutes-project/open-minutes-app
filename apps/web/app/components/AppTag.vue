@@ -11,14 +11,26 @@ withDefaults(defineProps<{ tone?: TagTone }>(), { tone: "gray" });
 
 <style scoped>
 /* Text always names the state, so color is never the only signal. */
+/* A status pill. The dot is decoration; the words carry the meaning. */
 .tag {
-  display: inline-block;
-  padding: 0.125rem 0.5rem;
-  border-radius: 2px;
-  font-size: var(--text-sm);
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  font-size: var(--text-xs);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.5;
   white-space: nowrap;
+}
+
+.tag::before {
+  content: "";
+  flex: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: currentcolor;
 }
 
 /* Keeps tags visible in Windows high-contrast mode. */

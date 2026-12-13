@@ -60,20 +60,40 @@ defineProps<{ items: AgendaEntry[] }>();
 
 <style scoped>
 /* The agenda's own numbers are shown, so the list draws none. */
+/* The top-level agenda is a card; each item is a row in it. */
 .agenda-list {
-  max-width: var(--measure);
+  max-width: 48rem;
   padding-left: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
   list-style: none;
 }
 
-.agenda-list .agenda-list {
-  margin-top: var(--space-1);
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--color-paper-muted);
+.agenda-list > li {
+  padding: 0.75rem var(--space-3);
 }
 
 .agenda-list > li + li {
-  margin-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.agenda-list .agenda-list {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-2);
+  border: 0;
+  border-left: 2px solid var(--color-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.agenda-list .agenda-list > li {
+  padding: var(--space-1) 0 0;
+}
+
+.agenda-list .agenda-list > li + li {
+  border-top: 0;
 }
 
 .agenda-list__title {
@@ -83,6 +103,8 @@ defineProps<{ items: AgendaEntry[] }>();
 .agenda-list__number {
   display: inline-block;
   min-width: 3.5em;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
   font-weight: 700;
 }
 

@@ -92,8 +92,10 @@ const headingId = useId();
   max-width: 48rem;
   margin-block: var(--space-6) var(--space-4);
   padding: var(--space-2) var(--space-3);
-  border-left: 0.375rem solid var(--color-rule);
-  background: var(--color-paper-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
 }
 
 .press__heading {
@@ -122,7 +124,7 @@ const headingId = useId();
 .press__item + .press__item {
   margin-top: var(--space-2);
   padding-top: var(--space-2);
-  border-top: 1px solid var(--color-rule);
+  border-top: 1px solid var(--color-border);
 }
 
 .press__headline {

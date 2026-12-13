@@ -5,6 +5,8 @@ export interface Column {
   label: string;
   /** Right-align figures so they line up by place value. */
   numeric?: boolean;
+  /** Set in monospace, for dates, times and identifiers. */
+  mono?: boolean;
 }
 
 defineProps<{
@@ -54,7 +56,7 @@ const captionId = useId();
             <component
               :is="column.key === rowHeader ? 'th' : 'td'"
               :scope="column.key === rowHeader ? 'row' : undefined"
-              :class="{ numeric: column.numeric }"
+              :class="{ numeric: column.numeric, mono: column.mono }"
             >
               <slot :name="`cell-${column.key}`" :row="row">
                 {{ row[column.key] }}
@@ -68,10 +70,15 @@ const captionId = useId();
 </template>
 
 <style scoped>
+/* A card holding the table; wide tables scroll inside it. */
 .table-scroll {
   max-width: 100%;
   margin-bottom: var(--space-4);
   overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
 }
 
 .data-table {
@@ -82,23 +89,47 @@ const captionId = useId();
 }
 
 caption {
-  margin-bottom: var(--space-1);
-  font-size: var(--text-lg);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-base);
   font-weight: 700;
   text-align: left;
 }
 
 th,
 td {
-  padding: var(--space-1) var(--space-2) var(--space-1) 0;
-  border-bottom: 1px solid var(--color-rule);
+  padding: 0.75rem var(--space-2);
+  border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: top;
 }
 
+th:first-child,
+td:first-child {
+  padding-left: var(--space-3);
+}
+
+th:last-child,
+td:last-child {
+  padding-right: var(--space-3);
+}
+
 thead th {
-  border-bottom-width: 2px;
-  border-bottom-color: var(--color-ink);
+  padding-block: var(--space-1);
+  background: var(--color-paper-muted);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+tbody tr:hover > * {
+  background: var(--color-paper-muted);
 }
 
 tbody th {
@@ -107,10 +138,5 @@ tbody th {
 
 .numeric {
   text-align: right;
-}
-
-th:last-child,
-td:last-child {
-  padding-right: 0;
 }
 </style>

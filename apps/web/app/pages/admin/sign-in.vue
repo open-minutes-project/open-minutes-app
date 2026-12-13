@@ -64,7 +64,12 @@ async function signIn(): Promise<void> {
 
 <style scoped>
 .sign-in {
-  max-width: 24rem;
+  max-width: 26rem;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
 }
 
 .sign-in__field {
@@ -79,9 +84,6 @@ async function signIn(): Promise<void> {
 
 .sign-in__field input {
   width: 100%;
-  padding: var(--space-1);
-  border: 2px solid var(--color-ink);
-  font: inherit;
 }
 
 .sign-in__error {

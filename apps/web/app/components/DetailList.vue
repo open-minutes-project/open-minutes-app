@@ -32,21 +32,33 @@ const shown = computed(() => props.items.filter((item) => item.value));
 </template>
 
 <style scoped>
+/* Key facts as a card of label/value rows. */
 .detail-list {
+  max-width: 48rem;
   margin-bottom: var(--space-4);
-  border-top: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
 }
 
 .detail-list__row {
   display: grid;
   grid-template-columns: minmax(8rem, 14rem) 1fr;
   gap: var(--space-2);
-  padding-block: var(--space-1);
-  border-bottom: 1px solid var(--color-rule);
+  padding: 0.75rem var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.detail-list__row:last-child {
+  border-bottom: 0;
 }
 
 dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
   font-weight: 700;
+  line-height: 1.9;
 }
 
 dd {

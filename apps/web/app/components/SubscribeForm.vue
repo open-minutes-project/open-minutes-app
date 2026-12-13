@@ -47,6 +47,11 @@ const id = useId();
   display: grid;
   gap: var(--space-1);
   max-width: 40rem;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
 }
 
 .subscribe-form label {
@@ -56,6 +61,7 @@ const id = useId();
 .hint {
   margin: 0;
   color: var(--color-ink-muted);
+  font-size: var(--text-sm);
 }
 
 .error {
@@ -72,8 +78,5 @@ const id = useId();
 
 .row input {
   flex: 1 1 16rem;
-  padding: var(--space-1);
-  border: 1px solid var(--color-ink);
-  font: inherit;
 }
 </style>

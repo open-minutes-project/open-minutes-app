@@ -24,12 +24,16 @@ defineProps<{
   margin-bottom: var(--space-4);
 }
 
+.page-heading h1 {
+  margin-bottom: var(--space-1);
+}
+
 /* Part of the h1 so screen readers hear the context with the title. */
 .page-heading__caption {
   display: block;
-  margin-bottom: var(--space-1);
+  margin-bottom: 0.25rem;
   color: var(--color-ink-muted);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: 400;
 }
 

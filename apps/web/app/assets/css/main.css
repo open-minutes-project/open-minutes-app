@@ -1,22 +1,29 @@
 /*
- * Design foundation. Follows USWDS design tokens (spacing on an 8px grid,
- * system type stack, color grades chosen for contrast) and GOV.UK patterns
- * (skip link, high-visibility focus, plain tags). Every text/background pair
- * below meets WCAG 2.2 AA; the ratio is noted where it isn't obvious.
+ * Design foundation. A paper metaphor: each page's content sits on one white
+ * sheet with a thin darker border, on an off-white desk that also holds the
+ * site name, sidebar and footer. One blue accent. Built on GOV.UK
+ * principles: plain language, large readable type, underlined links,
+ * high-visibility focus and big targets. Tokens follow USWDS (8px grid,
+ * system type stack). Every text/background pair below meets WCAG 2.2 AA on
+ * both the canvas and a card; the ratio is noted where it isn't obvious.
  */
 
 :root {
-  /* Color. Ink and paper first, then roles. */
-  --color-ink: #1b1b1b; /* 17.2:1 on paper */
-  --color-ink-muted: #565c65; /* USWDS gray-cool-60, 6.7:1 on paper */
-  --color-paper: #ffffff;
-  --color-paper-muted: #f0f0f0; /* table stripes, footer */
-  --color-rule: #898d90; /* 3.3:1 on paper, for non-text boundaries */
-  --color-brand: #162e51; /* USWDS blue-warm-80v, header band, 13.6:1 with white */
-  --color-brand-accent: #e5a000; /* gold rule under the header band */
-  --color-link: #005ea2; /* USWDS blue-60v, 6.7:1 on paper */
-  --color-link-hover: #1a4480; /* USWDS blue-warm-70v, 9.6:1 */
-  --color-link-visited: #54278f; /* USWDS violet-70v, 10.2:1 */
+  /* Color. Ink and surfaces first, then roles. */
+  --color-ink: #1b1b1b; /* 15.6:1 on canvas */
+  --color-ink-muted: #565c65; /* USWDS gray-cool-60, 6.1:1 on canvas */
+  --color-canvas: #f5f5f3; /* the desk: page background around the sheet */
+  --color-sheet-edge: #c3c6cc; /* the sheet's border, darker than the cards' */
+  --color-paper: #ffffff; /* cards, inputs */
+  --color-paper-muted: #f8f9fa; /* table headers, quiet panels */
+  --color-border: #d9dce1; /* card and row dividers (decorative) */
+  --color-rule: #7a808a; /* 3.6:1 on canvas, for input and control edges */
+  --color-brand: #0051c3; /* the one accent: actions, links, current page */
+  --color-brand-tint: #e8f0fc; /* current nav item */
+  --color-hover: #ebebe7; /* hovered nav item on the desk */
+  --color-link: #0051c3; /* 7.1:1 on paper, 6.4:1 on canvas */
+  --color-link-hover: #003a8c; /* 10.6:1 */
+  --color-link-visited: #54278f; /* USWDS violet-70v, 9.3:1 on canvas */
   --color-focus: #ffbf47; /* focus fill */
   --color-focus-text: #0b0c0c;
 
@@ -37,11 +44,12 @@
     "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --text-sm: 0.9375rem; /* 15px, captions and metadata */
-  --text-base: 1.1875rem; /* 19px, GOV.UK body size */
-  --text-lg: 1.5rem;
-  --text-xl: 2rem;
-  --text-2xl: 2.5rem;
+  --text-xs: 0.8125rem; /* 13px, table headings and labels */
+  --text-sm: 0.9375rem; /* 15px, captions, metadata and tables */
+  --text-base: 1.125rem; /* 18px, body text */
+  --text-lg: 1.3125rem;
+  --text-xl: 1.625rem;
+  --text-2xl: 2.125rem;
   --leading-body: 1.55;
   --leading-heading: 1.2;
   --measure: 66ch;
@@ -51,11 +59,21 @@
   --space-2: 1rem;
   --space-3: 1.5rem;
   --space-4: 2rem;
+  --space-5: 2.5rem;
   --space-6: 3rem;
   --space-8: 4rem;
 
+  /* Shape: light rounding; cards are flat, bordered panels. */
+  --radius-lg: 0.75rem;
+  --radius: 0.5rem;
+  --radius-sm: 0.375rem;
+  --shadow-card: none; /* cards sit flat on the sheet */
+
   --page-width: 72rem;
-  --page-gutter: clamp(1rem, 4vw, 2rem);
+  --page-gutter: clamp(1rem, 4vw, 2.5rem);
+  --sidebar-width: 17rem;
+  --sheet-inset: clamp(0.5rem, 2vw, 1rem); /* desk visible around the sheet */
+  --sheet-padding: clamp(1rem, 4vw, 3rem);
 }
 
 *,
@@ -72,7 +90,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-paper);
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: var(--text-base);
@@ -101,7 +119,7 @@ h1 {
 }
 
 h2 {
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
   font-size: var(--text-xl);
 }
 
@@ -186,36 +204,96 @@ a:focus-visible {
   line-height: 1.4;
 }
 
-/* Primary action: brand fill, 13.6:1 with white. */
+/* Primary action: accent fill, 7.1:1 with white. */
 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
   padding: var(--space-1) var(--space-3);
-  border: 2px solid var(--color-brand);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-sm);
   background: var(--color-brand);
   color: var(--color-paper);
   font: inherit;
+  font-size: var(--text-sm);
   font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
 }
 
 .button:hover {
+  border-color: var(--color-link-hover);
   background: var(--color-link-hover);
 }
 
 /* Secondary action: outlined, for actions beside a primary one. */
 .button--secondary {
-  border-color: var(--color-link);
+  border-color: var(--color-rule);
   background: var(--color-paper);
   color: var(--color-link);
 }
 
 .button--secondary:hover {
-  background: var(--color-paper-muted);
+  border-color: var(--color-link-hover);
+  background: var(--color-brand-tint);
   color: var(--color-link-hover);
 }
 
 .button:disabled {
   opacity: 0.6;
   cursor: progress;
+}
+
+/*
+ * Form controls: white, rounded, with an edge at 3:1 or better. The thicker
+ * inner ring on hover and the shared focus ring keep them easy to find.
+ */
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+  select,
+  textarea
+) {
+  min-height: 2.75rem;
+  padding: var(--space-1) 0.75rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-sm);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+  select,
+  textarea
+):hover {
+  border-color: var(--color-ink);
+}
+
+:where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--color-brand);
+}
+
+/* A card groups related information. It never stands in for content. */
+.card {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+/* Dates, times and identifiers in tables. */
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  letter-spacing: -0.01em;
 }
 
 .text-muted {
@@ -235,8 +313,8 @@ a:focus-visible {
 @media (max-width: 40rem) {
   :root {
     --text-base: 1rem;
-    --text-lg: 1.25rem;
-    --text-xl: 1.5rem;
-    --text-2xl: 2rem;
+    --text-lg: 1.1875rem;
+    --text-xl: 1.375rem;
+    --text-2xl: 1.75rem;
   }
 }

@@ -5,75 +5,74 @@ const siteName = computed(() => site.value?.name ?? "Open Minutes Project");
 
 <template>
   <header class="site-header">
-    <div class="page-width site-header__inner">
-      <NuxtLink to="/" class="site-header__name">{{ siteName }}</NuxtLink>
-      <p class="site-header__tagline">
-        Agendas, minutes and recordings from local public bodies
-      </p>
-      <nav class="site-header__nav" aria-label="Site">
-        <NuxtLink to="/search" class="site-header__link">Search</NuxtLink>
-      </nav>
-    </div>
+    <NuxtLink to="/" class="site-header__name">
+      <svg
+        class="site-header__mark"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <rect width="24" height="24" rx="5" fill="currentColor" />
+        <path
+          d="M7 8h10M7 12h10M7 16h6"
+          stroke="#fff"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+      {{ siteName }}
+    </NuxtLink>
+    <p class="site-header__tagline">
+      Agendas, minutes and recordings from local public bodies
+    </p>
   </header>
 </template>
 
 <style scoped>
+/* A quiet masthead on the page background: the name, then what it's for. */
 .site-header {
-  background: var(--color-brand);
-  color: #fff;
-  border-bottom: var(--space-1) solid var(--color-brand-accent);
-}
-
-.site-header__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-  padding-block: var(--space-2);
+  padding: var(--space-2) var(--sheet-inset) 0;
 }
 
 .site-header__name,
 .site-header__name:visited {
-  color: #fff;
-  font-size: var(--text-lg);
+  display: inline-flex;
+  gap: 0.625rem;
+  align-items: center;
+  color: var(--color-ink);
+  font-size: var(--text-base);
   font-weight: 700;
+  line-height: 1.3;
   text-decoration: none;
 }
 
+.site-header__mark {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--color-brand);
+}
+
 .site-header__name:hover {
-  color: #fff;
+  color: var(--color-ink);
   text-decoration: underline;
-  text-decoration-thickness: 3px;
+  text-decoration-thickness: 2px;
 }
 
-/* The shared focus style restores dark text on the yellow fill. */
-.site-header__name:focus-visible {
-  color: var(--color-focus-text);
-}
-
-.site-header__nav {
-  margin-inline-start: auto;
-}
-
-.site-header__link,
-.site-header__link:visited,
-.site-header__link:hover {
-  color: #fff;
-  font-weight: 700;
-}
-
-.site-header__link:hover {
-  text-decoration-thickness: 3px;
-}
-
-.site-header__link:focus-visible {
+.site-header__name:focus-visible .site-header__mark {
   color: var(--color-focus-text);
 }
 
 .site-header__tagline {
-  margin: 0;
-  color: #dfe1e2; /* 10.4:1 on the brand band */
-  font-size: var(--text-sm);
+  margin: 0.25rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+@media (min-width: 64rem) {
+  .site-header {
+    padding: var(--space-3) var(--space-2) 0 calc(var(--space-2) + 0.75rem);
+  }
 }
 </style>

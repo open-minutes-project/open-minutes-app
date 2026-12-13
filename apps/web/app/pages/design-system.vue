@@ -9,7 +9,7 @@ useHead({
 });
 
 const columns = [
-  { key: "date", label: "Date" },
+  { key: "date", label: "Date", mono: true },
   { key: "body", label: "Body" },
   { key: "status", label: "Status" },
   { key: "agenda", label: "Agenda" },

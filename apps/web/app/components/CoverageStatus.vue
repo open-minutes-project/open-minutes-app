@@ -63,6 +63,11 @@ const tag = computed(() => display[props.state]);
   font-weight: 400;
 }
 
+/* The ✓ and × symbols already mark the state, so the pill drops its dot. */
+.coverage-status :deep(.tag)::before {
+  display: none;
+}
+
 .coverage-status__symbol {
   margin-right: 0.25em;
 }
