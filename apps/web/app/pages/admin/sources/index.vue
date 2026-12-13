@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const adminTime = useAdminTime();
 const { data: sources } = await useFetch("/api/admin/sources", {
   default: () => [],
 });
@@ -64,12 +65,12 @@ const failingCount = computed(
       {{ row.bodies || "None mapped" }}
     </template>
     <template #cell-lastSuccessAt="{ row }">
-      {{ row.lastSuccessAt ? formatTimestamp(row.lastSuccessAt) : "Never" }}
+      {{ row.lastSuccessAt ? adminTime(row.lastSuccessAt) : "Never" }}
     </template>
     <template #cell-lastRun="{ row }">
       <template v-if="row.lastRun">
         <ImportStatusTag :status="row.lastRun.status" />
-        {{ formatTimestamp(row.lastRun.startedAt) }}
+        {{ adminTime(row.lastRun.startedAt) }}
       </template>
       <template v-else>Not run yet</template>
     </template>

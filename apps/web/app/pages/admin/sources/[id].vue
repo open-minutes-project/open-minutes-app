@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const adminTime = useAdminTime();
 const route = useRoute();
 const sourceId = computed(() => String(route.params.id));
 
@@ -88,11 +89,7 @@ const triggerLabels: Record<string, string> = {
     <PageHeading :title="source.name" :caption="`Plugin ${source.pluginId}`">
       <p>
         Last successful import:
-        {{
-          source.lastSuccessAt
-            ? formatTimestamp(source.lastSuccessAt)
-            : "never"
-        }}.
+        {{ source.lastSuccessAt ? adminTime(source.lastSuccessAt) : "never" }}.
       </p>
     </PageHeading>
 
@@ -105,7 +102,7 @@ const triggerLabels: Record<string, string> = {
               : "This source keeps listing no meetings."
           }}
         </strong>
-        Alert opened {{ formatTimestamp(source.openAlert.openedAt) }};
+        Alert opened {{ adminTime(source.openAlert.openedAt) }};
         {{
           source.openAlert.notifiedAt
             ? "the admins were emailed."
@@ -145,7 +142,7 @@ const triggerLabels: Record<string, string> = {
       row-header="startedAt"
     >
       <template #cell-startedAt="{ row }">
-        {{ formatTimestamp(row.startedAt) }}
+        {{ adminTime(row.startedAt) }}
       </template>
       <template #cell-trigger="{ row }">
         {{ triggerLabels[row.trigger] ?? row.trigger }}

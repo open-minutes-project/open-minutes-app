@@ -116,7 +116,7 @@ const details = computed(() => {
     {
       label: "Last verified",
       value: b.lastVerifiedAt
-        ? `${formatTimestamp(b.lastVerifiedAt)}, from the official source`
+        ? `${formatTimestamp(b.lastVerifiedAt, b.timeZone)}, from the official source`
         : "Not yet checked against an official source",
     },
   ];
@@ -256,10 +256,13 @@ function nameSpan(name: {
 
     <h2>Why it's tracked</h2>
     <template v-if="body.legalBasis.length">
-      <p>
-        The legal basis that makes this body subject to Oregon's Public Meetings
-        Law.
+      <p v-if="body.stateLaw">
+        The legal basis that makes this body subject to
+        {{ body.stateLaw.state }}'s {{ body.stateLaw.name }} ({{
+          body.stateLaw.citation
+        }}).
       </p>
+      <p v-else>The legal basis that makes this body's meetings public.</p>
       <ul class="legal-basis">
         <li v-for="(basis, index) in body.legalBasis" :key="index">
           <strong>{{ subjectKindLabels[basis.subjectKind] }}</strong>

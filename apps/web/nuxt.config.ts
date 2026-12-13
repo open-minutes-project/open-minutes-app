@@ -7,6 +7,9 @@ export default defineNuxtConfig({
       // The canonical origin: pages' rel=canonical, and links and UIDs in
       // feeds, whichever host served them. Override with NUXT_PUBLIC_SITE_URL.
       siteUrl: "https://openminutesproject.org",
+      // The zone admin pages show times in: the operator's, not a body's.
+      // Override with NUXT_PUBLIC_ADMIN_TIME_ZONE.
+      adminTimeZone: "America/Los_Angeles",
     },
   },
   css: ["~/assets/css/main.css"],

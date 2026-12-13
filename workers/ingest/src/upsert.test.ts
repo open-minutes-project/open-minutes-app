@@ -11,7 +11,6 @@ import {
   editResponse,
   type Harness,
 } from "./test-harness.ts";
-import { parseCitations } from "./upsert.ts";
 
 const MEETING_101 = "https://meetings.example.gov/api/meetings/101";
 
@@ -214,19 +213,6 @@ describe("removed agenda items", () => {
     expect(coverage).toMatchObject([
       { headline: "Council opens session", agendaItems: [] },
     ]);
-  });
-});
-
-describe("parseCitations", () => {
-  it.each([
-    ["ORS 192.660(2)(e)", ["ORS 192.660(2)(e)"]],
-    [
-      "ORS 192.660 (2)(E) and ORS 192.660(2)(h)",
-      ["ORS 192.660(2)(e)", "ORS 192.660(2)(h)"],
-    ],
-    ["pending litigation", []],
-  ])("normalizes %j", (text, expected) => {
-    expect(parseCitations(text)).toStrictEqual(expected);
   });
 });
 

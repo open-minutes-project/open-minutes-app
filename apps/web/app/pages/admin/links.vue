@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const adminTime = useAdminTime();
 const { data: links } = await useFetch("/api/admin/links", {
   default: () => ({ records: [], press: [] }),
 });
@@ -50,7 +51,7 @@ const pressRows = computed(() =>
     status: l.status,
     url: l.url,
     found: l.status === "moved" ? `Moved to ${l.finalUrl}` : (l.detail ?? ""),
-    lastOk: l.lastOkAt ? formatTimestamp(l.lastOkAt) : "Never",
+    lastOk: l.lastOkAt ? adminTime(l.lastOkAt) : "Never",
     archiveUrl: l.archiveUrl,
   })),
 );

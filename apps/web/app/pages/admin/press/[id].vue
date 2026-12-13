@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const adminTime = useAdminTime();
 const route = useRoute();
 const pressId = computed(() => String(route.params.id));
 
@@ -69,7 +70,7 @@ async function done(): Promise<void> {
     <PageHeading :title="item.headline" :caption="item.outlet">
       <p class="text-muted">
         Added by {{ item.addedBy ?? "a former admin" }} on
-        {{ formatTimestamp(item.createdAt) }}.
+        {{ adminTime(item.createdAt) }}.
       </p>
     </PageHeading>
 
@@ -89,7 +90,7 @@ async function done(): Promise<void> {
         {{ row.addedBy ?? "A former admin" }}
       </template>
       <template #cell-addedAt="{ row }">
-        {{ formatTimestamp(row.addedAt) }}
+        {{ adminTime(row.addedAt) }}
       </template>
     </DataTable>
 

@@ -2,6 +2,8 @@
  * The full view of one body for its page (issue #14): jurisdiction, parent,
  * subcommittees, other names, lifecycle links and legal basis.
  */
+import { profileFor } from "@pma/legal";
+
 import type { Db } from "./index.ts";
 import type {
   BodyClassification,
@@ -55,6 +57,32 @@ export interface BodyDetail {
     date: string | null;
   }[];
   legalBasis: BodyLegalBasis[];
+  /** The jurisdiction's IANA time zone. */
+  timeZone: string;
+  /** The open meetings law of the body's state, when in the US. */
+  stateLaw: {
+    state: string;
+    name: string;
+    citation: string;
+    /** Whether the name and citation were checked against the law's text. */
+    verified: boolean;
+  } | null;
+}
+
+/**
+ * The open meetings law of the state a division lies in.
+ * @param divisionId The jurisdiction's division.
+ * @returns The law, or null outside the US.
+ */
+function stateLaw(divisionId: string): BodyDetail["stateLaw"] {
+  const profile = profileFor(divisionId);
+  if (!profile) return null;
+  return {
+    state: profile.name,
+    name: profile.act.name,
+    citation: profile.act.citation,
+    verified: profile.verifiedAt !== undefined,
+  };
 }
 
 /**
@@ -78,6 +106,8 @@ async function loadBodyRow(db: Db, id: string) {
       "b.dissolution_date as dissolutionDate",
       "j.id as jurisdictionId",
       "j.name as jurisdictionName",
+      "j.division_id as divisionId",
+      "j.time_zone as timeZone",
       "p.id as parentId",
       "p.name as parentName",
     ])
@@ -195,8 +225,14 @@ export async function getBody(
   if (!parseTypeId(id, "body")) return undefined;
   const row = await loadBodyRow(db, id);
   if (!row) return undefined;
-  const { jurisdictionId, jurisdictionName, parentId, parentName, ...body } =
-    row;
+  const {
+    jurisdictionId,
+    jurisdictionName,
+    divisionId,
+    parentId,
+    parentName,
+    ...body
+  } = row;
   const [subcommittees, otherNames, relations, legalBasis] = await Promise.all([
     db
       .selectFrom("body")
@@ -225,5 +261,6 @@ export async function getBody(
     otherNames,
     relations,
     legalBasis,
+    stateLaw: stateLaw(divisionId),
   });
 }

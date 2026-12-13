@@ -1,10 +1,14 @@
 /** Display labels for coded values from the database. */
 
 export const jurisdictionKindLabels: Record<string, string> = {
+  state: "State",
   county: "County",
-  city: "City",
+  city: "City or town",
+  township: "Township",
   school_district: "School district",
   special_district: "Special district",
+  regional: "Regional government",
+  tribal: "Tribal nation",
 };
 
 export const bodyKindLabels: Record<string, string> = {
@@ -153,16 +157,15 @@ export function formatMeetingTime(instant: string, timeZone: string): string {
   return `${p.weekday} ${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} ${period} ${p.timeZoneName}`;
 }
 
-/** The zone admin and verification times are shown in: the site's area. */
-export const siteTimeZone = "America/Los_Angeles";
-
 /**
- * A moment, such as when an import ran, in the site's time zone.
+ * A moment, such as when an import ran: in the body's time zone on public
+ * pages, in the operator's (`runtimeConfig.public.adminTimeZone`) in admin.
  * @param instant UTC ISO 8601.
+ * @param timeZone IANA time zone to show it in.
  * @returns Such as "12 December 2026, 1:27 pm PST".
  */
-export function formatTimestamp(instant: string): string {
-  const p = zonedParts(instant, siteTimeZone);
+export function formatTimestamp(instant: string, timeZone: string): string {
+  const p = zonedParts(instant, timeZone);
   const period = (p.dayPeriod ?? "").toLowerCase();
   return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} ${period} ${p.timeZoneName}`;
 }
