@@ -24,6 +24,10 @@ const pages = [
     path: "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03",
   },
   {
+    name: "meeting transcript",
+    path: "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/transcript",
+  },
+  {
     name: "person",
     path: "/people/person_01m9nxjx1re7grhsn2rqs12h3f/craig-roberts",
   },

@@ -1,6 +1,6 @@
 /**
- * Full-text search over meetings, agenda items and document titles
- * (issue #22). The index is kept up to date by triggers in
+ * Full-text search over meetings, agenda items, document titles and
+ * transcripts (issues #22, #36). The index is kept up to date by triggers in
  * `migrations/0006_search.sql`.
  */
 import { sql, type RawBuilder } from "kysely";
@@ -41,7 +41,10 @@ export interface SearchResult {
   id: string;
   /** The title, split into matched and unmatched runs. */
   title: TextSegment[];
-  /** An excerpt of an agenda item's description around the matches. */
+  /**
+   * An excerpt around the matches, from an agenda item's description or a
+   * transcript's text.
+   */
   excerpt: TextSegment[] | null;
   /** The agenda's own label, such as "VI.C.2", for agenda items. */
   agendaNumber: string | null;
@@ -242,7 +245,8 @@ function toResult(row: {
     id: row.id,
     title: toSegments(row.title),
     excerpt:
-      row.kind === "agenda_item" && excerpt?.includes(open)
+      (row.kind === "agenda_item" || row.artifactType === "transcript") &&
+      excerpt?.includes(open)
         ? toSegments(excerpt)
         : null,
     agendaNumber: row.agendaNumber,

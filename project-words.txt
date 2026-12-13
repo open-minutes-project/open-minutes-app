@@ -71,6 +71,7 @@ shfmt
 Sparq
 strftime
 Subcomponents
+subrip
 TZOFFSETFROM
 TZOFFSETTO
 UCDZICB
@@ -85,6 +86,7 @@ videolink
 VTIMEZONE
 WCAG
 webcal
+WEBVTT
 workerd
 ysdc
 YYYYMMDDHHMM
