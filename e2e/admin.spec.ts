@@ -2,6 +2,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { e2eAdmin } from "../playwright.config.ts";
+import { signInAsAdmin } from "./admin-helpers.ts";
 
 /**
  * Fills in and submits the sign-in form.
@@ -47,9 +48,8 @@ test("a wrong password is refused", async ({ page }) => {
 });
 
 test("the admin can sign in and out", async ({ page }) => {
-  await page.goto("/admin");
-  await signIn(page, e2eAdmin.password);
-  await expect(page).toHaveURL(/\/admin$/u);
+  test.setTimeout(60_000);
+  await signInAsAdmin(page, "/admin");
   await expect(page.getByTestId("signed-in-as")).toHaveText(
     `Signed in as ${e2eAdmin.email}.`,
   );

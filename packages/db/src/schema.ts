@@ -26,6 +26,7 @@ import type {
   MeetingTable,
 } from "./schema-meetings.ts";
 import type { MembershipTable, PersonTable } from "./schema-people.ts";
+import type { PressItemTable, PressLinkTable } from "./schema-press.ts";
 import type {
   CaptionCheckTable,
   TranscriptTable,
@@ -37,6 +38,7 @@ export type * from "./schema-meetings.ts";
 export type * from "./schema-imports.ts";
 export type * from "./schema-links.ts";
 export type * from "./schema-people.ts";
+export type * from "./schema-press.ts";
 export type * from "./schema-transcripts.ts";
 
 export interface AppMetaTable {
@@ -283,6 +285,8 @@ export interface Database {
   meeting_closed_authority: MeetingClosedAuthorityTable;
   membership: MembershipTable;
   person: PersonTable;
+  press_item: PressItemTable;
+  press_link: PressLinkTable;
   raw_payload: RawPayloadTable;
   search_entry: SearchEntryTable;
   search_index: SearchIndexTable;
