@@ -119,6 +119,7 @@ const tasks = [
 
 .example:hover {
   background: var(--color-highlight);
+  color: var(--color-on-highlight);
 }
 
 .tasks {
