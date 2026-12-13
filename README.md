@@ -56,9 +56,11 @@ Migrations are plain SQL files in `packages/db/migrations`, applied with
 [wrangler's D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/).
 Each Worker's `wrangler.jsonc` points its `migrations_dir` there.
 
-- New migration:
-  `pnpm --filter @pma/web exec wrangler d1 migrations create DB <name>`, write
-  the SQL, then update the Kysely types in `packages/db/src/schema.ts`.
+- New migration: `pnpm db:migration <snake_case_name>` creates
+  `YYYYMMDDHHMMSS_name.sql` (UTC), so parallel branches never pick the same
+  name. Write the SQL, then update the Kysely types in
+  `packages/db/src/schema.ts`. Don't use `wrangler d1 migrations create`: it
+  numbers files `NNNN_`, which collide between branches.
 - Apply locally: `pnpm --filter @pma/web migrate:local`
 - Apply to production: done by the deploy (below). To run it by hand, use
   `pnpm deploy:web`, which resolves the database ID first.

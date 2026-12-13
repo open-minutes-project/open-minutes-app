@@ -14,6 +14,10 @@ export interface SourceTable {
   enabled: Generated<number>;
   lookback_days: Generated<number>;
   lookahead_days: Generated<number>;
+  /** Never list before this date (`YYYY-MM-DD`); also where the first run starts. */
+  earliest_date: Generated<string | null>;
+  /** Never list after this date (`YYYY-MM-DD`). */
+  latest_date: Generated<string | null>;
   /** Alert after this many consecutive problem runs. */
   alert_after_runs: Generated<number>;
   /** Whether a run listing no meetings counts as a problem. */
@@ -62,6 +66,8 @@ export interface ImportRunTable {
   meetings_created: Generated<number>;
   meetings_updated: Generated<number>;
   meetings_failed: Generated<number>;
+  /** Meetings of bodies the source doesn't map. */
+  meetings_skipped: Generated<number>;
   versions_added: Generated<number>;
   /** Documents written to R2 for the first time, and their bytes. */
   documents_stored: Generated<number>;

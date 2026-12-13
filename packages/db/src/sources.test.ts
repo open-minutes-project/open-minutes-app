@@ -119,8 +119,9 @@ afterAll(async () => {
 
 describe("listSourceHealth", () => {
   test("puts failing sources first with their recent failures", async () => {
+    // The seeded real sources have no runs, so they sort after these two.
     const sources = await listSourceHealth(db);
-    expect(sources.map((s) => s.name)).toEqual([
+    expect(sources.map((s) => s.name).slice(0, 2)).toEqual([
       "Z broken source",
       "A healthy source",
     ]);

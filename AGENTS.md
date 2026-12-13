@@ -59,17 +59,23 @@ same on every push.
   Internet Archive captions as transcripts, then Whisper jobs for recordings
   without any, within the minutes budget in `wrangler.jsonc`
   (`src/whisper-schedule.ts`; one Workflow step per audio chunk in
-  `src/transcribe-workflow.ts`, #37). Tests use `src/test-harness.ts` (in-memory
-  D1 and R2, example plugin fixtures).
+  `src/transcribe-workflow.ts`, #37). Sources (plugin, settings, date limits)
+  and their body mappings are rows in `source` and `source_body`, added by
+  migration like other seed data; `src/sources.test.ts` checks each against its
+  plugin's settings schema. Tests use `src/test-harness.ts` (in-memory D1 and
+  R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations
 
-- Add a numbered SQL file in `packages/db/migrations` (`NNNN_name.sql`, next
-  number in sequence) and update `packages/db/src/schema.ts` in the same commit.
-  Migrations are append-only: once merged, fix forward with a new file.
-- Only one open PR at a time should add a migration. If `main` gained one while
-  your PR was open, renumber yours before merge.
+- Create a migration with `pnpm db:migration <snake_case_name>`, which names it
+  for the current UTC time (`YYYYMMDDHHMMSS_name.sql`), so parallel PRs never
+  collide. Update `packages/db/src/schema.ts` in the same commit. Wrangler
+  applies unapplied migrations in order of that leading number and tracks them
+  by file name; the original `0001`–`0017` files keep their names.
+- Migrations are append-only: once merged, fix forward with a new file. If yours
+  depends on one that merged after you created it, recreate yours so its
+  timestamp is later.
 - Unit tests apply every migration to an in-memory D1 (see
   `packages/db/src/index.test.ts`), so a broken migration fails `pnpm test`.
 
