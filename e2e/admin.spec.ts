@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { e2eAdmin } from "../playwright.config.ts";
@@ -59,6 +60,16 @@ test("the admin can sign in and out", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Admin" }),
   ).toBeVisible();
+
+  // Admin pages need a session, so axe checks them here rather than in
+  // accessibility.spec.ts.
+  await page.getByRole("link", { name: "Broken links" }).click();
+  await expect(page.getByTestId("no-broken-links")).toBeVisible();
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(axe.violations).toEqual([]);
+  await page.goto("/admin");
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/u);

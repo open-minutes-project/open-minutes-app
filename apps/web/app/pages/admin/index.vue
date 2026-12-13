@@ -69,5 +69,7 @@ async function signOut(): Promise<void> {
     </p>
   </template>
 
+  <p><NuxtLink to="/admin/links">Broken links</NuxtLink></p>
+
   <button type="button" class="button" @click="signOut">Sign out</button>
 </template>
