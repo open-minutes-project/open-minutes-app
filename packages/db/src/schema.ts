@@ -23,11 +23,16 @@ import type {
   MeetingTable,
 } from "./schema-meetings.ts";
 import type { MembershipTable, PersonTable } from "./schema-people.ts";
+import type {
+  CaptionCheckTable,
+  TranscriptTable,
+} from "./schema-transcripts.ts";
 
 export type * from "./schema-coverage.ts";
 export type * from "./schema-meetings.ts";
 export type * from "./schema-imports.ts";
 export type * from "./schema-people.ts";
+export type * from "./schema-transcripts.ts";
 
 export interface AppMetaTable {
   key: string;
@@ -257,6 +262,7 @@ export interface Database {
   body_legal_basis: BodyLegalBasisTable;
   body_other_name: BodyOtherNameTable;
   body_relation: BodyRelationTable;
+  caption_check: CaptionCheckTable;
   division: DivisionTable;
   external_identifier: ExternalIdentifierTable;
   field_provenance: FieldProvenanceTable;
@@ -275,4 +281,5 @@ export interface Database {
   source: SourceTable;
   source_body: SourceBodyTable;
   source_cache: SourceCacheTable;
+  transcript: TranscriptTable;
 }

@@ -1,12 +1,13 @@
 /**
- * Ingest Worker. A Cron Trigger queues one message per enabled source; the
- * queue consumer runs each import (run.ts). The web app's admin API queues
- * manual imports the same way.
+ * Ingest Worker. A Cron Trigger queues one message per enabled source, then
+ * one caption lookup (captions.ts); the queue consumer runs each in turn
+ * (run.ts). The web app's admin API queues manual imports the same way.
  */
 import { createDb } from "@pma/db";
 import { plugins } from "@pma/plugins";
 import { createPoliteFetch } from "@pma/source-sdk";
 
+import { runCaptions } from "./captions.ts";
 import {
   replayImport,
   runImport,
@@ -26,7 +27,8 @@ export interface Env {
 /** A queued import. */
 export type ImportMessage =
   | { sourceId: string; trigger: "schedule" | "manual" }
-  | { replayRunId: string };
+  | { replayRunId: string }
+  | { kind: "captions" };
 
 /** One per isolate, so per-host rate limits hold across imports. */
 const politeFetch = createPoliteFetch();
@@ -55,7 +57,7 @@ function deps(env: Env): ImportDeps {
 function isImportMessage(body: unknown): body is ImportMessage {
   if (typeof body !== "object" || body === null) return false;
   const b = body as Record<string, unknown>;
-  if (typeof b.replayRunId === "string") return true;
+  if (typeof b.replayRunId === "string" || b.kind === "captions") return true;
   return (
     typeof b.sourceId === "string" &&
     (b.trigger === "schedule" || b.trigger === "manual")
@@ -71,7 +73,14 @@ function isImportMessage(body: unknown): body is ImportMessage {
 async function runMessage(
   importDeps: ImportDeps,
   body: ImportMessage,
-): Promise<ImportSummary> {
+): Promise<ImportSummary | Awaited<ReturnType<typeof runCaptions>>> {
+  if ("kind" in body) {
+    return await runCaptions({
+      db: importDeps.db,
+      documents: importDeps.documents,
+      fetch: importDeps.fetch ?? politeFetch,
+    });
+  }
   if ("replayRunId" in body) {
     return await replayImport(importDeps, body.replayRunId);
   }
@@ -89,12 +98,13 @@ export default {
       .select("id")
       .where("enabled", "=", 1)
       .execute();
-    if (sources.length === 0) return;
-    await env.IMPORT_QUEUE.sendBatch(
-      sources.map((s) => ({
+    await env.IMPORT_QUEUE.sendBatch([
+      ...sources.map((s) => ({
         body: { sourceId: s.id, trigger: "schedule" as const },
       })),
-    );
+      // After the imports, so new recordings are looked up in the same round.
+      { body: { kind: "captions" as const } },
+    ]);
   },
 
   async queue(batch, env): Promise<void> {
