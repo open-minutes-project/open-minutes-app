@@ -7,13 +7,12 @@
 import { newTypeId } from "@pma/db";
 import type { Meeting } from "@pma/source-sdk";
 
+import { findMeeting } from "./find-meeting.ts";
 import {
   addIdentifiers,
   changedFields,
-  findByIdentifiers,
-  ImportError,
   loadLocks,
-  mapBody,
+  mapMeetingBodies,
   mergeExtras,
   type PlanContext,
   type Statements,
@@ -111,31 +110,6 @@ async function planClosedAuthorities(
   );
 }
 
-/**
- * Finds the meeting a plugin's record matches, by its identifiers.
- * @param ctx The plan context.
- * @param meeting The plugin's meeting.
- * @returns The stored meeting, if any.
- */
-async function findMeeting(ctx: PlanContext, meeting: Meeting) {
-  const matches = await findByIdentifiers(
-    ctx.db,
-    meeting.identifiers,
-    "meeting_",
-  );
-  if (matches.length > 1) {
-    throw new ImportError(
-      `identifiers match ${matches.length} different meetings: ${matches.join(", ")}`,
-    );
-  }
-  if (!matches[0]) return;
-  return await ctx.db
-    .selectFrom("meeting")
-    .selectAll()
-    .where("id", "=", matches[0])
-    .executeTakeFirstOrThrow();
-}
-
 type StoredMeeting = NonNullable<Awaited<ReturnType<typeof findMeeting>>>;
 
 /**
@@ -228,8 +202,8 @@ export async function planMeeting(
   ctx: PlanContext,
   meeting: Meeting,
 ): Promise<MeetingPlan> {
-  const bodyIds = [...new Set(meeting.bodies.map((b) => mapBody(ctx, b)))];
-  const existing = await findMeeting(ctx, meeting);
+  const bodyIds = mapMeetingBodies(ctx, meeting.bodies);
+  const existing = await findMeeting(ctx, meeting, bodyIds[0] ?? "");
   const meetingId = existing?.id ?? newTypeId("meeting");
   const statements: Statements = [];
   await planMeetingRow(ctx, meetingId, meeting, existing, statements);

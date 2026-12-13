@@ -7,11 +7,16 @@
   "observability": {
     "enabled": true,
   },
-  // Queues one import per enabled source every six hours (UTC), and re-checks
-  // published links at half past every hour (src/links.ts; the cron string
-  // is matched in src/index.ts).
+  // Queues one import per enabled source four times a day (UTC), avoiding
+  // BoardBook's midnight to 5 a.m. Central maintenance window, and re-checks
+  // published links at half past every hour (src/links.ts; the cron string is
+  // matched in src/index.ts).
   "triggers": {
-    "crons": ["0 */6 * * *", "30 * * * *"],
+    "crons": ["0 0,4,12,18 * * *", "30 * * * *"],
+  },
+  // A first run backfills a source's history; parsing pages takes CPU.
+  "limits": {
+    "cpu_ms": 300000,
   },
   "vars": {
     "SITE_URL": "https://openminutesproject.org",
