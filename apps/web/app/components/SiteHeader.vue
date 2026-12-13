@@ -55,7 +55,11 @@ function current(sections: string[]): boolean {
           </svg>
           {{ siteName }}
         </NuxtLink>
-        <nav class="site-header__nav" aria-label="Main">
+        <nav
+          class="site-header__nav"
+          :class="{ 'site-header__nav--many': links.length > 3 }"
+          aria-label="Main"
+        >
           <NuxtLink
             v-for="link in links"
             :key="link.to"
@@ -159,8 +163,20 @@ function current(sections: string[]): boolean {
     height: 1.5rem;
   }
 
+  /*
+   * Visitors' three links ("Sign in" or "Your account" last) fit beside the
+   * name; an admin's extra links wrap under them rather than off the screen.
+   */
   .site-header__nav {
-    gap: var(--space-2);
+    flex-wrap: nowrap;
+    gap: 0.25rem 0.75rem;
+    justify-content: flex-end;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .site-header__nav--many {
+    flex-wrap: wrap;
   }
 }
 </style>
