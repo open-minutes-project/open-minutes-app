@@ -21,7 +21,7 @@ defineProps<{
 /* Ink on pale yellow, 16:1; weight carries the cue in forced-colors mode. */
 .match {
   background: var(--tag-yellow-bg);
-  color: var(--color-ink);
+  color: var(--color-on-highlight);
   font-weight: 700;
 }
 
