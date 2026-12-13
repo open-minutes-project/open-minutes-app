@@ -56,22 +56,21 @@ on, where the control appears.
 
 1. **Correct a meeting's details** (meeting page): title, date and time, time
    zone, status (scheduled, held, cancelled, rescheduled), location, and which
-   council or board held it.
+   public body held it ("Held by").
 2. **Add or fix a record link** (meeting page): an agenda, agenda packet,
    minutes or recording that the import missed or linked wrong. Only a link: on
    approval the host fetches it with the polite fetch (ADR 0010) like any
    imported record, and video is linked, never stored. The proposal must give a
    link on a government or platform host; anything else is flagged to the
    reviewer.
-3. **Suggest a news article** (meeting, council or board, and person pages): the
-   press item fields from #33, linked to that page's record.
-4. **Suggest a council or board, or a government** (place pages, and a "Suggest
-   a place" page): a name and an address for its meetings page. An admin
-   finishes it in the existing Add a government flow; nothing is fetched until
-   then.
-5. **Suggest a recording channel** for a council or board.
+3. **Suggest a news article** (meeting, public body and person pages): the press
+   item fields from #33, linked to that page's record.
+4. **Suggest a public body, or a place** (Place pages, and a "Suggest a place"
+   page): a name and an address for its meetings page. An admin finishes it in
+   the existing Add a government flow; nothing is fetched until then.
+5. **Suggest a recording channel** for a public body.
 
-Readers can **report a problem** on any meeting, council or board page: a short
+Readers can **report a problem** on any meeting or public body page: a short
 note, no field changes. Reports land in the same queue.
 
 Not open to contributors, now or by later default: plugin code and plugin
@@ -149,9 +148,9 @@ us, without making volunteers public.
 
 ## Where things live
 
-- In-page controls: meeting, council or board, place and person pages, built
-  from shared components (`SuggestChange`, `ReportProblem`, `CorrectedMark`)
-  added to `/design-system` and checked by axe.
+- In-page controls: meeting, public body, Place and person pages, built from
+  shared components (`SuggestChange`, `ReportProblem`, `CorrectedMark`) added to
+  `/design-system` and checked by axe.
 - `/account`: a reader's alerts, their proposals (contributors) and a sign-out.
 - `/review`: the queue (admins). `/admin/people`: roles and suspensions.
 - `/admin` keeps the tools that aren't about one page: sources, plugins, Add a
@@ -169,10 +168,14 @@ us, without making volunteers public.
 ## Wording
 
 Role names and button labels are public words. They follow the site's
-terminology review: "council or board" (not body), "place", "records", "Suggest
-a change", "Report a problem". The internal glossary keeps its terms (`body`,
-`artifact`). Add `proposal`, `reader`, `contributor` to GLOSSARY.md when this is
-built.
+terminology review (Hunter, 2026-12-13): "Places" (not jurisdictions), "records"
+(agendas, minutes, recordings, transcripts), the body's own name wherever there
+is one, slots phrased by what they do ("Held by", "Who meets here"), and "public
+body" only where a noun can't be avoided. New words here: "reader",
+"contributor", "Suggest a change", "Edit", "Report a problem" and "Corrected",
+whose history always says who (by role) corrected the field and when. The
+internal glossary keeps its terms (`body`, `artifact`). Add `proposal`,
+`reader`, `contributor` to GLOSSARY.md when this is built.
 
 ## Considered Options
 
