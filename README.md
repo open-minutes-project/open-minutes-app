@@ -93,8 +93,9 @@ bucket and queue if they're missing, and deploys the ingest Worker and then the
 web app. On the first deploy it also generates the Worker secret
 `BETTER_AUTH_SECRET`, which signs session cookies; nobody needs to set or see
 it. The site is served at <https://openminutesproject.org> (a Workers Custom
-Domain declared in `apps/web/wrangler.jsonc`; `www.` redirects there), and still
-at `public-meetings.<account-subdomain>.workers.dev`. Pages and feeds name
+Domain declared in `apps/web/wrangler.jsonc`; plain HTTP and `www.` redirect
+there, and responses send HSTS), and still at
+`public-meetings.<account-subdomain>.workers.dev`. Pages and feeds name
 `openminutesproject.org` as canonical (`siteUrl` in `apps/web/nuxt.config.ts`).
 
 Imports run from the ingest Worker every six hours for each enabled source. An
