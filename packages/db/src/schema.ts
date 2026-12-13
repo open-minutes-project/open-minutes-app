@@ -27,6 +27,7 @@ import type {
 import type { MembershipTable, PersonTable } from "./schema-people.ts";
 import type {
   CaptionCheckTable,
+  TranscriptionJobTable,
   TranscriptTable,
 } from "./schema-transcripts.ts";
 
@@ -287,4 +288,5 @@ export interface Database {
   source_body: SourceBodyTable;
   source_cache: SourceCacheTable;
   transcript: TranscriptTable;
+  transcription_job: TranscriptionJobTable;
 }

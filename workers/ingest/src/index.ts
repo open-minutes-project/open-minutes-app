@@ -1,7 +1,9 @@
 /**
  * Ingest Worker. A Cron Trigger queues one message per enabled source, then
- * one caption lookup (captions.ts); the queue consumer runs each in turn
- * (run.ts). The web app's admin API queues manual imports the same way.
+ * one caption lookup (captions.ts) that also starts Whisper jobs within the
+ * budget (whisper-schedule.ts, transcribe-workflow.ts); the queue consumer
+ * runs each in turn (run.ts). The web app's admin API queues manual imports
+ * the same way.
  */
 import { createDb } from "@pma/db";
 import { cloudflareSender } from "@pma/email";
@@ -10,6 +12,13 @@ import { createPoliteFetch } from "@pma/source-sdk";
 
 import { alertAfterRun, type AlertMailer } from "./alerts.ts";
 import { runCaptions, type CaptionSummary } from "./captions.ts";
+import {
+  startTranscriptions,
+  type ScheduleSummary,
+} from "./whisper-schedule.ts";
+import type { TranscribeParams } from "./whisper.ts";
+
+export { TranscribeWorkflow } from "./transcribe-workflow.ts";
 import {
   replayImport,
   runImport,
@@ -30,6 +39,14 @@ export interface Env {
   SITE_URL: string;
   /** The address alerts come from, on the onboarded sending domain. */
   ALERTS_FROM: string;
+  /** Workers AI, for Whisper (#37). */
+  AI: Ai;
+  /** The Whisper Workflow. */
+  TRANSCRIBE: Workflow<TranscribeParams>;
+  /** Whisper audio minutes per UTC day; a number, as text. */
+  TRANSCRIBE_DAY_MINUTES: string;
+  /** Whisper audio minutes per month: the spending cap. */
+  TRANSCRIBE_MONTH_MINUTES: string;
 }
 
 /** A queued import. */
@@ -103,6 +120,38 @@ async function runMessage(
 }
 
 /**
+ * Looks up captions, then starts Whisper jobs for recordings without any.
+ * @param env The bindings.
+ * @returns What both did.
+ */
+async function runTranscripts(
+  env: Env,
+): Promise<CaptionSummary & ScheduleSummary> {
+  const db = createDb(env.DB);
+  const captions = await runCaptions({
+    db,
+    documents: env.DOCUMENTS,
+    fetch: politeFetch,
+  });
+  const whisper = await startTranscriptions({
+    db,
+    fetch: politeFetch,
+    limits: {
+      dayMinutes: Number(env.TRANSCRIBE_DAY_MINUTES),
+      monthMinutes: Number(env.TRANSCRIBE_MONTH_MINUTES),
+    },
+    start: async (params) => {
+      const instance = await env.TRANSCRIBE.create({
+        id: `${params.youtubeId}-${Date.now()}`,
+        params,
+      });
+      return instance.id;
+    },
+  });
+  return { ...captions, ...whisper };
+}
+
+/**
  * Runs one queued import, then checks the source's failure alert; or runs
  * the caption lookup.
  * @param env The bindings.
@@ -112,15 +161,9 @@ async function runMessage(
 async function runAndAlert(
   env: Env,
   body: ImportMessage,
-): Promise<ImportSummary | CaptionSummary> {
+): Promise<ImportSummary | (CaptionSummary & ScheduleSummary)> {
   const importDeps = deps(env);
-  if ("kind" in body) {
-    return await runCaptions({
-      db: importDeps.db,
-      documents: importDeps.documents,
-      fetch: politeFetch,
-    });
-  }
+  if ("kind" in body) return await runTranscripts(env);
   const summary = await runMessage(importDeps, body);
   const now = new Date().toISOString();
   await alertAfterRun(importDeps.db, mailer(env), summary.runId, now);

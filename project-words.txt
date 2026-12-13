@@ -36,6 +36,7 @@ hjkmnp
 HSTS
 ical
 Kaen
+kbps
 Kysely
 landuse
 lede
