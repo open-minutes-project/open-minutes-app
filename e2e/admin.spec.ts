@@ -27,6 +27,7 @@ test("admin pages send visitors to the sign-in form", async ({ page }) => {
 test("admin APIs refuse visitors", async ({ request }) => {
   const response = await request.get("/api/admin/me");
   expect(response.status()).toBe(401);
+  expect((await request.get("/api/admin/backfill")).status()).toBe(401);
 });
 
 test("public sign-up is refused", async ({ request }) => {
@@ -69,6 +70,13 @@ test("the admin can sign in and out", async ({ page }) => {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(axe.violations).toEqual([]);
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "Recordings backfill" }).click();
+  await expect(page.getByTestId("no-unmatched-videos")).toBeVisible();
+  const backfillAxe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(backfillAxe.violations).toEqual([]);
   await page.goto("/admin");
 
   await page.getByRole("button", { name: "Sign out" }).click();

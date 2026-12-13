@@ -52,9 +52,12 @@ same on every push.
   (`src/documents.ts`, `src/upsert-versions.ts`); the web app serves a version's
   copy at `/documents/{versionId}`. After each queued run, `src/alerts.ts`
   opens, retries or resolves the source's failure alert and emails the admins
-  (#30). The same cron queues a caption lookup (`src/captions.ts`, #36) that
-  imports Internet Archive captions as transcripts, then starts Whisper jobs for
-  recordings without any, within the minutes budget in `wrangler.jsonc`
+  (#30). The same cron queues the transcript work (`src/transcripts-run.ts`):
+  the NCSD recordings backfill from DistrictView (`src/districtview.ts`, #55;
+  its video list is committed in `data/`, unmatched videos listed at
+  `/admin/backfill`), a caption lookup (`src/captions.ts`, #36) that imports
+  Internet Archive captions as transcripts, then Whisper jobs for recordings
+  without any, within the minutes budget in `wrangler.jsonc`
   (`src/whisper-schedule.ts`; one Workflow step per audio chunk in
   `src/transcribe-workflow.ts`, #37). Tests use `src/test-harness.ts` (in-memory
   D1 and R2, example plugin fixtures).

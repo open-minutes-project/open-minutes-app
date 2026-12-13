@@ -31,6 +31,7 @@ import type {
   CaptionCheckTable,
   TranscriptionJobTable,
   TranscriptTable,
+  VideoBackfillTable,
 } from "./schema-transcripts.ts";
 
 export type * from "./schema-coverage.ts";
@@ -297,4 +298,5 @@ export interface Database {
   source_cache: SourceCacheTable;
   transcript: TranscriptTable;
   transcription_job: TranscriptionJobTable;
+  video_backfill: VideoBackfillTable;
 }
