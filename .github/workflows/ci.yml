@@ -22,11 +22,21 @@ jobs:
       # Installs node, pnpm, shellcheck, and shfmt at the versions in mise.toml.
       - uses: jdx/mise-action@v5
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
+      # Independent work runs at once (GitHub's `parallel` step group); the
+      # group ends with an implicit wait, so e2e starts once all of it is done.
+      - parallel:
+          - name: Lint, format, spelling
+            run: pnpm check
+          - name: Unit tests
+            run: pnpm test
+          # One lane: `nuxt typecheck` and `nuxt build` both rewrite
+          # apps/web/.nuxt, so they must not overlap.
+          - name: Typecheck, then build
+            run: |
+              pnpm typecheck
+              pnpm build
+          - name: Install Playwright browser
+            run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - if: failure()
         uses: actions/upload-artifact@v7
