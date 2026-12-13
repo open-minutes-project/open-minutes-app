@@ -13,8 +13,20 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # Unit tests get their own runner: the test runner uses every core, so sharing a
+  # runner with the steps below slowed both down.
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
   check:
-    name: Lint, typecheck, test
+    name: Lint, typecheck, build, e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -27,8 +39,6 @@ jobs:
       - parallel:
           - name: Lint, format, spelling
             run: pnpm check
-          - name: Unit tests
-            run: pnpm test
           # One lane: `nuxt typecheck` and `nuxt build` both rewrite
           # apps/web/.nuxt, so they must not overlap.
           - name: Typecheck, then build
@@ -47,7 +57,7 @@ jobs:
 
   deploy:
     name: Deploy to Cloudflare
-    needs: check
+    needs: [unit, check]
     # Only from main, and only once the Cloudflare account is configured
     # (issues #38 and #39). Until then this job is skipped, not failed.
     if: >-
