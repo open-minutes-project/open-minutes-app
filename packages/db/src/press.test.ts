@@ -8,7 +8,8 @@ import {
   describePressTargets,
   listPressCoverage,
   listPressItems,
-  listPressUrls,
+  listProblemPressLinks,
+  queuePressLinks,
   parsePressTarget,
   type Db,
   type PressInput,
@@ -166,8 +167,25 @@ describe("press items, edited", () => {
     await expect(save(article)).rejects.toThrow(/UNIQUE/u);
   });
 
-  test("are listed for link-health checks", async () => {
-    expect(await listPressUrls(db)).toEqual([article.url]);
+  test("are queued for link-health checks", async () => {
+    await queuePressLinks(db);
+    await queuePressLinks(db);
+    await db
+      .updateTable("link_check")
+      .set({ status: "broken", detail: "HTTP 404" })
+      .where("url", "=", article.url)
+      .execute();
+    expect(await listProblemPressLinks(db)).toMatchObject([
+      {
+        url: article.url,
+        status: "broken",
+        archiveUrl: article.archiveUrl,
+        pressItem: { id, headline: "Edited" },
+      },
+    ]);
+    expect(await listPressCoverage(db, roberts)).toMatchObject([
+      { broken: true },
+    ]);
   });
 
   test("are deleted with their links", async () => {

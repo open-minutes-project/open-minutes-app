@@ -101,6 +101,37 @@ export async function listPressItems(
 }
 
 /**
+ * Folds coverage rows, one per link, into one entry per press item.
+ * @param rows The rows, in display order.
+ * @returns The items, each with the agenda items it's linked to.
+ */
+function groupCoverage(
+  rows: readonly (Omit<PressCoverageItem, "broken" | "agendaItems"> & {
+    broken: unknown;
+    itemId: string | null;
+    itemNumber: string | null;
+    itemTitle: string | null;
+  })[],
+): PressCoverageItem[] {
+  const items = new Map<string, PressCoverageItem>();
+  for (const { itemId, itemNumber, itemTitle, broken, ...press } of rows) {
+    let item = items.get(press.id);
+    if (!item) {
+      item = { ...press, broken: Boolean(broken), agendaItems: [] };
+      items.set(press.id, item);
+    }
+    if (itemId && itemTitle) {
+      item.agendaItems.push({
+        id: itemId,
+        number: itemNumber,
+        title: itemTitle,
+      });
+    }
+  }
+  return [...items.values()];
+}
+
+/**
  * The press coverage to show on a meeting, body or person page, newest first.
  * A meeting's includes articles linked to any of its agenda items.
  * @param db The database.
@@ -117,6 +148,7 @@ export async function listPressCoverage(
     .selectFrom("press_link as l")
     .innerJoin("press_item as p", "p.id", "l.press_item_id")
     .leftJoin("agenda_item as i", "i.id", "l.agenda_item_id")
+    .leftJoin("link_check as c", "c.url", "p.url")
     .select([
       "p.id",
       "p.url",
@@ -124,7 +156,9 @@ export async function listPressCoverage(
       "p.outlet",
       "p.author",
       "p.published_on as publishedOn",
-      "p.archive_url as archiveUrl",
+      // The admin's archived copy, else a snapshot the link check found.
+      (eb) => eb.fn.coalesce("p.archive_url", "c.archive_url").as("archiveUrl"),
+      (eb) => eb("c.status", "=", "broken").as("broken"),
       "i.id as itemId",
       "i.number as itemNumber",
       "i.title as itemTitle",
@@ -138,31 +172,5 @@ export async function listPressCoverage(
     .orderBy("p.created_at", "desc")
     .orderBy("i.position")
     .execute();
-  const items = new Map<string, PressCoverageItem>();
-  for (const { itemId, itemNumber, itemTitle, ...press } of rows) {
-    let item = items.get(press.id);
-    if (!item) {
-      item = { ...press, agendaItems: [] };
-      items.set(press.id, item);
-    }
-    if (itemId && itemTitle) {
-      item.agendaItems.push({
-        id: itemId,
-        number: itemNumber,
-        title: itemTitle,
-      });
-    }
-  }
-  return [...items.values()];
-}
-
-/**
- * Every press item's URL, for link-health checks (#31) to queue alongside
- * artifacts' URLs.
- * @param db The database.
- * @returns The URLs.
- */
-export async function listPressUrls(db: Db): Promise<string[]> {
-  const rows = await db.selectFrom("press_item").select("url").execute();
-  return rows.map((r) => r.url);
+  return groupCoverage(rows);
 }

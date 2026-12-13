@@ -8,6 +8,8 @@ export interface PressCoverageEntry {
   author: string | null;
   publishedOn: string;
   archiveUrl: string | null;
+  /** Whether link checks found the article gone from the publisher's site. */
+  broken: boolean;
   /** On a meeting page, the agenda items it's linked to. */
   agendaItems: { id: string; number: string | null; title: string }[];
 }
@@ -43,16 +45,23 @@ const headingId = useId();
     </p>
     <ul class="press__list">
       <li v-for="item in entries" :key="item.id" class="press__item">
-        <a :href="item.url" rel="external noopener" class="press__headline">{{
-          item.headline
-        }}</a>
+        <!-- Once the publisher's link breaks, the archived copy takes its place. -->
+        <a
+          :href="item.broken && item.archiveUrl ? item.archiveUrl : item.url"
+          rel="external noopener"
+          class="press__headline"
+          >{{ item.headline }}</a
+        >
+        <template v-if="item.broken">
+          {{ " " }}<AppTag tone="red">Link broken</AppTag>
+        </template>
         <p class="press__meta">
           {{ item.outlet
           }}<template v-if="item.author">, {{ item.author }}</template>,
           <time :datetime="item.publishedOn">{{
             formatDate(item.publishedOn)
           }}</time>
-          <template v-if="item.archiveUrl">
+          <template v-if="item.archiveUrl && !item.broken">
             ·
             <a :href="item.archiveUrl" rel="external noopener"
               >Archived copy<span class="visually-hidden">

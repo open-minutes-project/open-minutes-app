@@ -257,6 +257,7 @@ const rows: {
         publishedOn: '2026-12-04',
         archiveUrl:
           'https://web.archive.org/web/2026/https://news.example.org/',
+        broken: false,
         agendaItems: [
           {
             id: 'example-item',

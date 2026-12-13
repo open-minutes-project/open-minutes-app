@@ -18,6 +18,7 @@ export * from "./meeting-detail.ts";
 export * from "./meetings.ts";
 export * from "./people.ts";
 export * from "./press.ts";
+export * from "./press-links.ts";
 export * from "./press-list.ts";
 export * from "./press-save.ts";
 export * from "./provenance.ts";

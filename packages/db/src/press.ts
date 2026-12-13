@@ -78,6 +78,8 @@ export interface PressItemDetail extends PressItem {
 
 /** A press item as shown on a meeting, body or person page. */
 export interface PressCoverageItem extends PressItem {
+  /** Whether link-health checks (#31) found the article gone. */
+  broken: boolean;
   /** On a meeting page, the agenda items it's linked to, if any. */
   agendaItems: { id: string; number: string | null; title: string }[];
 }
