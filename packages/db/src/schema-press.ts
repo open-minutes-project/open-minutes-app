@@ -1,5 +1,5 @@
 /**
- * Kysely table types for press coverage (migration 0013). Part of
+ * Kysely table types for press coverage (migration 0014). Part of
  * `schema.ts`, split for length.
  */
 import type { Generated } from "kysely";
