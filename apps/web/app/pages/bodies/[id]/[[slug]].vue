@@ -36,9 +36,14 @@ const calendarSubscribeUrl = computed(
   () => `webcal://${requestUrl.host}${body.value?.feeds.calendar}`,
 );
 
+// Past meetings come a year at a time (`?year=`), so long histories stay
+// short enough to scan, on phones too.
 const { data: meetings } = await useFetch(
   () => `/api/bodies/${route.params.id}/meetings`,
-  { default: () => ({ upcoming: [], past: [] }) },
+  {
+    query: computed(() => ({ year: route.query.year })),
+    default: () => ({ upcoming: [], years: [], year: null, past: [] }),
+  },
 );
 
 const { data: members } = await useFetch(
@@ -185,9 +190,35 @@ function nameSpan(name: {
       >
     </p>
     <template v-for="group in ['upcoming', 'past'] as const" :key="group">
+      <nav
+        v-if="group === 'past' && meetings.years.length > 1"
+        class="years"
+        aria-label="Past meetings by year"
+      >
+        <ul>
+          <li v-for="y in meetings.years" :key="y.year">
+            <NuxtLink
+              :to="{ query: { year: y.year }, hash: '#past-meetings' }"
+              :aria-current="y.year === meetings.year ? 'page' : undefined"
+              >{{ y.year }}
+              <span class="years__count"
+                >({{ y.count
+                }}<span class="visually-hidden"> meetings</span>)</span
+              ></NuxtLink
+            >
+          </li>
+        </ul>
+      </nav>
       <DataTable
         v-if="meetings[group].length"
-        :caption="group === 'upcoming' ? 'Upcoming meetings' : 'Past meetings'"
+        :id="group === 'past' ? 'past-meetings' : undefined"
+        :caption="
+          group === 'upcoming'
+            ? 'Upcoming meetings'
+            : meetings.years.length > 1
+              ? `Past meetings in ${meetings.year}`
+              : 'Past meetings'
+        "
         :columns="meetingColumns"
         :rows="meetingRows(meetings[group])"
         row-key="id"
@@ -308,6 +339,37 @@ function nameSpan(name: {
 </template>
 
 <style scoped>
+/* Year links for past meetings: big targets that wrap on phones. */
+.years ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-width: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.years a {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  border: var(--border-strong);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.years a[aria-current="page"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.years__count {
+  font-weight: 400;
+}
+
 .feeds li + li,
 .legal-basis li + li {
   margin-top: var(--space-1);

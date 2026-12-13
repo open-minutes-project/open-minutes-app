@@ -118,8 +118,8 @@ const placeholder = computed(() =>
   tokens.value.some((t) => t.name === "meeting")
     ? "Search this meeting"
     : tokens.value.length > 0
-      ? "Search what was said and decided here"
-      : "Search agendas, minutes and transcripts",
+      ? "Search here"
+      : "Search agendas and minutes",
 );
 </script>
 
@@ -150,7 +150,7 @@ const placeholder = computed(() =>
             checked
           />
           <span class="scoped-search__kind">{{ token.kind }}</span>
-          {{ token.label }}
+          <span class="scoped-search__label">{{ token.label }}</span>
         </label>
       </fieldset>
       <label for="site-search" class="visually-hidden">Search for</label>
@@ -167,7 +167,7 @@ const placeholder = computed(() =>
       <button type="submit" class="button scoped-search__go">Search</button>
     </div>
     <p v-if="tokens.length" class="scoped-search__hint">
-      Results stay within the ticked filters. Untick one to search wider.
+      Untick a filter to search wider.
     </p>
   </form>
 </template>
@@ -270,5 +270,66 @@ const placeholder = computed(() =>
   max-width: none;
   margin: 0.5rem 0 0;
   font-size: var(--text-sm);
+}
+
+.scoped-search__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * Phones: filters on their own line above the box, wrapping if there are
+ * several. A long name is cut with an ellipsis rather than wrapping.
+ */
+@media (max-width: 40rem) {
+  .scoped-search__bar {
+    gap: 0.375rem;
+    min-height: 0;
+    padding: 0.3125rem;
+  }
+
+  .scoped-search__icon {
+    display: none;
+  }
+
+  .scoped-search__scope {
+    display: flex;
+    flex: 1 1 100%;
+    gap: 0.375rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    flex-wrap: wrap;
+    border: 0;
+  }
+
+  .scoped-search__token {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.25rem;
+    font-size: var(--text-xs);
+  }
+
+  .scoped-search__kind {
+    flex: none;
+  }
+
+  .scoped-search__input {
+    flex-basis: 8rem;
+    padding-inline: 0.5rem;
+  }
+
+  .scoped-search__go {
+    min-height: 2.5rem;
+    padding-inline: var(--space-2);
+  }
+
+  .scoped-search__hint {
+    margin-top: 0.375rem;
+    font-size: var(--text-xs);
+  }
 }
 </style>

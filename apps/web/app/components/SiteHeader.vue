@@ -118,4 +118,31 @@ function current(sections: string[]): boolean {
 .site-header__nav a[aria-current="page"] {
   text-decoration-thickness: max(4px, 0.25rem);
 }
+
+/* Phones: name and links share one line, so the band stays short. */
+@media (max-width: 40rem) {
+  .site-header__inner {
+    padding-block: 0.75rem var(--space-2);
+  }
+
+  .site-header__row {
+    flex-wrap: nowrap;
+    margin-bottom: 0.75rem;
+  }
+
+  .site-header__name,
+  .site-header__name:visited {
+    gap: 0.5rem;
+    font-size: var(--text-base);
+  }
+
+  .site-header__mark {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .site-header__nav {
+    gap: var(--space-2);
+  }
+}
 </style>
