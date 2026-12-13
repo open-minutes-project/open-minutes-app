@@ -20,6 +20,8 @@ export * from "./provenance.ts";
 export * from "./local-dates.ts";
 export * from "./search.ts";
 export * from "./search-text.ts";
+export * from "./source-save.ts";
+export * from "./sources.ts";
 export * from "./typeid.ts";
 
 export type Db = Kysely<Database>;

@@ -201,6 +201,18 @@ a:focus-visible {
   background: var(--color-link-hover);
 }
 
+/* Secondary action: outlined, for actions beside a primary one. */
+.button--secondary {
+  border-color: var(--color-link);
+  background: var(--color-paper);
+  color: var(--color-link);
+}
+
+.button--secondary:hover {
+  background: var(--color-paper-muted);
+  color: var(--color-link-hover);
+}
+
 .button:disabled {
   opacity: 0.6;
   cursor: progress;

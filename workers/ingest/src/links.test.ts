@@ -139,7 +139,6 @@ describe("runLinkChecks", () => {
       ["video", "broken"],
     ]);
   });
-
 });
 
 describe("runLinkChecks, broken links", () => {

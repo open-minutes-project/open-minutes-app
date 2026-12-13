@@ -28,7 +28,8 @@ defineProps<{
       {{ " · " }}<SavedCopyLink :href="links.copyHref" :label="label" />
     </template>
     <template v-if="links.archiveHref">
-      {{ " · " }}<a
+      {{ " · "
+      }}<a
         :href="links.archiveHref"
         class="document-links__more"
         rel="external noopener"
@@ -38,7 +39,8 @@ defineProps<{
       >
     </template>
     <template v-if="links.originalHref">
-      {{ " · " }}<a
+      {{ " · "
+      }}<a
         :href="links.originalHref"
         class="document-links__more"
         rel="external noopener"

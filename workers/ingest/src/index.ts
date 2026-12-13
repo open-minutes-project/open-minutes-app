@@ -4,10 +4,10 @@
  * manual imports the same way.
  */
 import { createDb } from "@pma/db";
+import { plugins } from "@pma/plugins";
 import { createPoliteFetch } from "@pma/source-sdk";
 
 import { runLinkChecks } from "./links.ts";
-import { plugins } from "./plugins.ts";
 import {
   replayImport,
   runImport,

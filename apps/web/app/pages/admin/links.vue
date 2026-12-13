@@ -39,9 +39,9 @@ const rows = computed(() =>
   />
   <PageHeading title="Broken links">
     <p>
-      Published links are checked about once a week. A link is broken after
-      two failed checks in a row; the meeting page then links the saved copy or
-      an Internet Archive snapshot instead.
+      Published links are checked about once a week. A link is broken after two
+      failed checks in a row; the meeting page then links the saved copy or an
+      Internet Archive snapshot instead.
     </p>
   </PageHeading>
 

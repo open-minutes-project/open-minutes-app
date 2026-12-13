@@ -54,6 +54,7 @@ ncsdtv
 nosniff
 nullary
 nuxt
+oembed
 opencivicdata
 oxfmt
 oxlint
@@ -84,5 +85,6 @@ VTIMEZONE
 WCAG
 webcal
 workerd
+youtu
 ysdc
 YYYYMMDDHHMM
