@@ -5,6 +5,12 @@
  * batch, so a meeting is stored whole or not at all.
  */
 import { newTypeId } from "@pma/db";
+import {
+  parseCitations,
+  profileFor,
+  stateDivisionId,
+  type StateProfile,
+} from "@pma/legal";
 import type { Meeting } from "@pma/source-sdk";
 
 import { findMeeting } from "./find-meeting.ts";
@@ -28,21 +34,24 @@ export interface MeetingPlan {
   statements: Statements;
 }
 
-const citationPattern = /ORS\s*\d+\.\d+(?:\s*\(\s*[0-9a-z]+\s*\))*/giu;
-
 /**
- * Splits a closed-session citation into separate authorities, normalized as
- * stored in `legal_authority` (`ORS 192.660(2)(e)`, lowercase letters).
- * @param text What the agenda cites, e.g. "ORS 192.660(2)(e) & (f)".
- * @returns Normalized citations found in it.
+ * The legal profile of the state a body's jurisdiction lies in.
+ * @param ctx The plan context.
+ * @param bodyId The convening body.
+ * @returns The state's profile, or undefined outside the US.
  */
-export function parseCitations(text: string): string[] {
-  return [...text.matchAll(citationPattern)].map((m) =>
-    m[0]
-      .replaceAll(/\s+/gu, "")
-      .replace(/^ORS/u, "ORS ")
-      .replaceAll(/\([A-Z]\)/gu, (s) => s.toLowerCase()),
-  );
+async function stateOf(
+  ctx: PlanContext,
+  bodyId: string | undefined,
+): Promise<StateProfile | undefined> {
+  if (bodyId === undefined) return undefined;
+  const row = await ctx.db
+    .selectFrom("body")
+    .innerJoin("jurisdiction", "jurisdiction.id", "body.jurisdiction_id")
+    .select("jurisdiction.division_id")
+    .where("body.id", "=", bodyId)
+    .executeTakeFirst();
+  return row === undefined ? undefined : profileFor(row.division_id);
 }
 
 /**
@@ -70,12 +79,14 @@ async function resolveRef(
  * @param ctx The plan context.
  * @param meetingId The meeting.
  * @param meeting The plugin's meeting.
+ * @param bodyId The convening body, whose state reads the citations.
  * @param statements Where writes go.
  */
 async function planClosedAuthorities(
   ctx: PlanContext,
   meetingId: string,
   meeting: Meeting,
+  bodyId: string | undefined,
   statements: Statements,
 ): Promise<void> {
   statements.push(
@@ -85,13 +96,18 @@ async function planClosedAuthorities(
       .compile(),
   );
   if (!meeting.closed || meeting.closedAuthority === undefined) return;
-  const citations = parseCitations(meeting.closedAuthority);
+  const state = await stateOf(ctx, bodyId);
+  const citations =
+    state?.citations === undefined
+      ? []
+      : parseCitations(meeting.closedAuthority, state.citations);
   const known =
-    citations.length === 0
+    state === undefined || citations.length === 0
       ? []
       : await ctx.db
           .selectFrom("legal_authority")
           .select(["id", "citation"])
+          .where("division_id", "=", stateDivisionId(state.code))
           .where("citation", "in", citations)
           .execute();
   const byCitation = new Map(known.map((k) => [k.citation, k.id]));
@@ -224,7 +240,7 @@ export async function planMeeting(
       )
       .compile(),
   );
-  await planClosedAuthorities(ctx, meetingId, meeting, statements);
+  await planClosedAuthorities(ctx, meetingId, meeting, bodyIds[0], statements);
   const itemIds = await planAgendaItems(ctx, meetingId, meeting, statements);
   const versionsAdded = await planArtifacts(
     ctx,

@@ -10,6 +10,7 @@
   "dependencies": {
     "@pma/db": "workspace:*",
     "@pma/email": "workspace:*",
+    "@pma/legal": "workspace:*",
     "@pma/plugins": "workspace:*",
     "@pma/source-example": "workspace:*",
     "@pma/source-sdk": "workspace:*",

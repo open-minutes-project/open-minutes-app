@@ -65,10 +65,16 @@ export interface DivisionTable {
 }
 
 export type JurisdictionClassification =
+  | "state"
   | "county"
+  /** Any municipality: city, town, village or borough. */
   | "city"
+  | "township"
   | "school_district"
-  | "special_district";
+  | "special_district"
+  /** A council of governments or regional government. */
+  | "regional"
+  | "tribal";
 
 /** A government with authority over a division. */
 export interface JurisdictionTable {
@@ -76,6 +82,8 @@ export interface JurisdictionTable {
   division_id: string;
   name: string;
   classification: JurisdictionClassification;
+  /** IANA zone of the government's seat, e.g. `America/Chicago`. */
+  time_zone: string;
   description: string | null;
   url: string | null;
   /** ISO 8601 date, possibly partial (`"1990"`). */

@@ -97,6 +97,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^5.20261210.1
         version: 5.20261210.1
+      '@pma/legal':
+        specifier: workspace:*
+        version: link:../legal
       kysely:
         specifier: ^0.29.9
         version: 0.29.9
@@ -151,6 +154,12 @@ importers:
       ical.js:
         specifier: ^2.2.1
         version: 2.2.1
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/legal:
+    devDependencies:
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -268,6 +277,9 @@ importers:
       '@pma/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@pma/legal':
+        specifier: workspace:*
+        version: link:../../packages/legal
       '@pma/plugins':
         specifier: workspace:*
         version: link:../../packages/plugins
