@@ -163,6 +163,8 @@ function nameSpan(name: {
       <p v-if="body.description">{{ body.description }}</p>
     </PageHeading>
 
+    <ChangedNotice />
+
     <DetailList :items="details" />
 
     <DataTable
@@ -304,6 +306,7 @@ function nameSpan(name: {
     <p v-else>No legal basis has been recorded for this body yet.</p>
 
     <PressCoverage :about="body.id" />
+    <ContributeLinks :about="body.id" />
   </template>
 </template>
 

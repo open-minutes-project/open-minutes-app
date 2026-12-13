@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import {
   formatDate,
   formatMeetingDate,
+  inputDateTime,
   formatMeetingTime,
   formatTimestamp,
   pickLocale,
@@ -59,5 +60,17 @@ describe("meeting dates and times", () => {
     expect(plain(formatTimestamp(instant, zone, "en-US"))).toBe(
       "December 3, 2026 at 10:00 AM PST",
     );
+  });
+});
+
+describe("inputDateTime", () => {
+  test("gives the wall-clock date and 24-hour time in the zone", () => {
+    expect(
+      inputDateTime("2027-01-05T02:00:00Z", "America/Los_Angeles"),
+    ).toEqual({ date: "2027-01-04", time: "18:00" });
+    expect(inputDateTime("2027-07-01T00:30:00Z", "America/New_York")).toEqual({
+      date: "2027-06-30",
+      time: "20:30",
+    });
   });
 });
