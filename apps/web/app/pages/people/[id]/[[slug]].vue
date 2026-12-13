@@ -80,5 +80,7 @@ function servedSpan(start: string | null, end: string | null): string {
       </template>
     </DataTable>
     <p v-else>No memberships are recorded for this person.</p>
+
+    <PressCoverage :about="person.id" />
   </template>
 </template>
