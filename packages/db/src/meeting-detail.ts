@@ -4,8 +4,10 @@
  */
 import type { BodyRef } from "./body-detail.ts";
 import type { Db } from "./index.ts";
+import { loadArtifacts } from "./meeting-artifacts.ts";
 import type {
   ArtifactType,
+  LinkStatus,
   MeetingStatus,
   MinutesStage,
   TranscriptOrigin,
@@ -38,6 +40,18 @@ export interface ArtifactVersion {
   stage: MinutesStage | null;
   /** Whether a copy is kept in the document cache (#21). */
   cached: boolean;
+  /** The last link-health check of `sourceUrl` (#31), if any. */
+  link: VersionLink | null;
+}
+
+/** What link-health checks found about a version's URL. */
+export interface VersionLink {
+  status: LinkStatus;
+  checkedAt: string | null;
+  /** Where a moved link ends up. */
+  finalUrl: string | null;
+  /** An Internet Archive replacement for a broken link. */
+  archiveUrl: string | null;
 }
 
 export interface Artifact {
@@ -161,61 +175,6 @@ async function loadAgendaItems(db: Db, id: string): Promise<AgendaItem[]> {
       body: bodyId && bodyName ? { id: bodyId, name: bodyName } : null,
       matter:
         matterId && matterTitle ? { id: matterId, title: matterTitle } : null,
-    }),
-  );
-}
-
-/**
- * Loads a meeting's artifacts with every version, newest first.
- * @param db The database.
- * @param id A meeting TypeID.
- * @returns Artifacts ordered by type and sequence.
- */
-async function loadArtifacts(db: Db, id: string): Promise<Artifact[]> {
-  const [artifacts, versions] = await Promise.all([
-    db
-      .selectFrom("artifact")
-      .select([
-        "id",
-        "agenda_item_id as agendaItemId",
-        "body_id as bodyId",
-        "type",
-        "title",
-        "sequence",
-        "origin",
-      ])
-      .where("meeting_id", "=", id)
-      .orderBy("type")
-      .orderBy("sequence")
-      .execute(),
-    db
-      .selectFrom("artifact_version as v")
-      .innerJoin("artifact as a", "a.id", "v.artifact_id")
-      .select([
-        "v.id",
-        "v.artifact_id as artifactId",
-        "v.source_url as sourceUrl",
-        "v.retrieved_at as retrievedAt",
-        "v.media_type as mediaType",
-        "v.byte_size as byteSize",
-        "v.content_hash as contentHash",
-        "v.stage",
-        "v.r2_key",
-      ])
-      .where("a.meeting_id", "=", id)
-      .orderBy("v.retrieved_at", "desc")
-      .orderBy("v.created_at", "desc")
-      .execute(),
-  ]);
-  const byArtifact = Map.groupBy(
-    versions.map(({ r2_key, ...v }) =>
-      Object.assign(v, { cached: r2_key !== null }),
-    ),
-    (v) => v.artifactId,
-  );
-  return artifacts.map((artifact) =>
-    Object.assign(artifact, {
-      versions: byArtifact.get(artifact.id) ?? [],
     }),
   );
 }

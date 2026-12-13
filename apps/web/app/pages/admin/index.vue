@@ -68,6 +68,8 @@ async function signOut(): Promise<void> {
     </p>
   </template>
 
+  <p><NuxtLink to="/admin/links">Broken links</NuxtLink></p>
+
   <template v-if="email">
     <h2>Email</h2>
     <DetailList
