@@ -1,5 +1,5 @@
 /**
- * DistrictView transcripts for matched NCSD videos (#55). The dataset's tar
+ * DistrictView transcripts for matched NCSD videos. The dataset's tar
  * part is streamed from Dataverse once and the channel's files kept in R2.
  */
 import {

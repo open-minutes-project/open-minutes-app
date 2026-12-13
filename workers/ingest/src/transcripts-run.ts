@@ -1,8 +1,7 @@
 /**
  * The recordings and transcript work queued after each round of imports:
- * each body's recording channel, the NCSD recordings backfill (#55), the
- * Internet Archive caption lookup (#36), then Whisper jobs within the budget
- * (#37).
+ * each body's recording channel, the NCSD recordings backfill, the
+ * Internet Archive caption lookup, then Whisper jobs within the budget.
  */
 import type { Db } from "@pma/db";
 import type { PluginFetch } from "@pma/source-sdk";

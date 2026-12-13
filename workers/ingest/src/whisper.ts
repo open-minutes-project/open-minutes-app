@@ -1,5 +1,5 @@
 /**
- * Speech-to-text with Workers AI Whisper (#37), for recordings the Internet
+ * Speech-to-text with Workers AI Whisper, for recordings the Internet
  * Archive mirrors without captions. The audio is read from the Archive in
  * byte ranges, about 90 seconds at a time, and never stored: the Archive
  * keeps it, so it can be transcribed again. The Workflow in
@@ -22,7 +22,7 @@ import {
 export const WHISPER_MODEL = "@cf/openai/whisper-large-v3-turbo";
 
 /** Bytes per request. At the Archive's 96 kbps MP3s, about 87 seconds. */
-export const CHUNK_BYTES = 1024 * 1024;
+const CHUNK_BYTES = 1024 * 1024;
 
 /** What the Workflow is started with. */
 export interface TranscribeParams {

@@ -27,9 +27,7 @@ export function useAuth(event: H3Event): Auth {
  * @param event The current request.
  * @returns The user, or `null` when signed out.
  */
-export async function getSessionUser(
-  event: H3Event,
-): Promise<SessionUser | null> {
+async function getSessionUser(event: H3Event): Promise<SessionUser | null> {
   const session = await useAuth(event).api.getSession({
     headers: event.headers,
   });

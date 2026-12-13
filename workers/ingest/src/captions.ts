@@ -1,5 +1,5 @@
 /**
- * Caption import (#36): finds each YouTube recording's mirror on the Internet
+ * Caption import: finds each YouTube recording's mirror on the Internet
  * Archive and imports its English captions as a transcript. YouTube itself is
  * never fetched; see docs/research/captions-from-a-worker.md.
  */

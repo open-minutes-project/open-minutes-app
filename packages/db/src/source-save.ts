@@ -1,5 +1,5 @@
 /**
- * Writes for adding or editing a source from the admin pages (issue #29).
+ * Writes for adding or editing a source from the admin pages.
  * Settings are checked against the plugin's `configSchema` by the caller,
  * which has the plugins; this module only builds the statements.
  */

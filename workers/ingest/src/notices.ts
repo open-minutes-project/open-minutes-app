@@ -1,5 +1,5 @@
 /**
- * Emails subscribers about new meetings and documents (issue #32). Runs after
+ * Emails subscribers about new meetings and documents. Runs after
  * each import; a watermark in `app_meta` remembers how far notices have gone,
  * so each new row is announced once.
  */

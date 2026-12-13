@@ -36,7 +36,7 @@ import {
 import { SkipMeeting } from "./skip.ts";
 import { planMeeting } from "./upsert.ts";
 
-export { defaultRange, type ImportSummary } from "./run-record.ts";
+export type { ImportSummary } from "./run-record.ts";
 export type { ImportDeps } from "./run-state.ts";
 
 /** One import to run. */

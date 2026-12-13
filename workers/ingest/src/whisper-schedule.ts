@@ -1,5 +1,5 @@
 /**
- * Starts Whisper jobs (#37) within the transcription budget. Runs after each
+ * Starts Whisper jobs within the transcription budget. Runs after each
  * caption lookup. Audio minutes are counted when a job starts, from the
  * Archive's file length, which is what Workers AI bills.
  */
@@ -27,7 +27,7 @@ export interface TranscriptionLimits {
 }
 
 /** Share of the monthly cap after which no new job starts. */
-export const PAUSE_AT = 0.9;
+const PAUSE_AT = 0.9;
 
 /** What starting jobs needs. */
 export interface ScheduleDeps {

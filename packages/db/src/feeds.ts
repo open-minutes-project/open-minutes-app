@@ -1,5 +1,5 @@
 /**
- * What a body's calendar and news feeds list (issue #23).
+ * What a body's calendar and news feeds list.
  */
 import type { Db } from "./index.ts";
 import type { ArtifactType, MeetingStatus } from "./schema.ts";

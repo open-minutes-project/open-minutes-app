@@ -1,5 +1,5 @@
 /**
- * Emails to subscribers (issue #32): the double opt-in confirmation, and
+ * Emails to subscribers: the double opt-in confirmation, and
  * notices of new meetings and documents. Each notice carries RFC 8058
  * one-click unsubscribe headers pointing at the app.
  */

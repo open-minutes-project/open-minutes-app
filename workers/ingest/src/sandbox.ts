@@ -11,7 +11,6 @@
  */
 import type { Db } from "@pma/db";
 import {
-  sandboxEntrySource,
   z,
   type BodyListing,
   type CallLogLine,
@@ -144,7 +143,7 @@ async function invoke(
  * @param rpcCache Wraps the cache for RPC.
  * @returns The plugin.
  */
-export function sandboxedPlugin(
+function sandboxedPlugin(
   entry: PluginEntryStub,
   summary: PluginSummary,
   rpcCache: SandboxDeps["rpcCache"],
@@ -206,6 +205,3 @@ export async function resolveSandboxed(
   }
   return sandboxedPlugin(entry, summary, deps.rpcCache);
 }
-
-/** The sandbox's entry module, re-exported for the loader. */
-export { sandboxEntrySource };

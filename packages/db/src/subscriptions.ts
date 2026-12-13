@@ -1,5 +1,5 @@
 /**
- * Email subscriptions per body (issue #32): sign-up with double opt-in, and
+ * Email subscriptions per body: sign-up with double opt-in, and
  * unsubscribing, which deletes the row. Addresses are never returned to
  * public pages; only the body a token belongs to is.
  */

@@ -3,8 +3,8 @@ import { z } from "zod";
 const email = z.email().max(254);
 
 /**
- * Signs an address up for a body's email updates and sends the confirmation
- * (issue #32). A plain form post, so it works without JavaScript.
+ * Signs an address up for a body's email updates and sends the confirmation.
+ * A plain form post, so it works without JavaScript.
  * @param event The current request: form fields `email` and `body`.
  * @returns A redirect to the "check your email" page, or back to the form.
  */

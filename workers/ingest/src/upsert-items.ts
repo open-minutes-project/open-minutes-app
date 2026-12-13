@@ -36,7 +36,7 @@ interface StoredItem {
  * @param title An agenda item title.
  * @returns The comparable form.
  */
-export function normalizeTitle(title: string): string {
+function normalizeTitle(title: string): string {
   return title
     .toLowerCase()
     .replaceAll(/[^\p{L}\p{N}]+/gu, " ")

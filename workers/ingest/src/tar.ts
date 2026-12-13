@@ -1,7 +1,7 @@
 /**
  * Reads selected files from a tar stream without holding the archive in
  * memory: headers are parsed as bytes arrive, and unwanted files are skipped.
- * Used to pull one channel's transcripts out of a DistrictView part (#55).
+ * Used to pull one channel's transcripts out of a DistrictView part.
  */
 
 const BLOCK = 512;

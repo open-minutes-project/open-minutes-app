@@ -43,7 +43,7 @@ const pressColumns = [
   { key: "archive", label: "Archived copy" },
 ];
 
-/** One row per press item whose link is broken or moved (#33). */
+/** One row per press item whose link is broken or moved. */
 const pressRows = computed(() =>
   links.value.press.map((l) => ({
     id: l.pressItem.id,

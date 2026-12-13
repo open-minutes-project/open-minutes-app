@@ -1,5 +1,5 @@
 /**
- * The email the owner gets when a source breaks or recovers (issue #30).
+ * The email the owner gets when a source breaks or recovers.
  * Plain text: it's read by one person, on any client.
  */
 import type { AlertChange, AlertRun } from "@pma/db";

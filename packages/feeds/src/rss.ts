@@ -1,5 +1,5 @@
 /**
- * RSS 2.0 feed of what's new for a body (issue #23): meetings as they're
+ * RSS 2.0 feed of what's new for a body: meetings as they're
  * announced, and agendas, packets, minutes and recordings as they're found.
  */
 import type { FeedArtifact, FeedMeeting } from "@pma/db";

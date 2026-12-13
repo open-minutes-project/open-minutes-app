@@ -1,5 +1,5 @@
 /**
- * iCalendar (RFC 5545) feed of a body's meetings (issue #23).
+ * iCalendar (RFC 5545) feed of a body's meetings.
  */
 import type { FeedMeeting } from "@pma/db";
 

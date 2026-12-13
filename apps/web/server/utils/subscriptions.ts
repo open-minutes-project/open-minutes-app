@@ -13,7 +13,7 @@ import {
 import type { H3Event } from "h3";
 
 /** At most this many confirmation emails a day, against sign-up abuse. */
-export const CONFIRMATIONS_PER_DAY = 100;
+const CONFIRMATIONS_PER_DAY = 100;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

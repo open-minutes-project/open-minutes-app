@@ -1,5 +1,5 @@
 /**
- * Parses WebVTT and SubRip caption files into transcript lines (#36).
+ * Parses WebVTT and SubRip caption files into transcript lines.
  */
 import type { TranscriptSegment } from "@pma/db";
 

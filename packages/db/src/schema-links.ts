@@ -2,7 +2,7 @@ import type { Generated } from "kysely";
 
 export type LinkStatus = "unchecked" | "ok" | "moved" | "broken";
 
-/** The health of one published URL (#31), keyed by the URL. */
+/** The health of one published URL, keyed by the URL. */
 export interface LinkCheckTable {
   url: string;
   status: Generated<LinkStatus>;

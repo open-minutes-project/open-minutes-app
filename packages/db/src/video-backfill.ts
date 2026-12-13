@@ -1,7 +1,7 @@
 import type { Selectable } from "kysely";
 
 /**
- * Recording backfills (issue #55): videos from a dataset such as DistrictView,
+ * Recording backfills: videos from a dataset such as DistrictView,
  * the meetings they're matched to, and what's left for a person to review.
  */
 import type { Db } from "./index.ts";
