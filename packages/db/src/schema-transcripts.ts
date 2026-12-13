@@ -1,5 +1,5 @@
 /**
- * Kysely table types for transcripts (migrations 0012 and 0013). Part of `schema.ts`,
+ * Kysely table types for transcripts (migrations 0012 and 0014). Part of `schema.ts`,
  * split for length.
  */
 import type { Generated } from "kysely";
@@ -30,7 +30,7 @@ export interface CaptionCheckTable {
 
 export type TranscriptionJobStatus = "running" | "done" | "failed";
 
-/** One recording sent to Whisper (migration 0013). */
+/** One recording sent to Whisper (migration 0014). */
 export interface TranscriptionJobTable {
   youtube_id: string;
   workflow_id: string;
