@@ -2,8 +2,9 @@
 
 <!-- cspell:ignore oregonlegislature OLIS -->
 
-Research for issue #6. The summary and the decisions that follow from it are in
-[PLAN.md](../../PLAN.md).
+Research for issue #6. The decisions that follow from it are in
+[ADR 0008](../adr/0008-legal-basis.md) and
+[ADR 0009](../adr/0009-artifact-rules-and-coverage.md).
 
 Checked 2026-12-12.
 
@@ -291,10 +292,10 @@ the UI.
 
 ## Proposal: recording legal basis and required artifacts
 
-A proposal only; an ADR may follow. It extends ADR 0003 (bodies, `closed` flag),
-ADR 0004 (artifact types and minutes `stage`) and ADR 0006 (provenance and
-extras). Legal facts drive coverage queries, so they get real tables, not
-`extras`.
+The proposal as researched; ADR 0008 and ADR 0009 record what was decided. It
+extends ADR 0003 (bodies, `closed` flag), ADR 0004 (artifact types and minutes
+`stage`) and ADR 0006 (provenance and extras). Legal facts drive coverage
+queries, so they get real tables, not `extras`.
 
 ### 1. `legal_authority`: citable provisions
 

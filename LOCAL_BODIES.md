@@ -1,7 +1,9 @@
 # Local Bodies
 
-The first public bodies to track, and what's known about their sources. See
-[PLAN.md](PLAN.md) for the overall plan.
+The first public bodies tracked, and what's known about their sources. All of
+them are subject to Oregon's Public Meetings Law; see
+[docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md#the-initial-bodies).
+See [PLAN.md](PLAN.md) for the overall plan.
 
 ## Initial bodies
 
@@ -19,8 +21,8 @@ All three were checked against the live sites in December 2026.
 
 ### Clackamas County
 
-Verified 2026-12-12 against the live site (issue #2). Example pages are linked
-so a later check can compare.
+Verified 2026-12-12 against the live site. Example pages are linked so a later
+check can compare.
 
 #### Platform
 
@@ -273,13 +275,6 @@ Checked 2026-12-12; details in
   unchecked. It's unlikely to cover these bodies (its scraper doesn't support
   their platforms), and its terms forbid automated extraction anyway.
 
-## Milestones
-
-1. Clackamas County plugin (current site)
-2. Happy Valley and North Clackamas School District plugins
-3. Clackamas County archive backfill (field-layout pages, 2010–2016 year index
-   pages, Internet Archive video)
-
 ## Open questions
 
 - Where are C4 agendas and minutes from before March 2024?
@@ -287,9 +282,3 @@ Checked 2026-12-12; details in
   lack? It matters most for Board business meetings, which have had no captions
   in the Archive since January 2023 (about 4 hours a month; see
   [docs/research/recordings-and-costs.md](docs/research/recordings-and-costs.md#clackamas-county)).
-- ~~What does Oregon's Public Meetings Law require for notice, minutes, and
-  recordings, and which local bodies are subject to it?~~ All initial bodies are
-  subject; see
-  [docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md#the-initial-bodies).
-- Which other cities and special districts in the county to add next, and which
-  platforms they use?

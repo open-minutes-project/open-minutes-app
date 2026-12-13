@@ -2,8 +2,8 @@
 
 <!-- cspell:ignore Czbqv zayd -->
 
-Research for issues #9 and #10. The cost table and the answered open question
-are in [PLAN.md](../../PLAN.md#cost-estimate).
+Research for issues #9 and #10. The cost table is in
+[PLAN.md](../../PLAN.md#cost-estimate).
 
 Checked 2026-12-12 from a cloud machine. Pricing is from Cloudflare's docs as
 published that day; each figure links its page.
