@@ -115,6 +115,49 @@ const schemaOptions = {
 } satisfies BetterAuthOptions;
 
 /**
+ * Email-link sign-in for readers (ADR 0012). The first sign-in with an
+ * address creates a reader.
+ * @param config Where to send links.
+ * @returns The Better Auth plugin.
+ */
+function signInLinks(config: AuthConfig) {
+  return magicLink({
+    expiresIn: SIGN_IN_LINK_SECONDS,
+    storeToken: "hashed",
+    // Per IP; per-address limits are up to `sendSignInLink`.
+    rateLimit: { window: 60 * 60, max: 10 },
+    sendMagicLink: async ({ email, token }, ctx) => {
+      if (!config.sendSignInLink) {
+        throw new Error("Sign-in links aren't configured");
+      }
+      await config.sendSignInLink({ email, token, request: ctx?.request });
+    },
+  });
+}
+
+/**
+ * Hooks that stop a suspended person from starting a session, by any method.
+ * @param db The database.
+ * @returns Better Auth's `databaseHooks` option.
+ */
+function refuseSuspended(db: Db): BetterAuthOptions["databaseHooks"] {
+  return {
+    session: {
+      create: {
+        before: async (session) => {
+          const user = await db
+            .selectFrom("auth_user")
+            .select("suspended_at")
+            .where("id", "=", session.userId)
+            .executeTakeFirst();
+          return Boolean(user && !user.suspended_at);
+        },
+      },
+    },
+  };
+}
+
+/**
  * Better Auth options for this app.
  * @param config Database, secret, and origin.
  * @returns Options for `betterAuth()`.
@@ -135,35 +178,8 @@ export function authOptions(config: AuthConfig) {
       // API. Everyone else signs in with an emailed link.
       disableSignUp: true,
     },
-    plugins: [
-      magicLink({
-        expiresIn: SIGN_IN_LINK_SECONDS,
-        storeToken: "hashed",
-        // Per IP; per-address limits are up to `sendSignInLink`.
-        rateLimit: { window: 60 * 60, max: 10 },
-        sendMagicLink: async ({ email, token }, ctx) => {
-          if (!config.sendSignInLink) {
-            throw new Error("Sign-in links aren't configured");
-          }
-          await config.sendSignInLink({ email, token, request: ctx?.request });
-        },
-      }),
-    ],
-    databaseHooks: {
-      session: {
-        create: {
-          // A suspended person can't start a session, by any method.
-          before: async (session) => {
-            const user = await config.db
-              .selectFrom("auth_user")
-              .select(["role", "suspended_at"])
-              .where("id", "=", session.userId)
-              .executeTakeFirst();
-            return Boolean(user && !user.suspended_at);
-          },
-        },
-      },
-    },
+    plugins: [signInLinks(config)],
+    databaseHooks: refuseSuspended(config.db),
     advanced: {
       // Cloudflare sets this to the visitor's IP; used for rate limiting.
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },

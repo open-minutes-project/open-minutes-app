@@ -1,5 +1,5 @@
 import type { CompiledQuery } from "kysely";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test } from "vitest";
 
 import {
   buildDecision,
@@ -27,6 +27,7 @@ const admin = { id: "user-admin", role: "admin" };
 const contributor = { id: "user-contributor", role: "contributor" };
 const reader = { id: "user-reader", role: "reader" };
 const now = "2026-12-13T12:00:00.000Z";
+let proposalId = "";
 
 /**
  * Runs statements in one batch, as the web app does.
@@ -73,217 +74,216 @@ afterAll(async () => {
   await testDb.dispose();
 });
 
-describe("meeting edits", () => {
-  test("an admin's edit changes, locks and records only changed fields", async () => {
-    const statements = await buildMeetingEdit(
+test("an admin's edit changes, locks and records only changed fields", async () => {
+  const statements = await buildMeetingEdit(
+    db,
+    meeting,
+    { title: "Regular Meeting", location: "Library" },
+    { actor: admin, note: "Moved", evidenceUrl: null, now },
+  );
+  await run(statements!);
+  const row = await db
+    .selectFrom("meeting")
+    .select(["title", "location"])
+    .where("id", "=", meeting)
+    .executeTakeFirstOrThrow();
+  expect(row).toEqual({ title: "Regular Meeting", location: "Library" });
+  expect(await listFieldProvenance(db, meeting)).toEqual([
+    expect.objectContaining({
+      field: "location",
+      setBy: "moderator",
+      setterId: admin.id,
+      locked: true,
+    }),
+  ]);
+  expect(await listCorrections(db, meeting)).toEqual([
+    {
+      field: "location",
+      before: "City Hall",
+      after: "Library",
+      by: "admin",
+      note: "Moved",
+      evidenceUrl: null,
+      at: now,
+    },
+  ]);
+});
+
+test("an unknown meeting gives undefined; no change gives no statements", async () => {
+  expect(
+    await buildMeetingEdit(
+      db,
+      "meeting_01m9pc0000000000000000000z",
+      {},
+      {
+        actor: admin,
+        now,
+      },
+    ),
+  ).toBeUndefined();
+  expect(
+    await buildMeetingEdit(
       db,
       meeting,
-      { title: "Regular Meeting", location: "Library" },
-      { actor: admin, note: "Moved", evidenceUrl: null, now },
-    );
-    await run(statements!);
-    const row = await db
-      .selectFrom("meeting")
-      .select(["title", "location"])
-      .where("id", "=", meeting)
-      .executeTakeFirstOrThrow();
-    expect(row).toEqual({ title: "Regular Meeting", location: "Library" });
-    expect(await listFieldProvenance(db, meeting)).toEqual([
-      expect.objectContaining({
-        field: "location",
-        setBy: "moderator",
-        setterId: admin.id,
-        locked: true,
-      }),
-    ]);
-    expect(await listCorrections(db, meeting)).toEqual([
+      { location: "Library" },
       {
-        field: "location",
-        before: "City Hall",
-        after: "Library",
-        by: "admin",
-        note: "Moved",
-        evidenceUrl: null,
-        at: now,
-      },
-    ]);
-  });
-
-  test("an unknown meeting gives undefined; no change gives no statements", async () => {
-    expect(
-      await buildMeetingEdit(
-        db,
-        "meeting_01m9pc0000000000000000000z",
-        {},
-        {
-          actor: admin,
-          now,
-        },
-      ),
-    ).toBeUndefined();
-    expect(
-      await buildMeetingEdit(
-        db,
-        meeting,
-        { location: "Library" },
-        {
-          actor: admin,
-          now,
-        },
-      ),
-    ).toEqual([]);
-  });
-
-  test("a required field can't be cleared", async () => {
-    await expect(
-      buildMeetingEdit(db, meeting, { title: null }, { actor: admin, now }),
-    ).rejects.toThrow(/required/u);
-  });
-});
-
-describe("proposals", () => {
-  test("approving applies the change as the proposer's, and closes it once", async () => {
-    const id = await createProposal(db, {
-      kind: "meeting",
-      targetId: meeting,
-      changes: { status: "cancelled" },
-      base: { status: "scheduled" },
-      reason: "The agenda page says cancelled",
-      evidenceUrl: "https://example.gov/agenda",
-      proposedBy: contributor.id,
-      now,
-    });
-    expect(await countPendingProposals(db)).toBe(1);
-    const [view] = await listProposals(db, { status: "pending" });
-    expect(view).toMatchObject({
-      id,
-      changes: { status: "cancelled" },
-      proposedBy: { id: contributor.id, role: "contributor" },
-    });
-    const edit = await buildMeetingEdit(db, meeting, view!.changes, {
-      actor: admin,
-      proposal: { id, proposedBy: contributor.id },
-      note: view!.reason,
-      evidenceUrl: view!.evidenceUrl,
-      now,
-    });
-    await run([
-      ...buildDecision(
-        db,
-        { id, targetId: meeting },
-        {
-          status: "approved",
-          actor: admin,
-          note: null,
-          now,
-        },
-      ),
-      ...edit!,
-    ]);
-    const provenance = await listFieldProvenance(db, meeting);
-    expect(provenance.find((p) => p.field === "status")).toMatchObject({
-      setBy: "user",
-      setterId: contributor.id,
-      locked: true,
-    });
-    expect((await listCorrections(db, meeting))[0]).toMatchObject({
-      field: "status",
-      after: "cancelled",
-      by: "contributor",
-    });
-    // A second decision matches nothing.
-    await run(
-      buildDecision(
-        db,
-        { id, targetId: meeting },
-        {
-          status: "rejected",
-          actor: admin,
-          note: "late",
-          now,
-        },
-      ),
-    );
-    expect((await listProposals(db, { id }))[0]?.status).toBe("approved");
-  });
-
-  test("audit events can't be changed or deleted", async () => {
-    await expect(db.deleteFrom("audit_event").execute()).rejects.toThrow(
-      /append-only/u,
-    );
-    await expect(
-      db.updateTable("audit_event").set({ note: "x" }).execute(),
-    ).rejects.toThrow(/append-only/u);
-  });
-
-  test("counts recent and pending proposals per person", async () => {
-    await createProposal(db, {
-      kind: "report",
-      targetId: meeting,
-      changes: {},
-      base: {},
-      reason: "Wrong video",
-      evidenceUrl: null,
-      proposedBy: reader.id,
-      now,
-    });
-    expect(
-      await countProposals(db, reader.id, "2026-12-13T00:00:00Z", ["report"]),
-    ).toEqual({ recent: 1, pending: 1 });
-    expect(
-      await countProposals(db, reader.id, "2026-12-14T00:00:00Z", ["meeting"]),
-    ).toEqual({ recent: 0, pending: 0 });
-  });
-});
-
-describe("accounts", () => {
-  test("a request, then a grant, makes a contributor and clears the request", async () => {
-    await requestContributor(db, reader.id, "I go to every meeting", now);
-    let [first] = await listAccounts(db);
-    expect(first).toMatchObject({
-      id: reader.id,
-      contributorRequest: "I go to every meeting",
-    });
-    await run(
-      buildSetRole(
-        db,
-        { id: reader.id, role: "reader" },
-        "contributor",
-        admin,
+        actor: admin,
         now,
-      ),
-    );
-    [first] = await listAccounts(db, reader.id);
-    expect(first).toMatchObject({
-      role: "contributor",
-      contributorRequest: null,
-    });
-  });
+      },
+    ),
+  ).toEqual([]);
+});
 
-  test("an admin's role can't be changed from the people page", async () => {
-    await run(buildSetRole(db, admin, "reader", admin, now));
-    expect((await listAccounts(db, admin.id))[0]?.role).toBe("admin");
-  });
+test("a required field can't be cleared", async () => {
+  await expect(
+    buildMeetingEdit(db, meeting, { title: null }, { actor: admin, now }),
+  ).rejects.toThrow(/required/u);
+});
 
-  test("suspending rejects pending proposals and ends sessions", async () => {
-    await run(buildSuspend(db, reader.id, "Spam", admin, now));
-    const [account] = await listAccounts(db, reader.id);
-    expect(account?.suspendedAt).toBe(now);
-    expect(
-      (await listProposals(db, { proposedBy: reader.id })).map((p) => p.status),
-    ).toEqual(["rejected"]);
+/**
+ * Approves a meeting proposal the way the web app does: close it and apply
+ * the change in one batch.
+ * @param id The proposal.
+ * @returns Nothing.
+ */
+async function approveMeeting(id: string): Promise<void> {
+  const [view] = await listProposals(db, { id });
+  const edit = await buildMeetingEdit(db, meeting, view!.changes, {
+    actor: admin,
+    proposal: { id, proposedBy: contributor.id },
+    note: view!.reason,
+    evidenceUrl: view!.evidenceUrl,
+    now,
+  });
+  await run([
+    ...buildDecision(
+      db,
+      { id, targetId: meeting },
+      { status: "approved", actor: admin, note: null, now },
+    ),
+    ...edit!,
+  ]);
+}
+
+test("a proposal waits for review", async () => {
+  proposalId = await createProposal(db, {
+    kind: "meeting",
+    targetId: meeting,
+    changes: { status: "cancelled" },
+    base: { status: "scheduled" },
+    reason: "The agenda page says cancelled",
+    evidenceUrl: "https://example.gov/agenda",
+    proposedBy: contributor.id,
+    now,
+  });
+  expect(await countPendingProposals(db)).toBe(1);
+  expect((await listProposals(db, { status: "pending" }))[0]).toMatchObject({
+    id: proposalId,
+    changes: { status: "cancelled" },
+    proposedBy: { id: contributor.id, role: "contributor" },
   });
 });
 
-describe("rate limits", () => {
-  test("allows max uses per window, then refuses until it passes", async () => {
-    const limit = { windowMs: 60_000, max: 2 };
-    const t0 = new Date("2026-12-13T12:00:00Z");
-    const t1 = new Date("2026-12-13T12:00:30Z");
-    const t2 = new Date("2026-12-13T12:01:01Z");
-    expect(await takeRateLimit(db, "k", { ...limit, now: t0 })).toBe(true);
-    expect(await takeRateLimit(db, "k", { ...limit, now: t1 })).toBe(true);
-    expect(await takeRateLimit(db, "k", { ...limit, now: t1 })).toBe(false);
-    expect(await takeRateLimit(db, "k", { ...limit, now: t2 })).toBe(true);
+test("approving applies the change as the proposer's, locked", async () => {
+  await approveMeeting(proposalId);
+  const provenance = await listFieldProvenance(db, meeting);
+  expect(provenance.find((p) => p.field === "status")).toMatchObject({
+    setBy: "user",
+    setterId: contributor.id,
+    locked: true,
   });
+  expect((await listCorrections(db, meeting))[0]).toMatchObject({
+    field: "status",
+    after: "cancelled",
+    by: "contributor",
+  });
+});
+
+test("a decided proposal can't be decided again", async () => {
+  await run(
+    buildDecision(
+      db,
+      { id: proposalId, targetId: meeting },
+      { status: "rejected", actor: admin, note: "late", now },
+    ),
+  );
+  expect((await listProposals(db, { id: proposalId }))[0]?.status).toBe(
+    "approved",
+  );
+});
+
+test("audit events can't be changed or deleted", async () => {
+  await expect(db.deleteFrom("audit_event").execute()).rejects.toThrow(
+    /append-only/u,
+  );
+  await expect(
+    db.updateTable("audit_event").set({ note: "x" }).execute(),
+  ).rejects.toThrow(/append-only/u);
+});
+
+test("counts recent and pending proposals per person", async () => {
+  await createProposal(db, {
+    kind: "report",
+    targetId: meeting,
+    changes: {},
+    base: {},
+    reason: "Wrong video",
+    evidenceUrl: null,
+    proposedBy: reader.id,
+    now,
+  });
+  expect(
+    await countProposals(db, reader.id, "2026-12-13T00:00:00Z", ["report"]),
+  ).toEqual({ recent: 1, pending: 1 });
+  expect(
+    await countProposals(db, reader.id, "2026-12-14T00:00:00Z", ["meeting"]),
+  ).toEqual({ recent: 0, pending: 0 });
+});
+
+test("a request, then a grant, makes a contributor and clears the request", async () => {
+  await requestContributor(db, reader.id, "I go to every meeting", now);
+  let [first] = await listAccounts(db);
+  expect(first).toMatchObject({
+    id: reader.id,
+    contributorRequest: "I go to every meeting",
+  });
+  await run(
+    buildSetRole(
+      db,
+      { id: reader.id, role: "reader" },
+      "contributor",
+      admin,
+      now,
+    ),
+  );
+  [first] = await listAccounts(db, reader.id);
+  expect(first).toMatchObject({
+    role: "contributor",
+    contributorRequest: null,
+  });
+});
+
+test("an admin's role can't be changed from the people page", async () => {
+  await run(buildSetRole(db, admin, "reader", admin, now));
+  expect((await listAccounts(db, admin.id))[0]?.role).toBe("admin");
+});
+
+test("suspending rejects pending proposals and ends sessions", async () => {
+  await run(buildSuspend(db, reader.id, "Spam", admin, now));
+  const [account] = await listAccounts(db, reader.id);
+  expect(account?.suspendedAt).toBe(now);
+  expect(
+    (await listProposals(db, { proposedBy: reader.id })).map((p) => p.status),
+  ).toEqual(["rejected"]);
+});
+
+test("allows max uses per window, then refuses until it passes", async () => {
+  const limit = { windowMs: 60_000, max: 2 };
+  const t0 = new Date("2026-12-13T12:00:00Z");
+  const t1 = new Date("2026-12-13T12:00:30Z");
+  const t2 = new Date("2026-12-13T12:01:01Z");
+  expect(await takeRateLimit(db, "k", { ...limit, now: t0 })).toBe(true);
+  expect(await takeRateLimit(db, "k", { ...limit, now: t1 })).toBe(true);
+  expect(await takeRateLimit(db, "k", { ...limit, now: t1 })).toBe(false);
+  expect(await takeRateLimit(db, "k", { ...limit, now: t2 })).toBe(true);
 });

@@ -5,17 +5,15 @@
 import type { Generated } from "kysely";
 
 import type {
+  AuditEventTable,
   AuthAccountTable,
   AuthRateLimitTable,
   AuthSessionTable,
   AuthUserTable,
   AuthVerificationTable,
-} from "./schema-auth.ts";
-import type {
-  AuditEventTable,
   ProposalTable,
   RateCounterTable,
-} from "./schema-contributions.ts";
+} from "./schema-auth.ts";
 import type { ArtifactRuleTable } from "./schema-coverage.ts";
 import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
 import type {
@@ -49,7 +47,6 @@ import type {
 } from "./schema-transcripts.ts";
 
 export type * from "./schema-auth.ts";
-export type * from "./schema-contributions.ts";
 export type * from "./schema-coverage.ts";
 export type * from "./schema-email.ts";
 export type * from "./schema-meetings.ts";

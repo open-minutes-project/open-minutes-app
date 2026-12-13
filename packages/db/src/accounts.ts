@@ -4,7 +4,7 @@
  */
 import type { CompiledQuery } from "kysely";
 
-import { buildAuditEvent, type Actor } from "./contributions.ts";
+import { buildAuditEvent, type Actor } from "./audit.ts";
 import type { Db } from "./index.ts";
 
 /** Roles an admin can give from the people page. Admins are made by script. */

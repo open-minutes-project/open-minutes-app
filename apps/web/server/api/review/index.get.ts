@@ -11,9 +11,10 @@ export default defineEventHandler(async (event) => {
   const status = String(getQuery(event).status ?? "pending") as ProposalStatus;
   const proposals = await listProposals(useDb(event), { status, limit: 100 });
   return Promise.all(
-    proposals.map(async (p) => ({
-      ...p,
-      target: (await describeProposalTarget(event, p.targetId)) ?? null,
-    })),
+    proposals.map(async (p) =>
+      Object.assign(p, {
+        target: (await describeProposalTarget(event, p.targetId)) ?? null,
+      }),
+    ),
   );
 });

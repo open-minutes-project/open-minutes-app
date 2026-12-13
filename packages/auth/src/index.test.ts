@@ -201,49 +201,50 @@ describe("adminSql", () => {
   });
 });
 
-describe("email-link sign-in", () => {
-  const sent: { email: string; token: string }[] = [];
-  let linkAuth: Auth;
+const sentLinks: { email: string; token: string }[] = [];
+let linkAuth: Auth;
 
+/**
+ * Asks for a sign-in link, then follows it, as a reader would.
+ * @param email The address.
+ * @returns The session cookie, or an empty string when refused.
+ */
+async function signInByLink(email: string): Promise<string> {
+  const ip = `203.0.113.${nextIp++}`;
+  const ask = await linkAuth.handler(
+    new Request(`${baseURL}/api/auth/sign-in/magic-link`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: baseURL,
+        "cf-connecting-ip": ip,
+      },
+      body: JSON.stringify({ email, callbackURL: "/account" }),
+    }),
+  );
+  expect(ask.status).toBe(200);
+  const { token } = sentLinks.at(-1)!;
+  const verify = await linkAuth.handler(
+    new Request(
+      `${baseURL}/api/auth/magic-link/verify?token=${token}&callbackURL=/account`,
+      { headers: { "cf-connecting-ip": ip } },
+    ),
+  );
+  return (verify.headers.get("set-cookie") ?? "").includes("session_token")
+    ? sessionCookie(verify)
+    : "";
+}
+
+describe("email-link sign-in", () => {
   beforeAll(() => {
     linkAuth = createAuth({
       ...config(testDb),
-      sendSignInLink: async ({ email, token }) => {
-        sent.push({ email, token });
+      sendSignInLink: (link) => {
+        sentLinks.push(link);
+        return Promise.resolve();
       },
     });
   });
-
-  /**
-   * Asks for a link, then follows it, as a reader would.
-   * @param email The address.
-   * @returns The session cookie, or an empty string when refused.
-   */
-  async function signInByLink(email: string): Promise<string> {
-    const ip = `203.0.113.${nextIp++}`;
-    const ask = await linkAuth.handler(
-      new Request(`${baseURL}/api/auth/sign-in/magic-link`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          origin: baseURL,
-          "cf-connecting-ip": ip,
-        },
-        body: JSON.stringify({ email, callbackURL: "/account" }),
-      }),
-    );
-    expect(ask.status).toBe(200);
-    const { token } = sent.at(-1)!;
-    const verify = await linkAuth.handler(
-      new Request(
-        `${baseURL}/api/auth/magic-link/verify?token=${token}&callbackURL=/account`,
-        { headers: { "cf-connecting-ip": ip } },
-      ),
-    );
-    return (verify.headers.get("set-cookie") ?? "").includes("session_token")
-      ? sessionCookie(verify)
-      : "";
-  }
 
   test("the first sign-in creates a reader", async () => {
     const cookie = await signInByLink("reader@example.org");

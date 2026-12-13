@@ -37,11 +37,7 @@ const invalid = computed(() => (props.error ? ("true" as const) : undefined));
     <p v-if="props.error" :id="`${id}-error`" class="form-field__error">
       <span class="visually-hidden">Error:</span> {{ props.error }}
     </p>
-    <slot
-      :id="id"
-      :describedby="describedby"
-      :invalid="invalid"
-    />
+    <slot :id="id" :describedby="describedby" :invalid="invalid" />
   </div>
 </template>
 

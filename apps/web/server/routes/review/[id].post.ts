@@ -1,4 +1,4 @@
-import type { Decision } from "../../utils/contributions";
+import type { Decision } from "../../utils/review";
 
 const decisions = new Set<Decision>(["approve", "reject", "close"]);
 

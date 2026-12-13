@@ -28,10 +28,7 @@ export default defineEventHandler(async (event) => {
   );
   return {
     ...describeViewer(user),
-    alerts: alerts.map((a) => ({
-      ...a,
-      bodyPath: bodyPath(a.body),
-    })),
+    alerts: alerts.map((a) => Object.assign(a, { bodyPath: bodyPath(a.body) })),
     contributorRequestedAt: row.contributor_requested_at,
     notifyDecisions: row.notify_decisions === 1,
     canPropose: can(user, "propose"),

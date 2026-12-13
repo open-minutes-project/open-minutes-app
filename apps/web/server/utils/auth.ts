@@ -38,7 +38,7 @@ const HOUR_MS = 60 * 60 * 1000;
  */
 const outbox: Map<string, string> = ((
   globalThis as Record<string, unknown>
-).__signInOutbox ??= new Map<string, string>()) as Map<string, string>;
+).signInOutbox ??= new Map<string, string>()) as Map<string, string>;
 
 /**
  * The latest sign-in token for an address, in e2e runs only.
@@ -67,6 +67,26 @@ async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(digest)]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+/**
+ * Refuses sign-in links once this month's email nears the included amount,
+ * so alerts to subscribers still go out.
+ * @param event The current request.
+ * @param now The time.
+ * @returns Nothing; throws an `APIError` past the share.
+ */
+async function checkSignInBudget(event: H3Event, now: Date): Promise<void> {
+  const monthStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+  ).toISOString();
+  const { total } = await emailVolume(useDb(event), monthStart);
+  if (total >= EMAILS_PER_MONTH * SIGN_IN_BUDGET_SHARE) {
+    console.warn("Email budget nearly used; sign-in link refused");
+    throw new APIError("SERVICE_UNAVAILABLE", {
+      message: "Sign-in is paused for now",
+    });
+  }
 }
 
 /**
@@ -99,16 +119,7 @@ async function sendSignInLink(
     outbox.set(address, token);
     return;
   }
-  const monthStart = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
-  ).toISOString();
-  const { total } = await emailVolume(db, monthStart);
-  if (total >= EMAILS_PER_MONTH * SIGN_IN_BUDGET_SHARE) {
-    console.warn("Email budget nearly used; sign-in link refused");
-    throw new APIError("SERVICE_UNAVAILABLE", {
-      message: "Sign-in is paused for now",
-    });
-  }
+  await checkSignInBudget(event, now);
   if (!env?.EMAIL || !env.NOTICES_FROM) {
     throw new APIError("SERVICE_UNAVAILABLE", {
       message: "Email isn't configured",
