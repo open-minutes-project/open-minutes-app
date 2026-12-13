@@ -3,7 +3,8 @@
 Public meeting records, organized, searchable, and in one place, at
 <https://openminutesproject.org>. See [PLAN.md](PLAN.md) for goals and design,
 [GLOSSARY.md](GLOSSARY.md) for terms, [docs/adr](docs/adr) for decisions, and
-[LOCAL_BODIES.md](LOCAL_BODIES.md) for the first bodies covered.
+[docs/research/initial-bodies.md](docs/research/initial-bodies.md) for the first
+bodies covered.
 
 Stack: Nuxt on Cloudflare Workers, D1 (SQLite) through Kysely, a PNPM monorepo
 with tools pinned by mise.

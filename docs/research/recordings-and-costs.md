@@ -43,7 +43,7 @@ with the
 and each item's `/metadata/{identifier}/files`. Dates are Archive item dates,
 which follow the meeting by a few days.
 
-Only bodies in scope are counted (see [LOCAL_BODIES.md](../../LOCAL_BODIES.md)):
+Only bodies in scope are counted (see [initial-bodies.md](initial-bodies.md)):
 Board business meetings, issues and policy sessions, Board land use hearings,
 C4, the C4 Metro Subcommittee, and the NCPRD Board. Hearings officer hearings,
 the county Planning Commission, advisory committees and promotional videos are

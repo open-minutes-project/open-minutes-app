@@ -1,9 +1,9 @@
-# Local Bodies
+# The initial bodies and their sources
 
 The first public bodies tracked, and what's known about their sources. All of
 them are subject to Oregon's Public Meetings Law; see
-[docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md#the-initial-bodies).
-See [PLAN.md](PLAN.md) for the overall plan.
+[oregon-public-meetings-law.md](oregon-public-meetings-law.md#the-initial-bodies).
+See [PLAN.md](../../PLAN.md) for the overall plan.
 
 ## Initial bodies
 
@@ -215,7 +215,7 @@ Sampled about six meetings a year.
 ### City of Happy Valley
 
 Details, URL patterns and API shapes:
-[docs/research/initial-body-sources.md](docs/research/initial-body-sources.md#city-of-happy-valley-3).
+[initial-body-sources.md](initial-body-sources.md#city-of-happy-valley-3).
 
 - The new platform is **Diligent Community** (formerly iCompass / CivicWeb) at
   `happyvalleyor.community.highbond.com`. It's a vendor platform, so use a
@@ -246,7 +246,7 @@ Details, URL patterns and API shapes:
 ### North Clackamas School District
 
 Details:
-[docs/research/initial-body-sources.md](docs/research/initial-body-sources.md#north-clackamas-school-district-4).
+[initial-body-sources.md](initial-body-sources.md#north-clackamas-school-district-4).
 
 - Board meetings are on **BoardBook Premier** (Sparq Data Solutions),
   organization 1564: `meetings.boardbook.org/Public/Organization/1564`. A vendor
@@ -264,7 +264,7 @@ Details:
 ## Existing coverage
 
 Checked 2026-12-12; details in
-[docs/research/initial-body-sources.md](docs/research/initial-body-sources.md#existing-coverage-5).
+[initial-body-sources.md](initial-body-sources.md#existing-coverage-5).
 
 - **DistrictView** (LocalView's school board companion, CC0) has 138 NCSD board
   meeting videos with auto-caption transcripts, 2020-07 to 2026-06. Usable as a
@@ -281,4 +281,4 @@ Checked 2026-12-12; details in
 - Does YouTube have captions on recent meetings that the Internet Archive copies
   lack? It matters most for Board business meetings, which have had no captions
   in the Archive since January 2023 (about 4 hours a month; see
-  [docs/research/recordings-and-costs.md](docs/research/recordings-and-costs.md#clackamas-county)).
+  [recordings-and-costs.md](recordings-and-costs.md#clackamas-county)).

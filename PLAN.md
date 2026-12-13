@@ -20,8 +20,9 @@ difficult:
   IDs, an accessible UI, and later a documented API. Public editing may come
   later; see Data Model for what is designed for now.
 - Coverage started with a few bodies in Clackamas County, Oregon (see
-  [LOCAL_BODIES.md](LOCAL_BODIES.md)). The platform is built to serve public
-  bodies anywhere in the US, set up by configuration rather than code (see
+  [docs/research/initial-bodies.md](docs/research/initial-bodies.md)). The
+  platform is built to serve public bodies anywhere in the US, set up by
+  configuration rather than code (see
   [docs/research/us-wide-standardization.md](docs/research/us-wide-standardization.md)
   and [ADR 0011](docs/adr/0011-sandboxed-plugins-and-host-routing.md)).
 
