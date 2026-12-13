@@ -5,11 +5,13 @@
 import type { Generated } from "kysely";
 
 import type { ArtifactRuleTable } from "./schema-coverage.ts";
+import type { EmailSendTable } from "./schema-email.ts";
 import type {
   ImportRunTable,
   RawPayloadTable,
   SourceBodyTable,
   SourceCacheTable,
+  SourceAlertTable,
   SourceTable,
 } from "./schema-imports.ts";
 import type {
@@ -29,6 +31,7 @@ import type {
 } from "./schema-transcripts.ts";
 
 export type * from "./schema-coverage.ts";
+export type * from "./schema-email.ts";
 export type * from "./schema-meetings.ts";
 export type * from "./schema-imports.ts";
 export type * from "./schema-people.ts";
@@ -264,6 +267,7 @@ export interface Database {
   body_relation: BodyRelationTable;
   caption_check: CaptionCheckTable;
   division: DivisionTable;
+  email_send: EmailSendTable;
   external_identifier: ExternalIdentifierTable;
   field_provenance: FieldProvenanceTable;
   import_run: ImportRunTable;
@@ -279,6 +283,7 @@ export interface Database {
   search_entry: SearchEntryTable;
   search_index: SearchIndexTable;
   source: SourceTable;
+  source_alert: SourceAlertTable;
   source_body: SourceBodyTable;
   source_cache: SourceCacheTable;
   transcript: TranscriptTable;

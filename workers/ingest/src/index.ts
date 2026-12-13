@@ -4,10 +4,12 @@
  * (run.ts). The web app's admin API queues manual imports the same way.
  */
 import { createDb } from "@pma/db";
+import { cloudflareSender } from "@pma/email";
 import { plugins } from "@pma/plugins";
 import { createPoliteFetch } from "@pma/source-sdk";
 
-import { runCaptions } from "./captions.ts";
+import { alertAfterRun, type AlertMailer } from "./alerts.ts";
+import { runCaptions, type CaptionSummary } from "./captions.ts";
 import {
   replayImport,
   runImport,
@@ -22,6 +24,12 @@ export interface Env {
   /** Cached copies of artifacts' documents (#21). */
   DOCUMENTS: R2Bucket;
   IMPORT_QUEUE: Queue<ImportMessage>;
+  /** Cloudflare Email Service, for failure alerts. */
+  EMAIL?: SendEmail;
+  /** The site's origin, for links in emails. */
+  SITE_URL: string;
+  /** The address alerts come from, on the onboarded sending domain. */
+  ALERTS_FROM: string;
 }
 
 /** A queued import. */
@@ -50,6 +58,20 @@ function deps(env: Env): ImportDeps {
 }
 
 /**
+ * Builds the alert mailer from the Worker's bindings.
+ * @param env The bindings.
+ * @returns The mailer, or undefined without an email binding.
+ */
+function mailer(env: Env): AlertMailer | undefined {
+  if (!env.EMAIL) return undefined;
+  return {
+    sender: cloudflareSender(env.EMAIL),
+    from: { email: env.ALERTS_FROM, name: "Open Minutes Project" },
+    siteUrl: env.SITE_URL,
+  };
+}
+
+/**
  * Checks a queue message's shape.
  * @param body The message body.
  * @returns Whether it's an import message.
@@ -72,19 +94,37 @@ function isImportMessage(body: unknown): body is ImportMessage {
  */
 async function runMessage(
   importDeps: ImportDeps,
-  body: ImportMessage,
-): Promise<ImportSummary | Awaited<ReturnType<typeof runCaptions>>> {
-  if ("kind" in body) {
-    return await runCaptions({
-      db: importDeps.db,
-      documents: importDeps.documents,
-      fetch: importDeps.fetch ?? politeFetch,
-    });
-  }
+  body: Exclude<ImportMessage, { kind: "captions" }>,
+): Promise<ImportSummary> {
   if ("replayRunId" in body) {
     return await replayImport(importDeps, body.replayRunId);
   }
   return await runImport(importDeps, body);
+}
+
+/**
+ * Runs one queued import, then checks the source's failure alert; or runs
+ * the caption lookup.
+ * @param env The bindings.
+ * @param body The message.
+ * @returns The run's outcome.
+ */
+async function runAndAlert(
+  env: Env,
+  body: ImportMessage,
+): Promise<ImportSummary | CaptionSummary> {
+  const importDeps = deps(env);
+  if ("kind" in body) {
+    return await runCaptions({
+      db: importDeps.db,
+      documents: importDeps.documents,
+      fetch: politeFetch,
+    });
+  }
+  const summary = await runMessage(importDeps, body);
+  const now = new Date().toISOString();
+  await alertAfterRun(importDeps.db, mailer(env), summary.runId, now);
+  return summary;
 }
 
 export default {
@@ -117,7 +157,7 @@ export default {
       }
       try {
         // oxlint-disable-next-line no-await-in-loop -- imports run one at a time to stay polite to sources
-        const summary = await runMessage(deps(env), body);
+        const summary = await runAndAlert(env, body);
         console.log("Import finished", summary);
         message.ack();
       } catch (error) {
