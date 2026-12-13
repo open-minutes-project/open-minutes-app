@@ -1,5 +1,5 @@
 import { buildSaveSource, type SourceInput } from "@pma/db";
-import { checkSourceConfig } from "@pma/plugins";
+import { checkSourceConfig, plugins, type ConfigCheck } from "@pma/plugins";
 import type { H3Event } from "h3";
 import { z } from "zod";
 
@@ -36,12 +36,43 @@ function reject(issues: string[]): never {
 }
 
 /**
+ * Checks settings against a plugin's `configSchema`: bundled plugins here,
+ * plugins written in the admin editor in their sandbox.
+ * @param event The current request.
+ * @param pluginId The plugin chosen.
+ * @param config The settings.
+ * @returns The check.
+ */
+async function checkPlugin(
+  event: H3Event,
+  pluginId: string,
+  config: unknown,
+): Promise<ConfigCheck> {
+  if (plugins.has(pluginId)) return checkSourceConfig(pluginId, config);
+  const service = event.context.cloudflare?.env.INGEST;
+  if (!service) {
+    return { ok: false, issues: [`no plugin "${pluginId}" in this Worker`] };
+  }
+  return await service
+    .checkConfig(pluginId, config)
+    .catch((error: unknown) => ({
+      ok: false as const,
+      issues: [error instanceof Error ? error.message : String(error)],
+    }));
+}
+
+/**
  * Parses the settings text and checks it against the plugin's `configSchema`.
+ * @param event The current request.
  * @param pluginId The plugin chosen.
  * @param text The settings, as JSON text.
  * @returns The settings, re-serialized.
  */
-function checkConfig(pluginId: string, text: string): string {
+async function checkConfig(
+  event: H3Event,
+  pluginId: string,
+  text: string,
+): Promise<string> {
   let config: unknown;
   try {
     config = JSON.parse(text.trim() === "" ? "{}" : text);
@@ -51,7 +82,7 @@ function checkConfig(pluginId: string, text: string): string {
   if (typeof config !== "object" || config === null || Array.isArray(config)) {
     reject(["Settings: must be a JSON object"]);
   }
-  const check = checkSourceConfig(pluginId, config);
+  const check = await checkPlugin(event, pluginId, config);
   if (!check.ok) reject(check.issues.map((i) => `Settings: ${i}`));
   // Store what the admin wrote, not the parsed form, so defaults stay implicit.
   return JSON.stringify(config, null, 2);
@@ -100,7 +131,7 @@ export async function readSourceInput(event: H3Event): Promise<SourceInput> {
     );
   }
   const input = parsed.data;
-  const config = checkConfig(input.pluginId, input.config);
+  const config = await checkConfig(event, input.pluginId, input.config);
   await checkBodies(event, input.bodies);
   return { ...input, config };
 }

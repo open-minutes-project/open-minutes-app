@@ -33,6 +33,15 @@
   ],
   // Cached copies of artifacts' documents (#21), written by the ingest
   // Worker, which creates the bucket on deploy.
+  // The ingest Worker's PluginService, for the admin plugin editor: it runs
+  // plugin code in sandboxes. scripts/deploy.ts deploys ingest first.
+  "services": [
+    {
+      "binding": "INGEST",
+      "service": "public-meetings-ingest",
+      "entrypoint": "PluginService",
+    },
+  ],
   "r2_buckets": [
     {
       "binding": "DOCUMENTS",

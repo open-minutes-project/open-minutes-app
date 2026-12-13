@@ -46,6 +46,10 @@ async function signOut(): Promise<void> {
       import runs and settings.
     </li>
     <li>
+      <NuxtLink to="/admin/plugins">Plugins</NuxtLink>: the code that reads each
+      meeting platform, and an editor to write and test new code.
+    </li>
+    <li>
       <NuxtLink to="/admin/press">Press coverage</NuxtLink>: news articles
       linked to meetings, agenda items, bodies and people.
     </li>
