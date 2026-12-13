@@ -66,7 +66,7 @@ async function signIn(): Promise<void> {
 .sign-in {
   max-width: 26rem;
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
+  border: var(--border-strong);
   border-radius: var(--radius);
   background: var(--color-paper);
   box-shadow: var(--shadow-card);

@@ -55,6 +55,7 @@ NCSD
 ncsdtv
 nosniff
 nullary
+nums
 nuxt
 oembed
 opencivicdata
@@ -79,6 +80,9 @@ TZOFFSETFROM
 TZOFFSETTO
 UCDZICB
 uncaptioned
+untick
+unticked
+unticking
 untranscribed
 upserts
 USDS

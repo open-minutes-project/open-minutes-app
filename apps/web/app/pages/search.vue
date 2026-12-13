@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const locale = useLocale();
 const route = useRoute();
 
 /**
@@ -17,6 +18,7 @@ const form = computed(() => ({
   q: param("q"),
   jurisdiction: param("jurisdiction"),
   body: param("body"),
+  meeting: param("meeting"),
   from: param("from"),
   to: param("to"),
   type: param("type"),
@@ -61,33 +63,103 @@ function pageLink(page: number) {
 </script>
 
 <template>
-  <AppBreadcrumbs :items="[{ label: 'Home', to: '/' }, { label: 'Search' }]" />
-  <PageHeading title="Search">
-    <p>Find meetings, agenda items and documents by the words in them.</p>
-  </PageHeading>
+  <div class="search-page">
+    <div class="search-page__main">
+      <template v-if="q">
+        <h1 id="results-heading" class="search-page__title">
+          {{ found.total === 1 ? "1 result" : `${found.total} results` }}
+          for <mark>“{{ q }}”</mark>
+        </h1>
+        <p v-if="found.total === 0" class="lede">
+          Nothing matched. Try fewer words, or untick a filter in the search
+          bar.
+        </p>
+        <ol
+          v-else
+          class="results"
+          aria-labelledby="results-heading"
+          :start="(found.page - 1) * found.pageSize + 1"
+        >
+          <li v-for="r in found.results" :key="r.id" class="result">
+            <p class="result__kind">
+              <AppTag :tone="r.kind === 'artifact' ? 'blue' : 'gray'">
+                {{
+                  r.artifactType
+                    ? artifactTypeLabels[r.artifactType]
+                    : kindLabels[r.kind]
+                }}
+              </AppTag>
+              <span v-if="r.agendaNumber" class="text-muted">
+                Item {{ r.agendaNumber }}</span
+              >
+            </p>
+            <h3 class="result__title">
+              <NuxtLink :to="r.path"
+                ><HighlightedText :segments="r.title"
+              /></NuxtLink>
+            </h3>
+            <p v-if="r.excerpt" class="result__excerpt">
+              <HighlightedText :segments="r.excerpt" />
+            </p>
+            <p class="result__meeting text-muted">
+              <template v-if="r.meeting.bodyName"
+                >{{ r.meeting.bodyName }},
+              </template>
+              <template v-if="r.kind !== 'meeting'">
+                <NuxtLink :to="r.meetingPath">{{ r.meeting.title }}</NuxtLink>,
+              </template>
+              {{
+                formatMeetingDate(r.meeting.startAt, r.meeting.timeZone, locale)
+              }}
+            </p>
+          </li>
+        </ol>
 
-  <!-- A plain GET form, so search works without JavaScript. -->
-  <form class="search-form" action="/search" method="get" role="search">
-    <div class="field field--query">
-      <label for="search-q">Search for</label>
-      <p id="search-q-hint" class="hint">
-        Put words in double quotes to find them together, such as "Bull Run".
-      </p>
-      <div class="query-row">
-        <input
-          id="search-q"
-          name="q"
-          type="search"
-          :value="form.q"
-          aria-describedby="search-q-hint"
-          maxlength="200"
-        />
-        <button type="submit" class="button">Search</button>
-      </div>
+        <nav v-if="pageCount > 1" class="pager" aria-label="Result pages">
+          <NuxtLink
+            v-if="found.page > 1"
+            :to="pageLink(found.page - 1)"
+            rel="prev"
+            >Previous page</NuxtLink
+          >
+          <span>Page {{ found.page }} of {{ pageCount }}</span>
+          <NuxtLink
+            v-if="found.page < pageCount"
+            :to="pageLink(found.page + 1)"
+            rel="next"
+            >Next page</NuxtLink
+          >
+        </nav>
+      </template>
+      <template v-else>
+        <h1 class="search-page__title">Search the records</h1>
+        <p class="lede">
+          Type in the search bar above to find meetings, agenda items, minutes,
+          packets and transcripts by the words in them.
+        </p>
+        <p>
+          Put words in double quotes to find them together, such as "Bull Run".
+        </p>
+      </template>
     </div>
 
-    <fieldset class="filters">
-      <legend>Filter results</legend>
+    <!-- A plain GET form, so filters work without JavaScript. -->
+    <form
+      class="search-page__filters"
+      action="/search"
+      method="get"
+      aria-labelledby="filters-heading"
+    >
+      <h2 id="filters-heading" class="search-page__filters-title">
+        Narrow it down
+      </h2>
+      <input type="hidden" name="q" :value="form.q" />
+      <input
+        v-if="form.meeting"
+        type="hidden"
+        name="meeting"
+        :value="form.meeting"
+      />
       <div class="field">
         <label for="search-jurisdiction">Jurisdiction</label>
         <select id="search-jurisdiction" name="jurisdiction">
@@ -149,142 +221,62 @@ function pageLink(page: number) {
           </option>
         </select>
       </div>
-    </fieldset>
-  </form>
-
-  <template v-if="q">
-    <h2 id="results-heading">
-      {{ found.total === 1 ? "1 result" : `${found.total} results` }}
-      for “{{ q }}”
-    </h2>
-    <p v-if="found.total === 0">
-      Nothing matched. Try fewer words, or remove a filter.
-    </p>
-    <ol
-      v-else
-      class="results"
-      aria-labelledby="results-heading"
-      :start="(found.page - 1) * found.pageSize + 1"
-    >
-      <li v-for="r in found.results" :key="r.id" class="result">
-        <p class="result__kind">
-          <AppTag :tone="r.kind === 'artifact' ? 'blue' : 'gray'">
-            {{
-              r.artifactType
-                ? artifactTypeLabels[r.artifactType]
-                : kindLabels[r.kind]
-            }}
-          </AppTag>
-          <span v-if="r.agendaNumber" class="text-muted">
-            Item {{ r.agendaNumber }}</span
-          >
-        </p>
-        <h3 class="result__title">
-          <NuxtLink :to="r.path"
-            ><HighlightedText :segments="r.title"
-          /></NuxtLink>
-        </h3>
-        <p v-if="r.excerpt" class="result__excerpt">
-          <HighlightedText :segments="r.excerpt" />
-        </p>
-        <p class="result__meeting text-muted">
-          <template v-if="r.meeting.bodyName"
-            >{{ r.meeting.bodyName }},
-          </template>
-          <template v-if="r.kind !== 'meeting'">
-            <NuxtLink :to="r.meetingPath">{{ r.meeting.title }}</NuxtLink>,
-          </template>
-          {{ formatMeetingDate(r.meeting.startAt, r.meeting.timeZone) }}
-        </p>
-      </li>
-    </ol>
-
-    <nav v-if="pageCount > 1" class="pager" aria-label="Result pages">
-      <NuxtLink v-if="found.page > 1" :to="pageLink(found.page - 1)" rel="prev"
-        >Previous page</NuxtLink
-      >
-      <span>Page {{ found.page }} of {{ pageCount }}</span>
-      <NuxtLink
-        v-if="found.page < pageCount"
-        :to="pageLink(found.page + 1)"
-        rel="next"
-        >Next page</NuxtLink
-      >
-    </nav>
-  </template>
+      <button type="submit" class="button">Apply filters</button>
+    </form>
+  </div>
 </template>
 
 <style scoped>
-.search-form {
-  margin-bottom: var(--space-4);
+.search-page {
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 60rem) {
+  .search-page {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    align-items: start;
+  }
+}
+
+.search-page__title {
+  margin-bottom: var(--space-3);
+}
+
+.search-page__filters {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-strong);
+}
+
+.search-page__filters-title {
+  margin: 0;
+  font-size: var(--text-lg);
 }
 
 .field label {
   display: block;
-  margin-bottom: var(--space-1);
+  margin-bottom: 0.25rem;
   font-weight: 700;
-}
-
-.hint {
-  margin-bottom: var(--space-1);
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-}
-
-.query-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  max-width: 40rem;
-}
-
-.query-row input {
-  flex: 1 1 16rem;
 }
 
 .field select,
-.filters .field input {
+.field input {
   width: 100%;
-}
-
-.filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: var(--space-2) var(--space-3);
-  margin: var(--space-3) 0 0;
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-card);
-}
-
-/* Floated, the legend sits inside the card as its heading row. */
-.filters legend {
-  float: left;
-  grid-column: 1 / -1;
-  width: 100%;
-  margin-bottom: calc(-1 * var(--space-1));
-  padding: 0;
-  font-weight: 700;
 }
 
 .results {
   max-width: none;
+  margin: 0;
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-card);
+  border-top: var(--border-heavy);
   list-style: none;
 }
 
 .result {
-  padding: var(--space-2) var(--space-3);
-}
-
-.result + .result {
-  border-top: 1px solid var(--color-border);
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-strong);
 }
 
 .result p {
@@ -293,7 +285,8 @@ function pageLink(page: number) {
 
 .result__title {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
+  font-weight: 700;
 }
 
 .result__meeting {

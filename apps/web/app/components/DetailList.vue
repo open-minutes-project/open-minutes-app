@@ -36,10 +36,10 @@ const shown = computed(() => props.items.filter((item) => item.value));
 .detail-list {
   max-width: 48rem;
   margin-bottom: var(--space-4);
-  border: 1px solid var(--color-border);
+  border: var(--border-strong);
   border-radius: var(--radius);
   background: var(--color-paper);
-  box-shadow: var(--shadow-card);
+  container-type: inline-size;
 }
 
 .detail-list__row {
@@ -65,7 +65,8 @@ dd {
   margin: 0;
 }
 
-@media (max-width: 30rem) {
+/* Stacks wherever the list is narrow: a phone, or a page's side column. */
+@container (max-width: 30rem) {
   .detail-list__row {
     grid-template-columns: 1fr;
     gap: 0;

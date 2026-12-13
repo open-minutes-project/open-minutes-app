@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const locale = useLocale();
 /** One news article, as the press API returns it. */
 export interface PressCoverageEntry {
   id: string;
@@ -59,7 +60,7 @@ const headingId = useId();
           {{ item.outlet
           }}<template v-if="item.author">, {{ item.author }}</template>,
           <time :datetime="item.publishedOn">{{
-            formatDate(item.publishedOn)
+            formatDate(item.publishedOn, locale)
           }}</time>
           <template v-if="item.archiveUrl && !item.broken">
             ·
@@ -92,7 +93,7 @@ const headingId = useId();
   max-width: 48rem;
   margin-block: var(--space-6) var(--space-4);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: var(--border-strong);
   border-radius: var(--radius);
   background: var(--color-paper);
   box-shadow: var(--shadow-card);

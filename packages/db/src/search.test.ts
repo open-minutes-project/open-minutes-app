@@ -279,3 +279,17 @@ describe("index stays in step with records", () => {
     expect(left).toEqual([]);
   });
 });
+
+test("filters by meeting", async () => {
+  const all = await search(db, { query: "bridge" });
+  const inSeeded = all.results.filter((r) => r.meeting.id === seeded);
+  expect(await total({ query: "bridge", meetingId: seeded })).toBe(
+    inSeeded.length,
+  );
+  expect(
+    await total({
+      query: "bridge",
+      meetingId: "meeting_00000000000000000000000000",
+    }),
+  ).toBe(0);
+});

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AgendaEntry } from "~/components/AgendaList.vue";
+const locale = useLocale();
 
 const route = useRoute();
 
@@ -24,7 +25,7 @@ if (route.path !== meeting.value.path) {
 const m = computed(() => meeting.value!);
 const convening = computed(() => m.value.bodies[0]);
 const date = computed(() =>
-  formatMeetingDate(m.value.startAt, m.value.timeZone),
+  formatMeetingDate(m.value.startAt, m.value.timeZone, locale),
 );
 const isPast = computed(() => new Date(m.value.startAt) < new Date());
 
@@ -36,7 +37,7 @@ useHead({
 const details = computed(() => [
   {
     label: "When",
-    value: formatMeetingTime(m.value.startAt, m.value.timeZone),
+    value: formatMeetingTime(m.value.startAt, m.value.timeZone, locale),
   },
   { label: "Where", value: m.value.location },
   {
@@ -61,11 +62,12 @@ const records = computed(() =>
         retrieved: formatMeetingDate(
           current.link?.checkedAt ?? current.retrievedAt,
           m.value.timeZone,
+          locale,
         ),
         versions: a.versions.length,
         earlier: a.versions.slice(1).map((v) => ({
           id: v.id,
-          label: `${artifactLabel(a.type, v.stage)}, ${formatMeetingDate(v.retrievedAt, m.value.timeZone)}`,
+          label: `${artifactLabel(a.type, v.stage)}, ${formatMeetingDate(v.retrievedAt, m.value.timeZone, locale)}`,
           links: documentLinks(a.type, v),
         })),
       };
@@ -152,91 +154,134 @@ const agenda = computed<AgendaEntry[]>(() => {
           formatMeetingTime(
             meeting.rescheduledTo.startAt,
             meeting.rescheduledTo.timeZone,
+            locale,
           )
         }}</NuxtLink
         >.
       </p>
     </PageHeading>
 
-    <DetailList :items="details" />
+    <div class="meeting-layout">
+      <aside class="meeting-layout__side" aria-label="About this meeting">
+        <DetailList :items="details" />
 
-    <template v-if="meeting.bodies.length > 1">
-      <h2>Bodies meeting jointly</h2>
-      <ul>
-        <li v-for="body in meeting.bodies" :key="body.id">
-          <NuxtLink :to="body.path">{{ body.name }}</NuxtLink>
-          <span class="text-muted"> ({{ body.jurisdiction.name }})</span>
-        </li>
-      </ul>
-    </template>
-
-    <template v-if="meeting.closed">
-      <h2>Why it was closed</h2>
-      <ul v-if="meeting.closedAuthorities.length">
-        <li v-for="(c, index) in meeting.closedAuthorities" :key="index">
-          <template v-if="c.citation">
-            <a v-if="c.sourceUrl" :href="c.sourceUrl" rel="external noopener">{{
-              c.citation
-            }}</a>
-            <template v-else>{{ c.citation }}</template>: {{ c.label }}
-          </template>
-          <template v-else>{{ c.citedText }}</template>
-        </li>
-      </ul>
-      <p v-else>The agenda didn't cite an authority.</p>
-    </template>
-
-    <DataTable
-      v-if="records.length"
-      caption="Records"
-      :columns="recordColumns"
-      :rows="records"
-      row-key="id"
-      row-header="record"
-    >
-      <template #cell-record="{ row }">
-        <DocumentLinks
-          :links="row.links"
-          :label="row.record"
-          :format="row.format"
-        />
-        <template v-if="row.origin">
-          <br /><AppTag tone="yellow">{{ row.origin }}</AppTag>
-          <NuxtLink :to="`/meetings/${meeting.id}/transcript`"
-            >Read the transcript</NuxtLink
-          >
-        </template>
-      </template>
-      <template #cell-versions="{ row }">
-        <template v-if="row.earlier.length === 0">1</template>
-        <details v-else class="versions">
-          <summary>
-            {{ row.versions }}
-            <span class="visually-hidden">versions of {{ row.record }}</span>
-          </summary>
-          <p>Earlier versions:</p>
+        <template v-if="meeting.bodies.length > 1">
+          <h2>Bodies meeting jointly</h2>
           <ul>
-            <li v-for="v in row.earlier" :key="v.id">
-              <DocumentLinks :links="v.links" :label="v.label" />
+            <li v-for="body in meeting.bodies" :key="body.id">
+              <NuxtLink :to="body.path">{{ body.name }}</NuxtLink>
+              <span class="text-muted"> ({{ body.jurisdiction.name }})</span>
             </li>
           </ul>
-        </details>
-      </template>
-    </DataTable>
-    <template v-else>
-      <h2>Records</h2>
-      <p>No agenda, minutes or recording has been found yet.</p>
-    </template>
+        </template>
 
-    <h2>Agenda</h2>
-    <AgendaList v-if="agenda.length" :items="agenda" />
-    <p v-else>No agenda items have been recorded for this meeting.</p>
+        <template v-if="meeting.closed">
+          <h2>Why it was closed</h2>
+          <ul v-if="meeting.closedAuthorities.length">
+            <li v-for="(c, index) in meeting.closedAuthorities" :key="index">
+              <template v-if="c.citation">
+                <a
+                  v-if="c.sourceUrl"
+                  :href="c.sourceUrl"
+                  rel="external noopener"
+                  >{{ c.citation }}</a
+                >
+                <template v-else>{{ c.citation }}</template>: {{ c.label }}
+              </template>
+              <template v-else>{{ c.citedText }}</template>
+            </li>
+          </ul>
+          <p v-else>The agenda didn't cite an authority.</p>
+        </template>
+      </aside>
+      <div class="meeting-layout__main">
+        <DataTable
+          v-if="records.length"
+          caption="Records"
+          :columns="recordColumns"
+          :rows="records"
+          row-key="id"
+          row-header="record"
+        >
+          <template #cell-record="{ row }">
+            <DocumentLinks
+              :links="row.links"
+              :label="row.record"
+              :format="row.format"
+            />
+            <template v-if="row.origin">
+              <br /><AppTag tone="yellow">{{ row.origin }}</AppTag>
+              <NuxtLink :to="`/meetings/${meeting.id}/transcript`"
+                >Read the transcript</NuxtLink
+              >
+            </template>
+          </template>
+          <template #cell-versions="{ row }">
+            <template v-if="row.earlier.length === 0">1</template>
+            <details v-else class="versions">
+              <summary>
+                {{ row.versions }}
+                <span class="visually-hidden"
+                  >versions of {{ row.record }}</span
+                >
+              </summary>
+              <p>Earlier versions:</p>
+              <ul>
+                <li v-for="v in row.earlier" :key="v.id">
+                  <DocumentLinks :links="v.links" :label="v.label" />
+                </li>
+              </ul>
+            </details>
+          </template>
+        </DataTable>
+        <template v-else>
+          <h2>Records</h2>
+          <p>No agenda, minutes or recording has been found yet.</p>
+        </template>
 
-    <PressCoverage :about="meeting.id" />
+        <h2>Agenda</h2>
+        <AgendaList v-if="agenda.length" :items="agenda" />
+        <p v-else>No agenda items have been recorded for this meeting.</p>
+
+        <PressCoverage :about="meeting.id" />
+      </div>
+    </div>
   </template>
 </template>
 
 <style scoped>
+/* The record first; the meeting's facts beside it on wide screens. */
+.meeting-layout {
+  display: grid;
+  gap: 0 var(--space-5);
+}
+
+.meeting-layout__main > h2:first-child,
+.meeting-layout__main > :first-child {
+  margin-top: 0;
+}
+
+.meeting-layout__side :deep(h2) {
+  margin-top: var(--space-3);
+  font-size: var(--text-lg);
+}
+
+@media (min-width: 64rem) {
+  .meeting-layout {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+  }
+
+  .meeting-layout__side {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .meeting-layout__main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
 .versions > :not(summary) {
   min-width: 16rem;
   text-align: left;

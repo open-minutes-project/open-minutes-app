@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const locale = useLocale();
 const { data: review } = await useFetch("/api/admin/backfill");
 
 useHead({
@@ -25,7 +26,7 @@ const videos = computed(() =>
     id: v.youtube_id,
     title: v.title,
     url: `https://www.youtube.com/watch?v=${v.youtube_id}`,
-    published: formatMeetingDate(v.published_at, TIME_ZONE),
+    published: formatMeetingDate(v.published_at, TIME_ZONE, locale),
     reason: v.unmatched_reason ?? "Not checked yet",
   })),
 );
@@ -34,7 +35,7 @@ const videos = computed(() =>
 const meetings = computed(() =>
   (review.value?.withoutVideo ?? []).map((m) => ({
     id: m.id,
-    meeting: `${m.title}, ${formatMeetingDate(m.startAt, m.timeZone)}`,
+    meeting: `${m.title}, ${formatMeetingDate(m.startAt, m.timeZone, locale)}`,
     path: m.path,
     body: m.bodyName,
   })),

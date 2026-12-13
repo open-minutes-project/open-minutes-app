@@ -1,0 +1,274 @@
+<script setup lang="ts">
+const locale = useLocale();
+/** A filter shown in the search bar, sent as a query parameter while ticked. */
+interface ScopeToken {
+  name: string;
+  value: string;
+  kind: string;
+  label: string;
+}
+
+const route = useRoute();
+const onSearchPage = computed(() => route.path === "/search");
+
+/**
+ * Reads one query parameter as a string.
+ * @param name The parameter.
+ * @returns Its first value, or an empty string.
+ */
+function param(name: string): string {
+  const value = route.query[name];
+  const first = Array.isArray(value) ? value[0] : value;
+  return typeof first === "string" ? first : "";
+}
+
+/** Path sections that name a record the search can be scoped to. */
+const placeKinds: Record<string, "jurisdiction" | "body" | "meeting"> = {
+  jurisdictions: "jurisdiction",
+  bodies: "body",
+  meetings: "meeting",
+};
+
+/**
+ * The record to scope the search to: the one in the URL, or on the search
+ * page the narrowest one in the query.
+ */
+const place = computed(() => {
+  if (onSearchPage.value) {
+    for (const kind of ["meeting", "body", "jurisdiction"] as const) {
+      const id = param(kind);
+      if (id) return { kind, id };
+    }
+    return null;
+  }
+  const [, section = "", id] = route.path.split("/");
+  const kind = placeKinds[section];
+  return kind && id ? { kind, id } : null;
+});
+
+// Only this place and a few of its bodies: never the whole site.
+const { data: nav } = await useFetch("/api/nav", {
+  query: computed(() => place.value ?? {}),
+});
+
+/**
+ * Tokens for the place (body or jurisdiction) and meeting being viewed.
+ * @returns The place tokens, if any.
+ */
+function placeTokens(): ScopeToken[] {
+  const n = place.value && nav.value;
+  if (!n) return [];
+  const body = n.bodies.find((b) => b.id === n.bodyId);
+  const found: ScopeToken[] = [
+    body
+      ? { name: "body", value: body.id, kind: "body", label: body.name }
+      : {
+          name: "jurisdiction",
+          value: n.jurisdiction.id,
+          kind: "in",
+          label: n.jurisdiction.name,
+        },
+  ];
+  if (n.meeting) {
+    found.push({
+      name: "meeting",
+      value: n.meeting.id,
+      kind: "meeting",
+      label: formatDate(n.meeting.date, locale),
+    });
+  }
+  return found;
+}
+
+/**
+ * Tokens for the search page's own filters: record type and date range.
+ * @returns The filter tokens, if any.
+ */
+function filterTokens(): ScopeToken[] {
+  if (!onSearchPage.value) return [];
+  const found: ScopeToken[] = [];
+  const type = param("type");
+  if (type && artifactTypeLabels[type]) {
+    found.push({
+      name: "type",
+      value: type,
+      kind: "type",
+      label: artifactTypeLabels[type].toLowerCase(),
+    });
+  }
+  for (const [name, kind] of [
+    ["from", "from"],
+    ["to", "until"],
+  ] as const) {
+    const date = param(name);
+    if (date)
+      found.push({ name, value: date, kind, label: formatDate(date, locale) });
+  }
+  return found;
+}
+
+const tokens = computed<ScopeToken[]>(() => [
+  ...placeTokens(),
+  ...filterTokens(),
+]);
+
+const query = computed(() => (onSearchPage.value ? param("q") : ""));
+const sort = computed(() => (onSearchPage.value ? param("sort") : ""));
+const placeholder = computed(() =>
+  tokens.value.some((t) => t.name === "meeting")
+    ? "Search this meeting"
+    : tokens.value.length > 0
+      ? "Search what was said and decided here"
+      : "Search agendas, minutes and transcripts",
+);
+</script>
+
+<template>
+  <!-- A plain GET form: ticked filters are sent, unticked ones are not. -->
+  <form class="scoped-search" action="/search" method="get" role="search">
+    <div class="scoped-search__bar">
+      <svg
+        class="scoped-search__icon"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" />
+      </svg>
+      <fieldset v-if="tokens.length" class="scoped-search__scope">
+        <legend class="visually-hidden">Search only within</legend>
+        <label
+          v-for="token in tokens"
+          :key="token.name"
+          class="scoped-search__token"
+        >
+          <input
+            type="checkbox"
+            :name="token.name"
+            :value="token.value"
+            checked
+          />
+          <span class="scoped-search__kind">{{ token.kind }}</span>
+          {{ token.label }}
+        </label>
+      </fieldset>
+      <label for="site-search" class="visually-hidden">Search for</label>
+      <input
+        id="site-search"
+        class="scoped-search__input"
+        name="q"
+        type="search"
+        :value="query"
+        :placeholder="placeholder"
+        maxlength="200"
+      />
+      <input v-if="sort" type="hidden" name="sort" :value="sort" />
+      <button type="submit" class="button scoped-search__go">Search</button>
+    </div>
+    <p v-if="tokens.length" class="scoped-search__hint">
+      Results stay within the ticked filters. Untick one to search wider.
+    </p>
+  </form>
+</template>
+
+<style scoped>
+/*
+ * The search bar carries the page's place as filters, so searching from a
+ * meeting searches that meeting, and unticking widens the search.
+ */
+.scoped-search {
+  width: 100%;
+}
+
+.scoped-search__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0.3125rem 0.3125rem 0.3125rem 0.875rem;
+  border: var(--border-heavy);
+  background: var(--color-paper);
+}
+
+.scoped-search__icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 2.25;
+}
+
+.scoped-search__scope {
+  display: contents;
+}
+
+.scoped-search__token {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.75rem 0 0.5rem;
+  border: 2px solid var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.scoped-search__token input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--color-highlight);
+}
+
+/* Unticked: an outline only, so it reads as off. */
+.scoped-search__token:has(input:not(:checked)) {
+  border-style: dashed;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.scoped-search__token:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus-text);
+  box-shadow: 0 0 0 6px var(--color-focus);
+}
+
+.scoped-search__kind {
+  color: var(--color-highlight); /* 13.9:1 on black */
+  font-weight: 600;
+}
+
+.scoped-search__token:has(input:not(:checked)) .scoped-search__kind {
+  color: var(--color-ink-muted);
+}
+
+.scoped-search__input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 0;
+  font-size: var(--text-base);
+}
+
+.scoped-search__input::placeholder {
+  color: var(--color-ink-muted);
+  opacity: 1;
+}
+
+.scoped-search__go {
+  flex: none;
+  padding-inline: var(--space-3);
+}
+
+.scoped-search__hint {
+  max-width: none;
+  margin: 0.5rem 0 0;
+  font-size: var(--text-sm);
+}
+</style>

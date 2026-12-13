@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const locale = useLocale();
 const adminTime = useAdminTime();
 const { data: links } = await useFetch("/api/admin/links", {
   default: () => ({ records: [], press: [] }),
@@ -24,11 +25,11 @@ const rows = computed(() =>
     record: l.artifact.title ?? artifactLabel(l.artifact.type),
     status: l.status,
     url: l.url,
-    meeting: `${l.meeting.title}, ${formatMeetingDate(l.meeting.startAt, l.meeting.timeZone)}`,
+    meeting: `${l.meeting.title}, ${formatMeetingDate(l.meeting.startAt, l.meeting.timeZone, locale)}`,
     meetingPath: l.meetingPath,
     found: l.status === "moved" ? `Moved to ${l.finalUrl}` : (l.detail ?? ""),
     lastOk: l.lastOkAt
-      ? formatMeetingDate(l.lastOkAt, l.meeting.timeZone)
+      ? formatMeetingDate(l.lastOkAt, l.meeting.timeZone, locale)
       : "Never",
     cached: l.artifact.cached,
     archiveUrl: l.archiveUrl,

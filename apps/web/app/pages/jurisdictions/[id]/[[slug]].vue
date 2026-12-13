@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const locale = useLocale();
 const route = useRoute();
 
 const { data: jurisdiction } = await useFetch(
@@ -31,11 +32,11 @@ const details = computed(() => {
     { label: "Area", value: j.division.name },
     {
       label: "Founded",
-      value: j.foundingDate ? formatDate(j.foundingDate) : null,
+      value: j.foundingDate ? formatDate(j.foundingDate, locale) : null,
     },
     {
       label: "Dissolved",
-      value: j.dissolutionDate ? formatDate(j.dissolutionDate) : null,
+      value: j.dissolutionDate ? formatDate(j.dissolutionDate, locale) : null,
     },
     {
       label: "Website",

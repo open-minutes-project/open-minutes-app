@@ -1,7 +1,7 @@
 import type { Db } from "./index.ts";
 import { parseTypeId } from "./typeid.ts";
 
-/** Where the visitor is: the record in the URL the sidebar works from. */
+/** Where the visitor is: the record in the URL the search scope works from. */
 export type NavPlace =
   | { kind: "jurisdiction"; id: string }
   | { kind: "body"; id: string }
@@ -16,6 +16,23 @@ export interface NavContext {
   bodies: { id: string; name: string }[];
   /** Every body in the jurisdiction, subcommittees included. */
   total: number;
+  /** The meeting in view, with its local calendar date (`YYYY-MM-DD`). */
+  meeting: { id: string; date: string } | null;
+}
+
+/**
+ * A meeting's calendar date where it was held.
+ * @param startAt UTC ISO 8601.
+ * @param timeZone IANA time zone.
+ * @returns `YYYY-MM-DD`.
+ */
+function localDate(startAt: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(startAt));
 }
 
 /**
@@ -27,24 +44,47 @@ export interface NavContext {
 async function locate(
   db: Db,
   place: NavPlace,
-): Promise<{ jurisdictionId: string; bodyId: string | null } | undefined> {
+): Promise<
+  | {
+      jurisdictionId: string;
+      bodyId: string | null;
+      meeting: NavContext["meeting"];
+    }
+  | undefined
+> {
   if (!parseTypeId(place.id, place.kind)) return undefined;
   if (place.kind === "jurisdiction") {
-    return { jurisdictionId: place.id, bodyId: null };
+    return { jurisdictionId: place.id, bodyId: null, meeting: null };
   }
-  const query =
-    place.kind === "body"
-      ? db.selectFrom("body as b").where("b.id", "=", place.id)
-      : db
-          .selectFrom("meeting_body as mb")
-          .innerJoin("body as b", "b.id", "mb.body_id")
-          .where("mb.meeting_id", "=", place.id)
-          .orderBy("mb.position")
-          .limit(1);
-  const row = await query
-    .select(["b.id as bodyId", "b.jurisdiction_id as jurisdictionId"])
+  if (place.kind === "body") {
+    const row = await db
+      .selectFrom("body as b")
+      .where("b.id", "=", place.id)
+      .select(["b.id as bodyId", "b.jurisdiction_id as jurisdictionId"])
+      .executeTakeFirst();
+    return row && { ...row, meeting: null };
+  }
+  const row = await db
+    .selectFrom("meeting_body as mb")
+    .innerJoin("body as b", "b.id", "mb.body_id")
+    .innerJoin("meeting as m", "m.id", "mb.meeting_id")
+    .where("mb.meeting_id", "=", place.id)
+    .orderBy("mb.position")
+    .limit(1)
+    .select([
+      "b.id as bodyId",
+      "b.jurisdiction_id as jurisdictionId",
+      "m.start_at as startAt",
+      "m.time_zone as timeZone",
+    ])
     .executeTakeFirst();
-  return row;
+  return (
+    row && {
+      jurisdictionId: row.jurisdictionId,
+      bodyId: row.bodyId,
+      meeting: { id: place.id, date: localDate(row.startAt, row.timeZone) },
+    }
+  );
 }
 
 /**
@@ -99,5 +139,6 @@ export async function getNavContext(
     bodyId: found.bodyId,
     bodies,
     total: Number(count.total),
+    meeting: found.meeting,
   };
 }

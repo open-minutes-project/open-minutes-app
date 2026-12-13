@@ -35,7 +35,7 @@ function date(value: unknown): string | undefined {
 
 /**
  * Full-text search over meetings, agenda items and document titles. Takes
- * `q`, and optional `body`, `jurisdiction`, `from`, `to` (local dates),
+ * `q`, and optional `body`, `jurisdiction`, `meeting`, `from`, `to` (local dates),
  * `type` (document type), `sort` (`newest`) and `page`. Unknown filter values
  * are ignored rather than refused, so a stale link still shows results.
  * @param event The current request.
@@ -48,6 +48,7 @@ export default defineEventHandler(async (event) => {
     query: (text(query.q) ?? "").slice(0, 200),
     bodyId: text(query.body),
     jurisdictionId: text(query.jurisdiction),
+    meetingId: text(query.meeting),
     from: date(query.from),
     to: date(query.to),
     artifactType:

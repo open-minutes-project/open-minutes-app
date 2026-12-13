@@ -3,8 +3,9 @@ import { expect, test } from "@playwright/test";
 test("home page renders the site name read from D1", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Open Minutes Project" }),
+    page.getByRole("heading", { level: 1, name: "What did they decide?" }),
   ).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Open Minutes Project");
   await expect(page.getByTestId("db-status")).toHaveText(
     "Connected to the database.",
   );
