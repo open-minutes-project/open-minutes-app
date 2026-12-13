@@ -1,7 +1,8 @@
 /**
- * Better Auth's tables (migration 0002), split from `schema.ts` for length.
- * Better Auth reads and writes these itself; app code should only need to
- * read them. Dates are ISO 8601 text.
+ * Better Auth's tables (migration 0002), and the tables for what signed-in
+ * people do (ADR 0012): proposals, the audit trail and rate limits. Split
+ * from `schema.ts` for length. Better Auth reads and writes its own tables;
+ * app code writes only the columns it added. Dates are ISO 8601 text.
  */
 import type { Generated } from "kysely";
 
@@ -14,6 +15,14 @@ export interface AuthUserTable {
   created_at: string;
   updated_at: string;
   role: Generated<string>;
+  /** Set by an admin; a suspended person can't sign in or propose. */
+  suspended_at: string | null;
+  suspended_reason: string | null;
+  /** A reader's request to become a contributor, in their words. */
+  contributor_request: string | null;
+  contributor_requested_at: string | null;
+  /** 1 to email a contributor when their proposal is decided. */
+  notify_decisions: Generated<number>;
 }
 
 export interface AuthSessionTable {
@@ -57,4 +66,58 @@ export interface AuthRateLimitTable {
   key: string;
   count: number;
   last_request: number;
+}
+
+export type ProposalKind = "meeting" | "press" | "report";
+
+export type ProposalStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "withdrawn"
+  | "closed";
+
+/** A change a contributor asks for, or a problem a reader reports. */
+export interface ProposalTable {
+  id: string;
+  kind: ProposalKind;
+  /** The record it's about: any TypeID. */
+  target_id: string;
+  /** JSON object: field → proposed value. Empty for reports. */
+  changes: string;
+  /** JSON object: the same fields' values when proposed. */
+  base: string;
+  reason: string;
+  evidence_url: string | null;
+  status: ProposalStatus;
+  proposed_by: string;
+  created_at: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+}
+
+/** One change or decision by a person. Append-only. */
+export interface AuditEventTable {
+  id: string;
+  actor_id: string;
+  actor_role: string;
+  action: string;
+  target_id: string;
+  field: string | null;
+  /** JSON. */
+  before: string | null;
+  /** JSON. */
+  after: string | null;
+  proposal_id: string | null;
+  note: string | null;
+  evidence_url: string | null;
+  at: string;
+}
+
+/** A fixed-window counter for one rate limit key. */
+export interface RateCounterTable {
+  key: string;
+  window_start: string;
+  count: number;
 }

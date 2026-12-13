@@ -55,6 +55,14 @@ async function signOut(): Promise<void> {
       meeting platform, and an editor to write and test new code.
     </li>
     <li>
+      <NuxtLink to="/admin/people">People</NuxtLink>: who has signed in,
+      requests to contribute, roles and suspensions.
+    </li>
+    <li>
+      <NuxtLink to="/review">Review</NuxtLink>: contributors' suggestions and
+      readers' problem reports.
+    </li>
+    <li>
       <NuxtLink to="/admin/press">Press coverage</NuxtLink>: news articles
       linked to meetings, agenda items, bodies and people.
     </li>
@@ -92,7 +100,7 @@ async function signOut(): Promise<void> {
       :items="[
         {
           label: 'Sent this month',
-          value: `${email.month.total} of ${email.included} included (${email.month.sent.notice} notices, ${email.month.sent.confirmation} confirmations, ${email.month.sent.alert} alerts)`,
+          value: `${email.month.total} of ${email.included} included (${email.month.sent.notice} notices, ${email.month.sent.confirmation} confirmations, ${email.month.sent.alert} alerts, ${email.month.sent['sign-in']} sign-in links, ${email.month.sent.decision} decisions)`,
         },
         { label: 'Failed this month', value: String(email.month.failed) },
         {

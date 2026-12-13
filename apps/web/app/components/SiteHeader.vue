@@ -2,11 +2,28 @@
 const { data: site } = await useFetch("/api/site");
 const siteName = computed(() => site.value?.name ?? "Open Minutes Project");
 const route = useRoute();
+const { viewer, can } = useViewer();
 
-const links = [
+const links = computed(() => [
   { label: "Places", to: "/jurisdictions", sections: ["/jurisdictions"] },
   { label: "Search", to: "/search", sections: ["/search"] },
-];
+  ...(can("review")
+    ? [
+        {
+          label:
+            viewer.value.pendingReviews > 0
+              ? `Review (${viewer.value.pendingReviews})`
+              : "Review",
+          to: "/review",
+          sections: ["/review"],
+        },
+        { label: "Admin", to: "/admin", sections: ["/admin"] },
+      ]
+    : []),
+  viewer.value.role === "public"
+    ? { label: "Sign in", to: "/sign-in", sections: ["/sign-in"] }
+    : { label: "Your account", to: "/account", sections: ["/account"] },
+]);
 
 /**
  * Whether the visitor is in this link's part of the site.
@@ -102,7 +119,8 @@ function current(sections: string[]): boolean {
 
 .site-header__nav {
   display: flex;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
 }
 
 .site-header__nav a,

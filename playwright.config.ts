@@ -29,7 +29,7 @@ export default defineConfig({
     command: [
       "pnpm --filter @pma/web migrate:local",
       `ADMIN_PASSWORD='${e2eAdmin.password}' pnpm admin:create --email ${e2eAdmin.email}`,
-      `pnpm --filter @pma/web preview --var BETTER_AUTH_SECRET:${e2eSecret}`,
+      `pnpm --filter @pma/web preview --var BETTER_AUTH_SECRET:${e2eSecret} --var E2E_OUTBOX:1`,
     ].join(" && "),
     url: baseURL,
     reuseExistingServer: !isCI,

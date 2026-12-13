@@ -12,14 +12,29 @@ export function isAdminPath(path: string): boolean {
 
 /**
  * Where to go after signing in, from the `next` query parameter. Only admin
- * paths are allowed, so the parameter can't send anyone off-site.
+ * paths and the review queue are allowed, so the parameter can't send
+ * anyone off-site.
  * @param next The raw `next` query value.
  * @returns A safe admin path.
  */
 export function afterSignInPath(next: unknown): string {
   return typeof next === "string" &&
-    isAdminPath(next) &&
+    (isAdminPath(next) || next === "/review" || next.startsWith("/review?")) &&
     !next.startsWith(SIGN_IN_PATH)
     ? next
     : "/admin";
+}
+
+/**
+ * Whether a page is only for signed-in people (any role).
+ * @param path A route path.
+ * @returns `true` for the account page and the suggest and report forms.
+ */
+export function isSignedInPath(path: string): boolean {
+  return (
+    path === "/account" ||
+    path === "/report" ||
+    path === "/press/suggest" ||
+    /^\/meetings\/[^/]+\/suggest$/u.test(path)
+  );
 }

@@ -1,8 +1,5 @@
 import { emailVolume, subscriptionCounts, type EmailVolume } from "@pma/db";
 
-/** Emails a month included with Workers Paid; then $0.35 per 1,000. */
-const INCLUDED_PER_MONTH = 3000;
-
 /**
  * This month's email volume against the budget, and how many people are
  * subscribed (docs/research/email-provider.md). Never lists addresses.
@@ -28,6 +25,6 @@ export default defineEventHandler(
       emailVolume(db, monthStart),
       subscriptionCounts(db),
     ]);
-    return { month, included: INCLUDED_PER_MONTH, subscriptions };
+    return { month, included: EMAILS_PER_MONTH, subscriptions };
   },
 );

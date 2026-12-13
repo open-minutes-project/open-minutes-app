@@ -5,11 +5,14 @@
 import type { Generated } from "kysely";
 
 import type {
+  AuditEventTable,
   AuthAccountTable,
   AuthRateLimitTable,
   AuthSessionTable,
   AuthUserTable,
   AuthVerificationTable,
+  ProposalTable,
+  RateCounterTable,
 } from "./schema-auth.ts";
 import type { ArtifactRuleTable } from "./schema-coverage.ts";
 import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
@@ -221,6 +224,7 @@ export interface Database {
   artifact: ArtifactTable;
   artifact_rule: ArtifactRuleTable;
   artifact_version: ArtifactVersionTable;
+  audit_event: AuditEventTable;
   auth_user: AuthUserTable;
   auth_session: AuthSessionTable;
   auth_account: AuthAccountTable;
@@ -250,6 +254,8 @@ export interface Database {
   recording_channel: RecordingChannelTable;
   press_item: PressItemTable;
   press_link: PressLinkTable;
+  proposal: ProposalTable;
+  rate_counter: RateCounterTable;
   raw_payload: RawPayloadTable;
   search_entry: SearchEntryTable;
   search_index: SearchIndexTable;

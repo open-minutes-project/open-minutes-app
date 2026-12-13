@@ -76,6 +76,7 @@ Sparq
 strftime
 Subcomponents
 subrip
+TOTP
 TZOFFSETFROM
 TZOFFSETTO
 UCDZICB

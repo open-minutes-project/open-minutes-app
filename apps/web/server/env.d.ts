@@ -24,6 +24,11 @@ export interface CloudflareEnv {
    * `scripts/deploy.ts`); `.dev.vars` locally.
    */
   BETTER_AUTH_SECRET?: string;
+  /**
+   * "1" only on the e2e server: sign-in links are kept for the tests instead
+   * of emailed (`server/api/e2e/`). Never set in production.
+   */
+  E2E_OUTBOX?: string;
 }
 
 declare module "h3" {
@@ -34,5 +39,7 @@ declare module "h3" {
     };
     /** Set by `server/middleware/admin.ts` on `/api/admin/` requests. */
     admin?: SessionUser;
+    /** The signed-in user, once `getSessionUser` has looked; null if none. */
+    sessionUser?: SessionUser | null;
   }
 }

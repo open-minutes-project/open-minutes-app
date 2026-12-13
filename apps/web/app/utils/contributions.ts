@@ -1,0 +1,60 @@
+/** Words for proposals and roles, shared by the account and review pages. */
+
+import { formatMeetingTime } from "./dates";
+
+export const proposalStatusLabels: Record<string, string> = {
+  pending: "Waiting for review",
+  approved: "Approved",
+  rejected: "Not accepted",
+  withdrawn: "Withdrawn",
+  closed: "Handled",
+};
+
+export const proposalKindLabels: Record<string, string> = {
+  meeting: "Change to meeting details",
+  press: "News article",
+  report: "Problem report",
+};
+
+export const roleLabels: Record<string, string> = {
+  reader: "Reader",
+  contributor: "Contributor",
+  admin: "Admin",
+};
+
+export const meetingFieldLabels: Record<string, string> = {
+  title: "Title",
+  status: "Status",
+  start_at: "Date and time",
+  location: "Where",
+};
+
+export const meetingStatusLabels: Record<string, string> = {
+  scheduled: "Scheduled",
+  held: "Held",
+  cancelled: "Cancelled",
+  rescheduled: "Rescheduled",
+};
+
+/**
+ * Shows a meeting field's value to people.
+ * @param field The column, such as `start_at`.
+ * @param value The stored value.
+ * @param timeZone The meeting's time zone.
+ * @param locale From `useLocale()`.
+ * @returns Text; "(none)" for an empty value.
+ */
+export function showMeetingValue(
+  field: string,
+  value: unknown,
+  timeZone: string | null,
+  locale: string,
+): string {
+  if (value === null || value === undefined || value === "") return "(none)";
+  if (field === "start_at" && typeof value === "string" && timeZone) {
+    return formatMeetingTime(value, timeZone, locale);
+  }
+  if (field === "status")
+    return meetingStatusLabels[String(value)] ?? String(value);
+  return String(value);
+}

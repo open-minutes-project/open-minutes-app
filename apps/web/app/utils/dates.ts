@@ -152,3 +152,33 @@ export function formatTimestamp(
     timeZone,
   }).format(new Date(instant));
 }
+
+/**
+ * An instant's wall-clock date and time in a zone, for date and time inputs.
+ * Not for display: inputs take these fixed formats whatever the locale.
+ * @param instant UTC ISO 8601.
+ * @param timeZone IANA time zone.
+ * @returns `{ date: "YYYY-MM-DD", time: "HH:mm" }`.
+ */
+export function inputDateTime(
+  instant: string,
+  timeZone: string,
+): { date: string; time: string } {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date(instant))
+      .map((p) => [p.type, p.value]),
+  );
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
+}

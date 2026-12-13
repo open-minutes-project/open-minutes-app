@@ -1,18 +1,24 @@
-import { getMeeting } from "@pma/db";
+import { getMeeting, listCorrections } from "@pma/db";
 
 /**
  * One meeting with its bodies, agenda and artifacts.
  * @param event The current request; `id` is a meeting TypeID.
- * @returns The meeting, with canonical paths for every linked record.
+ * @returns The meeting, with canonical paths for every linked record, and
+ *   the corrections people made to it.
  */
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") ?? "";
-  const meeting = await getMeeting(useDb(event), id);
+  const db = useDb(event);
+  const [meeting, corrections] = await Promise.all([
+    getMeeting(db, id),
+    listCorrections(db, id),
+  ]);
   if (!meeting) {
     throw createError({ statusCode: 404, statusMessage: "No such meeting" });
   }
   return Object.assign(meeting, {
     path: meetingPath(meeting),
+    corrections,
     rescheduledTo: meeting.rescheduledTo
       ? Object.assign(meeting.rescheduledTo, {
           path: meetingPath(meeting.rescheduledTo),

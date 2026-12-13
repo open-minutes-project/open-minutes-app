@@ -50,6 +50,9 @@ importers:
       '@pma/plugins':
         specifier: workspace:*
         version: link:../../packages/plugins
+      '@pma/source-sdk':
+        specifier: workspace:*
+        version: link:../../packages/source-sdk
       kysely:
         specifier: ^0.29.9
         version: 0.29.9

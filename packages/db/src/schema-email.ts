@@ -3,7 +3,12 @@
  * split for length.
  */
 
-export type EmailKind = "alert" | "confirmation" | "notice";
+export type EmailKind =
+  | "alert"
+  | "confirmation"
+  | "notice"
+  | "sign-in"
+  | "decision";
 
 /** One email the app tried to send, for the sending budget. No addresses. */
 export interface EmailSendTable {

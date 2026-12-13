@@ -19,7 +19,10 @@ if (!meeting.value) {
 // IDs are permanent; the slug follows the current title and date. Send old or
 // missing slugs to the canonical URL.
 if (route.path !== meeting.value.path) {
-  await navigateTo(meeting.value.path, { redirectCode: 301, replace: true });
+  await navigateTo(
+    { path: meeting.value.path, query: route.query },
+    { redirectCode: 301, replace: true },
+  );
 }
 
 const m = computed(() => meeting.value!);
@@ -161,6 +164,8 @@ const agenda = computed<AgendaEntry[]>(() => {
       </p>
     </PageHeading>
 
+    <ChangedNotice />
+
     <div class="meeting-layout">
       <aside class="meeting-layout__side" aria-label="About this meeting">
         <DetailList :items="details" />
@@ -193,6 +198,12 @@ const agenda = computed<AgendaEntry[]>(() => {
           </ul>
           <p v-else>The agenda didn't cite an authority.</p>
         </template>
+
+        <CorrectionHistory
+          :corrections="meeting.corrections"
+          :time-zone="meeting.timeZone"
+        />
+        <ContributeLinks :about="meeting.id" meeting />
       </aside>
       <div class="meeting-layout__main">
         <DataTable
