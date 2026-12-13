@@ -94,7 +94,7 @@ const schemaOptions = {
 export function authOptions(config: AuthConfig) {
   return {
     ...schemaOptions,
-    appName: "Public Meetings",
+    appName: "Open Minutes Project",
     baseURL: config.baseURL,
     basePath: "/api/auth",
     secret: config.secret,

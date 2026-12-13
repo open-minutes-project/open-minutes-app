@@ -55,6 +55,7 @@ nosniff
 nullary
 nuxt
 opencivicdata
+openminutesproject
 oxfmt
 oxlint
 Popolo
