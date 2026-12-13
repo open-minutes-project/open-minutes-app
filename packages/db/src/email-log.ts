@@ -78,7 +78,7 @@ export async function emailVolume(db: Db, since: string): Promise<EmailVolume> {
     .groupBy(["kind", "status"])
     .execute();
   const volume: EmailVolume = {
-    sent: { alert: 0, confirmation: 0, notice: 0 },
+    sent: { alert: 0, confirmation: 0, notice: 0, "sign-in": 0, decision: 0 },
     total: 0,
     failed: 0,
   };

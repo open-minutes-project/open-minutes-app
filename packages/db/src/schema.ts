@@ -11,6 +11,11 @@ import type {
   AuthUserTable,
   AuthVerificationTable,
 } from "./schema-auth.ts";
+import type {
+  AuditEventTable,
+  ProposalTable,
+  RateCounterTable,
+} from "./schema-contributions.ts";
 import type { ArtifactRuleTable } from "./schema-coverage.ts";
 import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
 import type {
@@ -44,6 +49,7 @@ import type {
 } from "./schema-transcripts.ts";
 
 export type * from "./schema-auth.ts";
+export type * from "./schema-contributions.ts";
 export type * from "./schema-coverage.ts";
 export type * from "./schema-email.ts";
 export type * from "./schema-meetings.ts";
@@ -221,6 +227,7 @@ export interface Database {
   artifact: ArtifactTable;
   artifact_rule: ArtifactRuleTable;
   artifact_version: ArtifactVersionTable;
+  audit_event: AuditEventTable;
   auth_user: AuthUserTable;
   auth_session: AuthSessionTable;
   auth_account: AuthAccountTable;
@@ -250,6 +257,8 @@ export interface Database {
   recording_channel: RecordingChannelTable;
   press_item: PressItemTable;
   press_link: PressLinkTable;
+  proposal: ProposalTable;
+  rate_counter: RateCounterTable;
   raw_payload: RawPayloadTable;
   search_entry: SearchEntryTable;
   search_index: SearchIndexTable;

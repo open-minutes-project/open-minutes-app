@@ -200,3 +200,82 @@ describe("adminSql", () => {
     ).rejects.toThrow(/email/u);
   });
 });
+
+describe("email-link sign-in", () => {
+  const sent: { email: string; token: string }[] = [];
+  let linkAuth: Auth;
+
+  beforeAll(() => {
+    linkAuth = createAuth({
+      ...config(testDb),
+      sendSignInLink: async ({ email, token }) => {
+        sent.push({ email, token });
+      },
+    });
+  });
+
+  /**
+   * Asks for a link, then follows it, as a reader would.
+   * @param email The address.
+   * @returns The session cookie, or an empty string when refused.
+   */
+  async function signInByLink(email: string): Promise<string> {
+    const ip = `203.0.113.${nextIp++}`;
+    const ask = await linkAuth.handler(
+      new Request(`${baseURL}/api/auth/sign-in/magic-link`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: baseURL,
+          "cf-connecting-ip": ip,
+        },
+        body: JSON.stringify({ email, callbackURL: "/account" }),
+      }),
+    );
+    expect(ask.status).toBe(200);
+    const { token } = sent.at(-1)!;
+    const verify = await linkAuth.handler(
+      new Request(
+        `${baseURL}/api/auth/magic-link/verify?token=${token}&callbackURL=/account`,
+        { headers: { "cf-connecting-ip": ip } },
+      ),
+    );
+    return (verify.headers.get("set-cookie") ?? "").includes("session_token")
+      ? sessionCookie(verify)
+      : "";
+  }
+
+  test("the first sign-in creates a reader", async () => {
+    const cookie = await signInByLink("reader@example.org");
+    const session = await linkAuth.api.getSession({
+      headers: new Headers({ cookie }),
+    });
+    expect(session?.user.email).toBe("reader@example.org");
+    expect(session?.user.role).toBe("reader");
+    expect(isAdmin(session?.user)).toBe(false);
+  });
+
+  test("a suspended person can't start a session", async () => {
+    await testDb.db
+      .updateTable("auth_user")
+      .set({ suspended_at: "2026-12-13T00:00:00Z" })
+      .where("email", "=", "reader@example.org")
+      .execute();
+    expect(await signInByLink("reader@example.org")).toBe("");
+  });
+
+  test("without a sender, links are refused", async () => {
+    const response = await auth.handler(
+      new Request(`${baseURL}/api/auth/sign-in/magic-link`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: baseURL,
+          "cf-connecting-ip": `203.0.113.${nextIp++}`,
+        },
+        body: JSON.stringify({ email: "x@example.org" }),
+      }),
+    );
+    expect(response.ok).toBe(false);
+  });
+});
