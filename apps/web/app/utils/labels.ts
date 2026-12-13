@@ -63,6 +63,29 @@ export const artifactTypeLabels: Record<string, string> = {
 };
 
 /**
+ * Where a transcript's text came from (ADR 0004). None of them is an official
+ * record unless it says so.
+ */
+export const transcriptOriginLabels: Record<string, string> = {
+  official: "Official transcript",
+  platform_captions: "Automatic captions",
+  machine: "Machine transcription",
+};
+
+/**
+ * Formats an offset into a recording.
+ * @param ms Milliseconds from the start.
+ * @returns Such as "1:02:03" or "4:05".
+ */
+export function formatOffset(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+/**
  * Names an artifact by type, saying whether minutes are draft or approved.
  * @param type The artifact type.
  * @param stage The current version's minutes stage, if any.

@@ -61,8 +61,13 @@ export default defineEventHandler(async (event) => {
       const meeting = meetingPath(r.meeting);
       const anchor =
         r.kind === "agenda_item" ? r.id : (r.agendaItemId ?? undefined);
+      const transcript = r.artifactType === "transcript";
       return Object.assign(r, {
-        path: anchor ? `${meeting}#${anchor}` : meeting,
+        path: transcript
+          ? `/meetings/${r.meeting.id}/transcript`
+          : anchor
+            ? `${meeting}#${anchor}`
+            : meeting,
         meetingPath: meeting,
       });
     }),

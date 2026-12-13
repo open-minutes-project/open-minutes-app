@@ -56,6 +56,7 @@ const records = computed(() =>
         id: a.id,
         record: artifactLabel(a.type, current.stage),
         links: documentLinks(a.type, current),
+        origin: a.origin ? transcriptOriginLabels[a.origin] : null,
         format: formatName(current.mediaType),
         retrieved: formatMeetingDate(
           current.link?.checkedAt ?? current.retrievedAt,
@@ -199,6 +200,12 @@ const agenda = computed<AgendaEntry[]>(() => {
           :label="row.record"
           :format="row.format"
         />
+        <template v-if="row.origin">
+          <br /><AppTag tone="yellow">{{ row.origin }}</AppTag>
+          <NuxtLink :to="`/meetings/${meeting.id}/transcript`"
+            >Read the transcript</NuxtLink
+          >
+        </template>
       </template>
       <template #cell-versions="{ row }">
         <template v-if="row.earlier.length === 0">1</template>

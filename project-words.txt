@@ -33,6 +33,7 @@ HACC
 happyvalleyor
 highbond
 hjkmnp
+HSTS
 ical
 Kaen
 Kysely
@@ -71,6 +72,7 @@ shfmt
 Sparq
 strftime
 Subcomponents
+subrip
 TZOFFSETFROM
 TZOFFSETTO
 UCDZICB
@@ -85,6 +87,7 @@ videolink
 VTIMEZONE
 WCAG
 webcal
+WEBVTT
 workerd
 youtu
 ysdc
