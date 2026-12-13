@@ -44,7 +44,16 @@ same on every push.
   nothing beyond the records (ADR 0010).
 - `packages/plugins`: the plugin registry (`src/registry.ts`; register new
   plugins there), shared by the ingest Worker and the admin sources pages, which
-  check settings against each plugin's `configSchema`.
+  check settings against each plugin's `configSchema`. Every plugin runs in a
+  Dynamic Worker sandbox (ADR 0011): `pnpm build:plugins` bundles them for the
+  ingest Worker (`workers/ingest/src/sandbox*.ts`, `plugin-service.ts`); admins
+  can also write plugin code at `/admin/plugins` (`plugin_version`).
+- `packages/legal`: each state's open meetings act, citation styles, OCD
+  division IDs and time zones. Nothing in core may assume one state.
+- Body choices are host settings, not plugin settings: `source_body` mappings,
+  `source.title_rules`, and per-body `recording_channel` rows
+  (`workers/ingest/src/recordings.ts`). Plugins implement `detect` and
+  `listBodies` so `/admin/governments/new` can set up a government without code.
 - `workers/ingest`: import Worker. A cron queues one import per enabled
   `source`; the queue consumer runs it (`src/run.ts`): raw payloads go to R2,
   plugin output is validated, and each meeting is written in one D1 batch.

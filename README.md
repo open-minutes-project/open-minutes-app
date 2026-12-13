@@ -43,12 +43,15 @@ locally, so the dev server reads the same local D1 as `wrangler dev`.
 | `pnpm fix`                       | Auto-fix lint and formatting                      |
 | `pnpm typecheck`                 | TypeScript in every package                       |
 | `pnpm test`                      | Unit tests (Vitest)                               |
-| `pnpm build`                     | Build the web app for Workers                     |
+| `pnpm build`                     | Bundle plugins, then build the web app            |
+| `pnpm build:plugins`             | Bundle plugins for the ingest Worker's sandboxes  |
 | `pnpm test:e2e`                  | Serve the build in workerd and run Playwright     |
 | `pnpm --filter @pma/web preview` | Serve the production build at port 3000           |
 
 `pnpm test:e2e` needs `pnpm build` first and a Playwright browser
-(`pnpm exec playwright install chromium`).
+(`pnpm exec playwright install chromium`). Run `pnpm build:plugins` before
+`wrangler dev` in `workers/ingest`: the ingest Worker imports the generated
+plugin bundles (ADR 0011).
 
 ## Migrations
 
