@@ -65,9 +65,9 @@ const filtered = computed(() => Boolean(find.value || kind.value));
       />
     </div>
     <div class="finder__field">
-      <label for="find-kind">Kind</label>
+      <label for="find-kind">Type</label>
       <select id="find-kind" name="kind">
-        <option value="">Any kind</option>
+        <option value="">Any type</option>
         <option v-for="k in kinds" :key="k" :value="k" :selected="k === kind">
           {{ jurisdictionKindLabels[k] ?? k }}
         </option>
@@ -83,7 +83,7 @@ const filtered = computed(() => Boolean(find.value || kind.value));
 
   <DataTable
     v-if="shown.length > 0"
-    :caption="filtered ? 'Matching jurisdictions' : 'All jurisdictions'"
+    :caption="filtered ? 'Matching places' : 'All jurisdictions'"
     :columns="columns"
     :rows="shown"
     row-key="id"
@@ -96,7 +96,7 @@ const filtered = computed(() => Boolean(find.value || kind.value));
       {{ jurisdictionKindLabels[row.classification] }}
     </template>
   </DataTable>
-  <p v-else>No jurisdictions match. Try fewer words.</p>
+  <p v-else>No places match. Try fewer words.</p>
 </template>
 
 <style scoped>

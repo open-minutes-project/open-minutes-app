@@ -82,7 +82,7 @@ test("the jurisdiction list can be narrowed by name", async ({ page }) => {
   await page.getByLabel("Name or area").fill("housing");
   await page.getByRole("button", { name: "Show" }).click();
   await expect(page).toHaveURL(/find=housing/u);
-  const table = page.getByRole("table", { name: "Matching jurisdictions" });
+  const table = page.getByRole("table", { name: "Matching places" });
   await expect(table.getByRole("rowheader")).toHaveText([
     "Housing Authority of Clackamas County",
   ]);
