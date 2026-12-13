@@ -269,6 +269,57 @@ const rows: {
     ]"
   />
 
+  <h2>Form fields</h2>
+  <p>
+    A label, an optional hint and an error, wired for screen readers. Every form
+    is a plain post, so it works without JavaScript.
+  </p>
+  <FormField label="Title" hint="As the agenda gives it.">
+    <template #default="f">
+      <input
+        :id="f.id"
+        value="Business Meeting"
+        :aria-describedby="f.describedby"
+      />
+    </template>
+  </FormField>
+  <FormField
+    label="Where can this be seen?"
+    optional
+    error="Enter a link starting with https://"
+  >
+    <template #default="f">
+      <input
+        :id="f.id"
+        type="url"
+        value="example.gov"
+        :aria-invalid="f.invalid"
+        :aria-describedby="f.describedby"
+      />
+    </template>
+  </FormField>
+
+  <h2>Notices</h2>
+  <StatusNotice title="Thanks. Your suggestion was sent for review">
+    <p>An admin will check it.</p>
+  </StatusNotice>
+
+  <h2>Corrections</h2>
+  <CorrectionHistory
+    time-zone="America/Los_Angeles"
+    :corrections="[
+      {
+        field: 'location',
+        before: 'City Hall',
+        after: 'Public Services Building, Room 1',
+        by: 'contributor',
+        note: 'The county moved the meeting.',
+        evidenceUrl: 'https://example.gov/notice',
+        at: '2026-12-13T20:00:00Z',
+      },
+    ]"
+  />
+
   <h2>Search matches</h2>
   <p>
     <HighlightedText

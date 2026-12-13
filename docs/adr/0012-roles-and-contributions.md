@@ -1,6 +1,9 @@
 # Four roles; contributions are proposals an admin approves, shown in place
 
-Status: proposed (Hunter, 2026-12-13). Nothing here is built yet.
+Status: accepted (Hunter, 2026-12-13). Hunter chose account-free alerts with
+optional sign-in, contributors granted by admins only, and public history that
+says "a contributor" rather than a name. Steps 1 and 2 of the build order are
+built; "Not built yet" below lists the rest.
 
 Until now the site had two kinds of visitor: anonymous people, who read, and one
 admin, who changes things under `/admin` (ADR 0007). Hunter wants editing to
@@ -45,9 +48,13 @@ a reader's alerts page simply lists the confirmed `email_subscription` rows for
 their verified address; no rows move. Signing in again with the same address is
 the same account.
 
-Admins keep email and password, and gain a second factor (Better Auth's
-`twoFactor`, TOTP) before anyone else is made an admin. Contributors may add
-one.
+The email links to `/sign-in/confirm`, which asks for a click before signing in,
+so mail scanners that follow links don't use it up. Tokens are stored hashed and
+work once, for 15 minutes.
+
+Admins keep email and password, made only by `pnpm admin:create`; the people
+page can't make or unmake an admin. A second factor for admins (Better Auth's
+`twoFactor`) should come before a second admin is added.
 
 ## What contributors can propose
 
@@ -131,13 +138,13 @@ us, without making volunteers public.
 - **Rate limits** live in D1 (`auth_rate_limit` for Better Auth's own routes, a
   counter table for ours): email links, 3 per address and 10 per IP per hour;
   reports, 10 per reader per day; proposals, 50 per contributor per day and at
-  most 25 pending at once. Admins can change these in `app_meta`.
-- **Bots**: Cloudflare Turnstile on the sign-in, subscribe and report forms
-  (free, no tracking cookies). The forms still work without JavaScript by
-  falling back to the rate limits alone.
+  most 25 pending at once (`rate_counter`, and counts of `proposal`).
+- **Bots**: the limits above, and contributor by grant only. Cloudflare
+  Turnstile on the sign-in and report forms is the next step if bots show up; it
+  needs a widget and keys, and the forms must keep working without it.
 - **Content**: proposals are plain text and URLs, never HTML or Markdown; URLs
-  must be `https`, and are shown as text until approved. Changes are checked
-  with the same validation the importer uses.
+  must be `https` (`http` is allowed for news articles), and links from
+  proposals carry `rel="nofollow"`.
 - **Cleanup**: suspending someone rejects their pending proposals in one step
   and leaves their approved changes (which an admin can undo one by one from the
   audit trail).
@@ -148,22 +155,40 @@ us, without making volunteers public.
 
 ## Where things live
 
-- In-page controls: meeting, public body, Place and person pages, built from
-  shared components (`SuggestChange`, `ReportProblem`, `CorrectedMark`) added to
-  `/design-system` and checked by axe.
-- `/account`: a reader's alerts, their proposals (contributors) and a sign-out.
+- In-page controls: `ContributeLinks` ("Improve this page") on meeting and
+  public body pages, `CorrectionHistory` on meeting pages, and `ChangedNotice`
+  after a form redirects back. Pages ask `useViewer()` (`/api/viewer`) what the
+  visitor may do. Every form is a plain post, so it works without JavaScript.
+- Sign-in: `/sign-in`, `/sign-in/sent`, `/sign-in/confirm`; the e2e server keeps
+  links instead of emailing them (`E2E_OUTBOX`, never set in production).
+- `/account`: alerts with a stop button each, the request to contribute, the
+  person's suggestions (withdraw while pending), decision emails on or off.
+- `/meetings/{id}/suggest`, `/press/suggest?about=`, `/report?about=`: the
+  forms, labelled "Edit" and applied at once for admins.
 - `/review`: the queue (admins). `/admin/people`: roles and suspensions.
 - `/admin` keeps the tools that aren't about one page: sources, plugins, Add a
   government, recordings backfill, link health, email budget.
-- Server: `server/api/proposals/` (contributors; `can()` per route),
-  `server/api/review/` (admins), with query helpers in `packages/db`.
+- Server: form posts under `server/routes/proposals/`, `routes/review/`,
+  `routes/account/` and `routes/sign-in/`, each checking `can()`; query helpers
+  in `packages/db` (`proposals.ts`, `meeting-edits.ts`, `audit.ts`,
+  `accounts.ts`, `rate-limits.ts`).
 
 ## Build order
 
 1. Roles, `can()`, email-link sign-in, `/account` with alerts, role management.
-2. Proposals and the queue for meeting corrections and press, the audit trail,
-   the "Corrected" mark, rate limits and Turnstile.
-3. Record links, places, recording channels; reports.
+   **Built.**
+2. Proposals and the queue for meeting corrections and news articles, reports,
+   the audit trail, the "Corrected" history and rate limits. **Built.**
+3. Record links, public bodies and places, recording channels.
+
+### Not built yet
+
+- Proposal kinds 2, 4 and 5 above (record links, new public bodies or places,
+  recording channels), and "Held by" corrections (which body held a meeting is a
+  relation, not a field, so it needs its own change type).
+- Turnstile, and a second factor for admins.
+- Undoing a change from the audit trail; for now an admin edits the field back,
+  which is itself recorded.
 
 ## Wording
 

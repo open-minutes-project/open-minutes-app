@@ -28,7 +28,13 @@ same on every push.
 - `packages/auth`: Better Auth config shared by the web app and its tests.
   Admin-only server routes go under `server/api/admin/`, which
   `server/middleware/admin.ts` guards; admin pages go under `app/pages/admin/`.
-  Better Auth's tables are ordinary migrations (ADR 0007).
+  Better Auth's tables are ordinary migrations (ADR 0007). Roles (ADR 0012):
+  public, reader (email-link sign-in), contributor, admin; what each may do is
+  `can()` in `packages/auth/src/roles.ts`. Pages show controls from
+  `useViewer()`; every write checks `requireCan(event, action)` on the server.
+  Contributors' changes are `proposal` rows an admin approves at `/review`;
+  every change by a person is an append-only `audit_event`, and a changed
+  meeting field is locked in `field_provenance` so imports keep it.
 - `packages/feeds`: iCalendar and RSS builders for each body's feeds, served
   from `apps/web/server/routes/bodies/[id]/`. Pure functions, so unit-tested.
 - `packages/email`: the `EmailSender` interface (Cloudflare Email Service

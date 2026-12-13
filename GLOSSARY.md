@@ -109,3 +109,22 @@ scheme and value. _Avoid_: Source ID, foreign key
 
 **Extras**: Fields specific to one platform or **Jurisdiction**, kept on a
 record until enough **Sources** share them to deserve a real field.
+
+## People and contributions
+
+**Reader**: Someone signed in by email link. Sees their email updates in one
+place and can report problems. Email updates themselves need no account.
+_Avoid_: User, member, subscriber (for the account)
+
+**Contributor**: A **Reader** an admin trusts to suggest changes. Their changes
+wait for an admin. _Avoid_: Editor, volunteer (as a role)
+
+**Admin**: Someone who can change anything, approve **Proposals**, and use the
+admin tools. _Avoid_: Moderator (as a role; it names a **Provenance** setter)
+
+**Proposal**: A change a **Contributor** asks for, or a problem a **Reader**
+reports, waiting for an admin. Shown to people as a "suggestion" or "report".
+_Avoid_: Edit request, ticket
+
+**Audit event**: One change or decision by a person, kept forever. Corrections
+shown on a page come from these. _Avoid_: Log entry, history row
