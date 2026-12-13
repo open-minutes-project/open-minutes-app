@@ -44,3 +44,19 @@ test("admin plugin APIs refuse visitors", async ({ request }) => {
   });
   expect(saved.status()).toBe(401);
 });
+
+test("the admin sees recording channels and title rules", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAsAdmin(page, "/admin/recordings");
+  await expect(page.getByRole("row", { name: /School Board/u })).toContainText(
+    "UCzbqv6ZzSAwdI9zaydC1NuQ",
+  );
+  await expectAccessible(page);
+
+  await page.goto("/admin/sources/source_01m9p2hwsne5tapcn1z89ns28e");
+  await expect(page.getByLabel("Title contains")).toHaveValue(
+    "Budget Committee",
+  );
+  await expect(page.getByLabel("Then")).toHaveValue("");
+  await expectAccessible(page);
+});

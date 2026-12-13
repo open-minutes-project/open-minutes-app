@@ -12,10 +12,10 @@
  */
 import {
   addBackfillVideos,
+  addLinkedVideo,
   listJurisdictionMeetings,
   listUnmatchedBackfill,
   localDate,
-  newTypeId,
   setBackfillMatch,
   type BackfillMeeting,
   type Db,
@@ -90,59 +90,6 @@ function window(
 }
 
 /**
- * Adds the video artifact to its meeting, unless it's there already.
- * @param db The database.
- * @param video The video.
- * @param meetingId The meeting.
- * @param now The current time.
- * @returns Nothing.
- */
-async function addVideoArtifact(
-  db: Db,
-  video: BackfillVideoRow,
-  meetingId: string,
-  now: Date,
-): Promise<void> {
-  const stored = await db
-    .selectFrom("artifact")
-    .select(["id", "extras"])
-    .where("meeting_id", "=", meetingId)
-    .where("type", "=", "video")
-    .execute();
-  const same = stored.some(
-    (a) =>
-      (JSON.parse(a.extras) as { youtubeId?: string }).youtubeId ===
-      video.youtube_id,
-  );
-  if (same) return;
-  const id = newTypeId("artifact");
-  await db
-    .insertInto("artifact")
-    .values({
-      id,
-      meeting_id: meetingId,
-      type: "video",
-      title: video.title,
-      sequence: stored.length + 1,
-      extras: JSON.stringify({
-        youtubeId: video.youtube_id,
-        published: video.published_at,
-        via: DATASET,
-      }),
-    })
-    .execute();
-  await db
-    .insertInto("artifact_version")
-    .values({
-      id: newTypeId("artifact_version"),
-      artifact_id: id,
-      source_url: `https://www.youtube.com/watch?v=${video.youtube_id}`,
-      retrieved_at: now.toISOString(),
-    })
-    .execute();
-}
-
-/**
  * Matches every unmatched video, adding video artifacts for new matches.
  * @param db The database.
  * @param now The current time.
@@ -167,7 +114,17 @@ async function matchVideos(
     await setBackfillMatch(db, video.youtube_id, match, now);
     if ("meetingId" in match) {
       // oxlint-disable-next-line no-await-in-loop -- see above
-      await addVideoArtifact(db, video, match.meetingId, now);
+      await addLinkedVideo(
+        db,
+        match.meetingId,
+        {
+          youtubeId: video.youtube_id,
+          title: video.title,
+          published: video.published_at,
+          via: DATASET,
+        },
+        now,
+      );
       result.matched += 1;
     } else {
       result.unmatched += 1;

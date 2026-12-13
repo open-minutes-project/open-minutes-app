@@ -3,7 +3,7 @@
  * plugin, its context, the source's body mapping, the document cache).
  */
 import type { D1Database } from "@cloudflare/workers-types";
-import type { Db } from "@pma/db";
+import { parseTitleRules, type Db, type TitleRule } from "@pma/db";
 import {
   createPoliteFetch,
   parseConfig,
@@ -67,6 +67,7 @@ export interface RunState {
   runId: string;
   now: () => Date;
   bodyMap: Map<string, string>;
+  titleRules: TitleRule[];
   documents: DocumentCache;
   summary: ImportSummary;
 }
@@ -135,5 +136,17 @@ export async function prepareRun(
     fetch: replay ? null : ctx.fetch,
     log: ctx.log,
   });
-  return { deps, source, plugin, ctx, runId, now, bodyMap, documents, summary };
+  const titleRules = parseTitleRules(source.title_rules);
+  return {
+    deps,
+    source,
+    plugin,
+    ctx,
+    runId,
+    now,
+    bodyMap,
+    titleRules,
+    documents,
+    summary,
+  };
 }

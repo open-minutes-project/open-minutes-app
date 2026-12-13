@@ -16,6 +16,7 @@ import {
 } from "@pma/source-sdk";
 
 import type { LogLine } from "./context.ts";
+import { listingSkipReason } from "./listing-skip.ts";
 import type { PlanContext } from "./plan.ts";
 import { loadRaw, salvageRaw, storeRaw } from "./raw.ts";
 import {
@@ -74,6 +75,7 @@ async function importMeeting(state: RunState, ref: string): Promise<void> {
     rawPayloadId: rawIds[0] ?? null,
     now: state.now().toISOString(),
     bodyMap: state.bodyMap,
+    titleRules: state.titleRules,
   };
   const plan = await planMeeting(planCtx, meeting);
   await deps.d1.batch(
@@ -115,10 +117,17 @@ async function importListed(state: RunState, range: DateRange): Promise<void> {
   const listing = parseListMeetingsResult(listResult);
   state.summary.meetingsListed = listing.meetings.length;
   const deadline = Date.now() + (deps.timeBudgetMs ?? 10 * 60_000);
-  for (const [index, { ref }] of listing.meetings.entries()) {
+  for (const [index, listed] of listing.meetings.entries()) {
+    const { ref } = listed;
     if (Date.now() >= deadline) {
       deferRest(state, listing.meetings.length - index);
       break;
+    }
+    const skip = listingSkipReason(state, listed);
+    if (skip !== undefined) {
+      state.summary.meetingsSkipped += 1;
+      state.ctx.log.debug(`skipped ${ref} unread: ${skip}`);
+      continue;
     }
     try {
       // oxlint-disable-next-line no-await-in-loop -- one request at a time is polite to the source

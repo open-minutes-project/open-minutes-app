@@ -6,6 +6,7 @@ import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
 import type { ImportStatus, ImportTrigger, SourceAlertKind } from "./schema.ts";
+import { parseTitleRules, type TitleRule } from "./title-rules.ts";
 import { parseTypeId } from "./typeid.ts";
 
 /** How many of a source's latest runs count as "recent". */
@@ -171,6 +172,7 @@ export interface SourceDetail {
     notifiedAt: string | null;
   } | null;
   bodies: SourceBodyMapping[];
+  titleRules: TitleRule[];
   runs: SourceRun[];
 }
 
@@ -248,6 +250,7 @@ export async function getSourceDetail(
       "lookahead_days as lookaheadDays",
       "alert_after_runs as alertAfterRuns",
       "expects_meetings",
+      "title_rules",
       "last_success_at as lastSuccessAt",
     ])
     .where("id", "=", id)
@@ -270,8 +273,9 @@ export async function getSourceDetail(
       .where("resolved_at", "is", null)
       .executeTakeFirst(),
   ]);
-  const { expects_meetings, ...fields } = row;
+  const { expects_meetings, title_rules, ...fields } = row;
   return Object.assign(fields, {
+    titleRules: parseTitleRules(title_rules),
     enabled: row.enabled === 1,
     expectsMeetings: expects_meetings === 1,
     openAlert: openAlert ?? null,

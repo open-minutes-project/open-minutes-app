@@ -3,7 +3,7 @@
  * and how a field change is applied when a human locked it or another source
  * owns the record (ADR 0006).
  */
-import type { Db } from "@pma/db";
+import { matchTitleRule, type Db, type TitleRule } from "@pma/db";
 import type { ExternalIdentifier } from "@pma/source-sdk";
 import type { CompiledQuery } from "kysely";
 
@@ -23,6 +23,8 @@ export interface PlanContext {
   now: string;
   /** `scheme\0value` → body ID, from `source_body`. */
   bodyMap: ReadonlyMap<string, string>;
+  /** The source's title rules, which win over `bodyMap`. */
+  titleRules: readonly TitleRule[];
 }
 
 /** Writes collected for one meeting, run together in one D1 batch. */
@@ -63,15 +65,25 @@ export function mapBody(
 
 /**
  * Maps a meeting's bodies, dropping ones the source doesn't map. The first
- * mapped body is the convening one.
+ * mapped body is the convening one. A matching title rule wins: its body
+ * alone, or a skip.
  * @param ctx The plan context.
  * @param ids The meeting's body identifiers, convening body first.
+ * @param title The meeting's title.
  * @returns Distinct body IDs, in order.
  */
 export function mapMeetingBodies(
   ctx: PlanContext,
   ids: readonly ExternalIdentifier[],
+  title: string,
 ): string[] {
+  const rule = matchTitleRule(ctx.titleRules, title);
+  if (rule?.bodyId === null) {
+    throw new SkipMeeting(
+      `a title rule skips titles with "${rule.titleIncludes}"`,
+    );
+  }
+  if (rule) return [rule.bodyId];
   const bodyIds = ids
     .map((id) => mapBody(ctx, id))
     .filter((id): id is string => id !== null);

@@ -142,7 +142,13 @@ async function meetingFields(
 ) {
   return {
     title: meeting.title,
-    status: meeting.status,
+    // Proof a meeting was held (ADR 0003) may come from elsewhere, such as a
+    // recording matched on the body's channel: it doesn't go away when the
+    // plugin finds no minutes yet.
+    status:
+      existing?.status === "held" && meeting.status === "scheduled"
+        ? "held"
+        : meeting.status,
     rescheduled_to_id: await resolveRef(ctx, meeting.rescheduledTo),
     start_at: meeting.start,
     end_at: meeting.end ?? null,
@@ -218,7 +224,7 @@ export async function planMeeting(
   ctx: PlanContext,
   meeting: Meeting,
 ): Promise<MeetingPlan> {
-  const bodyIds = mapMeetingBodies(ctx, meeting.bodies);
+  const bodyIds = mapMeetingBodies(ctx, meeting.bodies, meeting.title);
   const existing = await findMeeting(ctx, meeting, bodyIds[0] ?? "");
   const meetingId = existing?.id ?? newTypeId("meeting");
   const statements: Statements = [];

@@ -22,6 +22,8 @@ export interface SourceTable {
   alert_after_runs: Generated<number>;
   /** Whether a run listing no meetings counts as a problem. */
   expects_meetings: Generated<number>;
+  /** JSON array of `TitleRule`: route or skip meetings by title. */
+  title_rules: Generated<string>;
   last_run_id: string | null;
   last_success_run_id: string | null;
   last_success_at: string | null;
@@ -125,4 +127,18 @@ export interface PluginVersionTable {
   created_by: string | null;
   created_at: Generated<string>;
   activated_at: string | null;
+}
+
+/** Where a body posts meeting recordings its platform doesn't link. */
+export interface RecordingChannelTable {
+  id: string;
+  body_id: string;
+  platform: "youtube";
+  channel_id: string;
+  title_includes: string;
+  lookback_days: Generated<number>;
+  enabled: Generated<number>;
+  last_checked_at: string | null;
+  last_error: string | null;
+  created_at: Generated<string>;
 }

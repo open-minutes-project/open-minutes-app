@@ -11,6 +11,8 @@ export interface SourceFormValue {
   alertAfterRuns: number;
   expectsMeetings: boolean;
   bodies: { scheme: string; value: string; bodyId: string }[];
+  /** Title rules; bodyId "" skips the meeting. */
+  titleRules: { titleIncludes: string; bodyId: string }[];
 }
 
 const props = defineProps<{
@@ -40,6 +42,7 @@ const form = reactive<SourceFormValue>(
       alertAfterRuns: 3,
       expectsMeetings: true,
       bodies: [],
+      titleRules: [],
     },
   ),
 );
@@ -188,7 +191,7 @@ async function submit(): Promise<void> {
       <legend>Bodies</legend>
       <p class="hint">
         Map each body identifier the plugin emits (scheme and value) to a body
-        here. Meetings naming an unmapped body are rejected.
+        here. Meetings naming no mapped body are skipped.
       </p>
       <div
         v-for="(body, index) in form.bodies"
@@ -238,6 +241,8 @@ async function submit(): Promise<void> {
         Add a body
       </button>
     </fieldset>
+
+    <TitleRulesFieldset v-model="form.titleRules" :body-groups="bodyGroups" />
 
     <button type="submit" class="button" :disabled="pending">
       {{ sourceId ? "Save changes" : "Add source" }}

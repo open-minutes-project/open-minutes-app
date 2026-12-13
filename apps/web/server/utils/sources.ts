@@ -20,6 +20,18 @@ const sourceForm = z.strictObject({
       bodyId: z.string().min(1, "Choose a body"),
     }),
   ),
+  titleRules: z
+    .array(
+      z.strictObject({
+        titleIncludes: z
+          .string()
+          .trim()
+          .min(1, "Enter the text titles contain"),
+        // "" from the form's "Skip the meeting".
+        bodyId: z.string().transform((v) => (v === "" ? null : v)),
+      }),
+    )
+    .default([]),
 });
 
 /**
@@ -132,7 +144,14 @@ export async function readSourceInput(event: H3Event): Promise<SourceInput> {
   }
   const input = parsed.data;
   const config = await checkConfig(event, input.pluginId, input.config);
-  await checkBodies(event, input.bodies);
+  await checkBodies(event, [
+    ...input.bodies,
+    ...input.titleRules.flatMap((r) =>
+      r.bodyId === null
+        ? []
+        : [{ scheme: "title", value: r.titleIncludes, bodyId: r.bodyId }],
+    ),
+  ]);
   return { ...input, config };
 }
 
