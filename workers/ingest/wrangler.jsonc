@@ -11,6 +11,18 @@
   "triggers": {
     "crons": ["0 */6 * * *"],
   },
+  "vars": {
+    "SITE_URL": "https://openminutesproject.org",
+    // On the domain onboarded in Email Service (docs/research/email-provider.md).
+    "ALERTS_FROM": "alerts@notify.openminutesproject.org",
+  },
+  // Cloudflare Email Service, for failure alerts to the admins (#30). Locally,
+  // wrangler dev logs emails instead of sending them.
+  "send_email": [
+    {
+      "name": "EMAIL",
+    },
+  ],
   "d1_databases": [
     {
       "binding": "DB",

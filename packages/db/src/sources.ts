@@ -5,7 +5,7 @@
 import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
-import type { ImportStatus, ImportTrigger } from "./schema.ts";
+import type { ImportStatus, ImportTrigger, SourceAlertKind } from "./schema.ts";
 import { parseTypeId } from "./typeid.ts";
 
 /** How many of a source's latest runs count as "recent". */
@@ -161,7 +161,15 @@ export interface SourceDetail {
   enabled: boolean;
   lookbackDays: number;
   lookaheadDays: number;
+  alertAfterRuns: number;
+  expectsMeetings: boolean;
   lastSuccessAt: string | null;
+  /** The ongoing problem the owner was alerted about, if any. */
+  openAlert: {
+    kind: SourceAlertKind;
+    openedAt: string;
+    notifiedAt: string | null;
+  } | null;
   bodies: SourceBodyMapping[];
   runs: SourceRun[];
 }
@@ -238,12 +246,14 @@ export async function getSourceDetail(
       "enabled",
       "lookback_days as lookbackDays",
       "lookahead_days as lookaheadDays",
+      "alert_after_runs as alertAfterRuns",
+      "expects_meetings",
       "last_success_at as lastSuccessAt",
     ])
     .where("id", "=", id)
     .executeTakeFirst();
   if (!row) return undefined;
-  const [bodies, runs] = await Promise.all([
+  const [bodies, runs, openAlert] = await Promise.all([
     db
       .selectFrom("source_body as sb")
       .innerJoin("body as b", "b.id", "sb.body_id")
@@ -253,6 +263,19 @@ export async function getSourceDetail(
       .orderBy("sb.value")
       .execute(),
     listSourceRuns(db, id),
+    db
+      .selectFrom("source_alert")
+      .select(["kind", "opened_at as openedAt", "notified_at as notifiedAt"])
+      .where("source_id", "=", id)
+      .where("resolved_at", "is", null)
+      .executeTakeFirst(),
   ]);
-  return Object.assign(row, { enabled: row.enabled === 1, bodies, runs });
+  const { expects_meetings, ...fields } = row;
+  return Object.assign(fields, {
+    enabled: row.enabled === 1,
+    expectsMeetings: expects_meetings === 1,
+    openAlert: openAlert ?? null,
+    bodies,
+    runs,
+  });
 }

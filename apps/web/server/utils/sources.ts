@@ -11,6 +11,8 @@ const sourceForm = z.strictObject({
   enabled: z.boolean(),
   lookbackDays: z.int().min(0).max(3650),
   lookaheadDays: z.int().min(0).max(3650),
+  alertAfterRuns: z.int().min(1, "Alert after at least 1 run").max(100),
+  expectsMeetings: z.boolean(),
   bodies: z.array(
     z.strictObject({
       scheme: z.string().trim().min(1, "Enter a scheme"),
