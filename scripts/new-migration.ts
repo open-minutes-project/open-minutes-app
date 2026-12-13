@@ -6,7 +6,7 @@
  *     → packages/db/migrations/20261213044500_add_widgets.sql
  *
  * Wrangler orders migrations by their leading number, so these sort after
- * the original `0001`–`0016` files and by creation time among themselves. It
+ * the original `0001`–`0017` files and by creation time among themselves. It
  * tracks applied migrations by file name, so nothing already applied runs
  * again.
  */

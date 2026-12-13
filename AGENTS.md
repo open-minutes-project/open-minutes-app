@@ -72,7 +72,7 @@ same on every push.
   for the current UTC time (`YYYYMMDDHHMMSS_name.sql`), so parallel PRs never
   collide. Update `packages/db/src/schema.ts` in the same commit. Wrangler
   applies unapplied migrations in order of that leading number and tracks them
-  by file name; the original `0001`–`0016` files keep their names.
+  by file name; the original `0001`–`0017` files keep their names.
 - Migrations are append-only: once merged, fix forward with a new file. If yours
   depends on one that merged after you created it, recreate yours so its
   timestamp is later.
