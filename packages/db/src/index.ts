@@ -30,6 +30,7 @@ export * from "./source-alerts.ts";
 export * from "./source-save.ts";
 export * from "./sources.ts";
 export * from "./subscriptions.ts";
+export * from "./transcription.ts";
 export * from "./transcripts.ts";
 export * from "./typeid.ts";
 
