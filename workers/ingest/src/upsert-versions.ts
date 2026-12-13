@@ -29,15 +29,16 @@ export interface StoredState {
 export const RECHECK_MS = 3 * 86_400_000;
 
 /**
- * Whether the artifact is a document to keep a copy of: not a recording,
- * and published at its own URL rather than read through a player page.
+ * Whether the artifact is a document to keep a copy of: never a recording
+ * (the app preserves no video or audio), and either published at its own URL
+ * or read through a page the cache knows (a Zoom share page's transcript).
  * @param artifact The plugin's artifact.
- * @returns True for agendas, packets, minutes, attachments and transcripts
- *   with a file URL.
+ * @returns True for agendas, packets, minutes, attachments and transcripts.
  */
 export function isCachedDocument(artifact: Artifact): boolean {
   if (artifact.type === "video" || artifact.type === "audio") return false;
-  return artifact.extras?.via === undefined;
+  const via = artifact.extras?.via;
+  return via === undefined || via === "zoom-share-page";
 }
 
 /**
@@ -81,7 +82,13 @@ async function cache(
   }
   if (!documents.canDownload || !isCachedDocument(artifact)) return null;
   if (!due(ctx, stored, artifact)) return null;
-  return await documents.download(artifact.url, artifact.mediaType);
+  const via = artifact.extras?.via;
+  return await documents.download(artifact.url, {
+    expected: artifact.mediaType,
+    via: typeof via === "string" ? via : undefined,
+    // Expiring links (Zoom recordings) with no copy yet can't wait.
+    urgent: artifact.extras?.expires === true && !stored?.latest?.r2_key,
+  });
 }
 
 /**
