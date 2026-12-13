@@ -1,0 +1,23 @@
+import { z } from "zod";
+
+const email = z.email().max(254);
+
+/**
+ * Signs an address up for a body's email updates and sends the confirmation
+ * (issue #32). A plain form post, so it works without JavaScript.
+ * @param event The current request: form fields `email` and `body`.
+ * @returns A redirect to the "check your email" page, or back to the form.
+ */
+export default defineEventHandler(async (event) => {
+  const form: unknown = await readBody(event);
+  const address = formField(form, "email").trim();
+  const bodyId = formField(form, "body");
+  const query = `body=${encodeURIComponent(bodyId)}`;
+  if (!email.safeParse(address).success) {
+    return sendRedirect(event, `/subscriptions/new?${query}&error=email`, 303);
+  }
+  if (!(await signUp(event, address, bodyId))) {
+    throw createError({ statusCode: 404, statusMessage: "No such body" });
+  }
+  return sendRedirect(event, `/subscriptions/sent?${query}`, 303);
+});

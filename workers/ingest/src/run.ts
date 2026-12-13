@@ -253,6 +253,11 @@ export async function runImport(
   } catch (error) {
     summary.errors.push({ message: message(error) });
   }
+  for (const failure of state?.documents.urgentFailures ?? []) {
+    summary.errors.push({
+      message: `couldn't archive ${failure.url} before it expires: ${failure.message}`,
+    });
+  }
   summary.documentsStored = state?.documents.stats.stored ?? 0;
   summary.bytesStored = state?.documents.stats.bytes ?? 0;
   summary.status = runStatus(summary, listed);

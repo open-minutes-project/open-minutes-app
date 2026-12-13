@@ -5,18 +5,18 @@
  * runs each in turn (run.ts). The web app's admin API queues manual imports
  * the same way.
  */
-import { createDb } from "@pma/db";
-import { cloudflareSender } from "@pma/email";
+import { createDb, purgeUnconfirmed } from "@pma/db";
+import { cloudflareSender, SITE_NAME } from "@pma/email";
 import { plugins } from "@pma/plugins";
 import { createPoliteFetch } from "@pma/source-sdk";
 
-import { alertAfterRun, type AlertMailer } from "./alerts.ts";
-import { runCaptions, type CaptionSummary } from "./captions.ts";
+import { alertAfterRun, type Mailer } from "./alerts.ts";
 import { runLinkChecks } from "./links.ts";
+import { sendNotices } from "./notices.ts";
 import {
-  startTranscriptions,
-  type ScheduleSummary,
-} from "./whisper-schedule.ts";
+  runTranscriptWork,
+  type TranscriptsSummary,
+} from "./transcripts-run.ts";
 import type { TranscribeParams } from "./whisper.ts";
 
 export { TranscribeWorkflow } from "./transcribe-workflow.ts";
@@ -34,7 +34,7 @@ export interface Env {
   /** Cached copies of artifacts' documents (#21). */
   DOCUMENTS: R2Bucket;
   IMPORT_QUEUE: Queue<ImportMessage>;
-  /** Cloudflare Email Service, for failure alerts. */
+  /** Cloudflare Email Service, for failure alerts and subscriber notices. */
   EMAIL?: SendEmail;
   /** The site's origin, for links in emails. */
   SITE_URL: string;
@@ -48,6 +48,8 @@ export interface Env {
   TRANSCRIBE_DAY_MINUTES: string;
   /** Whisper audio minutes per month: the spending cap. */
   TRANSCRIBE_MONTH_MINUTES: string;
+  /** The address subscriber notices come from. */
+  NOTICES_FROM: string;
 }
 
 /** A queued import. */
@@ -59,8 +61,21 @@ export type ImportMessage =
 /** The cron in `wrangler.jsonc` that runs link-health checks (#31). */
 const LINK_CHECK_CRON = "30 * * * *";
 
-/** One per isolate, so per-host rate limits hold across imports. */
-const politeFetch = createPoliteFetch();
+/** Origins already logged as fetched despite robots.txt, per isolate. */
+const overriddenOrigins = new Set<string>();
+
+/**
+ * One per isolate, so per-host rate limits hold across imports. Meeting
+ * records are fetched even where robots.txt disallows them (ADR 0010).
+ */
+const politeFetch = createPoliteFetch({
+  robots: "public-records",
+  onRobotsOverride(url) {
+    if (overriddenOrigins.has(url.origin)) return;
+    overriddenOrigins.add(url.origin);
+    console.log("Fetching public records despite robots.txt", url.href);
+  },
+});
 
 /**
  * Builds the pipeline's dependencies from the Worker's bindings.
@@ -79,15 +94,16 @@ function deps(env: Env): ImportDeps {
 }
 
 /**
- * Builds the alert mailer from the Worker's bindings.
+ * Builds a mailer from the Worker's bindings.
  * @param env The bindings.
+ * @param from The address to send from.
  * @returns The mailer, or undefined without an email binding.
  */
-function mailer(env: Env): AlertMailer | undefined {
+function mailer(env: Env, from: string): Mailer | undefined {
   if (!env.EMAIL) return undefined;
   return {
     sender: cloudflareSender(env.EMAIL),
-    from: { email: env.ALERTS_FROM, name: "Open Minutes Project" },
+    from: { email: from, name: SITE_NAME },
     siteUrl: env.SITE_URL,
   };
 }
@@ -128,17 +144,10 @@ async function runMessage(
  * @param env The bindings.
  * @returns What both did.
  */
-async function runTranscripts(
-  env: Env,
-): Promise<CaptionSummary & ScheduleSummary> {
-  const db = createDb(env.DB);
-  const captions = await runCaptions({
-    db,
+async function runTranscripts(env: Env): Promise<TranscriptsSummary> {
+  return await runTranscriptWork({
+    db: createDb(env.DB),
     documents: env.DOCUMENTS,
-    fetch: politeFetch,
-  });
-  const whisper = await startTranscriptions({
-    db,
     fetch: politeFetch,
     limits: {
       dayMinutes: Number(env.TRANSCRIBE_DAY_MINUTES),
@@ -152,12 +161,12 @@ async function runTranscripts(
       return instance.id;
     },
   });
-  return { ...captions, ...whisper };
 }
 
 /**
- * Runs one queued import, then checks the source's failure alert; or runs
- * the caption lookup.
+ * Runs one queued import, then checks the source's failure alert and tells
+ * subscribers what's new (email trouble never fails the import); or runs the
+ * caption lookup.
  * @param env The bindings.
  * @param body The message.
  * @returns The run's outcome.
@@ -165,12 +174,25 @@ async function runTranscripts(
 async function runAndAlert(
   env: Env,
   body: ImportMessage,
-): Promise<ImportSummary | (CaptionSummary & ScheduleSummary)> {
+): Promise<ImportSummary | TranscriptsSummary> {
   const importDeps = deps(env);
   if ("kind" in body) return await runTranscripts(env);
   const summary = await runMessage(importDeps, body);
   const now = new Date().toISOString();
-  await alertAfterRun(importDeps.db, mailer(env), summary.runId, now);
+  await alertAfterRun(
+    importDeps.db,
+    mailer(env, env.ALERTS_FROM),
+    summary.runId,
+    now,
+  );
+  const notices = mailer(env, env.NOTICES_FROM);
+  if (notices) {
+    try {
+      await sendNotices(importDeps.db, notices, now);
+    } catch (error) {
+      console.error("Sending notices failed", error);
+    }
+  }
   return summary;
 }
 
@@ -186,7 +208,9 @@ export default {
       console.log("Link checks finished", summary);
       return;
     }
-    const sources = await createDb(env.DB)
+    const db = createDb(env.DB);
+    await purgeUnconfirmed(db, new Date().toISOString());
+    const sources = await db
       .selectFrom("source")
       .select("id")
       .where("enabled", "=", 1)

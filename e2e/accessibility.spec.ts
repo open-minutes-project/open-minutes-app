@@ -37,6 +37,19 @@ const pages = [
     path: "/search?q=bridge&jurisdiction=jurisdiction_01m9nvzyrmf25txmqrqmgdywqe",
   },
   { name: "admin sign-in", path: "/admin/sign-in" },
+  {
+    name: "email sign-up",
+    path: "/subscriptions/new?body=body_01m9nvzyrnf25txmtaj79548ze&error=email",
+  },
+  {
+    name: "email check",
+    path: "/subscriptions/sent?body=body_01m9nvzyrnf25txmtaj79548ze",
+  },
+  { name: "email confirm", path: "/subscriptions/confirm?token=unknown" },
+  {
+    name: "unsubscribed",
+    path: "/subscriptions/unsubscribe?done=1&body=body_01m9nvzyrnf25txmtaj79548ze",
+  },
 ];
 
 for (const { name, path } of pages) {

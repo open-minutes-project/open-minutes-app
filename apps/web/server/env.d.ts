@@ -8,6 +8,10 @@ export interface CloudflareEnv {
   DOCUMENTS: R2Bucket;
   /** Queues imports for the ingest Worker (`workers/ingest`). */
   IMPORT_QUEUE: Queue<{ sourceId: string; trigger: "manual" }>;
+  /** Cloudflare Email Service, for subscription confirmations. */
+  EMAIL?: SendEmail;
+  /** The address subscription email comes from. */
+  NOTICES_FROM?: string;
   /**
    * Signs session cookies. A Worker secret in production (set by
    * `scripts/deploy.ts`); `.dev.vars` locally.
