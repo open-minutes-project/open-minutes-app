@@ -140,13 +140,15 @@ async function runMessage(
 }
 
 /**
- * Looks up captions, then starts Whisper jobs for recordings without any.
+ * Runs the NCSD backfill and the caption lookup, then starts Whisper jobs
+ * for recordings without any.
  * @param env The bindings.
  * @returns What both did.
  */
 async function runTranscripts(env: Env): Promise<TranscriptsSummary> {
   return await runTranscriptWork({
     db: createDb(env.DB),
+    raw: env.RAW,
     documents: env.DOCUMENTS,
     fetch: politeFetch,
     limits: {

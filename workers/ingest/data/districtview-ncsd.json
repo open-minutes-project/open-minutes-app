@@ -1,0 +1,977 @@
+{
+  "dataset": "DistrictView",
+  "version": 16,
+  "doi": "10.7910/DVN/ERDATA",
+  "license": "CC0-1.0",
+  "transcriptsFileId": 14526342,
+  "channelId": "UCzbqv6ZzSAwdI9zaydC1NuQ",
+  "note": "North Clackamas School District videos from meta_districtview.parquet (channel_id = channelId). Regenerate with scripts/districtview-extract.ts.",
+  "videos": [
+    {
+      "id": "HnVssO194r4",
+      "title": "NCSD Board Meeting: Return to School Plans 07.16.2020",
+      "publishedAt": "2020-07-20T16:39:55Z",
+      "meetingDate": "2020-07-16",
+      "duration": "PT1H43M49S"
+    },
+    {
+      "id": "zCWxOoe-mxE",
+      "title": "NCSD Board Meeting: Return to School Plans 07.30.2020",
+      "publishedAt": "2020-07-31T07:05:31Z",
+      "meetingDate": "2020-07-30",
+      "duration": "PT1H53M27S"
+    },
+    {
+      "id": "T63ILwIY7io",
+      "title": "NCSD Board Meeting: Return to School Plans 07.30.2020",
+      "publishedAt": "2020-08-03T18:42:12Z",
+      "meetingDate": "2020-07-30",
+      "duration": "PT1H51M14S"
+    },
+    {
+      "id": "EN5fx_qHw1M",
+      "title": "October 8, 2020 School Board Meeting",
+      "publishedAt": "2020-10-09T05:45:01Z",
+      "meetingDate": "2020-10-08",
+      "duration": "PT1H31M44S"
+    },
+    {
+      "id": "0FuzLht7_gY",
+      "title": "January 21, 2021 School Board Open Session",
+      "publishedAt": "2021-01-29T23:27:16Z",
+      "meetingDate": "2021-01-21",
+      "duration": "PT10M31S"
+    },
+    {
+      "id": "frKsVWwbAko",
+      "title": "January 28, 2021 Board Meeting - Open Session",
+      "publishedAt": "2021-01-29T03:35:13Z",
+      "meetingDate": "2021-01-28",
+      "duration": "PT2H20M31S"
+    },
+    {
+      "id": "PFu5BrWcJus",
+      "title": "Board Meeting January 28, 2021",
+      "publishedAt": "2021-01-30T21:53:59Z",
+      "meetingDate": "2021-01-28",
+      "duration": "PT2H28M35S"
+    },
+    {
+      "id": "fO1D7THkJEg",
+      "title": "February 11, 2021 Board Meeting",
+      "publishedAt": "2021-02-12T05:04:49Z",
+      "meetingDate": "2021-02-11",
+      "duration": "PT2H19M41S"
+    },
+    {
+      "id": "QwtlWRHrGJg",
+      "title": "February 25, 2021 Board Meeting",
+      "publishedAt": "2021-02-26T05:31:45Z",
+      "meetingDate": "2021-02-25",
+      "duration": "PT2H51M36S"
+    },
+    {
+      "id": "ZsKxRLjGZjk",
+      "title": "April 8, 2021 School Board Meeting",
+      "publishedAt": "2021-04-09T04:48:08Z",
+      "meetingDate": "2021-04-08",
+      "duration": "PT2H58M27S"
+    },
+    {
+      "id": "LweubEsuNV8",
+      "title": "April 22, 2021 Board Meeting",
+      "publishedAt": "2021-04-23T03:25:49Z",
+      "meetingDate": "2021-04-22",
+      "duration": "PT1H47M2S"
+    },
+    {
+      "id": "GP9_BfiAiVc",
+      "title": "PCLA School Board Candidate Forum April 29, 2021",
+      "publishedAt": "2021-04-30T03:14:44Z",
+      "meetingDate": "2021-04-29",
+      "duration": "PT1H53M43S"
+    },
+    {
+      "id": "0TylJ4wnlkI",
+      "title": "School Board Governance Meeting May 6, 2021",
+      "publishedAt": "2021-05-07T02:37:49Z",
+      "meetingDate": "2021-05-06",
+      "duration": "PT1H23M2S"
+    },
+    {
+      "id": "Ni65OeVwUL4",
+      "title": "May 11, 2021 Budget Committee Meeting",
+      "publishedAt": "2021-05-12T03:32:21Z",
+      "meetingDate": "2021-05-11",
+      "duration": "PT1H52M10S"
+    },
+    {
+      "id": "U-DV3pdBhJc",
+      "title": "May 13, 2021 School Board Meeting",
+      "publishedAt": "2021-05-14T03:07:56Z",
+      "meetingDate": "2021-05-13",
+      "duration": "PT1H30M36S"
+    },
+    {
+      "id": "1S8rH7Y-me0",
+      "title": "May 25, 2021 Budget Committee Meeting",
+      "publishedAt": "2021-05-26T02:06:44Z",
+      "meetingDate": "2021-05-25",
+      "duration": "PT27M51S"
+    },
+    {
+      "id": "YEfMlwPJ9sc",
+      "title": "May 27, 2021 School Board Meeting",
+      "publishedAt": "2021-05-28T04:39:32Z",
+      "meetingDate": "2021-05-27",
+      "duration": "PT2H52M16S"
+    },
+    {
+      "id": "d1W9uoNlDx4",
+      "title": "June 10, 2021 NCSD Board Meeting",
+      "publishedAt": "2021-06-11T02:47:33Z",
+      "meetingDate": "2021-06-10",
+      "duration": "PT1H9M46S"
+    },
+    {
+      "id": "DUe8xQELPx0",
+      "title": "June 24, 2021 NCSD Board Meeting",
+      "publishedAt": "2021-06-25T02:49:07Z",
+      "meetingDate": "2021-06-24",
+      "duration": "PT1H10M53S"
+    },
+    {
+      "id": "XDK6TTKY81g",
+      "title": "NCSD School Board Meeting, July 1, 2021",
+      "publishedAt": "2021-07-02T03:02:48Z",
+      "meetingDate": "2021-07-01",
+      "duration": "PT1H22M3S"
+    },
+    {
+      "id": "3I1ngwAShfE",
+      "title": "NCSD Board Meeting August 12, 2021",
+      "publishedAt": "2021-08-13T03:20:03Z",
+      "meetingDate": "2021-08-12",
+      "duration": "PT1H42M34S"
+    },
+    {
+      "id": "TyTgusKD4_w",
+      "title": "NCSD Board Meeting August 26, 2021",
+      "publishedAt": "2021-08-27T03:45:50Z",
+      "meetingDate": "2021-08-26",
+      "duration": "PT2H3M26S"
+    },
+    {
+      "id": "Daalm2eiIPo",
+      "title": "NCSD Board Meeting September 9, 2021",
+      "publishedAt": "2021-09-10T03:30:40Z",
+      "meetingDate": "2021-09-09",
+      "duration": "PT1H50M46S"
+    },
+    {
+      "id": "H2P9X1ypEFw",
+      "title": "NCSD Board Meeting September 23, 2021",
+      "publishedAt": "2021-09-24T04:00:37Z",
+      "meetingDate": "2021-09-23",
+      "duration": "PT2H19M10S"
+    },
+    {
+      "id": "4B8uBiwEJ8U",
+      "title": "NCSD Board Meeting October 14, 2021",
+      "publishedAt": "2021-10-15T04:41:57Z",
+      "meetingDate": "2021-10-14",
+      "duration": "PT2H54M39S"
+    },
+    {
+      "id": "i9zMKiYX6To",
+      "title": "NCSD Board Meeting - October 28, 2021",
+      "publishedAt": "2021-10-29T04:24:05Z",
+      "meetingDate": "2021-10-28",
+      "duration": "PT2H37M19S"
+    },
+    {
+      "id": "NOTHUQdx7Go",
+      "title": "NCSD Board Meeting - November 18, 2021",
+      "publishedAt": "2021-11-19T04:54:18Z",
+      "meetingDate": "2021-11-18",
+      "duration": "PT2H14M33S"
+    },
+    {
+      "id": "VCcAwCk0-Nw",
+      "title": "NCSD Board Meeting - December 9, 2021",
+      "publishedAt": "2021-12-10T04:35:40Z",
+      "meetingDate": "2021-12-09",
+      "duration": "PT1H59M39S"
+    },
+    {
+      "id": "sJnhmaB2V1Y",
+      "title": "NCSD Board Meeting 3/10/22",
+      "publishedAt": "2022-03-14T19:54:11Z",
+      "meetingDate": "2022-03-10",
+      "duration": "PT1H38M31S"
+    },
+    {
+      "id": "kCs6xPlt4HU",
+      "title": "NCSD Board Meeting April 14, 2022",
+      "publishedAt": "2022-04-15T02:59:56Z",
+      "meetingDate": "2022-04-14",
+      "duration": "PT1H13M38S"
+    },
+    {
+      "id": "urqy1TL9y48",
+      "title": "NCSD Board Meeting April 28, 2022",
+      "publishedAt": "2022-04-29T04:22:06Z",
+      "meetingDate": "2022-04-28",
+      "duration": "PT2H32M47S"
+    },
+    {
+      "id": "KfiCXDEB_JU",
+      "title": "NCSD Board Meeting May 12, 2022",
+      "publishedAt": "2022-05-13T04:33:45Z",
+      "meetingDate": "2022-05-12",
+      "duration": "PT3H27M22S"
+    },
+    {
+      "id": "DbJXQ0hBSrY",
+      "title": "NCSD Board Meeting May 26, 2022",
+      "publishedAt": "2022-05-27T04:22:17Z",
+      "meetingDate": "2022-05-26",
+      "duration": "PT2H38M49S"
+    },
+    {
+      "id": "IHUG88P-_dY",
+      "title": "NCSD Board Meeting June 9, 2022",
+      "publishedAt": "2022-06-10T03:32:32Z",
+      "meetingDate": "2022-06-09",
+      "duration": "PT1H53M30S"
+    },
+    {
+      "id": "FQKUzsiuUtQ",
+      "title": "NCSD Board Meeting June 23, 2022",
+      "publishedAt": "2022-06-24T03:17:27Z",
+      "meetingDate": "2022-06-23",
+      "duration": "PT1H39M32S"
+    },
+    {
+      "id": "QI0vdRH07bw",
+      "title": "NCSD Board Meeting July 7, 2022",
+      "publishedAt": "2022-07-08T02:48:55Z",
+      "meetingDate": "2022-07-07",
+      "duration": "PT1H7M8S"
+    },
+    {
+      "id": "VcNCxN5qNO0",
+      "title": "NCSD Board Meeting Meeting August 11, 2022",
+      "publishedAt": "2022-08-12T02:15:43Z",
+      "meetingDate": "2022-08-11",
+      "duration": "PT39M11S"
+    },
+    {
+      "id": "DJXajj2c2pE",
+      "title": "NCSD Board Meeting September 8, 2022",
+      "publishedAt": "2022-09-09T02:55:50Z",
+      "meetingDate": "2022-09-08",
+      "duration": "PT1H16M"
+    },
+    {
+      "id": "-06FC1eZn1E",
+      "title": "NCSD Board Meeting October 13, 2022.",
+      "publishedAt": "2022-10-14T03:24:39Z",
+      "meetingDate": "2022-10-13",
+      "duration": "PT1H41M38S"
+    },
+    {
+      "id": "-WzPxuu-tg8",
+      "title": "NCSD Board Work Session October 27, 2022",
+      "publishedAt": "2022-10-28T03:29:22Z",
+      "meetingDate": "2022-10-27",
+      "duration": "PT1H2M33S"
+    },
+    {
+      "id": "fpNYNmJrMac",
+      "title": "NCSD Board Meeting November 17, 2022",
+      "publishedAt": "2022-11-18T04:49:12Z",
+      "meetingDate": "2022-11-17",
+      "duration": "PT2H10M54S"
+    },
+    {
+      "id": "NGRUD5XBkOg",
+      "title": "NCSD Board Meeting December 8, 2022",
+      "publishedAt": "2022-12-09T03:42:20Z",
+      "meetingDate": "2022-12-08",
+      "duration": "PT1H6M45S"
+    },
+    {
+      "id": "FZiZPyLwfs0",
+      "title": "NCSD Board Meeting January 12, 2023",
+      "publishedAt": "2023-01-13T05:20:56Z",
+      "meetingDate": "2023-01-12",
+      "duration": "PT2H32M48S"
+    },
+    {
+      "id": "pRQsSswuVZM",
+      "title": "NCSD Board Work Session January 26, 2023",
+      "publishedAt": "2023-01-27T04:35:49Z",
+      "meetingDate": "2023-01-26",
+      "duration": "PT1H49M25S"
+    },
+    {
+      "id": "6CH8n2RhbTM",
+      "title": "NCSD Board Meeting February 9, 2023",
+      "publishedAt": "2023-02-10T05:17:09Z",
+      "meetingDate": "2023-02-09",
+      "duration": "PT2H23M10S"
+    },
+    {
+      "id": "3SoXYi8mjNM",
+      "title": "NCSD Board Meeting Work Session February 23, 2023",
+      "publishedAt": "2023-02-24T04:27:38Z",
+      "meetingDate": "2023-02-23",
+      "duration": "PT1H38M7S"
+    },
+    {
+      "id": "YdPMnMHt63k",
+      "title": "NCSD Board Meeting March 9, 2023",
+      "publishedAt": "2023-03-10T05:38:19Z",
+      "meetingDate": "2023-03-09",
+      "duration": "PT2H29M44S"
+    },
+    {
+      "id": "rRVgR2FWqjo",
+      "title": "NCSD Board Meeting April 13, 2023",
+      "publishedAt": "2023-04-14T16:08:04Z",
+      "meetingDate": "2023-04-13",
+      "duration": "PT2H25M31S"
+    },
+    {
+      "id": "Oy0w0cvyr0M",
+      "title": "NCSD Budget Committee Meeting - May 2, 2023",
+      "publishedAt": "2023-05-03T14:42:28Z",
+      "meetingDate": "2023-05-02",
+      "duration": "PT1H1M52S"
+    },
+    {
+      "id": "XY3GKWrJHFg",
+      "title": "NCSD Board Meeting May 11, 2023",
+      "publishedAt": "2023-05-12T14:38:12Z",
+      "meetingDate": "2023-05-11",
+      "duration": "PT1H39S"
+    },
+    {
+      "id": "pLrsKi6pcos",
+      "title": "May 16, 2023 Budget Committee Meeting",
+      "publishedAt": "2023-05-17T14:13:59Z",
+      "meetingDate": "2023-05-16",
+      "duration": "PT25M55S"
+    },
+    {
+      "id": "_RJpSv-JrLI",
+      "title": "NCSD Board Meeting June 8, 2023",
+      "publishedAt": "2023-06-09T15:33:11Z",
+      "meetingDate": "2023-06-08",
+      "duration": "PT1H42M43S"
+    },
+    {
+      "id": "1D7rXaqHDXw",
+      "title": "NCSD Board Meeting June 22, 2023",
+      "publishedAt": "2023-06-23T14:05:51Z",
+      "meetingDate": "2023-06-22",
+      "duration": "PT30M"
+    },
+    {
+      "id": "Mpkw_JuOszw",
+      "title": "NCSD Board Meeting July 6, 2023",
+      "publishedAt": "2023-07-07T14:03:37Z",
+      "meetingDate": "2023-07-06",
+      "duration": "PT29M23S"
+    },
+    {
+      "id": "LGY104pzJGU",
+      "title": "NCSD Board Meeting August 24, 2023",
+      "publishedAt": "2023-08-25T13:31:38Z",
+      "meetingDate": "2023-08-24",
+      "duration": "PT24M57S"
+    },
+    {
+      "id": "IIalxTqlRTk",
+      "title": "NCSD Board Meeting September 7, 2023",
+      "publishedAt": "2023-09-08T14:45:16Z",
+      "meetingDate": "2023-09-07",
+      "duration": "PT1H43S"
+    },
+    {
+      "id": "es6HcymlpNY",
+      "title": "NCSD Board Meeting September 21, 2023",
+      "publishedAt": "2023-09-22T15:30:58Z",
+      "meetingDate": "2023-09-21",
+      "duration": "PT1H39M21S"
+    },
+    {
+      "id": "55WM6acBTKw",
+      "title": "NCS Board Meeting October 12, 2023",
+      "publishedAt": "2023-10-13T16:24:04Z",
+      "meetingDate": "2023-10-12",
+      "duration": "PT2H12M2S"
+    },
+    {
+      "id": "PWGVqFrUllc",
+      "title": "NCSD Board Meeting October 26, 2023",
+      "publishedAt": "2023-10-27T16:12:26Z",
+      "meetingDate": "2023-10-26",
+      "duration": "PT2H18M1S"
+    },
+    {
+      "id": "0uxm9FvGJ2s",
+      "title": "NCSD Board Meeting November 9, 2023",
+      "publishedAt": "2023-11-10T16:49:27Z",
+      "meetingDate": "2023-11-09",
+      "duration": "PT2H6M38S"
+    },
+    {
+      "id": "3P_n29MSPvY",
+      "title": "NCSD Board Meeting December 7, 2023",
+      "publishedAt": "2023-12-08T17:57:15Z",
+      "meetingDate": "2023-12-07",
+      "duration": "PT2H32M27S"
+    },
+    {
+      "id": "2_SaX8quh2M",
+      "title": "NCSD Board Meeting January 11, 2024",
+      "publishedAt": "2024-01-13T00:21:44Z",
+      "meetingDate": "2024-01-11",
+      "duration": "PT1H42M59S"
+    },
+    {
+      "id": "RaQfDIKoiRs",
+      "title": "NCSD Board Meeting January 25, 2024",
+      "publishedAt": "2024-01-26T16:03:19Z",
+      "meetingDate": "2024-01-25",
+      "duration": "PT1H23M44S"
+    },
+    {
+      "id": "qibFkQnwItE",
+      "title": "NCSD Board Meeting February 22, 2024",
+      "publishedAt": "2024-02-23T16:26:10Z",
+      "meetingDate": "2024-02-22",
+      "duration": "PT1H38M33S"
+    },
+    {
+      "id": "-hJ2VS_0kvo",
+      "title": "NCSD Board Meeting March 7, 2024",
+      "publishedAt": "2024-03-08T16:41:26Z",
+      "meetingDate": "2024-03-07",
+      "duration": "PT1H44M35S"
+    },
+    {
+      "id": "N5NTwyYvQkU",
+      "title": "NCSD Board Meeting April 11, 2024",
+      "publishedAt": "2024-04-12T16:24:12Z",
+      "meetingDate": "2024-04-11",
+      "duration": "PT1H49M28S"
+    },
+    {
+      "id": "aW8dpXF43xo",
+      "title": "NCSD Board Meeting May 9, 2024",
+      "publishedAt": "2024-05-10T17:03:00Z",
+      "meetingDate": "2024-05-09",
+      "duration": "PT2H41M44S"
+    },
+    {
+      "id": "GcOKfEiGb6o",
+      "title": "NCSD Board Meeting May 23, 2024",
+      "publishedAt": "2024-05-24T23:31:41Z",
+      "meetingDate": "2024-05-23",
+      "duration": "PT3H12M41S"
+    },
+    {
+      "id": "K0PebSlRPMY",
+      "title": "NCSD Board Meeting June 6, 2024",
+      "publishedAt": "2024-06-07T16:20:28Z",
+      "meetingDate": "2024-06-06",
+      "duration": "PT2H34M3S"
+    },
+    {
+      "id": "4xWrsmFDQ4A",
+      "title": "NCSD Board Meeting June 20, 2024",
+      "publishedAt": "2024-06-21T14:13:50Z",
+      "meetingDate": "2024-06-20",
+      "duration": "PT36M48S"
+    },
+    {
+      "id": "dKvoQlkfY78",
+      "title": "NCSD/NCPRD Joint Board Meeting June 26, 2024",
+      "publishedAt": "2024-06-27T13:41:15Z",
+      "meetingDate": "2024-06-26",
+      "duration": "PT37M5S"
+    },
+    {
+      "id": "o9GwX6LeqcA",
+      "title": "NCSD Board Meeting June 26, 2024",
+      "publishedAt": "2024-06-27T14:50:50Z",
+      "meetingDate": "2024-06-26",
+      "duration": "PT32M55S"
+    },
+    {
+      "id": "BTqiBIo_xzc",
+      "title": "NCSD Board Meeting July 11, 2024",
+      "publishedAt": "2024-07-12T14:50:02Z",
+      "meetingDate": "2024-07-11",
+      "duration": "PT1H1M54S"
+    },
+    {
+      "id": "DfG393mFb-Y",
+      "title": "NCSD Board Meeting August 8, 2024",
+      "publishedAt": "2024-08-09T01:45:20Z",
+      "meetingDate": "2024-08-08",
+      "duration": "PT8M18S"
+    },
+    {
+      "id": "TmorqWqHYLA",
+      "title": "NCSD Board Meeting August 22, 2024",
+      "publishedAt": "2024-08-23T13:53:39Z",
+      "meetingDate": "2024-08-22",
+      "duration": "PT20M58S"
+    },
+    {
+      "id": "IXP2bJRH8Wc",
+      "title": "NCSD Board Meeting September 12, 2024",
+      "publishedAt": "2024-09-13T15:23:20Z",
+      "meetingDate": "2024-09-12",
+      "duration": "PT1H29M1S"
+    },
+    {
+      "id": "RDrHS5WiLT0",
+      "title": "NCSD Board Meeting September 26, 2024",
+      "publishedAt": "2024-09-27T15:29:15Z",
+      "meetingDate": "2024-09-26",
+      "duration": "PT1H36M58S"
+    },
+    {
+      "id": "iFuYS8Ymm_w",
+      "title": "NCSD Board Meeting October 10, 2024",
+      "publishedAt": "2024-10-11T16:37:21Z",
+      "meetingDate": "2024-10-10",
+      "duration": "PT2H34M34S"
+    },
+    {
+      "id": "haOZKPy-1kI",
+      "title": "NCSD Board Meeting October 24, 2024",
+      "publishedAt": "2024-10-25T15:36:50Z",
+      "meetingDate": "2024-10-24",
+      "duration": "PT1H52M4S"
+    },
+    {
+      "id": "xlxbgdrAvIw",
+      "title": "NCSD Board Meeting November 14, 2024",
+      "publishedAt": "2024-11-15T15:48:02Z",
+      "meetingDate": "2024-11-14",
+      "duration": "PT1H46S"
+    },
+    {
+      "id": "k58SM6PRqW8",
+      "title": "NCSD Board Meeting December 12, 2024",
+      "publishedAt": "2024-12-13T17:38:17Z",
+      "meetingDate": "2024-12-12",
+      "duration": "PT2H12M23S"
+    },
+    {
+      "id": "xPho4QDkLL0",
+      "title": "NCSD Board Meeting January 16, 2025",
+      "publishedAt": "2025-01-17T16:40:21Z",
+      "meetingDate": "2025-01-16",
+      "duration": "PT1H56M5S"
+    },
+    {
+      "id": "45dGSAJapyU",
+      "title": "NCSD Board Meeting February 13, 2025",
+      "publishedAt": "2025-02-14T16:43:55Z",
+      "meetingDate": "2025-02-13",
+      "duration": "PT1H58M2S"
+    },
+    {
+      "id": "CVloTyfCvfQ",
+      "title": "NCSD Board Meeting February 22, 2025",
+      "publishedAt": "2025-02-23T06:29:02Z",
+      "meetingDate": "2025-02-22",
+      "duration": "PT1H16M37S"
+    },
+    {
+      "id": "rX2_C5IpwNQ",
+      "title": "NCSD Board Meeting February 27, 2025",
+      "publishedAt": "2025-02-28T16:51:33Z",
+      "meetingDate": "2025-02-27",
+      "duration": "PT1H58M13S"
+    },
+    {
+      "id": "URoDhPNjVQA",
+      "title": "NCSD Board Meeting March 13, 2025",
+      "publishedAt": "2025-03-14T15:48:58Z",
+      "meetingDate": "2025-03-13",
+      "duration": "PT2H4M6S"
+    },
+    {
+      "id": "MF8wRyMZyzc",
+      "title": "NCSD Board Meeting March 18, 2025",
+      "publishedAt": "2025-03-19T02:59:19Z",
+      "meetingDate": "2025-03-18",
+      "duration": "PT5M47S"
+    },
+    {
+      "id": "DHtp6j6zD7Y",
+      "title": "Budget Committee Informational Meeting March 18, 2025",
+      "publishedAt": "2025-03-19T14:51:32Z",
+      "meetingDate": "2025-03-18",
+      "duration": "PT1H12M22S"
+    },
+    {
+      "id": "zszPmsLtCis",
+      "title": "NCSD Board Meeting April 10, 2025",
+      "publishedAt": "2025-04-11T15:36:04Z",
+      "meetingDate": "2025-04-10",
+      "duration": "PT1H53M34S"
+    },
+    {
+      "id": "svn-J4Mm7CU",
+      "title": "Budget Committee Informational Meeting April 15, 2025",
+      "publishedAt": "2025-04-16T15:01:16Z",
+      "meetingDate": "2025-04-15",
+      "duration": "PT1H23M35S"
+    },
+    {
+      "id": "_PJlOWHW1YU",
+      "title": "Budget Committee Informational Meeting April 29, 2025",
+      "publishedAt": "2025-04-30T15:23:18Z",
+      "meetingDate": "2025-04-29",
+      "duration": "PT1H30M23S"
+    },
+    {
+      "id": "EEDdJT-lJ-U",
+      "title": "NCSD Board Meeting May 8, 2025",
+      "publishedAt": "2025-05-09T15:59:57Z",
+      "meetingDate": "2025-05-08",
+      "duration": "PT2H17M40S"
+    },
+    {
+      "id": "Dm07HaSdtEQ",
+      "title": "Budget Committee Meeting May 13, 2025",
+      "publishedAt": "2025-05-14T14:37:58Z",
+      "meetingDate": "2025-05-13",
+      "duration": "PT1H1M20S"
+    },
+    {
+      "id": "4c-T_Im78Mo",
+      "title": "NCSD Board Meeting May 22, 2025",
+      "publishedAt": "2025-05-23T14:38:37Z",
+      "meetingDate": "2025-05-22",
+      "duration": "PT1H43S"
+    },
+    {
+      "id": "-7OatSoaJqY",
+      "title": "NCSD Budget Committee Meeting May 27, 2025",
+      "publishedAt": "2025-05-28T01:49:20Z",
+      "meetingDate": "2025-05-27",
+      "duration": "PT13M26S"
+    },
+    {
+      "id": "b_u65RVpgn8",
+      "title": "NCSD Board Meeting May 27, 2025",
+      "publishedAt": "2025-05-28T02:31:41Z",
+      "meetingDate": "2025-05-27",
+      "duration": "PT17M56S"
+    },
+    {
+      "id": "rswTPZt9XEc",
+      "title": "NCSD Board Meeting June 5, 2025",
+      "publishedAt": "2025-06-06T14:52:07Z",
+      "meetingDate": "2025-06-05",
+      "duration": "PT1H14M47S"
+    },
+    {
+      "id": "oZaFSOscPYc",
+      "title": "NCSD Board Meeting June 26, 2025",
+      "publishedAt": "2025-06-27T14:02:28Z",
+      "meetingDate": "2025-06-26",
+      "duration": "PT29M40S"
+    },
+    {
+      "id": "PHKj-nflNS4",
+      "title": "NCSD Board Meeting July 7, 2025",
+      "publishedAt": "2025-07-08T01:48:29Z",
+      "meetingDate": "2025-07-07",
+      "duration": "PT12M12S"
+    },
+    {
+      "id": "WvFaVWsZCDc",
+      "title": "NCSD Board Meeting August 21, 2025",
+      "publishedAt": "2025-08-22T01:53:10Z",
+      "meetingDate": "2025-08-21",
+      "duration": "PT17M38S"
+    },
+    {
+      "id": "jkIeCmyZz44",
+      "title": "NCSD Board Meeting September 11, 2025",
+      "publishedAt": "2025-09-12T14:34:52Z",
+      "meetingDate": "2025-09-11",
+      "duration": "PT40M1S"
+    },
+    {
+      "id": "ODS-tFBxkw4",
+      "title": "NCSD Board Meeting September 25, 2025",
+      "publishedAt": "2025-09-26T14:38:49Z",
+      "meetingDate": "2025-09-25",
+      "duration": "PT1H3M40S"
+    },
+    {
+      "id": "QIakbTUmLrM",
+      "title": "NCSD Board Meeting October 9, 2025",
+      "publishedAt": "2025-10-10T14:42:36Z",
+      "meetingDate": "2025-10-09",
+      "duration": "PT1H5M44S"
+    },
+    {
+      "id": "aVr9rd9jmG4",
+      "title": "NCSD Board Meeting October 23, 2025",
+      "publishedAt": "2025-10-24T14:05:51Z",
+      "meetingDate": "2025-10-23",
+      "duration": "PT32M14S"
+    },
+    {
+      "id": "tV5hrnwcUoI",
+      "title": "NCSD Board Meeting November 13, 2025",
+      "publishedAt": "2025-11-14T15:16:54Z",
+      "meetingDate": "2025-11-13",
+      "duration": "PT29M58S"
+    },
+    {
+      "id": "BnhGLYdg23M",
+      "title": "NCSD Board Meeting December 11, 2025",
+      "publishedAt": "2025-12-12T17:25:09Z",
+      "meetingDate": "2025-12-11",
+      "duration": "PT2H32M14S"
+    },
+    {
+      "id": "ljQJxb2WGbY",
+      "title": "NCSD Board Meeting January 15, 2026",
+      "publishedAt": "2026-01-16T16:49:08Z",
+      "meetingDate": "2026-01-15",
+      "duration": "PT1H22M51S"
+    },
+    {
+      "id": "kF6KQEhQSkE",
+      "title": "NCSD Board Meeting January 29, 2026",
+      "publishedAt": "2026-01-30T15:58:25Z",
+      "meetingDate": "2026-01-29",
+      "duration": "PT1H18M5S"
+    },
+    {
+      "id": "7S2eKUySLuI",
+      "title": "NCSD Board Meeting February 12, 2026",
+      "publishedAt": "2026-02-13T16:35:24Z",
+      "meetingDate": "2026-02-12",
+      "duration": "PT1H42M37S"
+    },
+    {
+      "id": "Op-IFsB4yiU",
+      "title": "NCSD Board Meeting February 26, 2026",
+      "publishedAt": "2026-02-27T15:48:55Z",
+      "meetingDate": "2026-02-26",
+      "duration": "PT1H4M8S"
+    },
+    {
+      "id": "FDrrW_6Mgbg",
+      "title": "NCSD Board Meeting March 12, 2026",
+      "publishedAt": "2026-03-13T14:38:15Z",
+      "meetingDate": "2026-03-12",
+      "duration": "PT1H31S"
+    },
+    {
+      "id": "ePPDoc4C-X0",
+      "title": "NCSD Budget Committee Informational Meeting March 19, 2026",
+      "publishedAt": "2026-03-20T15:10:33Z",
+      "meetingDate": "2026-03-19",
+      "duration": "PT1H8M28S"
+    },
+    {
+      "id": "eAVtacdqvCI",
+      "title": "NCSD Board Meeting April 9, 2026",
+      "publishedAt": "2026-04-10T15:46:10Z",
+      "meetingDate": "2026-04-09",
+      "duration": "PT1H46M3S"
+    },
+    {
+      "id": "degALI9u0Ew",
+      "title": "Budget Committee Informational Meeting April 16, 2026",
+      "publishedAt": "2026-04-17T15:24:31Z",
+      "meetingDate": "2026-04-16",
+      "duration": "PT1H1M5S"
+    },
+    {
+      "id": "43wcOBKR3lY",
+      "title": "Budget Committee Informational Meeting April 30, 2026",
+      "publishedAt": "2026-05-01T15:30:26Z",
+      "meetingDate": "2026-04-30",
+      "duration": "PT1H28M28S"
+    },
+    {
+      "id": "k-ENrXloj6g",
+      "title": "NCSD Board Meeting May 7, 2026",
+      "publishedAt": "2026-05-08T16:59:17Z",
+      "meetingDate": "2026-05-07",
+      "duration": "PT2H11M51S"
+    },
+    {
+      "id": "CMQ3QvA1ogs",
+      "title": "Budget Committee Meeting May 12, 2026",
+      "publishedAt": "2026-05-13T14:59:00Z",
+      "meetingDate": "2026-05-12",
+      "duration": "PT1H11M21S"
+    },
+    {
+      "id": "sUAeG3H19eY",
+      "title": "NCSD Board Meeting May 21, 2026",
+      "publishedAt": "2026-05-22T15:36:32Z",
+      "meetingDate": "2026-05-21",
+      "duration": "PT1H42M13S"
+    },
+    {
+      "id": "ea1lmCJH6g4",
+      "title": "Budget Committee Meeting May 28, 2026",
+      "publishedAt": "2026-05-29T01:51:17Z",
+      "meetingDate": "2026-05-28",
+      "duration": "PT13M25S"
+    },
+    {
+      "id": "xBwDC8i9yuE",
+      "title": "NCSD Board Meeting June 4, 2026",
+      "publishedAt": "2026-06-05T15:17:17Z",
+      "meetingDate": "2026-06-04",
+      "duration": "PT1H39M36S"
+    },
+    {
+      "id": "bqZCWGMocog",
+      "title": "NCSD Board Chair Steven Schroedl,",
+      "publishedAt": "2020-02-28T19:42:41Z",
+      "meetingDate": null,
+      "duration": "PT33S"
+    },
+    {
+      "id": "kYYz4Eyw_Yo",
+      "title": "Board Meeting on Zoom",
+      "publishedAt": "2020-08-14T07:09:25Z",
+      "meetingDate": null,
+      "duration": "PT2H25M49S"
+    },
+    {
+      "id": "8jsifnZn5fU",
+      "title": "Board Meeting",
+      "publishedAt": "2020-08-28T06:50:46Z",
+      "meetingDate": null,
+      "duration": "PT2H9M6S"
+    },
+    {
+      "id": "t9kqvpA_PeY",
+      "title": "Oct. 22, 2020 Board Governance Meeting",
+      "publishedAt": "2020-10-17T20:25:06Z",
+      "meetingDate": null,
+      "duration": "PT2H12M55S"
+    },
+    {
+      "id": "wvRoTwbhbcI",
+      "title": "October 22 Regular Board Meeting",
+      "publishedAt": "2020-10-23T03:34:42Z",
+      "meetingDate": null,
+      "duration": "PT49M6S"
+    },
+    {
+      "id": "GYLhPH4HxUI",
+      "title": "October 22 Board Work Session",
+      "publishedAt": "2020-10-23T06:20:02Z",
+      "meetingDate": null,
+      "duration": "PT2H3M36S"
+    },
+    {
+      "id": "XDSOyNupp4c",
+      "title": "November 12 School Board Meeting",
+      "publishedAt": "2020-11-13T18:12:35Z",
+      "meetingDate": null,
+      "duration": "PT3H23M21S"
+    },
+    {
+      "id": "S1Pk7w0eFLc",
+      "title": "Board Meeting",
+      "publishedAt": "2020-12-11T10:59:31Z",
+      "meetingDate": null,
+      "duration": "PT2H5M51S"
+    },
+    {
+      "id": "oL2RP-AgTcc",
+      "title": "Board Meeting",
+      "publishedAt": "2021-01-14T16:35:02Z",
+      "meetingDate": null,
+      "duration": "PT16S"
+    },
+    {
+      "id": "afdAo5ojggw",
+      "title": "Board Meeting",
+      "publishedAt": "2021-01-15T05:05:37Z",
+      "meetingDate": null,
+      "duration": "PT3H18M6S"
+    },
+    {
+      "id": "zSfd1ur4fQc",
+      "title": "North Clackamas School District Open Session - Board Meeting February 4th",
+      "publishedAt": "2021-02-09T20:03:16Z",
+      "meetingDate": null,
+      "duration": "PT1M25S"
+    },
+    {
+      "id": "8DnYUWIQlRs",
+      "title": "Board Meeting - Grievance Hearings",
+      "publishedAt": "2021-06-10T00:44:53Z",
+      "meetingDate": null,
+      "duration": "PT9M33S"
+    },
+    {
+      "id": "KJCI_tWzM8o",
+      "title": "Board Meeting - Grievance Hearings",
+      "publishedAt": "2021-06-10T01:03:39Z",
+      "meetingDate": null,
+      "duration": "PT1M44S"
+    },
+    {
+      "id": "n5U4HRxhv6w",
+      "title": "PCLA School Board Candidate Forum",
+      "publishedAt": "2023-04-28T03:37:06Z",
+      "meetingDate": null,
+      "duration": "PT1H27M31S"
+    },
+    {
+      "id": "6f14bm-W5a0",
+      "title": "Thank You NCSD School Board 2024!",
+      "publishedAt": "2024-01-12T17:22:38Z",
+      "meetingDate": null,
+      "duration": "PT2M39S"
+    },
+    {
+      "id": "pqw8uxrMfiA",
+      "title": "NCSD Thank You Thursday - School Board Recognition Month",
+      "publishedAt": "2025-01-23T16:39:07Z",
+      "meetingDate": null,
+      "duration": "PT2M31S"
+    },
+    {
+      "id": "50Ox9nScEsg",
+      "title": "NCSD Thank You Thursday - Youth Equity Advisory Committee",
+      "publishedAt": "2025-02-27T16:41:02Z",
+      "meetingDate": null,
+      "duration": "PT2M43S"
+    },
+    {
+      "id": "wBkqNjmUMl4",
+      "title": "Thank You Thursday - NCSD Budget Committee",
+      "publishedAt": "2025-06-05T07:00:54Z",
+      "meetingDate": null,
+      "duration": "PT2M33S"
+    }
+  ]
+}
