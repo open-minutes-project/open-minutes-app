@@ -20,6 +20,7 @@
     "@pma/feeds": "workspace:*",
     "@pma/legal": "workspace:*",
     "@pma/plugins": "workspace:*",
+    "@pma/source-sdk": "workspace:*",
     "kysely": "^0.29.9",
     "nuxt": "^4.7.1",
     "vue": "^3.5.47",

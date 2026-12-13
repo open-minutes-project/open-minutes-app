@@ -5,6 +5,7 @@ import { magicLink } from "better-auth/plugins";
 import { can } from "./roles.ts";
 
 export * from "./roles.ts";
+export { APIError } from "better-auth/api";
 
 /** The role that may use admin pages and admin APIs. */
 export const ADMIN_ROLE = "admin";
