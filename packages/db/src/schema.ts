@@ -4,6 +4,13 @@
  */
 import type { Generated } from "kysely";
 
+import type {
+  AuthAccountTable,
+  AuthRateLimitTable,
+  AuthSessionTable,
+  AuthUserTable,
+  AuthVerificationTable,
+} from "./schema-auth.ts";
 import type { ArtifactRuleTable } from "./schema-coverage.ts";
 import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
 import type {
@@ -31,8 +38,10 @@ import type {
   CaptionCheckTable,
   TranscriptionJobTable,
   TranscriptTable,
+  VideoBackfillTable,
 } from "./schema-transcripts.ts";
 
+export type * from "./schema-auth.ts";
 export type * from "./schema-coverage.ts";
 export type * from "./schema-email.ts";
 export type * from "./schema-meetings.ts";
@@ -179,65 +188,6 @@ export interface FieldProvenanceTable {
   pending_at: string | null;
 }
 
-/*
- * Better Auth's tables (migration 0002). Better Auth reads and writes these
- * itself; app code should only need to read them. Dates are ISO 8601 text.
- */
-
-export interface AuthUserTable {
-  id: string;
-  name: string;
-  email: string;
-  email_verified: Generated<number>;
-  image: string | null;
-  created_at: string;
-  updated_at: string;
-  role: Generated<string>;
-}
-
-export interface AuthSessionTable {
-  id: string;
-  expires_at: string;
-  token: string;
-  created_at: string;
-  updated_at: string;
-  ip_address: string | null;
-  user_agent: string | null;
-  user_id: string;
-}
-
-export interface AuthAccountTable {
-  id: string;
-  account_id: string;
-  provider_id: string;
-  user_id: string;
-  access_token: string | null;
-  refresh_token: string | null;
-  id_token: string | null;
-  access_token_expires_at: string | null;
-  refresh_token_expires_at: string | null;
-  scope: string | null;
-  password: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface AuthVerificationTable {
-  id: string;
-  identifier: string;
-  value: string;
-  expires_at: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface AuthRateLimitTable {
-  id: string;
-  key: string;
-  count: number;
-  last_request: number;
-}
-
 export type SearchEntryKind = "meeting" | "agenda_item" | "artifact";
 
 /** Maps an indexed record to its `search_index` rowid. Filled by triggers. */
@@ -297,4 +247,5 @@ export interface Database {
   source_cache: SourceCacheTable;
   transcript: TranscriptTable;
   transcription_job: TranscriptionJobTable;
+  video_backfill: VideoBackfillTable;
 }

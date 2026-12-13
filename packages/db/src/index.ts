@@ -33,6 +33,7 @@ export * from "./subscriptions.ts";
 export * from "./transcription.ts";
 export * from "./transcripts.ts";
 export * from "./typeid.ts";
+export * from "./video-backfill.ts";
 
 export type Db = Kysely<Database>;
 

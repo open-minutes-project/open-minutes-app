@@ -81,6 +81,7 @@ uncaptioned
 untranscribed
 upserts
 USDS
+ustar
 USWDS
 VCALENDAR
 VEVENT

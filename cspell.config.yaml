@@ -11,6 +11,8 @@ ignorePaths:
   # Saved third-party responses, and snapshots of what plugins parse from them.
   - plugins/*/fixtures/*/responses/**
   - plugins/*/fixtures/*/output.json
+  # Video titles from the DistrictView dataset.
+  - workers/ingest/data/**
 dictionaries:
   - project-words
 dictionaryDefinitions:
