@@ -204,6 +204,33 @@ const rows: {
     ]"
   />
 
+  <h2>Press coverage</h2>
+  <p>
+    News articles linked to a meeting, body or person, set apart from official
+    records.
+  </p>
+  <PressCoverage
+    :items="[
+      {
+        id: 'example-press',
+        url: 'https://news.example.org/2026/12/bridge',
+        headline: 'Commissioners approve Bull Run bridge agreement',
+        outlet: 'Example Daily',
+        author: 'Sam Reporter',
+        publishedOn: '2026-12-04',
+        archiveUrl:
+          'https://web.archive.org/web/2026/https://news.example.org/',
+        agendaItems: [
+          {
+            id: 'example-item',
+            number: 'II.A',
+            title: 'Approval of an agreement',
+          },
+        ],
+      },
+    ]"
+  />
+
   <h2>Search matches</h2>
   <p>
     <HighlightedText

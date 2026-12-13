@@ -294,6 +294,8 @@ function nameSpan(name: {
       </ul>
     </template>
     <p v-else>No legal basis has been recorded for this body yet.</p>
+
+    <PressCoverage :about="body.id" />
   </template>
 </template>
 

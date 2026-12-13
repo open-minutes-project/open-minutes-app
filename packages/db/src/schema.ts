@@ -23,11 +23,13 @@ import type {
   MeetingTable,
 } from "./schema-meetings.ts";
 import type { MembershipTable, PersonTable } from "./schema-people.ts";
+import type { PressItemTable, PressLinkTable } from "./schema-press.ts";
 
 export type * from "./schema-coverage.ts";
 export type * from "./schema-meetings.ts";
 export type * from "./schema-imports.ts";
 export type * from "./schema-people.ts";
+export type * from "./schema-press.ts";
 
 export interface AppMetaTable {
   key: string;
@@ -269,6 +271,8 @@ export interface Database {
   meeting_closed_authority: MeetingClosedAuthorityTable;
   membership: MembershipTable;
   person: PersonTable;
+  press_item: PressItemTable;
+  press_link: PressLinkTable;
   raw_payload: RawPayloadTable;
   search_entry: SearchEntryTable;
   search_index: SearchIndexTable;
