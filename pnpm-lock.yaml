@@ -44,6 +44,9 @@ importers:
       '@pma/feeds':
         specifier: workspace:*
         version: link:../../packages/feeds
+      '@pma/legal':
+        specifier: workspace:*
+        version: link:../../packages/legal
       '@pma/plugins':
         specifier: workspace:*
         version: link:../../packages/plugins

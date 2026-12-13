@@ -14,6 +14,7 @@ export * from "./document-cache.ts";
 export * from "./email-log.ts";
 export * from "./link-health.ts";
 export * from "./feeds.ts";
+export * from "./governments.ts";
 export * from "./meeting-detail.ts";
 export * from "./meetings.ts";
 export * from "./nav.ts";

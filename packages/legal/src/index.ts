@@ -5,6 +5,7 @@
  * community-maintained repository later.
  */
 export * from "./citations.ts";
+export * from "./divisions.ts";
 export * from "./profile.ts";
 export * from "./states.ts";
 
