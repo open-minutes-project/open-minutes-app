@@ -16,6 +16,13 @@ import {
 } from "@pma/db";
 import { RobotsDisallowedError, type PluginFetch } from "@pma/source-sdk";
 
+import {
+  parseZoomShareLink,
+  ZoomRecordingGoneError,
+  zoomPlayPath,
+  type ZoomShareLink,
+} from "./zoom.ts";
+
 /** Links checked per run. At one request a second per host, a few minutes. */
 export const LINKS_PER_RUN = 60;
 
@@ -78,6 +85,32 @@ async function checkYouTube(
 }
 
 /**
+ * Checks a Zoom recording through the share page's own API: the page answers
+ * 200 even after Zoom deletes the recording.
+ * @param fetch The polite fetch.
+ * @param link The share link.
+ * @returns What the check found.
+ */
+async function checkZoom(
+  fetch: PluginFetch,
+  link: ZoomShareLink,
+): Promise<LinkCheckResult> {
+  try {
+    await zoomPlayPath(fetch, link);
+    return { outcome: "ok", httpStatus: 200, finalUrl: null };
+  } catch (error) {
+    if (error instanceof ZoomRecordingGoneError) {
+      return {
+        outcome: "gone",
+        httpStatus: 200,
+        detail: `Zoom: ${error.message}`,
+      };
+    }
+    throw error;
+  }
+}
+
+/**
  * Requests a URL with HEAD, falling back to GET for servers that refuse HEAD.
  * @param fetch The polite fetch.
  * @param url The link.
@@ -106,6 +139,8 @@ export async function checkLink(
     if (YOUTUBE_HOSTS.has(new URL(url).hostname)) {
       return await checkYouTube(fetch, url);
     }
+    const zoom = parseZoomShareLink(url);
+    if (zoom) return await checkZoom(fetch, zoom);
     const response = await request(fetch, url);
     const kind = classify(response.status);
     if (kind === "ok") {

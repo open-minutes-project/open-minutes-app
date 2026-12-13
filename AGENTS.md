@@ -30,11 +30,18 @@ same on every push.
 - `packages/email`: the `EmailSender` interface (Cloudflare Email Service
   `send_email` binding behind it), `sendAndLog` (logs every send to `email_send`
   for the budget, never throws), and email templates. Tests use
-  `memorySender()`.
+  `memorySender()`. Subscriptions (#32): sign-up, confirm and unsubscribe are
+  plain form posts to `apps/web/server/routes/subscriptions/` (pages in
+  `app/pages/subscriptions/`); the ingest Worker's `src/notices.ts` emails
+  confirmed subscribers after each run, using the `notices_through` watermark in
+  `app_meta`.
 - `packages/source-sdk`, `plugins/source-*`: source plugin interface and
   plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only
   (lint blocks `node:` imports outside tests). How to write and test one:
-  `packages/source-sdk/README.md`; copy `plugins/source-example`.
+  `packages/source-sdk/README.md`; copy `plugins/source-example`. Fetch only
+  through the host's polite fetch: public meeting records may be retrieved where
+  robots.txt disallows them, but always identified, rate-limited and logged, and
+  nothing beyond the records (ADR 0010).
 - `packages/plugins`: the plugin registry (`src/registry.ts`; register new
   plugins there), shared by the ingest Worker and the admin sources pages, which
   check settings against each plugin's `configSchema`.

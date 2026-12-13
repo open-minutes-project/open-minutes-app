@@ -16,6 +16,7 @@
   "dependencies": {
     "@pma/auth": "workspace:*",
     "@pma/db": "workspace:*",
+    "@pma/email": "workspace:*",
     "@pma/feeds": "workspace:*",
     "@pma/plugins": "workspace:*",
     "kysely": "^0.29.9",

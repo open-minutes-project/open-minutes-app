@@ -25,6 +25,7 @@ export type TypeIdPrefix =
   | "source"
   | "source_alert"
   | "email_send"
+  | "email_subscription"
   | "import_run"
   | "raw_payload"
   | "press_item"

@@ -35,6 +35,9 @@ importers:
       '@pma/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@pma/email':
+        specifier: workspace:*
+        version: link:../../packages/email
       '@pma/feeds':
         specifier: workspace:*
         version: link:../../packages/feeds
@@ -116,6 +119,9 @@ importers:
       '@pma/db':
         specifier: workspace:*
         version: link:../db
+      '@pma/feeds':
+        specifier: workspace:*
+        version: link:../feeds
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261210.1

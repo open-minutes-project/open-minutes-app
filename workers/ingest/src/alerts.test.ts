@@ -1,14 +1,14 @@
 import { memorySender, type MemorySender } from "@pma/email";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { alertAfterRun, type AlertMailer } from "./alerts.ts";
+import { alertAfterRun, type Mailer } from "./alerts.ts";
 import { runImport, type ImportDeps } from "./run.ts";
 import { createHarness, DECEMBER, type Harness } from "./test-harness.ts";
 
 let h: Harness;
 let sender: MemorySender;
 let deps: ImportDeps;
-let mailer: AlertMailer;
+let mailer: Mailer;
 
 beforeEach(async () => {
   h = await createHarness();

@@ -39,6 +39,17 @@
       "bucket_name": "public-meetings-documents",
     },
   ],
+  // Cloudflare Email Service, for subscription confirmations (#32). Locally,
+  // wrangler dev logs emails instead of sending them.
+  "send_email": [
+    {
+      "name": "EMAIL",
+    },
+  ],
+  "vars": {
+    // On the domain onboarded in Email Service (docs/research/email-provider.md).
+    "NOTICES_FROM": "meetings@notify.openminutesproject.org",
+  },
   // Manual imports from the admin API; the ingest Worker consumes them.
   "queues": {
     "producers": [
