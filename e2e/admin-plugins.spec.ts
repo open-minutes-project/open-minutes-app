@@ -1,3 +1,4 @@
+// cspell:ignore ILCS
 import { expect, test } from "@playwright/test";
 
 import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
@@ -58,5 +59,24 @@ test("the admin sees recording channels and title rules", async ({ page }) => {
     "Budget Committee",
   );
   await expect(page.getByLabel("Then")).toHaveValue("");
+  await expectAccessible(page);
+});
+
+test("the admin fills in a government by hand", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAsAdmin(page, "/admin/governments/new");
+  await page.getByLabel("State").selectOption({ label: "Illinois" });
+  await expect(page.getByLabel("Time zone")).toHaveValue("America/Chicago");
+  await page.getByLabel("Name", { exact: true }).fill("City of Springfield");
+  await expect(page.getByText("Open Meetings Act (5 ILCS 120)")).toBeVisible();
+  await expect(
+    page.getByText("ocd-division/country:us/state:il/place:springfield"),
+  ).toBeVisible();
+  // Saving here would add a jurisdiction the public specs don't expect, so
+  // this checks the server's refusal; governments.test.ts covers saving.
+  await page.getByRole("button", { name: "Add the government" }).click();
+  await expect(page.getByRole("alert")).toContainText("Pick at least one body");
+  await page.getByRole("button", { name: "Add a body by hand" }).click();
+  await expect(page.getByLabel("Governing body")).toBeChecked();
   await expectAccessible(page);
 });

@@ -40,6 +40,11 @@ async function signOut(): Promise<void> {
   <PageHeading title="Admin">
     <p data-testid="signed-in-as">Signed in as {{ admin?.email }}.</p>
   </PageHeading>
+  <p>
+    <NuxtLink to="/admin/governments/new" class="button">
+      Add a government
+    </NuxtLink>
+  </p>
   <ul>
     <li>
       <NuxtLink to="/admin/sources">Sources</NuxtLink>: each source's health,

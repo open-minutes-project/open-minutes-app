@@ -80,7 +80,7 @@ async function checkPlugin(
  * @param text The settings, as JSON text.
  * @returns The settings, re-serialized.
  */
-async function checkConfig(
+export async function checkConfig(
   event: H3Event,
   pluginId: string,
   text: string,

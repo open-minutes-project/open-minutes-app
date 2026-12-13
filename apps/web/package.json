@@ -18,6 +18,7 @@
     "@pma/db": "workspace:*",
     "@pma/email": "workspace:*",
     "@pma/feeds": "workspace:*",
+    "@pma/legal": "workspace:*",
     "@pma/plugins": "workspace:*",
     "kysely": "^0.29.9",
     "nuxt": "^4.7.1",
