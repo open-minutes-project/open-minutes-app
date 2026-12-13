@@ -75,7 +75,7 @@ const captionId = useId();
   max-width: 100%;
   margin-bottom: var(--space-4);
   overflow-x: auto;
-  border: 1px solid var(--color-border);
+  border: var(--border-strong);
   border-radius: var(--radius);
   background: var(--color-paper);
   box-shadow: var(--shadow-card);
@@ -90,9 +90,10 @@ const captionId = useId();
 
 caption {
   padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--color-border);
-  font-size: var(--text-base);
-  font-weight: 700;
+  border-bottom: var(--border-strong);
+  font-size: var(--text-lg);
+  font-weight: 900;
+  letter-spacing: -0.02em;
   text-align: left;
 }
 
@@ -116,11 +117,11 @@ td:last-child {
 
 thead th {
   padding-block: var(--space-1);
-  background: var(--color-paper-muted);
-  color: var(--color-ink-muted);
+  border-bottom: var(--border-strong);
+  background: var(--color-paper);
+  color: var(--color-ink);
   font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 800;
   white-space: nowrap;
 }
 
@@ -129,7 +130,7 @@ tbody tr:last-child > * {
 }
 
 tbody tr:hover > * {
-  background: var(--color-paper-muted);
+  background: var(--color-highlight-tint);
 }
 
 tbody th {

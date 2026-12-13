@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const locale = useLocale();
 const route = useRoute();
 
 const { data: body } = await useFetch(() => `/api/bodies/${route.params.id}`);
@@ -78,7 +79,7 @@ function meetingRows(list: typeof meetings.value.upcoming) {
   return list.map((m) => ({
     id: m.id,
     path: m.path,
-    date: formatMeetingDate(m.startAt, m.timeZone),
+    date: formatMeetingDate(m.startAt, m.timeZone, locale),
     title: m.title,
     status: m.status,
     closed: m.closed,
@@ -102,11 +103,11 @@ const details = computed(() => {
     { label: "Kind", value: bodyKindLabels[b.classification] },
     {
       label: "Founded",
-      value: b.foundingDate ? formatDate(b.foundingDate) : null,
+      value: b.foundingDate ? formatDate(b.foundingDate, locale) : null,
     },
     {
       label: "Dissolved",
-      value: b.dissolutionDate ? formatDate(b.dissolutionDate) : null,
+      value: b.dissolutionDate ? formatDate(b.dissolutionDate, locale) : null,
     },
     {
       label: "Website",
@@ -116,7 +117,7 @@ const details = computed(() => {
     {
       label: "Last verified",
       value: b.lastVerifiedAt
-        ? `${formatTimestamp(b.lastVerifiedAt, b.timeZone)}, from the official source`
+        ? `${formatTimestamp(b.lastVerifiedAt, b.timeZone, locale)}, from the official source`
         : "Not yet checked against an official source",
     },
   ];
@@ -140,10 +141,10 @@ function nameSpan(name: {
 }): string {
   const { startDate, endDate } = name;
   if (startDate && endDate) {
-    return `${formatDate(startDate)} to ${formatDate(endDate)}`;
+    return `${formatDate(startDate, locale)} to ${formatDate(endDate, locale)}`;
   }
-  if (endDate) return `until ${formatDate(endDate)}`;
-  if (startDate) return `from ${formatDate(startDate)}`;
+  if (endDate) return `until ${formatDate(endDate, locale)}`;
+  if (startDate) return `from ${formatDate(startDate, locale)}`;
   return "";
 }
 </script>
@@ -249,7 +250,9 @@ function nameSpan(name: {
         <li v-for="rel in body.relations" :key="rel.kind + rel.body.id">
           {{ relationText[rel.kind]?.[rel.direction] }}
           <NuxtLink :to="rel.body.path">{{ rel.body.name }}</NuxtLink>
-          <template v-if="rel.date"> on {{ formatDate(rel.date) }}</template>
+          <template v-if="rel.date">
+            on {{ formatDate(rel.date, locale) }}</template
+          >
         </li>
       </ul>
     </template>
@@ -293,7 +296,7 @@ function nameSpan(name: {
             />
           </template>
           <span v-if="basis.verifiedAt" class="text-muted">
-            Checked {{ formatDate(basis.verifiedAt) }}.</span
+            Checked {{ formatDate(basis.verifiedAt, locale) }}.</span
           >
         </li>
       </ul>

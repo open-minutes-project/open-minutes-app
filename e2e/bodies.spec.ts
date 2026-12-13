@@ -5,9 +5,7 @@ const c4Path = `/bodies/${c4}/clackamas-county-coordinating-committee-c4`;
 
 test("a visitor browses from the home page to a body", async ({ page }) => {
   await page.goto("/");
-  await page
-    .getByRole("link", { name: "Browse jurisdictions and public bodies" })
-    .click();
+  await page.getByRole("link", { name: "Browse places" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Jurisdictions" }),
   ).toBeVisible();

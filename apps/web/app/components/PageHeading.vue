@@ -34,7 +34,8 @@ defineProps<{
   margin-bottom: 0.25rem;
   color: var(--color-ink-muted);
   font-size: var(--text-base);
-  font-weight: 400;
+  font-weight: 600;
+  letter-spacing: normal;
 }
 
 .page-heading .lede :deep(p:last-child) {

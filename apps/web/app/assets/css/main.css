@@ -1,31 +1,48 @@
 /*
- * Design foundation. A paper metaphor: each page's content sits on one white
- * sheet with a thin darker border, on an off-white desk that also holds the
- * site name, sidebar and footer. One blue accent. Built on GOV.UK
- * principles: plain language, large readable type, underlined links,
- * high-visibility focus and big targets. Tokens follow USWDS (8px grid,
- * system type stack). Every text/background pair below meets WCAG 2.2 AA on
- * both the canvas and a card; the ratio is noted where it isn't obvious.
+ * Design foundation: the Highlighter look. Black ink on white paper, one
+ * highlighter yellow that marks what matters (the header, search matches,
+ * the current place) and heavy Public Sans headings. Square corners and
+ * solid black rules instead of shadows. Built on GOV.UK principles: plain
+ * language, large readable type, underlined links, high-visibility focus and
+ * big targets. Every text/background pair below meets WCAG 2.2 AA; the ratio
+ * is noted where it isn't obvious.
  */
+
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/public-sans-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Public Sans";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/public-sans-latin-italic.woff2") format("woff2");
+}
 
 :root {
   /* Color. Ink and surfaces first, then roles. */
-  --color-ink: #1b1b1b; /* 15.6:1 on canvas */
-  --color-ink-muted: #565c65; /* USWDS gray-cool-60, 6.1:1 on canvas */
-  --color-canvas: #f5f5f3; /* the desk: page background around the sheet */
-  --color-sheet-edge: #c3c6cc; /* the sheet's border, darker than the cards' */
+  --color-ink: #111111; /* 18.9:1 on paper, 13.9:1 on the highlight */
+  --color-ink-muted: #474747; /* 9.4:1 on paper, 6.9:1 on the highlight */
+  --color-canvas: #ffffff; /* the page */
   --color-paper: #ffffff; /* cards, inputs */
-  --color-paper-muted: #f8f9fa; /* table headers, quiet panels */
-  --color-border: #d9dce1; /* card and row dividers (decorative) */
-  --color-rule: #7a808a; /* 3.6:1 on canvas, for input and control edges */
-  --color-brand: #0051c3; /* the one accent: actions, links, current page */
-  --color-brand-tint: #e8f0fc; /* current nav item */
-  --color-hover: #ebebe7; /* hovered nav item on the desk */
-  --color-link: #0051c3; /* 7.1:1 on paper, 6.4:1 on canvas */
-  --color-link-hover: #003a8c; /* 10.6:1 */
-  --color-link-visited: #54278f; /* USWDS violet-70v, 9.3:1 on canvas */
-  --color-focus: #ffbf47; /* focus fill */
-  --color-focus-text: #0b0c0c;
+  --color-paper-muted: #f6f6f4; /* table headers, quiet panels */
+  --color-border: #c8c8c8; /* row dividers (decorative) */
+  --color-rule: #111111; /* card edges, input and control edges */
+  --color-highlight: #ffd52e; /* the brand: header, matches, current place */
+  --color-highlight-tint: #fff4c2; /* a highlighted row or panel */
+  --color-brand: var(--color-ink); /* actions are black */
+  --color-brand-tint: var(--color-highlight-tint);
+  --color-hover: var(--color-highlight);
+  --color-link: var(--color-ink);
+  --color-link-hover: var(--color-ink);
+  --color-link-visited: #4c2c92; /* 10.4:1 on paper */
+  --color-focus: #ffd52e; /* focus fill */
+  --color-focus-text: #111111;
 
   /* Tag tones: dark text on a pale tint, each 8:1 or better. */
   --tag-blue-bg: #d9e8f6;
@@ -34,24 +51,26 @@
   --tag-green-fg: #154c21;
   --tag-red-bg: #f8dfe2;
   --tag-red-fg: #6f1a1a;
-  --tag-yellow-bg: #faf3d1;
-  --tag-yellow-fg: #5c4400;
+  --tag-yellow-bg: #ffd52e;
+  --tag-yellow-fg: #111111;
   --tag-gray-bg: #e6e6e6;
   --tag-gray-fg: #2e2e2e;
 
-  /* Type. System faces: fast, legible, no font loading. */
+  /* Type. Public Sans, served from this site (no third-party requests). */
   --font-body:
     "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --text-xs: 0.8125rem; /* 13px, table headings and labels */
   --text-sm: 0.9375rem; /* 15px, captions, metadata and tables */
-  --text-base: 1.125rem; /* 18px, body text */
+  --text-base: 1.0625rem; /* 17px, body text */
   --text-lg: 1.3125rem;
-  --text-xl: 1.625rem;
-  --text-2xl: 2.125rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.75rem;
+  --weight-heading: 900;
+  --tracking-heading: -0.035em;
   --leading-body: 1.55;
-  --leading-heading: 1.2;
+  --leading-heading: 1.08;
   --measure: 66ch;
 
   /* Space: USWDS 1 unit = 8px. */
@@ -63,17 +82,16 @@
   --space-6: 3rem;
   --space-8: 4rem;
 
-  /* Shape: light rounding; cards are flat, bordered panels. */
-  --radius-lg: 0.75rem;
-  --radius: 0.5rem;
-  --radius-sm: 0.375rem;
-  --shadow-card: none; /* cards sit flat on the sheet */
+  /* Shape: square corners; panels are outlined, never shadowed. */
+  --radius-lg: 0;
+  --radius: 0;
+  --radius-sm: 0;
+  --border-strong: 2px solid var(--color-rule);
+  --border-heavy: 3px solid var(--color-rule);
+  --shadow-card: none;
 
-  --page-width: 72rem;
+  --page-width: 78rem;
   --page-gutter: clamp(1rem, 4vw, 2.5rem);
-  --sidebar-width: 17rem;
-  --sheet-inset: clamp(0.5rem, 2vw, 1rem); /* desk visible around the sheet */
-  --sheet-padding: clamp(1rem, 4vw, 3rem);
 }
 
 *,
@@ -109,9 +127,16 @@ h2,
 h3,
 h4 {
   margin: 0 0 var(--space-2);
-  font-weight: 700;
-  line-height: var(--leading-heading);
+  font-weight: 800;
+  line-height: 1.2;
   text-wrap: balance;
+}
+
+h1,
+h2 {
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
 }
 
 h1 {
@@ -126,6 +151,7 @@ h2 {
 h3 {
   margin-top: var(--space-4);
   font-size: var(--text-lg);
+  letter-spacing: -0.015em;
 }
 
 p,
@@ -141,26 +167,34 @@ code {
   font-size: 0.9em;
 }
 
-/* Links: underlined always, so they never rely on color alone. */
+/* Links: black and underlined, so they never rely on color alone. */
 a {
   color: var(--color-link);
-  text-decoration-thickness: max(1px, 0.0625rem);
-  text-underline-offset: 0.15em;
+  text-decoration-thickness: max(2px, 0.125rem);
+  text-underline-offset: 0.18em;
 }
 
 a:visited {
   color: var(--color-link-visited);
 }
 
+/* Hover marks the link with the highlighter. */
 a:hover {
-  color: var(--color-link-hover);
+  background-color: var(--color-highlight);
+  color: var(--color-ink);
   text-decoration-thickness: max(3px, 0.1875rem);
 }
 
+/* Search matches and other highlighted words. */
+mark {
+  padding: 0 0.1em;
+  background: var(--color-highlight);
+  color: var(--color-ink);
+}
+
 /*
- * Focus (GOV.UK pattern): a yellow fill with a dark bar beneath. Works on
- * both the white page and the dark header, and is far above the WCAG 2.2
- * focus-appearance minimum.
+ * Focus (GOV.UK pattern): a yellow fill with a black bar beneath. On the
+ * yellow header, `.on-highlight` swaps the fill for white.
  */
 a:focus-visible {
   outline: 3px solid transparent; /* shows in forced-colors mode */
@@ -172,10 +206,22 @@ a:focus-visible {
   text-decoration: none;
 }
 
+.on-highlight a:focus-visible {
+  background-color: var(--color-paper);
+  box-shadow:
+    0 -2px var(--color-paper),
+    0 4px var(--color-focus-text);
+}
+
 :where(button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--color-focus-text);
   outline-offset: 0;
   box-shadow: 0 0 0 6px var(--color-focus);
+}
+
+.on-highlight
+  :where(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  box-shadow: 0 0 0 6px var(--color-paper);
 }
 
 /* Hidden visually, still read by screen readers. */
@@ -204,40 +250,45 @@ a:focus-visible {
   line-height: 1.4;
 }
 
-/* Primary action: accent fill, 7.1:1 with white. */
+/* Primary action: black fill, white text (18.9:1). */
 .button {
   display: inline-flex;
+  gap: 0.5rem;
   align-items: center;
   justify-content: center;
   min-height: 2.75rem;
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  background: var(--color-brand);
+  border: var(--border-heavy);
+  border-radius: 0;
+  background: var(--color-ink);
   color: var(--color-paper);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.2;
+  text-decoration: none;
   cursor: pointer;
 }
 
+.button:visited {
+  color: var(--color-paper);
+}
+
 .button:hover {
-  border-color: var(--color-link-hover);
-  background: var(--color-link-hover);
+  background: #333333;
+  color: var(--color-paper);
 }
 
 /* Secondary action: outlined, for actions beside a primary one. */
-.button--secondary {
-  border-color: var(--color-rule);
+.button--secondary,
+.button--secondary:visited {
   background: var(--color-paper);
-  color: var(--color-link);
+  color: var(--color-ink);
 }
 
 .button--secondary:hover {
-  border-color: var(--color-link-hover);
-  background: var(--color-brand-tint);
-  color: var(--color-link-hover);
+  background: var(--color-highlight);
+  color: var(--color-ink);
 }
 
 .button:disabled {
@@ -246,8 +297,8 @@ a:focus-visible {
 }
 
 /*
- * Form controls: white, rounded, with an edge at 3:1 or better. The thicker
- * inner ring on hover and the shared focus ring keep them easy to find.
+ * Form controls: white and square, with a black edge. The shared focus ring
+ * keeps them easy to find.
  */
 :where(
   input:not([type="checkbox"], [type="radio"], [type="hidden"]),
@@ -256,33 +307,26 @@ a:focus-visible {
 ) {
   min-height: 2.75rem;
   padding: var(--space-1) 0.75rem;
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-sm);
+  border: var(--border-strong);
+  border-radius: 0;
   background: var(--color-paper);
   color: var(--color-ink);
   font: inherit;
 }
 
-:where(
-  input:not([type="checkbox"], [type="radio"], [type="hidden"]),
-  select,
-  textarea
-):hover {
-  border-color: var(--color-ink);
-}
-
 :where(input[type="checkbox"], input[type="radio"]) {
-  accent-color: var(--color-brand);
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-ink);
 }
 
 /* A card groups related information. It never stands in for content. */
 .card {
   margin-bottom: var(--space-4);
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border: var(--border-strong);
+  border-radius: 0;
   background: var(--color-paper);
-  box-shadow: var(--shadow-card);
 }
 
 .card > :last-child {
@@ -291,9 +335,7 @@ a:focus-visible {
 
 /* Dates, times and identifiers in tables. */
 .mono {
-  font-family: var(--font-mono);
-  font-size: 0.92em;
-  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
 }
 
 .text-muted {
@@ -315,6 +357,6 @@ a:focus-visible {
     --text-base: 1rem;
     --text-lg: 1.1875rem;
     --text-xl: 1.375rem;
-    --text-2xl: 1.75rem;
+    --text-2xl: 2rem;
   }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const locale = useLocale();
 const { data: items } = await useFetch("/api/admin/press", {
   default: () => [],
 });
@@ -43,7 +44,7 @@ const columns = [
       <br /><span class="text-muted">{{ row.outlet }}</span>
     </template>
     <template #cell-publishedOn="{ row }">
-      {{ formatDate(row.publishedOn) }}
+      {{ formatDate(row.publishedOn, locale) }}
     </template>
     <template #cell-links="{ row }">
       <ul class="press-links">

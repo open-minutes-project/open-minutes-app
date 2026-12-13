@@ -62,9 +62,9 @@ defineProps<{ items: AgendaEntry[] }>();
 /* The agenda's own numbers are shown, so the list draws none. */
 /* The top-level agenda is a card; each item is a row in it. */
 .agenda-list {
-  max-width: 48rem;
+  max-width: none;
   padding-left: 0;
-  border: 1px solid var(--color-border);
+  border: var(--border-strong);
   border-radius: var(--radius);
   background: var(--color-paper);
   box-shadow: var(--shadow-card);
@@ -83,7 +83,7 @@ defineProps<{ items: AgendaEntry[] }>();
   margin: var(--space-1) 0 0;
   padding-left: var(--space-2);
   border: 0;
-  border-left: 2px solid var(--color-border);
+  border-left: 3px solid var(--color-highlight);
   border-radius: 0;
   box-shadow: none;
 }
@@ -100,12 +100,25 @@ defineProps<{ items: AgendaEntry[] }>();
   margin-bottom: 0;
 }
 
+/* Sections stand out from the items inside them. */
+.agenda-list > li > .agenda-list__title {
+  font-weight: 800;
+}
+
+.agenda-list .agenda-list > li > .agenda-list__title {
+  font-weight: 400;
+}
+
+/* An item linked from search lands highlighted. */
+.agenda-list li:target {
+  background: var(--color-highlight-tint);
+}
+
 .agenda-list__number {
   display: inline-block;
   min-width: 3.5em;
-  font-family: var(--font-mono);
-  font-size: 0.92em;
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
 }
 
 .agenda-list__meta {

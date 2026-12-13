@@ -44,6 +44,13 @@ describe("getNavContext", () => {
     const nav = await getNavContext(db, { kind: "meeting", id: meeting });
     expect(nav?.bodyId).toBe(bcc);
     expect(nav?.jurisdiction.id).toBe(county);
+    // 10:00 am PST on 3 December, so the same date locally and in UTC.
+    expect(nav?.meeting).toEqual({ id: meeting, date: "2026-12-03" });
+  });
+
+  test("has no meeting outside a meeting page", async () => {
+    const nav = await getNavContext(db, { kind: "body", id: bcc });
+    expect(nav?.meeting).toBeNull();
   });
 
   test("returns undefined for unknown or mistyped IDs", async () => {

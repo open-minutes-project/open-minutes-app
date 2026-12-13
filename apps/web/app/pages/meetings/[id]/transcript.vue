@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const locale = useLocale();
 const route = useRoute();
 
 const { data } = await useFetch(
@@ -15,7 +16,7 @@ if (!data.value) {
 
 const m = computed(() => data.value!);
 const date = computed(() =>
-  formatMeetingDate(m.value.startAt, m.value.timeZone),
+  formatMeetingDate(m.value.startAt, m.value.timeZone, locale),
 );
 
 useHead({ title: () => `Transcript: ${m.value.title}, ${date.value}` });
@@ -61,7 +62,8 @@ useHead({ title: () => `Transcript: ${m.value.title}, ${date.value}` });
             ? "Audio it was transcribed from"
             : "Caption file"
         }}</a
-        >, retrieved {{ formatMeetingDate(t.retrievedAt, data.timeZone) }}.
+        >, retrieved
+        {{ formatMeetingDate(t.retrievedAt, data.timeZone, locale) }}.
       </p>
       <ol class="transcript">
         <li v-for="p in t.passages" :key="p.start" class="transcript__passage">

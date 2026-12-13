@@ -96,6 +96,11 @@ same on every push.
   build step for internal packages).
 - oxlint runs with the pedantic category: exported and top-level functions need
   a JSDoc with `@param` and `@returns` (types come from TypeScript).
+- Dates and times shown to people follow the visitor's locale: format them with
+  the helpers in `apps/web/app/utils/dates.ts`, passing `useLocale()` (picked on
+  the server from Accept-Language and reused by the browser, so hydration
+  matches). Never hard-code a locale or a month name. Meeting times stay in the
+  meeting's own time zone.
 - Add new real words to `project-words.txt` (kept sorted) when cspell flags
   them.
 - New dependencies that run install scripts must be approved in

@@ -8,11 +8,11 @@ test("a body page lists its meetings and links to them", async ({ page }) => {
     "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
   );
   const past = page.getByRole("table", { name: "Past meetings" });
-  const row = past.getByRole("row", { name: /3 December 2026/u });
+  const row = past.getByRole("row", { name: /December 3, 2026/u });
   await expect(row).toContainText("Business Meeting");
   await expect(row).toContainText("Held");
   await expect(row).toContainText("Agenda, Minutes, Video");
-  await row.getByRole("link", { name: "3 December 2026" }).click();
+  await row.getByRole("link", { name: "December 3, 2026" }).click();
   await expect(page).toHaveURL(meetingPath);
 });
 
@@ -21,11 +21,11 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
 }) => {
   await page.goto(meetingPath);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    /Board of County Commissioners\s+Business Meeting, 3 December 2026/u,
+    /Board of County Commissioners\s+Business Meeting, December 3, 2026/u,
   );
   // Stored in UTC (18:00), shown in the meeting's own time zone.
   await expect(
-    page.getByText("Thursday 3 December 2026, 10:00 am PST"),
+    page.getByText(/^Thursday, December 3, 2026 at 10:00\sAM PST$/u),
   ).toBeVisible();
 
   const joint = page
@@ -59,6 +59,21 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
       name: /Z0155-26\.pdf \(PDF, docs\.clackamas\.us\)/u,
     }),
   ).toBeVisible();
+});
+
+test.describe("in a British English browser", () => {
+  test.use({ locale: "en-GB" });
+
+  test("dates follow the visitor's locale", async ({ page }) => {
+    await page.goto(meetingPath);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      /Business Meeting, 3 December 2026/u,
+    );
+    // A 24-hour clock, still in the meeting's own time zone.
+    await expect(
+      page.getByText("Thursday, 3 December 2026 at 10:00 GMT-8"),
+    ).toBeVisible();
+  });
 });
 
 test("an agenda item can be linked by its ID", async ({ page }) => {

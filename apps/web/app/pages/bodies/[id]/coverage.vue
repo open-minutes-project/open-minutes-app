@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const locale = useLocale();
 const route = useRoute();
 
 const { data: body } = await useFetch(() => `/api/bodies/${route.params.id}`);
@@ -61,7 +62,7 @@ const meetingRows = computed(() =>
     recording: m.cells.recording,
     id: m.id,
     path: m.path,
-    date: formatMeetingDate(m.startAt, m.timeZone),
+    date: formatMeetingDate(m.startAt, m.timeZone, locale),
     title: m.title,
     status: m.status,
     closed: m.closed,
@@ -162,7 +163,7 @@ function dueText(days: number | null): string {
           :level="row[column].level"
           :due="
             row[column].dueAt
-              ? formatMeetingDate(row[column].dueAt, row.timeZone)
+              ? formatMeetingDate(row[column].dueAt, row.timeZone, locale)
               : null
           "
         />
@@ -186,7 +187,7 @@ function dueText(days: number | null): string {
             {{ dueText(rule.dueDays) }}</template
           ><template v-if="rule.online">, posted online</template>
           <template v-if="rule.validFrom">
-            for meetings from {{ formatDate(rule.validFrom) }}</template
+            for meetings from {{ formatDate(rule.validFrom, locale) }}</template
           ><template v-if="rule.citation">
             (<a
               v-if="rule.sourceUrl"

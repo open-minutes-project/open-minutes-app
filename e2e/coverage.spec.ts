@@ -23,7 +23,7 @@ test("a body's coverage shows which records each meeting is missing", async ({
   );
 
   const meetings = page.getByRole("table", { name: "Records by meeting" });
-  const row = meetings.getByRole("row", { name: /3 December 2026/u });
+  const row = meetings.getByRole("row", { name: /December 3, 2026/u });
   // Agenda, packet, minutes, recording.
   await expect(row.getByRole("cell").nth(1)).toHaveText(/Found/u);
   await expect(row.getByRole("cell").nth(2)).toHaveText(/Missing/u);

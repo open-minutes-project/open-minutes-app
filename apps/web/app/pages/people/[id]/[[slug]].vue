@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const locale = useLocale();
 const route = useRoute();
 
 const { data: person } = await useFetch(() => `/api/people/${route.params.id}`);
@@ -51,8 +52,8 @@ const rows = computed(() =>
  * @returns Such as "January 2025 to now" or "Current".
  */
 function servedSpan(start: string | null, end: string | null): string {
-  const to = end ? formatDate(end) : "now";
-  if (start) return `${formatDate(start)} to ${to}`;
+  const to = end ? formatDate(end, locale) : "now";
+  if (start) return `${formatDate(start, locale)} to ${to}`;
   return end ? `Until ${to}` : "Current";
 }
 </script>

@@ -22,6 +22,8 @@ export interface SearchParams {
   query: string;
   bodyId?: string;
   jurisdictionId?: string;
+  /** Only results from this meeting. */
+  meetingId?: string;
   /** First local date to include. */
   from?: string;
   /** Last local date to include. */
@@ -176,6 +178,9 @@ async function conditions(
       SELECT 1 FROM meeting_body AS mb
       WHERE mb.meeting_id = m.id AND mb.body_id = ${params.bodyId}
     )`);
+  }
+  if (params.meetingId) {
+    where.push(sql<boolean>`m.id = ${params.meetingId}`);
   }
   if (params.jurisdictionId) {
     where.push(sql<boolean>`EXISTS (

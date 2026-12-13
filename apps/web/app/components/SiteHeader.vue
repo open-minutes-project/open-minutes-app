@@ -1,37 +1,79 @@
 <script setup lang="ts">
 const { data: site } = await useFetch("/api/site");
 const siteName = computed(() => site.value?.name ?? "Open Minutes Project");
+const route = useRoute();
+
+const links = [
+  { label: "Places", to: "/jurisdictions", sections: ["/jurisdictions"] },
+  { label: "Search", to: "/search", sections: ["/search"] },
+];
+
+/**
+ * Whether the visitor is in this link's part of the site.
+ * @param sections Paths the link covers.
+ * @returns True on any page beneath them.
+ */
+function current(sections: string[]): boolean {
+  return sections.some((s) => route.path.startsWith(s));
+}
 </script>
 
 <template>
-  <header class="site-header">
-    <NuxtLink to="/" class="site-header__name">
-      <svg
-        class="site-header__mark"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <rect width="24" height="24" rx="5" fill="currentColor" />
-        <path
-          d="M7 8h10M7 12h10M7 16h6"
-          stroke="#fff"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
-      </svg>
-      {{ siteName }}
-    </NuxtLink>
-    <p class="site-header__tagline">
-      Agendas, minutes and recordings from local public bodies
-    </p>
+  <header class="site-header on-highlight">
+    <div class="site-header__inner">
+      <div class="site-header__row">
+        <NuxtLink to="/" class="site-header__name">
+          <svg
+            class="site-header__mark"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect width="24" height="24" fill="currentColor" />
+            <path
+              d="M6 8h12M6 12h12M6 16h7"
+              stroke="#ffd52e"
+              stroke-width="2.25"
+            />
+          </svg>
+          {{ siteName }}
+        </NuxtLink>
+        <nav class="site-header__nav" aria-label="Main">
+          <NuxtLink
+            v-for="link in links"
+            :key="link.to"
+            :to="link.to"
+            :aria-current="current(link.sections) ? 'page' : undefined"
+            >{{ link.label }}</NuxtLink
+          >
+        </nav>
+      </div>
+      <ScopedSearch />
+    </div>
   </header>
 </template>
 
 <style scoped>
-/* A quiet masthead on the page background: the name, then what it's for. */
+/* The highlighter band: the site's name, its two sections, and search. */
 .site-header {
-  padding: var(--space-2) var(--sheet-inset) 0;
+  border-bottom: var(--border-heavy);
+  background: var(--color-highlight);
+  color: var(--color-ink);
+}
+
+.site-header__inner {
+  max-width: var(--page-width);
+  margin-inline: auto;
+  padding: var(--space-2) var(--page-gutter) var(--space-3);
+}
+
+.site-header__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
 }
 
 .site-header__name,
@@ -40,39 +82,40 @@ const siteName = computed(() => site.value?.name ?? "Open Minutes Project");
   gap: 0.625rem;
   align-items: center;
   color: var(--color-ink);
-  font-size: var(--text-base);
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: var(--text-lg);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
   text-decoration: none;
+}
+
+.site-header__name:hover {
+  background: none;
+  text-decoration: underline;
 }
 
 .site-header__mark {
   flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
-  color: var(--color-brand);
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
-.site-header__name:hover {
+.site-header__nav {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.site-header__nav a,
+.site-header__nav a:visited {
   color: var(--color-ink);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
+  font-weight: 700;
 }
 
-.site-header__name:focus-visible .site-header__mark {
-  color: var(--color-focus-text);
+.site-header__nav a:hover {
+  background: var(--color-paper);
 }
 
-.site-header__tagline {
-  margin: 0.25rem 0 0;
-  color: var(--color-ink-muted);
-  font-size: var(--text-xs);
-  line-height: 1.4;
-}
-
-@media (min-width: 64rem) {
-  .site-header {
-    padding: var(--space-3) var(--space-2) 0 calc(var(--space-2) + 0.75rem);
-  }
+.site-header__nav a[aria-current="page"] {
+  text-decoration-thickness: max(4px, 0.25rem);
 }
 </style>
