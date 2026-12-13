@@ -1,5 +1,5 @@
 /**
- * Reading press coverage (issue #33): every item with its links for the
+ * Reading press coverage: every item with its links for the
  * admin pages, and the coverage shown on meeting, body and person pages.
  */
 import type { Db } from "./index.ts";

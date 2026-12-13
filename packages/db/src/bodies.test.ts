@@ -27,7 +27,7 @@ afterAll(async () => {
 });
 
 describe("seed data", () => {
-  test("has the initial jurisdictions from LOCAL_BODIES.md", async () => {
+  test("has the initial jurisdictions from docs/research/initial-bodies.md", async () => {
     const names = (await listJurisdictions(db)).map((j) => j.name);
     expect(names).toEqual([
       "Clackamas County",

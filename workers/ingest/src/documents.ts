@@ -1,5 +1,5 @@
 /**
- * The document cache (#21): copies of an artifact's document kept in R2,
+ * The document cache: copies of an artifact's document kept in R2,
  * keyed by the SHA-256 of their bytes, so a copy is stored once however many
  * versions or artifacts share it.
  */
@@ -102,7 +102,7 @@ interface FetchedDocument {
  * Largest document kept. The Worker reads a document into memory to hash it,
  * and has 128 MB.
  */
-export const MAX_DOCUMENT_BYTES = 64 * 1024 * 1024;
+const MAX_DOCUMENT_BYTES = 64 * 1024 * 1024;
 
 /**
  * SHA-256 as lowercase hex.
@@ -121,7 +121,7 @@ async function sha256(bytes: ArrayBuffer): Promise<string> {
  * @param header The header, if any.
  * @returns E.g. `application/pdf`, or null.
  */
-export function essence(header: string | null | undefined): string | null {
+function essence(header: string | null | undefined): string | null {
   const type = header?.split(";")[0]?.trim().toLowerCase();
   return type || null;
 }

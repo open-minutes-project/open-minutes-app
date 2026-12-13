@@ -6,6 +6,11 @@
  * language, large readable type, underlined links, high-visibility focus and
  * big targets. Every text/background pair below meets WCAG 2.2 AA; the ratio
  * is noted where it isn't obvious.
+ *
+ * Dark mode follows the device setting (`prefers-color-scheme`): the tokens
+ * flip to light ink on near-black, and the yellow band stays as it is, a
+ * light island (`.on-highlight`) with its own tokens. Text on yellow always
+ * uses `--color-on-highlight`, never `--color-ink`, so it stays dark.
  */
 
 @font-face {
@@ -25,6 +30,8 @@
 }
 
 :root {
+  color-scheme: light dark;
+
   /* Color. Ink and surfaces first, then roles. */
   --color-ink: #111111; /* 18.9:1 on paper, 13.9:1 on the highlight */
   --color-ink-muted: #474747; /* 9.4:1 on paper, 6.9:1 on the highlight */
@@ -35,6 +42,7 @@
   --color-rule: #111111; /* card edges, input and control edges */
   --color-highlight: #ffd52e; /* the brand: header, matches, current place */
   --color-highlight-tint: #fff4c2; /* a highlighted row or panel */
+  --color-on-highlight: #111111; /* text on the highlight, in both modes */
   --color-brand: var(--color-ink); /* actions are black */
   --color-brand-tint: var(--color-highlight-tint);
   --color-hover: var(--color-highlight);
@@ -43,6 +51,7 @@
   --color-link-visited: #4c2c92; /* 10.4:1 on paper */
   --color-focus: #ffd52e; /* focus fill */
   --color-focus-text: #111111;
+  --color-button-hover: #333333; /* 12.6:1 under paper text */
 
   /* Tag tones: dark text on a pale tint, each 8:1 or better. */
   --tag-blue-bg: #d9e8f6;
@@ -92,6 +101,50 @@
 
   --page-width: 78rem;
   --page-gutter: clamp(1rem, 4vw, 2.5rem);
+}
+
+/*
+ * Dark mode: light ink on near-black, light rules, the same yellow. Ratios
+ * are against --color-canvas unless noted.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-ink: #f2f2ef; /* 16.7:1, 15.4:1 on paper */
+    --color-ink-muted: #b9b9b4; /* 9.5:1, 8.7:1 on paper */
+    --color-canvas: #121212;
+    --color-paper: #1b1b1b;
+    --color-paper-muted: #242424;
+    --color-border: #4a4a4a;
+    --color-rule: #d6d6d2;
+    --color-highlight-tint: #3d3300; /* 11.2:1 under ink */
+    --color-link-visited: #c9b8ff; /* 10.5:1 */
+    --color-button-hover: #cfcfcb; /* 11.0:1 under paper text */
+
+    --tag-blue-bg: #13314f;
+    --tag-blue-fg: #d9e8f6; /* 10.6:1 */
+    --tag-green-bg: #143d20;
+    --tag-green-fg: #dbf0e0; /* 10.2:1 */
+    --tag-red-bg: #4f1a1f;
+    --tag-red-fg: #f8dfe2; /* 11.1:1 */
+    --tag-gray-bg: #333333;
+    --tag-gray-fg: #e6e6e6; /* 10.1:1 */
+  }
+}
+
+/* The yellow band keeps the light tokens in both modes. */
+.on-highlight {
+  --color-ink: #111111;
+  --color-ink-muted: #474747;
+  --color-paper: #ffffff;
+  --color-rule: #111111;
+  --color-highlight-tint: #fff4c2;
+  --color-link-visited: #4c2c92;
+  --color-button-hover: #333333;
+  /* Borders resolve --color-rule where declared, so they are restated here. */
+  --border-strong: 2px solid var(--color-rule);
+  --border-heavy: 3px solid var(--color-rule);
+
+  color-scheme: light;
 }
 
 *,
@@ -181,7 +234,7 @@ a:visited {
 /* Hover marks the link with the highlighter. */
 a:hover {
   background-color: var(--color-highlight);
-  color: var(--color-ink);
+  color: var(--color-on-highlight);
   text-decoration-thickness: max(3px, 0.1875rem);
 }
 
@@ -189,7 +242,7 @@ a:hover {
 mark {
   padding: 0 0.1em;
   background: var(--color-highlight);
-  color: var(--color-ink);
+  color: var(--color-on-highlight);
 }
 
 /*
@@ -275,7 +328,7 @@ a:focus-visible {
 }
 
 .button:hover {
-  background: #333333;
+  background: var(--color-button-hover);
   color: var(--color-paper);
 }
 
@@ -288,7 +341,7 @@ a:focus-visible {
 
 .button--secondary:hover {
   background: var(--color-highlight);
-  color: var(--color-ink);
+  color: var(--color-on-highlight);
 }
 
 .button:disabled {

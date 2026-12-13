@@ -1,5 +1,10 @@
 # Plan
 
+What the Open Minutes Project is for, what it deliberately leaves out, and the
+principles behind its design. Decisions that refine these are recorded as ADRs
+in [docs/adr](docs/adr); research behind them is in
+[docs/research](docs/research).
+
 ## Problem
 
 Understanding what happens in public meetings at various levels of government is
@@ -11,11 +16,15 @@ difficult:
 
 ## Audience
 
-- First: me, following a handful of local public bodies (see
-  [LOCAL_BODIES.md](LOCAL_BODIES.md))
-- Eventually: the public, read-only. Build so that opening it up later doesn't
-  require a redesign (stable URLs and IDs, a documented API, an accessible UI).
-  Public editing may come later; see Data Model for what to design for now.
+- The public, read-only, at <https://openminutesproject.org>. Stable URLs and
+  IDs, an accessible UI, and later a documented API. Public editing may come
+  later; see Data Model for what is designed for now.
+- Coverage started with a few bodies in Clackamas County, Oregon (see
+  [docs/research/initial-bodies.md](docs/research/initial-bodies.md)). The
+  platform is built to serve public bodies anywhere in the US, set up by
+  configuration rather than code (see
+  [docs/research/us-wide-standardization.md](docs/research/us-wide-standardization.md)
+  and [ADR 0011](docs/adr/0011-sandboxed-plugins-and-host-routing.md)).
 
 ## Goals
 
@@ -31,6 +40,9 @@ Outcomes, not features:
 - I find out about upcoming meetings without checking each body's website
 - Keeping data current needs little manual effort
 - New data sources can be contributed without changing the app
+- A new government can be added without code: its platform is detected and its
+  bodies listed by a plugin, and body choices are settings
+- Nothing in core assumes one state's laws, time zone or citation style
 - The data model fits a wide variety of public bodies and meeting structures
 
 ## Non-goals (for now)
@@ -41,33 +53,18 @@ Outcomes, not features:
 - Commercial API access
 - Hosting or archiving video
 - Public records requests: the tool only uses information already published
-- Coverage beyond the initial bodies until they're complete
-
-## First version
-
-A small set of local bodies across a county, a city, and a school district. The
-specific bodies and what's known about their sources are in
-[LOCAL_BODIES.md](LOCAL_BODIES.md).
-
-Scope:
-
-- Bodies and meetings, with links to agendas, packets, minutes, and recordings
-- Imported automatically on a schedule by source plugins
-- Full-text search over meetings, agenda items, and document titles
-- iCal and RSS feed per body (subscriptions with no accounts)
-- Admin page listing sources, their last import, and recent failures
-- Coverage view per body: which meetings are missing which artifacts
 
 ## Features
 
 - Source plugins, configured per body at runtime (see Source Plugins)
-- Manual and scheduled import jobs
+- Scheduled imports, and one-off imports from the admin pages
 - Search and filter meetings, public bodies, documents, and transcripts
-- Subscriptions: iCal and RSS feeds, then email notifications per body (double
+- Coverage view per body: which meetings are missing which records
+- Subscriptions: iCal and RSS feeds, and email notifications per body (double
   opt-in, one-click unsubscribe, no account required)
-- Transcripts: existing captions first; speech-to-text only when affordable
+- Transcripts: existing captions first; speech-to-text within a budget
 - Press coverage: link news articles to the meetings, agenda items, bodies, and
-  people they cover. Added by hand from the admin page at first (see Data Model)
+  people they cover, added by hand from the admin pages (see Data Model)
 - \[Future\] Suggested press links: a press feed (e.g. a local outlet's RSS)
   proposes articles that likely match a meeting by body, date, and topic, for
   approval in the admin page
@@ -123,28 +120,36 @@ Source (plugin + config) → ImportRun (status, counts, errors, plugin version)
   subject to open meeting laws in their jurisdiction. Groups listed on
   government sites that aren't subject to them, such as some neighborhood
   associations, are left out. Record the legal basis for each tracked body, and
-  which artifacts the law requires, expects or leaves voluntary (proposal in
-  [docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md#proposal-recording-legal-basis-and-required-artifacts)).
+  which artifacts the law requires, expects or leaves voluntary
+  ([ADR 0008](docs/adr/0008-legal-basis.md),
+  [ADR 0009](docs/adr/0009-artifact-rules-and-coverage.md)).
 
 ## Source Plugins
 
-Each data source is a Node.js package with a plugin interface, so outside
-contributors can add sources without changing the app.
+Each data source is a plugin, so outside contributors can add sources without
+changing the app. How to write one is in
+[packages/source-sdk/README.md](packages/source-sdk/README.md).
 
 - **Packages**: `packages/source-sdk` defines the interface; each plugin is its
   own package (e.g. `plugins/source-boarddocs`, or
   `plugins/source-<jurisdiction>` for a custom site).
-- **Interface** (sketch): `id`, `version`, `configSchema` (validates per-body
-  settings), `listMeetings(range)`, `getMeeting(ref)`. Plugins return normalized
-  records plus the raw payloads they were derived from.
+- **Interface**: `id`, `version`, `configSchema` (validates per-source
+  settings), `listMeetings(range)`, `getMeeting(ref)`, and `detect` and
+  `listBodies` so a government can be set up from the admin pages. Plugins
+  return normalized records plus the raw payloads they were derived from.
 - **Plugins don't touch storage or the network directly.** The host passes in a
-  `fetch` that rate-limits per host, respects robots.txt, and sends an
-  identifying User-Agent, plus a logger and cache. The host validates and stores
-  whatever the plugin returns. This keeps plugins small and testable, and a
-  broken plugin can't corrupt data.
-- **Registered at build time**: Workers can't install packages at runtime, so
-  plugins are bundled into the ingest Worker. Which plugin a body uses, and its
-  settings, is runtime data.
+  `fetch` that rate-limits per host, reads robots.txt, and sends an identifying
+  User-Agent, plus a logger and cache. The host validates and stores whatever
+  the plugin returns. This keeps plugins small and testable, and a broken plugin
+  can't corrupt data. Meeting records are public under open meeting laws, so
+  they're fetched even where robots.txt disallows them, always identified,
+  rate-limited and logged
+  ([ADR 0010](docs/adr/0010-robots-txt-and-public-records.md)).
+- **Sandboxed**: every plugin runs in its own Dynamic Worker, whether bundled
+  from this repository or written in the admin pages
+  ([ADR 0011](docs/adr/0011-sandboxed-plugins-and-host-routing.md)). Which
+  plugin a source uses, its settings, and which bodies it maps to are runtime
+  data.
 - **Runtime constraints**: plugins must run on Workers: web-standard APIs and
   `nodejs_compat` only, no file system, no native dependencies.
 - **Test kit**: the SDK ships a conformance suite. Plugin authors run it against
@@ -166,24 +171,23 @@ contributors can add sources without changing the app.
 
 ### Transcripts
 
-The riskiest piece. Workers can't run yt-dlp, YouTube often blocks datacenter
-IPs, and downloading may break YouTube's terms. In order:
+Workers can't run yt-dlp, YouTube often blocks datacenter IPs, and downloading
+may break YouTube's terms. In order:
 
 1. Existing captions (YouTube auto-captions, platform-provided captions)
 2. The body's own media host, which often exposes media files
 3. Workers AI Whisper on audio the app is allowed to fetch, chunked for long
    meetings, within the monthly budget
 
-The #35 spike
-([captions-from-a-worker.md](docs/research/captions-from-a-worker.md)) settled
-the routes: YouTube's API can't fetch another channel's captions and its other
+[captions-from-a-worker.md](docs/research/captions-from-a-worker.md) settled the
+routes: YouTube's API can't fetch another channel's captions and its other
 endpoints break its terms, so captions come from the Internet Archive mirror
 (Clackamas), DistrictView (NCSD backfill) and Zoom (Happy Valley), and Whisper
 runs on Archive or body-hosted audio, never YouTube's.
 
 Label transcripts as machine-generated and keep them distinct from official
-records. Store timestamps. Allow corrections later. Never store video; store
-audio only if needed for re-transcription.
+records. Store timestamps. Allow corrections later. Never store video anywhere:
+recordings are linked, and only transcript text is kept.
 
 ## Implementation
 
@@ -204,21 +208,23 @@ audio only if needed for re-transcription.
   - Refs:
     [Nuxt on Workers](https://developers.cloudflare.com/workers/frameworks/framework-guides/nuxt/),
     [Workers vs. Pages](https://developers.cloudflare.com/workers/static-assets/compatibility-matrix/)
-- Authentication: Better Auth (Kysely adapter); only needed for admin at first
+- Authentication: Better Auth (Kysely adapter), for admins only; its tables are
+  ordinary migrations
+  ([ADR 0007](docs/adr/0007-auth-schema-in-app-migrations.md))
 - Persistence: Cloudflare D1, with SQLite FTS5 for search. Watch D1's
   per-database size limit as artifact versions and edit history grow.
-- ORM / query builder: Kysely with a D1 dialect; decide how Better Auth's schema
-  and app migrations coexist
-- Storage: Cloudflare R2 (raw payloads, document copies, optional audio)
+- Query builder: Kysely with a D1 dialect
+- Storage: Cloudflare R2 (raw payloads and document copies)
 - Scheduling: Cron Triggers
 - Background work: Cloudflare Queues; Workflows for multi-step jobs (fetch →
   transcribe → index)
-- Headless browser: Cloudflare (details TBD)
-- Later: Vectorize for semantic search over transcripts
+- Plugin sandboxes: Cloudflare Dynamic Workers (Worker Loader)
+- \[Future\] Vectorize for semantic search over transcripts
 - Email: Cloudflare Email Service (`send_email` binding) behind a small sender
   interface, with Amazon SES or Resend as fallbacks; see
   [docs/research/email-provider.md](docs/research/email-provider.md)
-- Design: Adhere to Gov UK and/or USDS design recommendations; meet WCAG
+- Design: GOV.UK design principles; meet WCAG 2.2 AA (checked by axe in the
+  end-to-end tests)
 
 ## Operations
 
@@ -297,19 +303,6 @@ frequency. At current prices neither is close to needed.
 These are reference targets for a personal project. They would change if the
 tool became part of a nonprofit.
 
-## Milestones
-
-1. Data model, D1 schema, migrations; source SDK with test kit
-2. First plugin, scheduled import, import-run tracking
-3. Browse and search UI; iCal/RSS feeds; coverage view
-4. Plugins for the remaining initial bodies
-5. Failure alerts and admin page
-6. Email notifications; press coverage links (added by hand)
-7. Archive backfill for the initial bodies
-8. Captions/transcripts for meetings that have them
-9. \[Future\] Public API and bulk downloads; suggested press links; decision
-   tracking; public editing
-
 ## Decisions
 
 - **Public use**: read-only first. Editing, accounts, and moderation later, if
@@ -321,31 +314,21 @@ tool became part of a nonprofit.
 - **Commercial API use**: not for now.
 - **Database**: D1 (Postgres considered and declined for cost and stack fit).
 - **DuckDB**: left out for now.
-- **Notifications**: email, alongside iCal/RSS feeds.
+- **Notifications**: email, alongside iCal/RSS feeds. Sent through Cloudflare
+  Email Service
+  ([docs/research/email-provider.md](docs/research/email-provider.md)). It's in
+  beta and its terms say transactional only, so recheck before relying on it for
+  a large public audience.
+- **Legal basis**: each body records the law that makes it subject and which
+  records that law requires
+  ([docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md),
+  [ADR 0008](docs/adr/0008-legal-basis.md)).
+- **Transcription**: captions first, then Whisper within a monthly minutes
+  budget
+  ([docs/research/recordings-and-costs.md](docs/research/recordings-and-costs.md)).
+- **Video**: never stored; recordings are linked.
+- **robots.txt**: meeting records may be fetched where robots.txt disallows
+  them, respectfully
+  ([ADR 0010](docs/adr/0010-robots-txt-and-public-records.md)).
 - **Translation**: left out for now.
 - **Public records requests**: none; only already-published information.
-
-## Open Questions
-
-- ~~How should each body's open meeting law requirements (notice, minutes,
-  recordings) be recorded?~~ Answered in
-  [docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md):
-  Oregon requires notice and either minutes or a recording within a reasonable
-  time, but not online posting, except that school boards must post video within
-  seven days (ORS 192.655). All initial bodies are subject. Proposed: a
-  `legal_authority` table of citations, a `body_legal_basis` per body, and
-  `artifact_rule`s marked required, expected or voluntary, so coverage can tell
-  a legal gap from a missing courtesy copy. Needs an ADR before the schema.
-- ~~Which email service, and does it fit the budget?~~ Answered in
-  [docs/research/email-provider.md](docs/research/email-provider.md): Cloudflare
-  Email Service. About 80 emails a month for the owner alone and 2,500 at 100
-  subscribers, both $0 on Workers Paid; about $7 a month at 1,000 subscribers.
-  It's in beta and its terms say transactional only, so recheck before opening
-  sign-ups to the public. Needs a domain with DNS on Cloudflare.
-- ~~How many hours of recordings per month, and what does transcription cost at
-  that volume?~~ Answered in
-  [docs/research/recordings-and-costs.md](docs/research/recordings-and-costs.md):
-  about 20 hours a month, 15 of them already transcribed (YouTube captions, Zoom
-  transcripts). Whisper on the rest costs about $0.16 a month at list price and
-  falls inside the free allocation. The archive backfill is about 1,800 hours,
-  280 without any transcript: about $9, or $0 paced over 80 days.

@@ -1,5 +1,5 @@
 /**
- * The full view of one meeting for its page (issue #15): bodies, closed
+ * The full view of one meeting for its page: bodies, closed
  * session citations, agenda items and artifacts with their versions.
  */
 import type { BodyRef } from "./body-detail.ts";
@@ -38,9 +38,9 @@ export interface ArtifactVersion {
   byteSize: number | null;
   contentHash: string | null;
   stage: MinutesStage | null;
-  /** Whether a copy is kept in the document cache (#21). */
+  /** Whether a copy is kept in the document cache. */
   cached: boolean;
-  /** The last link-health check of `sourceUrl` (#31), if any. */
+  /** The last link-health check of `sourceUrl`, if any. */
   link: VersionLink | null;
 }
 

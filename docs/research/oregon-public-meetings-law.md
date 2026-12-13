@@ -2,8 +2,9 @@
 
 <!-- cspell:ignore oregonlegislature OLIS -->
 
-Research for issue #6. The summary and the decisions that follow from it are in
-[PLAN.md](../../PLAN.md).
+Research for issue #6. The decisions that follow from it are in
+[ADR 0008](../adr/0008-legal-basis.md) and
+[ADR 0009](../adr/0009-artifact-rules-and-coverage.md).
 
 Checked 2026-12-12.
 
@@ -141,7 +142,7 @@ manual points to these rules (p. 140).
 
 Agendas and packets are also permanent under these rules. So a recording can be
 lawfully deleted a year after minutes are approved, which matches what
-LOCAL_BODIES.md found for Happy Valley's Zoom links: cache recordings early.
+initial-bodies.md found for Happy Valley's Zoom links: cache recordings early.
 Retention says how long a record is kept, not that it is posted online. The
 school schedule was amended 2026-12-08; the text above is from after that
 change.
@@ -206,14 +207,14 @@ recommendations to the county. That claim wasn't checked against county code.
 ## The initial bodies
 
 "Required" means required by ORS 192.610–192.705 (and ORS 192.655 for the school
-board). "Published" is what LOCAL_BODIES.md and
+board). "Published" is what initial-bodies.md and
 [initial-body-sources.md](initial-body-sources.md) found online; everything
 there beyond notice and one record is voluntary.
 
 | Body                                  | Legal form                                                                                                                                                                                                                                      | Subject?                                          | Required                                                                                                                           | Published (beyond the law)                                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | BCC business meetings                 | County governing body                                                                                                                                                                                                                           | Yes                                               | Notice; minutes or recording                                                                                                       | Agenda online, packets or per-item documents, minutes (draft then approved), YouTube video since mid-2014                             |
-| BCC policy sessions                   | Same body; a quorum deliberating, so meetings                                                                                                                                                                                                   | Yes                                               | Notice; minutes or recording                                                                                                       | Agenda, packet, audio (2017–2020) then video; minutes not seen in LOCAL_BODIES.md's samples                                           |
+| BCC policy sessions                   | Same body; a quorum deliberating, so meetings                                                                                                                                                                                                   | Yes                                               | Notice; minutes or recording                                                                                                       | Agenda, packet, audio (2017–2020) then video; minutes not seen in initial-bodies.md's samples                                         |
 | C4                                    | Committee founded by the county with officials of cities and districts; bylaws section 5A: all C-4 and subcommittee meetings "are considered public meetings under Oregon's Public Meetings Law" ([bylaws](https://www.clackamas.us/c4/bylaws)) | Yes (self-declared; advisory group of the county) | Notice; minutes or recording (bylaws also require minutes)                                                                         | Agenda and packet on county site from 2024; video on YouTube and Internet Archive from 2020                                           |
 | Housing Authority of Clackamas County | Housing authority, "a public body corporate and politic" (ORS 456.075); BCC exercises its powers (ORS 456.095(1)(b)) and the county says its meetings are BCC meetings                                                                          | Yes                                               | Notice; minutes or recording                                                                                                       | Agenda sections and items inside BCC meetings; shares BCC video                                                                       |
 | NCPRD                                 | County service district formed by voters in 1990 ([about](https://ncprd.org/about-the-district)); for ORS 451 districts the county board is the governing body (ORS 451.485)                                                                    | Yes                                               | Notice; minutes or recording. Its District Advisory Committee is subject too                                                       | Own site with agenda, packet, video and minutes PDFs via a JSON API; past materials kept online only six months                       |
@@ -291,10 +292,10 @@ the UI.
 
 ## Proposal: recording legal basis and required artifacts
 
-A proposal only; an ADR may follow. It extends ADR 0003 (bodies, `closed` flag),
-ADR 0004 (artifact types and minutes `stage`) and ADR 0006 (provenance and
-extras). Legal facts drive coverage queries, so they get real tables, not
-`extras`.
+The proposal as researched; ADR 0008 and ADR 0009 record what was decided. It
+extends ADR 0003 (bodies, `closed` flag), ADR 0004 (artifact types and minutes
+`stage`) and ADR 0006 (provenance and extras). Legal facts drive coverage
+queries, so they get real tables, not `extras`.
 
 ### 1. `legal_authority`: citable provisions
 

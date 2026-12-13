@@ -10,7 +10,7 @@ const ACTIVE_TYPES = new Set([
 ]);
 
 /**
- * Serves the cached copy of one artifact version (#21), for when the
+ * Serves the cached copy of one artifact version, for when the
  * publisher's link moves or breaks. Copies never change, so they're cached
  * for good.
  * @param event The current request; `id` is an artifact version TypeID.

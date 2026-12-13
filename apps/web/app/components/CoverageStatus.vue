@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TagTone } from "./AppTag.vue";
 
-/** One cell of a body's coverage table (issue #24). */
+/** One cell of a body's coverage table. */
 export type CoverageState = "present" | "missing" | "pending" | "not_expected";
 
 const props = defineProps<{

@@ -1,6 +1,6 @@
 /**
  * Who gets admin email, and the log of sent email that the sending budget is
- * checked against (issues #30 and #32).
+ * checked against.
  */
 import type { Db } from "./index.ts";
 import type { EmailKind } from "./schema.ts";

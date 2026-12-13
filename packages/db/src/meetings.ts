@@ -1,5 +1,5 @@
 /**
- * Meeting lists for body pages (issue #15).
+ * Meeting lists for body pages.
  */
 import { sql } from "kysely";
 

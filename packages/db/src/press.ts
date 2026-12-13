@@ -1,5 +1,5 @@
 /**
- * Press coverage (issue #33): news articles an admin links by hand to the
+ * Press coverage: news articles an admin links by hand to the
  * meetings, agenda items, bodies and people they cover. Kept apart from
  * official records; only metadata and links are stored, never article text.
  */
@@ -78,7 +78,7 @@ export interface PressItemDetail extends PressItem {
 
 /** A press item as shown on a meeting, body or person page. */
 export interface PressCoverageItem extends PressItem {
-  /** Whether link-health checks (#31) found the article gone. */
+  /** Whether link-health checks found the article gone. */
   broken: boolean;
   /** On a meeting page, the agenda items it's linked to, if any. */
   agendaItems: { id: string; number: string | null; title: string }[];

@@ -1,7 +1,9 @@
 # Agent guide
 
-Read [PLAN.md](PLAN.md) for what the app is and why; the GitHub issues and
-milestones are the work queue. [README.md](README.md) covers setup and commands.
+Read [PLAN.md](PLAN.md) for what the app is and why, [GLOSSARY.md](GLOSSARY.md)
+for the domain terms, and the ADRs in [docs/adr](docs/adr) for decisions already
+made. The GitHub issues are the work queue. [README.md](README.md) covers setup
+and commands.
 
 ## Done means green
 
@@ -16,9 +18,11 @@ same on every push.
   through the raw binding. Bindings are typed in `server/env.d.ts`; add one
   there and in `wrangler.jsonc` together.
 - UI: build pages from the shared components in `apps/web/app/components` (shown
-  together at `/design-system`) and the tokens in `app/assets/css/main.css`. Add
+  together at `/design-system`) and the tokens in `app/assets/css/main.css`. Use
+  color tokens, never hex values, so dark mode (which follows the device
+  setting) works; text on the yellow highlight uses `--color-on-highlight`. Add
   each new page to `e2e/accessibility.spec.ts` so axe checks it against WCAG 2.2
-  AA.
+  AA in light and dark mode.
 - `packages/db`: Kysely schema types, queries, and the SQL migrations shared by
   every Worker. Query helpers live here so they're unit-testable.
 - `packages/auth`: Better Auth config shared by the web app and its tests.
@@ -30,8 +34,8 @@ same on every push.
 - `packages/email`: the `EmailSender` interface (Cloudflare Email Service
   `send_email` binding behind it), `sendAndLog` (logs every send to `email_send`
   for the budget, never throws), and email templates. Tests use
-  `memorySender()`. Subscriptions (#32): sign-up, confirm and unsubscribe are
-  plain form posts to `apps/web/server/routes/subscriptions/` (pages in
+  `memorySender()`. Subscriptions: sign-up, confirm and unsubscribe are plain
+  form posts to `apps/web/server/routes/subscriptions/` (pages in
   `app/pages/subscriptions/`); the ingest Worker's `src/notices.ts` emails
   confirmed subscribers after each run, using the `notices_through` watermark in
   `app_meta`.
@@ -60,19 +64,18 @@ same on every push.
   Documents (not video) are copied to the `DOCUMENTS` bucket keyed by SHA-256
   (`src/documents.ts`, `src/upsert-versions.ts`); the web app serves a version's
   copy at `/documents/{versionId}`. After each queued run, `src/alerts.ts`
-  opens, retries or resolves the source's failure alert and emails the admins
-  (#30). The same cron queues the transcript work (`src/transcripts-run.ts`):
-  the NCSD recordings backfill from DistrictView (`src/districtview.ts`, #55;
-  its video list is committed in `data/`, unmatched videos listed at
-  `/admin/backfill`), a caption lookup (`src/captions.ts`, #36) that imports
-  Internet Archive captions as transcripts, then Whisper jobs for recordings
-  without any, within the minutes budget in `wrangler.jsonc`
-  (`src/whisper-schedule.ts`; one Workflow step per audio chunk in
-  `src/transcribe-workflow.ts`, #37). Sources (plugin, settings, date limits)
-  and their body mappings are rows in `source` and `source_body`, added by
-  migration like other seed data; `src/sources.test.ts` checks each against its
-  plugin's settings schema. Tests use `src/test-harness.ts` (in-memory D1 and
-  R2, example plugin fixtures).
+  opens, retries or resolves the source's failure alert and emails the admins.
+  The same cron queues the transcript work (`src/transcripts-run.ts`): the NCSD
+  recordings backfill from DistrictView (`src/districtview.ts`; its video list
+  is committed in `data/`, unmatched videos listed at `/admin/backfill`), a
+  caption lookup (`src/captions.ts`) that imports Internet Archive captions as
+  transcripts, then Whisper jobs for recordings without any, within the minutes
+  budget in `wrangler.jsonc` (`src/whisper-schedule.ts`; one Workflow step per
+  audio chunk in `src/transcribe-workflow.ts`). Sources (plugin, settings, date
+  limits) and their body mappings are rows in `source` and `source_body`, added
+  by migration like other seed data; `src/sources.test.ts` checks each against
+  its plugin's settings schema. Tests use `src/test-harness.ts` (in-memory D1
+  and R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations

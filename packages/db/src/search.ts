@@ -1,6 +1,6 @@
 /**
  * Full-text search over meetings, agenda items, document titles and
- * transcripts (issues #22, #36). The index is kept up to date by triggers in
+ * transcripts. The index is kept up to date by triggers in
  * `migrations/0006_search.sql`.
  */
 import { sql, type RawBuilder } from "kysely";

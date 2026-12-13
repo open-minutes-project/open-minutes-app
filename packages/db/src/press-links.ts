@@ -1,5 +1,5 @@
 /**
- * Link-health checks (#31) for press coverage (#33): press items' URLs are
+ * Link-health checks for press coverage: press items' URLs are
  * checked by the same job as artifacts', keyed by URL in `link_check`.
  */
 import { sql } from "kysely";

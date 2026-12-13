@@ -1,7 +1,6 @@
 /**
  * Saves a transcript for one meeting's recording: the file in the documents
- * bucket, a `transcript` artifact and version, and the parsed lines (#36,
- * #37).
+ * bucket, a `transcript` artifact and version, and the parsed lines.
  */
 import {
   newTypeId,

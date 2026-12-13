@@ -1,6 +1,6 @@
 /**
  * Decides, for each meeting and kind of record, whether it's present,
- * missing, not yet due, or not expected (issue #24, ADR 0009). Pure, so the
+ * missing, not yet due, or not expected (ADR 0009). Pure, so the
  * rules can be tested without a database.
  */
 import type {

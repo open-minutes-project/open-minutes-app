@@ -1,5 +1,5 @@
 /**
- * Failure alerts for sources (issue #30). After each run, a source's latest
+ * Failure alerts for sources. After each run, a source's latest
  * runs decide whether to open an alert (N problem runs in a row), resolve it
  * (a healthy run), or do nothing. One open alert per source, so an ongoing
  * failure is emailed once.

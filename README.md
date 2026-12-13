@@ -1,8 +1,10 @@
 # Open Minutes Project
 
-Public meeting records for a handful of local bodies, organized, searchable, and
-in one place. See [PLAN.md](PLAN.md) for goals and design, and
-[LOCAL_BODIES.md](LOCAL_BODIES.md) for the bodies covered.
+Public meeting records, organized, searchable, and in one place, at
+<https://openminutesproject.org>. See [PLAN.md](PLAN.md) for goals and design,
+[GLOSSARY.md](GLOSSARY.md) for terms, [docs/adr](docs/adr) for decisions, and
+[docs/research/initial-bodies.md](docs/research/initial-bodies.md) for the first
+bodies covered.
 
 Stack: Nuxt on Cloudflare Workers, D1 (SQLite) through Kysely, a PNPM monorepo
 with tools pinned by mise.
@@ -15,7 +17,11 @@ with tools pinned by mise.
 | `workers/ingest`      | Import Worker for scheduled source runs       |
 | `packages/db`         | Schema types, queries, and D1 migrations      |
 | `packages/auth`       | Admin sign-in (Better Auth)                   |
-| `packages/source-sdk` | Interface for source plugins                  |
+| `packages/email`      | Email sending, logging, and templates         |
+| `packages/feeds`      | iCalendar and RSS feed builders               |
+| `packages/legal`      | Open meetings acts, citations, time zones     |
+| `packages/plugins`    | Plugin registry                               |
+| `packages/source-sdk` | Interface and test kit for source plugins     |
 | `plugins/`            | One package per data source                   |
 | `e2e/`                | Playwright tests against the production build |
 
@@ -83,29 +89,28 @@ Better Auth's tables fit with the migrations is in
 
 ## Deploy
 
-Pushes to `main` deploy from GitHub Actions once the Cloudflare account is set
-up (issues #38 and #39). The deploy job needs:
+Pushes to `main` deploy from GitHub Actions. The deploy job needs:
 
 - Secret `CLOUDFLARE_API_TOKEN` (Workers Scripts, D1, Workers R2 Storage,
   Queues: Edit; Account Settings: Read; and, for the `openminutesproject.org`
   zone, Workers Routes: Edit)
 - Variable `CLOUDFLARE_ACCOUNT_ID`
 
-Until `CLOUDFLARE_ACCOUNT_ID` is set, the deploy job is skipped. When it runs,
-`scripts/deploy.ts` finds the `public-meetings` D1 database (creating it on the
-first deploy), applies pending migrations to it, creates the ingest Worker's R2
-bucket and queue if they're missing, and deploys the ingest Worker and then the
-web app. On the first deploy it also generates the Worker secret
-`BETTER_AUTH_SECRET`, which signs session cookies; nobody needs to set or see
-it. The site is served at <https://openminutesproject.org> (a Workers Custom
+Without `CLOUDFLARE_ACCOUNT_ID` (in a fork, say), the deploy job is skipped.
+When it runs, `scripts/deploy.ts` finds the `public-meetings` D1 database
+(creating it on the first deploy), applies pending migrations to it, creates the
+ingest Worker's R2 bucket and queue if they're missing, and deploys the ingest
+Worker and then the web app. On the first deploy it also generates the Worker
+secret `BETTER_AUTH_SECRET`, which signs session cookies; nobody needs to set or
+see it. The site is served at <https://openminutesproject.org> (a Workers Custom
 Domain declared in `apps/web/wrangler.jsonc`; plain HTTP and `www.` redirect
 there, and responses send HSTS), and still at
 `public-meetings.<account-subdomain>.workers.dev`. Pages and feeds name
 `openminutesproject.org` as canonical (`siteUrl` in `apps/web/nuxt.config.ts`).
 
-Imports run from the ingest Worker every six hours for each enabled source. An
-admin can start one for a single source with
-`POST /api/admin/sources/{id}/import`.
+Imports run from the ingest Worker on the cron in
+`workers/ingest/wrangler.jsonc` for each enabled source. An admin can start one
+for a single source with `POST /api/admin/sources/{id}/import`.
 
 To deploy from a laptop, export the same two values and run
 `pnpm build && pnpm deploy:web`.

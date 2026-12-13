@@ -1,6 +1,6 @@
 /**
  * Turning typed words into FTS5 queries, and marked FTS5 output into runs of
- * text (issue #22).
+ * text.
  */
 
 /** A run of text, marked when it matched the query. */

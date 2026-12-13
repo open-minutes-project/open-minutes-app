@@ -1,5 +1,5 @@
 /**
- * The Whisper Workflow (#37): fetch → transcribe → index. One step per chunk
+ * The Whisper Workflow: fetch → transcribe → index. One step per chunk
  * of audio, so a long meeting survives a failed request, and the parts done
  * aren't paid for twice.
  */

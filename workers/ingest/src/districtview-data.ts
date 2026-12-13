@@ -1,5 +1,5 @@
 /**
- * The DistrictView dataset (CC0) as the NCSD backfill (#55) uses it: the
+ * The DistrictView dataset (CC0) as the NCSD backfill uses it: the
  * district's videos, committed from `meta_districtview.parquet`, and where
  * their transcripts are.
  */

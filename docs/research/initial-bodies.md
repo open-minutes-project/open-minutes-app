@@ -1,7 +1,9 @@
-# Local Bodies
+# The initial bodies and their sources
 
-The first public bodies to track, and what's known about their sources. See
-[PLAN.md](PLAN.md) for the overall plan.
+The first public bodies tracked, and what's known about their sources. All of
+them are subject to Oregon's Public Meetings Law; see
+[oregon-public-meetings-law.md](oregon-public-meetings-law.md#the-initial-bodies).
+See [PLAN.md](../../PLAN.md) for the overall plan.
 
 ## Initial bodies
 
@@ -19,8 +21,8 @@ All three were checked against the live sites in December 2026.
 
 ### Clackamas County
 
-Verified 2026-12-12 against the live site (issue #2). Example pages are linked
-so a later check can compare.
+Verified 2026-12-12 against the live site. Example pages are linked so a later
+check can compare.
 
 #### Platform
 
@@ -213,7 +215,7 @@ Sampled about six meetings a year.
 ### City of Happy Valley
 
 Details, URL patterns and API shapes:
-[docs/research/initial-body-sources.md](docs/research/initial-body-sources.md#city-of-happy-valley-3).
+[initial-body-sources.md](initial-body-sources.md#city-of-happy-valley-3).
 
 - The new platform is **Diligent Community** (formerly iCompass / CivicWeb) at
   `happyvalleyor.community.highbond.com`. It's a vendor platform, so use a
@@ -244,7 +246,7 @@ Details, URL patterns and API shapes:
 ### North Clackamas School District
 
 Details:
-[docs/research/initial-body-sources.md](docs/research/initial-body-sources.md#north-clackamas-school-district-4).
+[initial-body-sources.md](initial-body-sources.md#north-clackamas-school-district-4).
 
 - Board meetings are on **BoardBook Premier** (Sparq Data Solutions),
   organization 1564: `meetings.boardbook.org/Public/Organization/1564`. A vendor
@@ -262,7 +264,7 @@ Details:
 ## Existing coverage
 
 Checked 2026-12-12; details in
-[docs/research/initial-body-sources.md](docs/research/initial-body-sources.md#existing-coverage-5).
+[initial-body-sources.md](initial-body-sources.md#existing-coverage-5).
 
 - **DistrictView** (LocalView's school board companion, CC0) has 138 NCSD board
   meeting videos with auto-caption transcripts, 2020-07 to 2026-06. Usable as a
@@ -273,23 +275,10 @@ Checked 2026-12-12; details in
   unchecked. It's unlikely to cover these bodies (its scraper doesn't support
   their platforms), and its terms forbid automated extraction anyway.
 
-## Milestones
-
-1. Clackamas County plugin (current site)
-2. Happy Valley and North Clackamas School District plugins
-3. Clackamas County archive backfill (field-layout pages, 2010–2016 year index
-   pages, Internet Archive video)
-
 ## Open questions
 
 - Where are C4 agendas and minutes from before March 2024?
 - Does YouTube have captions on recent meetings that the Internet Archive copies
   lack? It matters most for Board business meetings, which have had no captions
   in the Archive since January 2023 (about 4 hours a month; see
-  [docs/research/recordings-and-costs.md](docs/research/recordings-and-costs.md#clackamas-county)).
-- ~~What does Oregon's Public Meetings Law require for notice, minutes, and
-  recordings, and which local bodies are subject to it?~~ All initial bodies are
-  subject; see
-  [docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md#the-initial-bodies).
-- Which other cities and special districts in the county to add next, and which
-  platforms they use?
+  [recordings-and-costs.md](recordings-and-costs.md#clackamas-county)).

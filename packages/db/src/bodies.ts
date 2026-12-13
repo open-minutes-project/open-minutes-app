@@ -1,5 +1,5 @@
 /**
- * Read helpers for divisions, jurisdictions and bodies (issue #14). Pages and
+ * Read helpers for divisions, jurisdictions and bodies. Pages and
  * API routes call these instead of writing queries inline.
  */
 import type { Db } from "./index.ts";

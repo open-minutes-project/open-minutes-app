@@ -1,7 +1,7 @@
 import { getBackfillReview, type BackfillReview } from "@pma/db";
 
 /**
- * The recordings backfill review (#55): dataset videos no meeting matched,
+ * The recordings backfill review: dataset videos no meeting matched,
  * and meetings in the same years with no recording.
  * @param event The current request.
  * @returns Both lists, with meeting paths.

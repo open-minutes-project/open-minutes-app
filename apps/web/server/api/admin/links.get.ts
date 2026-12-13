@@ -6,8 +6,8 @@ import {
 } from "@pma/db";
 
 /**
- * Artifacts and press items whose published link is broken or moved (#31,
- * #33), for the admin links page.
+ * Artifacts and press items whose published link is broken or moved, for the
+ * admin links page.
  * @param event The current request.
  * @returns The links, broken first, artifacts with meeting paths.
  */

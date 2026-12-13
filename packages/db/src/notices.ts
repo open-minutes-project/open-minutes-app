@@ -1,5 +1,5 @@
 /**
- * What subscribers hear about (issue #32): meetings and agendas, packets or
+ * What subscribers hear about: meetings and agendas, packets or
  * minutes that appeared since the last notice run. Imports stamp each new
  * row's `created_at`, so a window of creation times finds them.
  */

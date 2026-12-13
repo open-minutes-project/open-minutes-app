@@ -8,7 +8,7 @@
  */
 
 /** The locale used when the visitor's languages can't be matched. */
-export const fallbackLocale = "en-US";
+const fallbackLocale = "en-US";
 
 const formats = new Map<string, Intl.DateTimeFormat>();
 

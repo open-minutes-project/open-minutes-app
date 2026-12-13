@@ -1,5 +1,5 @@
 /**
- * Zoom cloud recording share pages (#45). The page itself is a script-driven
+ * Zoom cloud recording share pages. The page itself is a script-driven
  * player, but the JSON it reads is public: `share-info` turns the share link
  * into a play ID, and `play/info` gives the recording's transcript URL. No
  * cookies or browser are needed. Only the transcript is kept: the app

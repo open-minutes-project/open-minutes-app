@@ -31,7 +31,7 @@ export interface Env {
   DB: D1Database;
   /** Raw payloads. */
   RAW: R2Bucket;
-  /** Cached copies of artifacts' documents (#21). */
+  /** Cached copies of artifacts' documents. */
   DOCUMENTS: R2Bucket;
   IMPORT_QUEUE: Queue<ImportMessage>;
   /** Cloudflare Email Service, for failure alerts and subscriber notices. */
@@ -40,7 +40,7 @@ export interface Env {
   SITE_URL: string;
   /** The address alerts come from, on the onboarded sending domain. */
   ALERTS_FROM: string;
-  /** Workers AI, for Whisper (#37). */
+  /** Workers AI, for Whisper. */
   AI: Ai;
   /** The Whisper Workflow. */
   TRANSCRIBE: Workflow<TranscribeParams>;
@@ -62,7 +62,7 @@ export type ImportMessage =
   | { replayRunId: string }
   | { kind: "captions" };
 
-/** The cron in `wrangler.jsonc` that runs link-health checks (#31). */
+/** The cron in `wrangler.jsonc` that runs link-health checks. */
 const LINK_CHECK_CRON = "30 * * * *";
 
 /**

@@ -1,5 +1,5 @@
 /**
- * Reads for the document cache (#21): where a version's cached copy is, and
+ * Reads for the document cache: where a version's cached copy is, and
  * how much the cache holds.
  */
 import type { Db } from "./index.ts";
