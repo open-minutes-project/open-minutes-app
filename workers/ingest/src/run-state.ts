@@ -41,11 +41,6 @@ export interface ImportDeps {
    * new one per run.
    */
   fetch?: PluginFetch;
-  /**
-   * The same, without robots.txt, for sources exempted from it
-   * (`source.obey_robots = 0`). Defaults to a new one per run.
-   */
-  fetchIgnoringRobots?: PluginFetch;
   /** The clock; defaults to the real time. */
   now?: () => Date;
   /**
@@ -67,20 +62,6 @@ export interface RunState {
   bodyMap: Map<string, string>;
   documents: DocumentCache;
   summary: ImportSummary;
-}
-
-/**
- * The fetch a source's plugin gets: polite, and obeying robots.txt unless
- * the source is exempt.
- * @param deps What the pipeline runs against.
- * @param source The source.
- * @returns The fetch.
- */
-function hostFetch(deps: ImportDeps, source: SourceRow): PluginFetch {
-  if (source.obey_robots === 0) {
-    return deps.fetchIgnoringRobots ?? createPoliteFetch({ obeyRobots: false });
-  }
-  return deps.fetch ?? createPoliteFetch();
 }
 
 /**
@@ -127,7 +108,7 @@ export async function prepareRun(
   const plugin = bundledPlugin(deps, source.plugin_id);
   const ctx: PluginContext<unknown> = {
     config: parseConfig(plugin, JSON.parse(source.config)),
-    fetch: replay?.fetch ?? hostFetch(deps, source),
+    fetch: replay?.fetch ?? deps.fetch ?? createPoliteFetch(),
     log: createRunLogger(log),
     cache: createSourceCache(deps.db, source.id, now),
     now,

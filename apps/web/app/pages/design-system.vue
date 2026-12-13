@@ -124,6 +124,38 @@ const rows: {
       {{ " · " }}<SavedCopyLink href="#" label="Agenda" />
     </li>
     <li>
+      <DocumentLinks
+        label="Minutes"
+        format="PDF"
+        :links="
+          documentLinks('minutes', {
+            id: 'example-broken',
+            sourceUrl: 'https://www.clackamas.us/gone.pdf',
+            cached: true,
+            link: { status: 'broken', finalUrl: null, archiveUrl: null },
+          })
+        "
+      />
+    </li>
+    <li>
+      <DocumentLinks
+        label="Recording"
+        :links="
+          documentLinks('video', {
+            id: 'example-video',
+            sourceUrl: 'https://www.youtube.com/watch?v=removed',
+            cached: false,
+            link: {
+              status: 'broken',
+              finalUrl: null,
+              archiveUrl:
+                'https://web.archive.org/web/2026/https://www.youtube.com/watch?v=removed',
+            },
+          })
+        "
+      />
+    </li>
+    <li>
       <ExternalDocumentLink
         href="https://www.youtube.com/@ClackamasCounty"
         label="Recording"
@@ -193,11 +225,44 @@ const rows: {
               {
                 id: 'example-doc',
                 label: 'Staff report',
-                href: 'https://www.clackamas.us/meetings/bcc/business',
+                links: documentLinks('attachment', {
+                  id: 'example-version',
+                  sourceUrl: 'https://www.clackamas.us/meetings/bcc/business',
+                  cached: true,
+                  link: null,
+                }),
                 format: 'PDF',
               },
             ],
             children: [],
+          },
+        ],
+      },
+    ]"
+  />
+
+  <h2>Press coverage</h2>
+  <p>
+    News articles linked to a meeting, body or person, set apart from official
+    records.
+  </p>
+  <PressCoverage
+    :items="[
+      {
+        id: 'example-press',
+        url: 'https://news.example.org/2026/12/bridge',
+        headline: 'Commissioners approve Bull Run bridge agreement',
+        outlet: 'Example Daily',
+        author: 'Sam Reporter',
+        publishedOn: '2026-12-04',
+        archiveUrl:
+          'https://web.archive.org/web/2026/https://news.example.org/',
+        broken: false,
+        agendaItems: [
+          {
+            id: 'example-item',
+            number: 'II.A',
+            title: 'Approval of an agreement',
           },
         ],
       },

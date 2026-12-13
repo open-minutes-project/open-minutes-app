@@ -227,6 +227,8 @@ function nameSpan(name: {
         agendas, packets, minutes and recordings as they're found.
       </li>
     </ul>
+    <h3 id="email-updates">Email updates</h3>
+    <SubscribeForm :body-id="body.id" :body-name="body.name" />
 
     <template v-if="body.subcommittees.length">
       <h2>Subcommittees</h2>
@@ -294,6 +296,8 @@ function nameSpan(name: {
       </ul>
     </template>
     <p v-else>No legal basis has been recorded for this body yet.</p>
+
+    <PressCoverage :about="body.id" />
   </template>
 </template>
 

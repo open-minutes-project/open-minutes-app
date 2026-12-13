@@ -83,25 +83,6 @@ describe("robots.txt", () => {
   });
 });
 
-describe("robots.txt exemptions", () => {
-  test("obeyRobots: false skips robots.txt but still identifies itself", async () => {
-    const net = testNetwork({
-      [robotsUrl]: reply("User-agent: *\nDisallow: /"),
-      [`${site}/a`]: reply("a"),
-    });
-    const fetch = createPoliteFetch({
-      fetch: net.fetch,
-      clock: net.clock,
-      obeyRobots: false,
-    });
-    const response = await fetch(`${site}/a`);
-    expect(await response.text()).toBe("a");
-    expect(net.seen.map((r) => [r.url, r.headers.get("user-agent")])).toEqual([
-      [`${site}/a`, defaultUserAgent],
-    ]);
-  });
-});
-
 describe("rate limits", () => {
   test("spaces requests to one host, not across hosts", async () => {
     const net = testNetwork({});
@@ -131,5 +112,24 @@ describe("rate limits", () => {
     ]);
     const slow = ["/1", "/2"].map((p) => net.times(`https://slow.gov${p}`)[0]!);
     expect(slow[1]! - slow[0]!).toBe(30_000);
+  });
+});
+
+describe("robots.txt, public records", () => {
+  test("public-records mode fetches disallowed paths anyway, and reports them", async () => {
+    const net = testNetwork({
+      [robotsUrl]: reply("User-agent: *\nDisallow: /rec/\nCrawl-delay: 5"),
+      [`${site}/rec/1`]: reply("recording"),
+    });
+    const overridden: string[] = [];
+    const fetch = createPoliteFetch({
+      fetch: net.fetch,
+      clock: net.clock,
+      robots: "public-records",
+      onRobotsOverride: (url) => overridden.push(url.href),
+    });
+    expect(await (await fetch(`${site}/rec/1`)).text()).toBe("recording");
+    expect(overridden).toEqual([`${site}/rec/1`]);
+    expect(net.seen.at(-1)?.headers.get("user-agent")).toBe(defaultUserAgent);
   });
 });

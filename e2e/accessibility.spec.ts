@@ -24,6 +24,10 @@ const pages = [
     path: "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03",
   },
   {
+    name: "meeting transcript",
+    path: "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/transcript",
+  },
+  {
     name: "person",
     path: "/people/person_01m9nxjx1re7grhsn2rqs12h3f/craig-roberts",
   },
@@ -33,6 +37,19 @@ const pages = [
     path: "/search?q=bridge&jurisdiction=jurisdiction_01m9nvzyrmf25txmqrqmgdywqe",
   },
   { name: "admin sign-in", path: "/admin/sign-in" },
+  {
+    name: "email sign-up",
+    path: "/subscriptions/new?body=body_01m9nvzyrnf25txmtaj79548ze&error=email",
+  },
+  {
+    name: "email check",
+    path: "/subscriptions/sent?body=body_01m9nvzyrnf25txmtaj79548ze",
+  },
+  { name: "email confirm", path: "/subscriptions/confirm?token=unknown" },
+  {
+    name: "unsubscribed",
+    path: "/subscriptions/unsubscribe?done=1&body=body_01m9nvzyrnf25txmtaj79548ze",
+  },
 ];
 
 for (const { name, path } of pages) {

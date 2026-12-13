@@ -275,6 +275,16 @@ so a runaway import can't run up the bill.
   the Whisper load drops to about 1 hour a month.
 - Does the Happy Valley Planning Commission record to Zoom, and are those
   recordings linked anywhere?
-- Can a Worker fetch Zoom's transcript `.vtt` without a browser session? The
-  player loads it after setting cookies; if a plain `fetch` can't, capturing it
-  needs Browser Run (still within the included hours).
+- ~~Can a Worker fetch Zoom's transcript `.vtt` without a browser session?~~ Yes
+  (checked 2026-12-13, #45). The share page's player reads public JSON:
+  `GET {origin}/nws/recording/1.0/play/share-info/{shareId}` gives
+  `redirectUrl: "/rec/play/{playId}"`, then
+  `GET {origin}/nws/recording/1.0/play/info/{playId}?canPlayFromShare=true&from=share_recording_detail&continueMode=true&componentName=rec-play&originRequestUrl={share URL}`
+  gives `transcriptUrl` (`/rec/play/vtt?type=transcript&fid=…`), which serves
+  the WebVTT. No cookies, browser or passcode were needed for Happy Valley's
+  links. A deleted recording answers `share-info` with `errorCode` 3301 ("This
+  recording does not exist."), which link checks use, since the share page
+  itself answers 200 either way. Zoom's robots.txt disallows `/rec/*`; the app
+  fetches these public records anyway (ADR 0010). Video isn't kept (Hunter,
+  2026-12-13), so only the transcript is archived. An August 2025 recording
+  still played, so retention is at least 16 months for some recordings.

@@ -44,6 +44,9 @@ export interface PoliteFetchOptions {
   productToken?: string;
   /** The network. Defaults to the global `fetch`. */
   fetch?: PluginFetch;
+  /** `"public-records"` sends disallowed requests anyway, and tells `onRobotsOverride` (ADR 0010). */
+  robots?: "obey" | "public-records";
+  onRobotsOverride?: (url: URL) => void;
   /** Where to cache responses between runs. No caching without one. */
   store?: ResponseStore;
   /** Least gap between requests to one host. Default 1000 ms. */
@@ -58,8 +61,6 @@ export interface PoliteFetchOptions {
   maxRetryDelayMs?: number;
   /** How long to trust a robots.txt (RFC 9309: at most 24 h). */
   robotsTtlMs?: number;
-  /** Obey robots.txt (default). False only for an owner-approved source. */
-  obeyRobots?: boolean;
   clock?: Clock;
 }
 
@@ -80,13 +81,14 @@ function settings(options: PoliteFetchOptions): Settings {
     productToken: options.productToken ?? userAgent.split("/")[0] ?? userAgent,
     fetch: options.fetch ?? ((input, init) => globalThis.fetch(input, init)),
     store: options.store,
+    robots: options.robots ?? "obey",
+    onRobotsOverride: options.onRobotsOverride ?? (() => null),
     minIntervalMs: options.minIntervalMs ?? 1000,
     maxCrawlDelayMs: options.maxCrawlDelayMs ?? 30_000,
     retries: options.retries ?? 2,
     retryBaseDelayMs: options.retryBaseDelayMs ?? 2000,
     maxRetryDelayMs: options.maxRetryDelayMs ?? 60_000,
     robotsTtlMs: options.robotsTtlMs ?? 24 * 60 * 60 * 1000,
-    obeyRobots: options.obeyRobots ?? true,
     clock: options.clock ?? systemClock,
   };
 }
@@ -118,11 +120,12 @@ class PoliteFetcher {
   async fetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
     const url = new URL(String(input));
     const policy =
-      url.pathname === "/robots.txt" || !this.#s.obeyRobots
+      url.pathname === "/robots.txt"
         ? allowAll
         : await this.#robotsFor(url.origin);
     if (!isAllowed(policy, url)) {
-      throw new RobotsDisallowedError(url.href);
+      if (this.#s.robots === "obey") throw new RobotsDisallowedError(url.href);
+      this.#s.onRobotsOverride(url);
     }
     const headers = new Headers(init.headers);
     headers.set("user-agent", this.#s.userAgent);

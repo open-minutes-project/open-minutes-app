@@ -10,12 +10,13 @@
     "migrate:local": "wrangler d1 migrations apply DB --local --force",
     "migrate:remote": "wrangler d1 migrations apply DB --remote",
     "postinstall": "nuxt prepare",
-    "preview": "wrangler dev --port 3000",
+    "preview": "wrangler dev --port 3000 --infer-origin-from-routes=false",
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
     "@pma/auth": "workspace:*",
     "@pma/db": "workspace:*",
+    "@pma/email": "workspace:*",
     "@pma/feeds": "workspace:*",
     "@pma/plugins": "workspace:*",
     "kysely": "^0.29.9",

@@ -30,11 +30,18 @@ same on every push.
 - `packages/email`: the `EmailSender` interface (Cloudflare Email Service
   `send_email` binding behind it), `sendAndLog` (logs every send to `email_send`
   for the budget, never throws), and email templates. Tests use
-  `memorySender()`.
+  `memorySender()`. Subscriptions (#32): sign-up, confirm and unsubscribe are
+  plain form posts to `apps/web/server/routes/subscriptions/` (pages in
+  `app/pages/subscriptions/`); the ingest Worker's `src/notices.ts` emails
+  confirmed subscribers after each run, using the `notices_through` watermark in
+  `app_meta`.
 - `packages/source-sdk`, `plugins/source-*`: source plugin interface and
   plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only
   (lint blocks `node:` imports outside tests). How to write and test one:
-  `packages/source-sdk/README.md`; copy `plugins/source-example`.
+  `packages/source-sdk/README.md`; copy `plugins/source-example`. Fetch only
+  through the host's polite fetch: public meeting records may be retrieved where
+  robots.txt disallows them, but always identified, rate-limited and logged, and
+  nothing beyond the records (ADR 0010).
 - `packages/plugins`: the plugin registry (`src/registry.ts`; register new
   plugins there), shared by the ingest Worker and the admin sources pages, which
   check settings against each plugin's `configSchema`.
@@ -45,10 +52,15 @@ same on every push.
   (`src/documents.ts`, `src/upsert-versions.ts`); the web app serves a version's
   copy at `/documents/{versionId}`. After each queued run, `src/alerts.ts`
   opens, retries or resolves the source's failure alert and emails the admins
-  (#30). Sources (plugin, settings, date limits) and their body mappings are
-  rows in `source` and `source_body`, added by migration like other seed data;
-  `src/sources.test.ts` checks each against its plugin's settings schema. Tests
-  use `src/test-harness.ts` (in-memory D1 and R2, example plugin fixtures).
+  (#30). The same cron queues a caption lookup (`src/captions.ts`, #36) that
+  imports Internet Archive captions as transcripts, then starts Whisper jobs for
+  recordings without any, within the minutes budget in `wrangler.jsonc`
+  (`src/whisper-schedule.ts`; one Workflow step per audio chunk in
+  `src/transcribe-workflow.ts`, #37). Sources (plugin, settings, date limits)
+  and their body mappings are rows in `source` and `source_body`, added by
+  migration like other seed data; `src/sources.test.ts` checks each against its
+  plugin's settings schema. Tests use `src/test-harness.ts` (in-memory D1 and
+  R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations
@@ -57,7 +69,7 @@ same on every push.
   for the current UTC time (`YYYYMMDDHHMMSS_name.sql`), so parallel PRs never
   collide. Update `packages/db/src/schema.ts` in the same commit. Wrangler
   applies unapplied migrations in order of that leading number and tracks them
-  by file name; the original `0001`–`0011` files keep their names.
+  by file name; the original `0001`–`0016` files keep their names.
 - Migrations are append-only: once merged, fix forward with a new file. If yours
   depends on one that merged after you created it, recreate yours so its
   timestamp is later.

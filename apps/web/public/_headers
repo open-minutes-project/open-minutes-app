@@ -1,0 +1,4 @@
+# Workers static assets headers; the Worker sets the same on pages
+# (server/middleware/0.https.ts).
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

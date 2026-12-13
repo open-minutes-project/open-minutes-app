@@ -1,44 +1,6 @@
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { e2eAdmin } from "../playwright.config.ts";
-
-/**
- * Signs in as the e2e admin, waiting out the sign-in rate limit if other
- * specs just used it.
- * @param page The page.
- * @param attemptsLeft Tries before giving up.
- * @returns Nothing.
- */
-async function signIn(page: Page, attemptsLeft = 3): Promise<void> {
-  await page.goto("/admin/sign-in?next=/admin/sources");
-  await page.getByLabel("Email").fill(e2eAdmin.email);
-  await page.getByLabel("Password").fill(e2eAdmin.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  const outcome = await Promise.race([
-    page.waitForURL(/\/admin\/sources$/u).then(() => "in" as const),
-    page
-      .getByText("Too many attempts")
-      .waitFor()
-      .then(() => "limited" as const),
-  ]);
-  if (outcome === "in") return;
-  if (attemptsLeft <= 1) throw new Error("Couldn't sign in: rate limited");
-  await page.waitForTimeout(10_000);
-  await signIn(page, attemptsLeft - 1);
-}
-
-/**
- * Fails the test if axe finds WCAG 2.2 AA problems on the page.
- * @param page The page, loaded.
- * @returns Nothing.
- */
-async function expectAccessible(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(results.violations).toEqual([]);
-}
+import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
 
 /**
  * Fills the add-source form for the example plugin, with a settings mistake.
@@ -64,7 +26,7 @@ test("the admin adds a source, fixes its settings and imports it", async ({
   page,
 }) => {
   test.setTimeout(90_000);
-  await signIn(page);
+  await signInAsAdmin(page, "/admin/sources");
   await expect(
     page.getByRole("heading", { level: 1, name: "Sources" }),
   ).toBeVisible();

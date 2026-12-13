@@ -1,0 +1,159 @@
+/**
+ * What subscribers hear about (issue #32): meetings and agendas, packets or
+ * minutes that appeared since the last notice run. Imports stamp each new
+ * row's `created_at`, so a window of creation times finds them.
+ */
+import type { Db } from "./index.ts";
+import type { ArtifactType } from "./schema.ts";
+
+/** Documents worth an email. Video and attachments aren't. */
+export const NOTICE_DOCUMENT_TYPES = [
+  "agenda",
+  "packet",
+  "minutes",
+] as const satisfies readonly ArtifactType[];
+
+/** New documents for meetings older than this aren't news. */
+export const NOTICE_DOCUMENT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** A meeting as a notice describes it. */
+export interface NoticeMeeting {
+  id: string;
+  title: string;
+  startAt: string;
+  timeZone: string;
+}
+
+/** A newly published document. */
+export interface NoticeDocument {
+  type: (typeof NOTICE_DOCUMENT_TYPES)[number];
+  meeting: NoticeMeeting;
+}
+
+/** Everything new for one body. */
+export interface BodyNotice {
+  body: { id: string; name: string };
+  meetings: NoticeMeeting[];
+  documents: NoticeDocument[];
+}
+
+/** A window of creation times, and the current time; all ISO 8601. */
+interface NoticeWindow {
+  after: string;
+  through: string;
+  now: string;
+}
+
+const meetingColumns = [
+  "b.id as bodyId",
+  "b.name as bodyName",
+  "m.id",
+  "m.title",
+  "m.start_at as startAt",
+  "m.time_zone as timeZone",
+] as const;
+
+/**
+ * Upcoming meetings created in the window, once per body they convene.
+ * @param db The database.
+ * @param window The window.
+ * @returns Rows by start time.
+ */
+async function newMeetings(db: Db, window: NoticeWindow) {
+  return await db
+    .selectFrom("meeting as m")
+    .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
+    .innerJoin("body as b", "b.id", "mb.body_id")
+    .select(meetingColumns)
+    .where("m.created_at", ">", window.after)
+    .where("m.created_at", "<=", window.through)
+    .where("m.start_at", ">=", window.now)
+    .where("m.status", "!=", "cancelled")
+    .orderBy("m.start_at")
+    .execute();
+}
+
+/**
+ * Agendas, packets and minutes first seen in the window, for recent meetings.
+ * @param db The database.
+ * @param window The window.
+ * @returns Rows by meeting start time.
+ */
+async function newDocuments(db: Db, window: NoticeWindow) {
+  const oldest = new Date(
+    Date.parse(window.now) - NOTICE_DOCUMENT_MAX_AGE_MS,
+  ).toISOString();
+  return await db
+    .selectFrom("artifact as a")
+    .innerJoin("meeting as m", "m.id", "a.meeting_id")
+    .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
+    .innerJoin("body as b", "b.id", "mb.body_id")
+    .select(meetingColumns)
+    .select("a.type")
+    .distinct()
+    .where("a.created_at", ">", window.after)
+    .where("a.created_at", "<=", window.through)
+    .where("a.type", "in", NOTICE_DOCUMENT_TYPES)
+    .where("m.start_at", ">=", oldest)
+    .orderBy("m.start_at")
+    .execute();
+}
+
+/**
+ * Collects what's new per body in a window of creation times.
+ * @param db The database.
+ * @param window The window and the current time, ISO 8601.
+ * @returns One notice per body with news, by body name.
+ */
+export async function collectNotices(
+  db: Db,
+  window: NoticeWindow,
+): Promise<BodyNotice[]> {
+  const [meetings, documents] = await Promise.all([
+    newMeetings(db, window),
+    newDocuments(db, window),
+  ]);
+  const notices = new Map<string, BodyNotice>();
+  const noticeFor = (row: { bodyId: string; bodyName: string }) => {
+    let notice = notices.get(row.bodyId);
+    if (!notice) {
+      notice = {
+        body: { id: row.bodyId, name: row.bodyName },
+        meetings: [],
+        documents: [],
+      };
+      notices.set(row.bodyId, notice);
+    }
+    return notice;
+  };
+  for (const { bodyId, bodyName, ...meeting } of meetings) {
+    noticeFor({ bodyId, bodyName }).meetings.push(meeting);
+  }
+  for (const { bodyId, bodyName, type, ...meeting } of documents) {
+    noticeFor({ bodyId, bodyName }).documents.push({
+      type: type as NoticeDocument["type"],
+      meeting,
+    });
+  }
+  return [...notices.values()].toSorted((a, b) =>
+    a.body.name.localeCompare(b.body.name),
+  );
+}
+
+/**
+ * Stores an `app_meta` value.
+ * @param db The database.
+ * @param key The setting.
+ * @param value Its new value.
+ */
+export async function setMeta(
+  db: Db,
+  key: string,
+  value: string,
+): Promise<void> {
+  await db
+    .insertInto("app_meta")
+    .values({ key, value })
+    .onConflict((oc) => oc.column("key").doUpdateSet({ value }))
+    .execute();
+}

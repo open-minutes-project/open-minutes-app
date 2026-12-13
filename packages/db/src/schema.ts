@@ -5,7 +5,7 @@
 import type { Generated } from "kysely";
 
 import type { ArtifactRuleTable } from "./schema-coverage.ts";
-import type { EmailSendTable } from "./schema-email.ts";
+import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
 import type {
   ImportRunTable,
   RawPayloadTable,
@@ -14,6 +14,7 @@ import type {
   SourceAlertTable,
   SourceTable,
 } from "./schema-imports.ts";
+import type { LinkCheckTable } from "./schema-links.ts";
 import type {
   AgendaItemTable,
   ArtifactTable,
@@ -25,12 +26,21 @@ import type {
   MeetingTable,
 } from "./schema-meetings.ts";
 import type { MembershipTable, PersonTable } from "./schema-people.ts";
+import type { PressItemTable, PressLinkTable } from "./schema-press.ts";
+import type {
+  CaptionCheckTable,
+  TranscriptionJobTable,
+  TranscriptTable,
+} from "./schema-transcripts.ts";
 
 export type * from "./schema-coverage.ts";
 export type * from "./schema-email.ts";
 export type * from "./schema-meetings.ts";
 export type * from "./schema-imports.ts";
+export type * from "./schema-links.ts";
 export type * from "./schema-people.ts";
+export type * from "./schema-press.ts";
+export type * from "./schema-transcripts.ts";
 
 export interface AppMetaTable {
   key: string;
@@ -260,19 +270,24 @@ export interface Database {
   body_legal_basis: BodyLegalBasisTable;
   body_other_name: BodyOtherNameTable;
   body_relation: BodyRelationTable;
+  caption_check: CaptionCheckTable;
   division: DivisionTable;
   email_send: EmailSendTable;
+  email_subscription: EmailSubscriptionTable;
   external_identifier: ExternalIdentifierTable;
   field_provenance: FieldProvenanceTable;
   import_run: ImportRunTable;
   jurisdiction: JurisdictionTable;
   legal_authority: LegalAuthorityTable;
+  link_check: LinkCheckTable;
   matter: MatterTable;
   meeting: MeetingTable;
   meeting_body: MeetingBodyTable;
   meeting_closed_authority: MeetingClosedAuthorityTable;
   membership: MembershipTable;
   person: PersonTable;
+  press_item: PressItemTable;
+  press_link: PressLinkTable;
   raw_payload: RawPayloadTable;
   search_entry: SearchEntryTable;
   search_index: SearchIndexTable;
@@ -280,4 +295,6 @@ export interface Database {
   source_alert: SourceAlertTable;
   source_body: SourceBodyTable;
   source_cache: SourceCacheTable;
+  transcript: TranscriptTable;
+  transcription_job: TranscriptionJobTable;
 }

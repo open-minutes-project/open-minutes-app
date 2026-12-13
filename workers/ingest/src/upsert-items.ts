@@ -5,6 +5,7 @@
  */
 import { newTypeId } from "@pma/db";
 import type { AgendaItem, Meeting } from "@pma/source-sdk";
+import { sql } from "kysely";
 
 import {
   addIdentifiers,
@@ -189,7 +190,8 @@ async function planItem(
 
 /**
  * Plans removing items this source wrote that are no longer on the agenda.
- * Their documents are kept, unlinked from the item.
+ * Their documents are kept, unlinked from the item, and press coverage linked
+ * to them moves to the meeting.
  * @param ctx The plan context.
  * @param removed The items to remove.
  * @param statements Where writes go.
@@ -204,6 +206,19 @@ function planRemovedItems(
     ctx.db
       .updateTable("artifact")
       .set({ agenda_item_id: null })
+      .where("agenda_item_id", "in", removed)
+      .compile(),
+    sql`
+      UPDATE OR IGNORE press_link
+      SET meeting_id = (
+        SELECT i.meeting_id FROM agenda_item AS i
+        WHERE i.id = press_link.agenda_item_id
+      ), agenda_item_id = NULL
+      WHERE agenda_item_id IN (${sql.join(removed)})
+    `.compile(ctx.db),
+    // Left behind only when the meeting already had the same press item.
+    ctx.db
+      .deleteFrom("press_link")
       .where("agenda_item_id", "in", removed)
       .compile(),
     ctx.db

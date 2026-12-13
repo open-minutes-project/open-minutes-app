@@ -46,17 +46,6 @@ const details = computed(() => [
   },
 ]);
 
-/**
- * The saved copy of a version, if one is kept (#21).
- * @param version The version.
- * @param version.id Its ID.
- * @param version.cached Whether a copy is kept.
- * @returns Its URL on this site, or null.
- */
-function copyHref(version: { id: string; cached: boolean }): string | null {
-  return version.cached ? `/documents/${version.id}` : null;
-}
-
 /** Meeting-level records, such as the agenda, minutes and video. */
 const records = computed(() =>
   m.value.artifacts
@@ -66,16 +55,18 @@ const records = computed(() =>
       return {
         id: a.id,
         record: artifactLabel(a.type, current.stage),
-        href: current.sourceUrl,
-        copyHref: copyHref(current),
+        links: documentLinks(a.type, current),
+        origin: a.origin ? transcriptOriginLabels[a.origin] : null,
         format: formatName(current.mediaType),
-        retrieved: formatMeetingDate(current.retrievedAt, m.value.timeZone),
+        retrieved: formatMeetingDate(
+          current.link?.checkedAt ?? current.retrievedAt,
+          m.value.timeZone,
+        ),
         versions: a.versions.length,
         earlier: a.versions.slice(1).map((v) => ({
           id: v.id,
           label: `${artifactLabel(a.type, v.stage)}, ${formatMeetingDate(v.retrievedAt, m.value.timeZone)}`,
-          href: v.sourceUrl,
-          copyHref: copyHref(v),
+          links: documentLinks(a.type, v),
         })),
       };
     }),
@@ -114,8 +105,7 @@ const agenda = computed<AgendaEntry[]>(() => {
       documents: (docs.get(item.id) ?? []).map((a) => ({
         id: a.id,
         label: a.title ?? artifactLabel(a.type),
-        href: a.versions[0]!.sourceUrl,
-        copyHref: copyHref(a.versions[0]!) ?? undefined,
+        links: documentLinks(a.type, a.versions[0]!),
         format: formatName(a.versions[0]!.mediaType),
       })),
       children: [],
@@ -205,13 +195,16 @@ const agenda = computed<AgendaEntry[]>(() => {
       row-header="record"
     >
       <template #cell-record="{ row }">
-        <ExternalDocumentLink
-          :href="row.href"
+        <DocumentLinks
+          :links="row.links"
           :label="row.record"
           :format="row.format"
         />
-        <template v-if="row.copyHref">
-          <br /><SavedCopyLink :href="row.copyHref" :label="row.record" />
+        <template v-if="row.origin">
+          <br /><AppTag tone="yellow">{{ row.origin }}</AppTag>
+          <NuxtLink :to="`/meetings/${meeting.id}/transcript`"
+            >Read the transcript</NuxtLink
+          >
         </template>
       </template>
       <template #cell-versions="{ row }">
@@ -224,10 +217,7 @@ const agenda = computed<AgendaEntry[]>(() => {
           <p>Earlier versions:</p>
           <ul>
             <li v-for="v in row.earlier" :key="v.id">
-              <ExternalDocumentLink :href="v.href" :label="v.label" />
-              <template v-if="v.copyHref">
-                <br /><SavedCopyLink :href="v.copyHref" :label="v.label" />
-              </template>
+              <DocumentLinks :links="v.links" :label="v.label" />
             </li>
           </ul>
         </details>
@@ -241,6 +231,8 @@ const agenda = computed<AgendaEntry[]>(() => {
     <h2>Agenda</h2>
     <AgendaList v-if="agenda.length" :items="agenda" />
     <p v-else>No agenda items have been recorded for this meeting.</p>
+
+    <PressCoverage :about="meeting.id" />
   </template>
 </template>
 

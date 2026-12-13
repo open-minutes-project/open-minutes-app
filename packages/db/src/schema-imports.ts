@@ -18,8 +18,6 @@ export interface SourceTable {
   earliest_date: Generated<string | null>;
   /** Never list after this date (`YYYY-MM-DD`). */
   latest_date: Generated<string | null>;
-  /** 0 exempts the source from robots.txt (an owner's decision). */
-  obey_robots: Generated<number>;
   /** Alert after this many consecutive problem runs. */
   alert_after_runs: Generated<number>;
   /** Whether a run listing no meetings counts as a problem. */
