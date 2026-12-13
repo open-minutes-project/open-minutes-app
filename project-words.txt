@@ -33,6 +33,7 @@ HACC
 happyvalleyor
 highbond
 hjkmnp
+HSTS
 ical
 Kaen
 Kysely
