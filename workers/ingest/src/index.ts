@@ -1,7 +1,7 @@
 /**
- * Ingest Worker. A Cron Trigger queues one message per enabled source; the
- * queue consumer runs each import (run.ts). The web app's admin API queues
- * manual imports the same way.
+ * Ingest Worker. A Cron Trigger queues one message per enabled source, then
+ * one caption lookup (captions.ts); the queue consumer runs each in turn
+ * (run.ts). The web app's admin API queues manual imports the same way.
  */
 import { createDb } from "@pma/db";
 import { cloudflareSender } from "@pma/email";
@@ -9,6 +9,7 @@ import { plugins } from "@pma/plugins";
 import { createPoliteFetch } from "@pma/source-sdk";
 
 import { alertAfterRun, type AlertMailer } from "./alerts.ts";
+import { runCaptions, type CaptionSummary } from "./captions.ts";
 import {
   replayImport,
   runImport,
@@ -34,7 +35,8 @@ export interface Env {
 /** A queued import. */
 export type ImportMessage =
   | { sourceId: string; trigger: "schedule" | "manual" }
-  | { replayRunId: string };
+  | { replayRunId: string }
+  | { kind: "captions" };
 
 /** One per isolate, so per-host rate limits hold across imports. */
 const politeFetch = createPoliteFetch();
@@ -77,7 +79,7 @@ function mailer(env: Env): AlertMailer | undefined {
 function isImportMessage(body: unknown): body is ImportMessage {
   if (typeof body !== "object" || body === null) return false;
   const b = body as Record<string, unknown>;
-  if (typeof b.replayRunId === "string") return true;
+  if (typeof b.replayRunId === "string" || b.kind === "captions") return true;
   return (
     typeof b.sourceId === "string" &&
     (b.trigger === "schedule" || b.trigger === "manual")
@@ -92,7 +94,7 @@ function isImportMessage(body: unknown): body is ImportMessage {
  */
 async function runMessage(
   importDeps: ImportDeps,
-  body: ImportMessage,
+  body: Exclude<ImportMessage, { kind: "captions" }>,
 ): Promise<ImportSummary> {
   if ("replayRunId" in body) {
     return await replayImport(importDeps, body.replayRunId);
@@ -101,7 +103,8 @@ async function runMessage(
 }
 
 /**
- * Runs one queued import, then checks the source's failure alert.
+ * Runs one queued import, then checks the source's failure alert; or runs
+ * the caption lookup.
  * @param env The bindings.
  * @param body The message.
  * @returns The run's outcome.
@@ -109,8 +112,15 @@ async function runMessage(
 async function runAndAlert(
   env: Env,
   body: ImportMessage,
-): Promise<ImportSummary> {
+): Promise<ImportSummary | CaptionSummary> {
   const importDeps = deps(env);
+  if ("kind" in body) {
+    return await runCaptions({
+      db: importDeps.db,
+      documents: importDeps.documents,
+      fetch: politeFetch,
+    });
+  }
   const summary = await runMessage(importDeps, body);
   const now = new Date().toISOString();
   await alertAfterRun(importDeps.db, mailer(env), summary.runId, now);
@@ -128,12 +138,13 @@ export default {
       .select("id")
       .where("enabled", "=", 1)
       .execute();
-    if (sources.length === 0) return;
-    await env.IMPORT_QUEUE.sendBatch(
-      sources.map((s) => ({
+    await env.IMPORT_QUEUE.sendBatch([
+      ...sources.map((s) => ({
         body: { sourceId: s.id, trigger: "schedule" as const },
       })),
-    );
+      // After the imports, so new recordings are looked up in the same round.
+      { body: { kind: "captions" as const } },
+    ]);
   },
 
   async queue(batch, env): Promise<void> {
