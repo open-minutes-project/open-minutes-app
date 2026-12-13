@@ -204,3 +204,29 @@ the tables stay. Added:
 Phase 1 fixes a real bug and touches no plugin interfaces, so it can start on
 its own. Phases 2 and 3 change the plugin contract and the admin UI, which is
 the larger refactor.
+
+## What was built (2026-12-13)
+
+Hunter approved phases 1 to 3 in one go, and folded a sandboxed plugin runtime
+with code kept in the database into phase 2. ADR 0011 records the decisions; in
+short:
+
+- **Phase 1.** Record identifiers carry the plugin's tenant
+  (`boardbook:1564:meeting`), with existing rows rewritten by migration.
+  `@pma/legal` holds every state's open meetings act (Oregon verified, the rest
+  marked unverified) and citation styles. Jurisdictions have a time zone and
+  US-wide kinds; body pages name their own state's act.
+- **Phase 2.** Plugins run as Dynamic Workers behind the polite fetch; admins
+  write, test and activate plugin code at `/admin/plugins`. Diligent and
+  BoardBook gained `detect` and `listBodies`. Body routing by title and YouTube
+  recording matching moved from BoardBook to the host (source title rules,
+  `/admin/recordings`).
+- **Phase 3.** `/admin/governments/new` adds a government from a state, a kind,
+  a name and a platform address, with a presumed legal basis for its governing
+  body. Divisions are minted on demand from OCD conventions rather than loaded
+  from the Census in bulk: a bulk load would add tens of thousands of rows the
+  app never shows, and the admin can still type an exact ID.
+
+Not done here: plugins pass `timeZone` in their settings (the flow fills it from
+the government), so there is no `ctx.timeZone` yet; Clackamas County's
+joint-body patterns stay in its custom plugin; phases 4 and 5 are unchanged.

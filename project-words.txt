@@ -63,6 +63,7 @@ oxfmt
 oxlint
 Popolo
 PRODID
+sandboxed
 Savas
 Schrader
 SCRIPTDIR
