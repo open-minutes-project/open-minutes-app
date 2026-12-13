@@ -6,6 +6,8 @@ import type { Database } from "./schema.ts";
 
 export type * from "./schema.ts";
 export * from "./bodies.ts";
+export * from "./contributions.ts";
+export * from "./accounts.ts";
 export * from "./artifacts.ts";
 export * from "./body-detail.ts";
 export * from "./coverage.ts";
