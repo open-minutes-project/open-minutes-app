@@ -17,6 +17,10 @@ export interface SourceInput {
   enabled: boolean;
   lookbackDays: number;
   lookaheadDays: number;
+  /** Alert after this many problem runs in a row. */
+  alertAfterRuns: number;
+  /** Whether a run listing no meetings is a problem. */
+  expectsMeetings: boolean;
   bodies: { scheme: string; value: string; bodyId: string }[];
 }
 
@@ -44,6 +48,8 @@ export function buildSaveSource(
     enabled: input.enabled ? 1 : 0,
     lookback_days: input.lookbackDays,
     lookahead_days: input.lookaheadDays,
+    alert_after_runs: input.alertAfterRuns,
+    expects_meetings: input.expectsMeetings ? 1 : 0,
     updated_at: options.now,
   };
   const statements: CompiledQuery[] = [

@@ -63,7 +63,7 @@ const rows: {
   <AppBreadcrumbs
     :items="[{ label: 'Home', to: '/' }, { label: 'Design system' }]"
   />
-  <PageHeading title="Design system" caption="Public Meetings">
+  <PageHeading title="Design system" caption="Open Minutes Project">
     <p>The shared components every page is built from.</p>
   </PageHeading>
 

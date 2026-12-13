@@ -174,6 +174,13 @@ IPs, and downloading may break YouTube's terms. In order:
 3. Workers AI Whisper on audio the app is allowed to fetch, chunked for long
    meetings, within the monthly budget
 
+The #35 spike
+([captions-from-a-worker.md](docs/research/captions-from-a-worker.md)) settled
+the routes: YouTube's API can't fetch another channel's captions and its other
+endpoints break its terms, so captions come from the Internet Archive mirror
+(Clackamas), DistrictView (NCSD backfill) and Zoom (Happy Valley), and Whisper
+runs on Archive or body-hosted audio, never YouTube's.
+
 Label transcripts as machine-generated and keep them distinct from official
 records. Store timestamps. Allow corrections later. Never store video; store
 audio only if needed for re-transcription.

@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   return buildCalendar(meetings, {
     name: `${body.name} meetings`,
     description: `Meetings of ${body.name}, ${body.jurisdiction.name}.`,
-    host: getRequestURL(event).hostname,
+    host: new URL(siteOrigin(event)).hostname,
     meetingUrl: absoluteMeetingUrl(event),
   });
 });

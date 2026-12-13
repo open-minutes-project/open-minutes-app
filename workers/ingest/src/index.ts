@@ -4,9 +4,11 @@
  * manual imports the same way.
  */
 import { createDb } from "@pma/db";
+import { cloudflareSender } from "@pma/email";
 import { plugins } from "@pma/plugins";
 import { createPoliteFetch } from "@pma/source-sdk";
 
+import { alertAfterRun, type AlertMailer } from "./alerts.ts";
 import { runLinkChecks } from "./links.ts";
 import {
   replayImport,
@@ -22,6 +24,12 @@ export interface Env {
   /** Cached copies of artifacts' documents (#21). */
   DOCUMENTS: R2Bucket;
   IMPORT_QUEUE: Queue<ImportMessage>;
+  /** Cloudflare Email Service, for failure alerts. */
+  EMAIL?: SendEmail;
+  /** The site's origin, for links in emails. */
+  SITE_URL: string;
+  /** The address alerts come from, on the onboarded sending domain. */
+  ALERTS_FROM: string;
 }
 
 /** A queued import. */
@@ -48,6 +56,20 @@ function deps(env: Env): ImportDeps {
     documents: env.DOCUMENTS,
     plugins,
     fetch: politeFetch,
+  };
+}
+
+/**
+ * Builds the alert mailer from the Worker's bindings.
+ * @param env The bindings.
+ * @returns The mailer, or undefined without an email binding.
+ */
+function mailer(env: Env): AlertMailer | undefined {
+  if (!env.EMAIL) return undefined;
+  return {
+    sender: cloudflareSender(env.EMAIL),
+    from: { email: env.ALERTS_FROM, name: "Open Minutes Project" },
+    siteUrl: env.SITE_URL,
   };
 }
 
@@ -80,6 +102,23 @@ async function runMessage(
     return await replayImport(importDeps, body.replayRunId);
   }
   return await runImport(importDeps, body);
+}
+
+/**
+ * Runs one queued import, then checks the source's failure alert.
+ * @param env The bindings.
+ * @param body The message.
+ * @returns The run's outcome.
+ */
+async function runAndAlert(
+  env: Env,
+  body: ImportMessage,
+): Promise<ImportSummary> {
+  const importDeps = deps(env);
+  const summary = await runMessage(importDeps, body);
+  const now = new Date().toISOString();
+  await alertAfterRun(importDeps.db, mailer(env), summary.runId, now);
+  return summary;
 }
 
 export default {
@@ -117,7 +156,7 @@ export default {
       }
       try {
         // oxlint-disable-next-line no-await-in-loop -- imports run one at a time to stay polite to sources
-        const summary = await runMessage(deps(env), body);
+        const summary = await runAndAlert(env, body);
         console.log("Import finished", summary);
         message.ack();
       } catch (error) {
