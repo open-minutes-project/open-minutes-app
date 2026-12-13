@@ -2,41 +2,18 @@
  * The plugin registry, plus the settings checks the admin pages run before a
  * source is saved.
  */
-import { formatIssues, type SourcePlugin } from "@pma/source-sdk";
-import { z } from "zod";
+import {
+  checkPluginConfig,
+  describePlugin,
+  type ConfigCheck,
+  type PluginSummary,
+  type SourcePlugin,
+} from "@pma/source-sdk";
 
 import { plugins } from "./registry.ts";
 
 export { plugins };
-
-/** What the admin pages show about a plugin. */
-export interface PluginSummary {
-  id: string;
-  version: string;
-  /** The settings' JSON Schema, when Zod can express it. */
-  configJsonSchema: unknown;
-}
-
-/** The outcome of checking a source's settings. */
-export type ConfigCheck =
-  | { ok: true; config: unknown }
-  | { ok: false; issues: string[] };
-
-/**
- * Describes a plugin's settings as JSON Schema, for admins writing them.
- * @param plugin The plugin.
- * @returns The schema, or `null` if it uses something JSON Schema can't show.
- */
-function settingsJsonSchema(plugin: SourcePlugin<unknown>): unknown {
-  try {
-    return z.toJSONSchema(plugin.configSchema, {
-      io: "input",
-      unrepresentable: "any",
-    });
-  } catch {
-    return null;
-  }
-}
+export type { ConfigCheck, PluginSummary };
 
 /**
  * Lists the plugins a source can use.
@@ -47,11 +24,7 @@ export function listPlugins(
   registry: ReadonlyMap<string, SourcePlugin<unknown>> = plugins,
 ): PluginSummary[] {
   return [...registry.values()]
-    .map((plugin) => ({
-      id: plugin.id,
-      version: plugin.version,
-      configJsonSchema: settingsJsonSchema(plugin),
-    }))
+    .map((plugin) => describePlugin(plugin))
     .toSorted((a, b) => a.id.localeCompare(b.id));
 }
 
@@ -70,8 +43,5 @@ export function checkSourceConfig(
 ): ConfigCheck {
   const plugin = registry.get(pluginId);
   if (!plugin) return { ok: false, issues: [`no plugin "${pluginId}"`] };
-  const result = plugin.configSchema.safeParse(config);
-  return result.success
-    ? { ok: true, config: result.data }
-    : { ok: false, issues: formatIssues(result.error) };
+  return checkPluginConfig(plugin, config);
 }

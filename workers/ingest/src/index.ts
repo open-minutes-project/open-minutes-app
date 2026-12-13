@@ -7,19 +7,19 @@
  */
 import { createDb, purgeUnconfirmed } from "@pma/db";
 import { cloudflareSender, SITE_NAME } from "@pma/email";
-import { plugins } from "@pma/plugins";
-import { createPoliteFetch } from "@pma/source-sdk";
 
 import { alertAfterRun, type Mailer } from "./alerts.ts";
+import { deps, type SandboxExports } from "./deps.ts";
 import { runLinkChecks } from "./links.ts";
 import { sendNotices } from "./notices.ts";
+import { politeFetch } from "./polite.ts";
 import {
   runTranscriptWork,
   type TranscriptsSummary,
 } from "./transcripts-run.ts";
 import type { TranscribeParams } from "./whisper.ts";
 
-export { TranscribeWorkflow } from "./transcribe-workflow.ts";
+export * from "./worker-entrypoints.ts";
 import {
   replayImport,
   runImport,
@@ -50,6 +50,10 @@ export interface Env {
   TRANSCRIBE_MONTH_MINUTES: string;
   /** The address subscriber notices come from. */
   NOTICES_FROM: string;
+  /** Loads plugin sandboxes (Dynamic Workers). */
+  LOADER?: WorkerLoader;
+  /** "off" runs plugins in this Worker instead of in sandboxes. */
+  PLUGIN_SANDBOX?: string;
 }
 
 /** A queued import. */
@@ -60,38 +64,6 @@ export type ImportMessage =
 
 /** The cron in `wrangler.jsonc` that runs link-health checks (#31). */
 const LINK_CHECK_CRON = "30 * * * *";
-
-/** Origins already logged as fetched despite robots.txt, per isolate. */
-const overriddenOrigins = new Set<string>();
-
-/**
- * One per isolate, so per-host rate limits hold across imports. Meeting
- * records are fetched even where robots.txt disallows them (ADR 0010).
- */
-const politeFetch = createPoliteFetch({
-  robots: "public-records",
-  onRobotsOverride(url) {
-    if (overriddenOrigins.has(url.origin)) return;
-    overriddenOrigins.add(url.origin);
-    console.log("Fetching public records despite robots.txt", url.href);
-  },
-});
-
-/**
- * Builds the pipeline's dependencies from the Worker's bindings.
- * @param env The bindings.
- * @returns The dependencies.
- */
-function deps(env: Env): ImportDeps {
-  return {
-    db: createDb(env.DB),
-    d1: env.DB,
-    blobs: env.RAW,
-    documents: env.DOCUMENTS,
-    plugins,
-    fetch: politeFetch,
-  };
-}
 
 /**
  * Builds a mailer from the Worker's bindings.
@@ -171,13 +143,15 @@ async function runTranscripts(env: Env): Promise<TranscriptsSummary> {
  * caption lookup.
  * @param env The bindings.
  * @param body The message.
+ * @param exports The Worker's own entrypoints, for sandboxes.
  * @returns The run's outcome.
  */
 async function runAndAlert(
   env: Env,
   body: ImportMessage,
+  exports: SandboxExports,
 ): Promise<ImportSummary | TranscriptsSummary> {
-  const importDeps = deps(env);
+  const importDeps = deps(env, exports);
   if ("kind" in body) return await runTranscripts(env);
   const summary = await runMessage(importDeps, body);
   const now = new Date().toISOString();
@@ -226,7 +200,7 @@ export default {
     ]);
   },
 
-  async queue(batch, env): Promise<void> {
+  async queue(batch, env, ctx): Promise<void> {
     for (const message of batch.messages) {
       const body: unknown = message.body;
       if (!isImportMessage(body)) {
@@ -236,7 +210,11 @@ export default {
       }
       try {
         // oxlint-disable-next-line no-await-in-loop -- imports run one at a time to stay polite to sources
-        const summary = await runAndAlert(env, body);
+        const summary = await runAndAlert(
+          env,
+          body,
+          ctx.exports as unknown as SandboxExports,
+        );
         console.log("Import finished", summary);
         message.ack();
       } catch (error) {

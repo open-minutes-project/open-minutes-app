@@ -29,7 +29,8 @@ export type TypeIdPrefix =
   | "import_run"
   | "raw_payload"
   | "press_item"
-  | "press_link";
+  | "press_link"
+  | "plugin_version";
 
 /**
  * Mints a new TypeID from a UUIDv7.

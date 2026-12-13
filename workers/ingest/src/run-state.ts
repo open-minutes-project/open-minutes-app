@@ -24,6 +24,7 @@ import {
   type ImportSummary,
   type SourceRow,
 } from "./run-record.ts";
+import { resolveSandboxed, type SandboxDeps } from "./sandbox.ts";
 
 /** What the pipeline runs against. */
 export interface ImportDeps {
@@ -35,6 +36,12 @@ export interface ImportDeps {
   /** Cached copies of artifacts' documents, keyed by content hash. */
   documents: DocumentStore;
   plugins: ReadonlyMap<string, SourcePlugin<unknown>>;
+  /**
+   * Runs plugins in sandboxes, from code saved in the admin editor or built
+   * from the repository. Without it, plugins run in this Worker from
+   * `plugins`.
+   */
+  sandbox?: SandboxDeps;
   /**
    * The polite fetch plugins get (rate limits, robots.txt, retries). Share
    * one per isolate so its per-host limits hold across runs; defaults to a
@@ -65,18 +72,25 @@ export interface RunState {
 }
 
 /**
- * Finds the plugin a source names.
+ * Finds the plugin a source names: in a sandbox when the Worker has one,
+ * else bundled in this Worker. A replay parses saved payloads with the
+ * bundled plugin, since a sandbox's fetch goes to the network.
  * @param deps What the pipeline runs against.
  * @param pluginId The source's plugin.
+ * @param replay Whether this is a replay.
  * @returns The plugin.
  */
-function bundledPlugin(
+export async function resolvePlugin(
   deps: ImportDeps,
   pluginId: string,
-): SourcePlugin<unknown> {
-  const plugin = deps.plugins.get(pluginId);
-  if (!plugin)
-    throw new Error(`plugin "${pluginId}" isn't bundled in this Worker`);
+  replay = false,
+): Promise<SourcePlugin<unknown>> {
+  const sandboxed =
+    deps.sandbox && !replay
+      ? await resolveSandboxed(deps.sandbox, pluginId)
+      : undefined;
+  const plugin = sandboxed ?? deps.plugins.get(pluginId);
+  if (!plugin) throw new Error(`no code for plugin "${pluginId}"`);
   return plugin;
 }
 
@@ -90,6 +104,7 @@ function bundledPlugin(
  * @param run.summary Its outcome so far.
  * @param run.log Where the plugin's log lines go.
  * @param run.now The clock.
+ * @param run.plugin The plugin, from `resolvePlugin`.
  * @param replay For a replay: the fetch that serves saved payloads.
  * @returns The run's state.
  */
@@ -101,11 +116,11 @@ export async function prepareRun(
     summary: ImportSummary;
     log: LogLine[];
     now: () => Date;
+    plugin: SourcePlugin<unknown>;
   },
   replay?: { fetch: PluginFetch },
 ): Promise<RunState> {
-  const { runId, summary, log, now } = run;
-  const plugin = bundledPlugin(deps, source.plugin_id);
+  const { runId, summary, log, now, plugin } = run;
   const ctx: PluginContext<unknown> = {
     config: parseConfig(plugin, JSON.parse(source.config)),
     fetch: replay?.fetch ?? deps.fetch ?? createPoliteFetch(),

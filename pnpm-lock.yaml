@@ -17,6 +17,9 @@ importers:
       cspell:
         specifier: ^10.7.0
         version: 10.7.0
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       oxfmt:
         specifier: ^0.82.0
         version: 0.82.0

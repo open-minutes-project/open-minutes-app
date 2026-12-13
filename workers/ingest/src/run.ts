@@ -12,6 +12,7 @@ import {
   responsesFromRaw,
   type DateRange,
   type PluginFetch,
+  type SourcePlugin,
 } from "@pma/source-sdk";
 
 import type { LogLine } from "./context.ts";
@@ -25,7 +26,12 @@ import {
   startRun,
   type ImportSummary,
 } from "./run-record.ts";
-import { prepareRun, type ImportDeps, type RunState } from "./run-state.ts";
+import {
+  prepareRun,
+  resolvePlugin,
+  type ImportDeps,
+  type RunState,
+} from "./run-state.ts";
 import { SkipMeeting } from "./skip.ts";
 import { planMeeting } from "./upsert.ts";
 
@@ -130,6 +136,46 @@ async function importListed(state: RunState, range: DateRange): Promise<void> {
 }
 
 /**
+ * Adds the document cache's outcome and the final status to a summary.
+ * @param summary The run's summary.
+ * @param state The run's state, if it got that far.
+ * @param listed Whether listing finished.
+ */
+function completeSummary(
+  summary: ImportSummary,
+  state: RunState | undefined,
+  listed: boolean,
+): void {
+  for (const failure of state?.documents.urgentFailures ?? []) {
+    summary.errors.push({
+      message: `couldn't archive ${failure.url} before it expires: ${failure.message}`,
+    });
+  }
+  summary.documentsStored = state?.documents.stats.stored ?? 0;
+  summary.bytesStored = state?.documents.stats.bytes ?? 0;
+  summary.status = runStatus(summary, listed);
+}
+
+/**
+ * Finds a source's plugin, keeping a failure to record on the run.
+ * @param deps What the pipeline runs against.
+ * @param pluginId The source's plugin.
+ * @param replay Whether this is a replay.
+ * @returns The plugin, or why there's none.
+ */
+async function tryResolve(
+  deps: ImportDeps,
+  pluginId: string,
+  replay: boolean,
+): Promise<{ plugin?: SourcePlugin<unknown>; resolveError?: unknown }> {
+  try {
+    return { plugin: await resolvePlugin(deps, pluginId, replay) };
+  } catch (error) {
+    return { resolveError: error };
+  }
+}
+
+/**
  * Runs an import for one source and records it.
  * @param deps What the pipeline runs against.
  * @param request The source and why it's running.
@@ -149,8 +195,13 @@ export async function runImport(
     .executeTakeFirstOrThrow();
   const range = request.range ?? sourceRange(source, now());
   const runId = newTypeId("import_run");
+  const { plugin, resolveError } = await tryResolve(
+    deps,
+    source.plugin_id,
+    replay !== undefined,
+  );
   await startRun(deps.db, source, {
-    pluginVersion: deps.plugins.get(source.plugin_id)?.version ?? "missing",
+    pluginVersion: plugin?.version ?? "missing",
     id: runId,
     trigger: request.trigger,
     replayOf: replay?.runId ?? null,
@@ -162,10 +213,11 @@ export async function runImport(
   let listed = false;
   let state: RunState | undefined;
   try {
+    if (!plugin) throw resolveError;
     state = await prepareRun(
       deps,
       source,
-      { runId, summary, log, now },
+      { runId, summary, log, now, plugin },
       replay,
     );
     if (range) await importListed(state, range);
@@ -175,14 +227,7 @@ export async function runImport(
   } catch (error) {
     summary.errors.push({ message: message(error) });
   }
-  for (const failure of state?.documents.urgentFailures ?? []) {
-    summary.errors.push({
-      message: `couldn't archive ${failure.url} before it expires: ${failure.message}`,
-    });
-  }
-  summary.documentsStored = state?.documents.stats.stored ?? 0;
-  summary.bytesStored = state?.documents.stats.bytes ?? 0;
-  summary.status = runStatus(summary, listed);
+  completeSummary(summary, state, listed);
   await finishRun(deps.db, source.id, summary, log, now().toISOString());
   return summary;
 }
