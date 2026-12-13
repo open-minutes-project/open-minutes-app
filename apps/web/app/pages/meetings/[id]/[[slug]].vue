@@ -231,6 +231,8 @@ const agenda = computed<AgendaEntry[]>(() => {
     <h2>Agenda</h2>
     <AgendaList v-if="agenda.length" :items="agenda" />
     <p v-else>No agenda items have been recorded for this meeting.</p>
+
+    <PressCoverage :about="meeting.id" />
   </template>
 </template>
 

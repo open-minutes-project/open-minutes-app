@@ -18,6 +18,10 @@ export * from "./meeting-detail.ts";
 export * from "./meetings.ts";
 export * from "./notices.ts";
 export * from "./people.ts";
+export * from "./press.ts";
+export * from "./press-links.ts";
+export * from "./press-list.ts";
+export * from "./press-save.ts";
 export * from "./provenance.ts";
 export * from "./local-dates.ts";
 export * from "./search.ts";
@@ -26,8 +30,10 @@ export * from "./source-alerts.ts";
 export * from "./source-save.ts";
 export * from "./sources.ts";
 export * from "./subscriptions.ts";
+export * from "./transcription.ts";
 export * from "./transcripts.ts";
 export * from "./typeid.ts";
+export * from "./video-backfill.ts";
 
 export type Db = Kysely<Database>;
 

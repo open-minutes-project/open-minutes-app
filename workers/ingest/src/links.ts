@@ -8,6 +8,7 @@ import {
   dueArchiveLookups,
   dueLinks,
   queueArtifactLinks,
+  queuePressLinks,
   recordArchiveLookup,
   recordLinkCheck,
   type Db,
@@ -242,6 +243,7 @@ export async function runLinkChecks(deps: {
     errors: [],
   };
   await queueArtifactLinks(deps.db);
+  await queuePressLinks(deps.db);
   const before = new Date(now().getTime() - RECHECK_LINK_MS).toISOString();
   for (const url of await dueLinks(deps.db, before, LINKS_PER_RUN)) {
     // oxlint-disable-next-line no-await-in-loop -- one request at a time is polite

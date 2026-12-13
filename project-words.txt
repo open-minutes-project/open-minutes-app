@@ -36,6 +36,7 @@ hjkmnp
 HSTS
 ical
 Kaen
+kbps
 Kysely
 landuse
 lede
@@ -80,6 +81,7 @@ uncaptioned
 untranscribed
 upserts
 USDS
+ustar
 USWDS
 VCALENDAR
 VEVENT

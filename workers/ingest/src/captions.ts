@@ -5,10 +5,7 @@
  */
 import {
   listCaptionCandidates,
-  newTypeId,
-  recordArtifactVersion,
   recordCaptionCheck,
-  saveTranscript,
   type CaptionCandidate,
   type CaptionCheckTable,
   type Db,
@@ -17,7 +14,8 @@ import {
 import type { PluginFetch } from "@pma/source-sdk";
 
 import { parseCaptionFile } from "./caption-files.ts";
-import { createDocumentCache, type DocumentStore } from "./documents.ts";
+import type { DocumentStore } from "./documents.ts";
+import { storeTranscript } from "./transcript-store.ts";
 
 const ARCHIVE = "https://archive.org";
 
@@ -132,52 +130,6 @@ export function archiveFileUrl(item: string, file: string): string {
 }
 
 /**
- * Finds the meeting's transcript of a video, or adds one.
- * @param db The database.
- * @param video The recording.
- * @param file The caption file it comes from.
- * @param item The Archive item.
- * @returns The transcript artifact's ID.
- */
-async function ensureTranscriptArtifact(
-  db: Db,
-  video: CaptionCandidate,
-  file: CaptionFile,
-  item: string,
-): Promise<string> {
-  const existing = await db
-    .selectFrom("artifact")
-    .select("id")
-    .where("meeting_id", "=", video.meetingId)
-    .where("type", "=", "transcript")
-    .where(
-      (eb) => eb.fn("json_extract", ["extras", eb.val("$.youtubeId")]),
-      "=",
-      video.youtubeId,
-    )
-    .executeTakeFirst();
-  if (existing) return existing.id;
-  const id = newTypeId("artifact");
-  await db
-    .insertInto("artifact")
-    .values({
-      id,
-      meeting_id: video.meetingId,
-      type: "transcript",
-      title: file.title,
-      origin: file.origin,
-      sequence: video.sequence,
-      extras: JSON.stringify({
-        youtubeId: video.youtubeId,
-        archiveItem: item,
-        via: "internet-archive",
-      }),
-    })
-    .execute();
-  return id;
-}
-
-/**
  * Imports one caption file as the meeting's transcript of a video.
  * @param deps What the import runs against.
  * @param video The recording.
@@ -197,32 +149,13 @@ async function importCaptions(
   const text = await res.text();
   const segments = parseCaptionFile(text);
   if (segments.length === 0) throw new Error(`${url} has no captions`);
-  const mediaType = file.name.endsWith(".vtt")
-    ? "text/vtt"
-    : "application/x-subrip";
-  const cache = createDocumentCache({
-    store: deps.documents,
-    fetch: null,
-    log: { debug() {}, info() {}, warn() {}, error() {} },
-  });
-  const copy = await cache.storeText(text, mediaType);
-  const artifactId = await ensureTranscriptArtifact(deps.db, video, file, item);
-  const version = await recordArtifactVersion(deps.db, {
-    artifactId,
+  await storeTranscript(deps, video, {
+    title: file.title,
+    origin: file.origin,
+    extras: { archiveItem: item, via: "internet-archive" },
     sourceUrl: url,
-    retrievedAt: (deps.now?.() ?? new Date()).toISOString(),
-    mediaType,
-    byteSize: copy.byteSize,
-    contentHash: copy.hash,
-  });
-  await deps.db
-    .updateTable("artifact_version")
-    .set({ r2_key: copy.r2Key })
-    .where("id", "=", version.id)
-    .execute();
-  await saveTranscript(deps.db, {
-    artifactId,
-    versionId: version.id,
+    text,
+    mediaType: file.name.endsWith(".vtt") ? "text/vtt" : "application/x-subrip",
     segments,
   });
 }

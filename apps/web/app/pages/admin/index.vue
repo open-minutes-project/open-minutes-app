@@ -45,6 +45,10 @@ async function signOut(): Promise<void> {
       <NuxtLink to="/admin/sources">Sources</NuxtLink>: each source's health,
       import runs and settings.
     </li>
+    <li>
+      <NuxtLink to="/admin/press">Press coverage</NuxtLink>: news articles
+      linked to meetings, agenda items, bodies and people.
+    </li>
   </ul>
 
   <template v-if="storage">
@@ -69,6 +73,7 @@ async function signOut(): Promise<void> {
   </template>
 
   <p><NuxtLink to="/admin/links">Broken links</NuxtLink></p>
+  <p><NuxtLink to="/admin/backfill">Recordings backfill</NuxtLink></p>
 
   <template v-if="email">
     <h2>Email</h2>
