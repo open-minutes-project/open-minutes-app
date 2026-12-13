@@ -18,9 +18,11 @@ same on every push.
   through the raw binding. Bindings are typed in `server/env.d.ts`; add one
   there and in `wrangler.jsonc` together.
 - UI: build pages from the shared components in `apps/web/app/components` (shown
-  together at `/design-system`) and the tokens in `app/assets/css/main.css`. Add
+  together at `/design-system`) and the tokens in `app/assets/css/main.css`. Use
+  color tokens, never hex values, so dark mode (which follows the device
+  setting) works; text on the yellow highlight uses `--color-on-highlight`. Add
   each new page to `e2e/accessibility.spec.ts` so axe checks it against WCAG 2.2
-  AA.
+  AA in light and dark mode.
 - `packages/db`: Kysely schema types, queries, and the SQL migrations shared by
   every Worker. Query helpers live here so they're unit-testable.
 - `packages/auth`: Better Auth config shared by the web app and its tests.
