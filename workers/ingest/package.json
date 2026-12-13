@@ -9,9 +9,8 @@
   },
   "dependencies": {
     "@pma/db": "workspace:*",
-    "@pma/source-boardbook": "workspace:*",
-    "@pma/source-clackamas-county": "workspace:*",
-    "@pma/source-diligent-community": "workspace:*",
+    "@pma/email": "workspace:*",
+    "@pma/plugins": "workspace:*",
     "@pma/source-example": "workspace:*",
     "@pma/source-sdk": "workspace:*",
     "kysely": "^0.29.9"

@@ -1,8 +1,8 @@
 import { createTestDatabase, type TestDatabase } from "@pma/db/testing";
+import { plugins } from "@pma/plugins";
 import { parseConfig } from "@pma/source-sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { plugins } from "./plugins.ts";
 import { sourceRange } from "./run-record.ts";
 
 describe("the seeded sources", () => {

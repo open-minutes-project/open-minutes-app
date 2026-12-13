@@ -20,6 +20,10 @@ export interface SourceTable {
   latest_date: Generated<string | null>;
   /** 0 exempts the source from robots.txt (an owner's decision). */
   obey_robots: Generated<number>;
+  /** Alert after this many consecutive problem runs. */
+  alert_after_runs: Generated<number>;
+  /** Whether a run listing no meetings counts as a problem. */
+  expects_meetings: Generated<number>;
   last_run_id: string | null;
   last_success_run_id: string | null;
   last_success_at: string | null;
@@ -88,4 +92,19 @@ export interface RawPayloadTable {
   r2_key: string;
   ref: string | null;
   created_at: Generated<string>;
+}
+
+export type SourceAlertKind = "failing" | "empty";
+
+/** One ongoing problem with a source; emailed once, open until resolved. */
+export interface SourceAlertTable {
+  id: string;
+  source_id: string;
+  kind: SourceAlertKind;
+  opened_run_id: string;
+  opened_at: string;
+  /** When the owner was emailed; null until a send succeeds. */
+  notified_at: string | null;
+  resolved_run_id: string | null;
+  resolved_at: string | null;
 }

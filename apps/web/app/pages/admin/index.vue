@@ -37,6 +37,12 @@ async function signOut(): Promise<void> {
   <PageHeading title="Admin">
     <p data-testid="signed-in-as">Signed in as {{ admin?.email }}.</p>
   </PageHeading>
+  <ul>
+    <li>
+      <NuxtLink to="/admin/sources">Sources</NuxtLink>: each source's health,
+      import runs and settings.
+    </li>
+  </ul>
 
   <template v-if="storage">
     <h2>Saved document copies</h2>

@@ -1,0 +1,126 @@
+import { buildSaveSource, type SourceInput } from "@pma/db";
+import { checkSourceConfig } from "@pma/plugins";
+import type { H3Event } from "h3";
+import { z } from "zod";
+
+// The form posts settings as JSON text so admins can paste them.
+const sourceForm = z.strictObject({
+  pluginId: z.string().min(1, "Choose a plugin"),
+  name: z.string().trim().min(1, "Enter a name"),
+  config: z.string(),
+  enabled: z.boolean(),
+  lookbackDays: z.int().min(0).max(3650),
+  lookaheadDays: z.int().min(0).max(3650),
+  alertAfterRuns: z.int().min(1, "Alert after at least 1 run").max(100),
+  expectsMeetings: z.boolean(),
+  bodies: z.array(
+    z.strictObject({
+      scheme: z.string().trim().min(1, "Enter a scheme"),
+      value: z.string().trim().min(1, "Enter a value"),
+      bodyId: z.string().min(1, "Choose a body"),
+    }),
+  ),
+});
+
+/**
+ * Stops the request with a 422 listing what to fix.
+ * @param issues One line per problem.
+ * @returns Never.
+ */
+function reject(issues: string[]): never {
+  throw createError({
+    statusCode: 422,
+    statusMessage: "The source has problems",
+    data: { issues },
+  });
+}
+
+/**
+ * Parses the settings text and checks it against the plugin's `configSchema`.
+ * @param pluginId The plugin chosen.
+ * @param text The settings, as JSON text.
+ * @returns The settings, re-serialized.
+ */
+function checkConfig(pluginId: string, text: string): string {
+  let config: unknown;
+  try {
+    config = JSON.parse(text.trim() === "" ? "{}" : text);
+  } catch {
+    reject(["Settings: not valid JSON"]);
+  }
+  if (typeof config !== "object" || config === null || Array.isArray(config)) {
+    reject(["Settings: must be a JSON object"]);
+  }
+  const check = checkSourceConfig(pluginId, config);
+  if (!check.ok) reject(check.issues.map((i) => `Settings: ${i}`));
+  // Store what the admin wrote, not the parsed form, so defaults stay implicit.
+  return JSON.stringify(config, null, 2);
+}
+
+/**
+ * Checks that each mapping is unique and names a real body.
+ * @param event The current request.
+ * @param bodies The mappings entered.
+ */
+async function checkBodies(
+  event: H3Event,
+  bodies: SourceInput["bodies"],
+): Promise<void> {
+  const keys = bodies.map((b) => `${b.scheme} ${b.value}`);
+  const issues = keys
+    .filter((k, i) => keys.indexOf(k) !== i)
+    .map((k) => `Bodies: "${k}" is mapped twice`);
+  const ids = [...new Set(bodies.map((b) => b.bodyId))];
+  if (ids.length > 0) {
+    const found = await useDb(event)
+      .selectFrom("body")
+      .select("id")
+      .where("id", "in", ids)
+      .execute();
+    const known = new Set(found.map((b) => b.id));
+    for (const id of ids) {
+      if (!known.has(id)) issues.push(`Bodies: no body "${id}"`);
+    }
+  }
+  if (issues.length > 0) reject(issues);
+}
+
+/**
+ * Reads and validates a source from the admin form.
+ * @param event The current request.
+ * @returns The source, with settings valid for its plugin.
+ */
+export async function readSourceInput(event: H3Event): Promise<SourceInput> {
+  const parsed = sourceForm.safeParse(await readBody(event));
+  if (!parsed.success) {
+    reject(
+      parsed.error.issues.map((i) =>
+        [i.path.map(String).join("."), i.message].filter(Boolean).join(": "),
+      ),
+    );
+  }
+  const input = parsed.data;
+  const config = checkConfig(input.pluginId, input.config);
+  await checkBodies(event, input.bodies);
+  return { ...input, config };
+}
+
+/**
+ * Adds a source, or replaces an existing one's settings, all at once.
+ * @param event The current request.
+ * @param input The validated source.
+ * @param id The source to edit; omit to add one.
+ * @returns The source's ID.
+ */
+export async function saveSource(
+  event: H3Event,
+  input: SourceInput,
+  id?: string,
+): Promise<string> {
+  const plan = buildSaveSource(useDb(event), input, {
+    id,
+    now: new Date().toISOString(),
+  });
+  await runBatch(event, plan.statements);
+  return plan.id;
+}

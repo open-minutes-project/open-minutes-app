@@ -2,6 +2,13 @@
 export default defineNuxtConfig({
   compatibilityDate: "2026-12-01",
   devtools: { enabled: true },
+  runtimeConfig: {
+    public: {
+      // The canonical origin: pages' rel=canonical, and links and UIDs in
+      // feeds, whichever host served them. Override with NUXT_PUBLIC_SITE_URL.
+      siteUrl: "https://openminutesproject.org",
+    },
+  },
   css: ["~/assets/css/main.css"],
   app: {
     head: {

@@ -63,7 +63,7 @@ const rows: {
   <AppBreadcrumbs
     :items="[{ label: 'Home', to: '/' }, { label: 'Design system' }]"
   />
-  <PageHeading title="Design system" caption="Public Meetings">
+  <PageHeading title="Design system" caption="Open Minutes Project">
     <p>The shared components every page is built from.</p>
   </PageHeading>
 
@@ -91,6 +91,26 @@ const rows: {
     <CoverageStatus state="pending" due="24 December 2026" />
     {{ " " }}
     <CoverageStatus state="not_expected" />
+  </p>
+
+  <h2>Import status tags</h2>
+  <p>
+    <ImportStatusTag status="running" />
+    {{ " " }}
+    <ImportStatusTag status="succeeded" />
+    {{ " " }}
+    <ImportStatusTag status="partial" />
+    {{ " " }}
+    <ImportStatusTag status="failed" />
+  </p>
+
+  <h2>Buttons</h2>
+  <p>
+    <button type="button" class="button">Primary action</button>
+    {{ " " }}
+    <button type="button" class="button button--secondary">
+      Secondary action
+    </button>
   </p>
 
   <h2>Links to external documents</h2>

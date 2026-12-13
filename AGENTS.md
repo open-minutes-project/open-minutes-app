@@ -27,29 +27,40 @@ same on every push.
   Better Auth's tables are ordinary migrations (ADR 0007).
 - `packages/feeds`: iCalendar and RSS builders for each body's feeds, served
   from `apps/web/server/routes/bodies/[id]/`. Pure functions, so unit-tested.
+- `packages/email`: the `EmailSender` interface (Cloudflare Email Service
+  `send_email` binding behind it), `sendAndLog` (logs every send to `email_send`
+  for the budget, never throws), and email templates. Tests use
+  `memorySender()`.
 - `packages/source-sdk`, `plugins/source-*`: source plugin interface and
   plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only
   (lint blocks `node:` imports outside tests). How to write and test one:
   `packages/source-sdk/README.md`; copy `plugins/source-example`.
+- `packages/plugins`: the plugin registry (`src/registry.ts`; register new
+  plugins there), shared by the ingest Worker and the admin sources pages, which
+  check settings against each plugin's `configSchema`.
 - `workers/ingest`: import Worker. A cron queues one import per enabled
   `source`; the queue consumer runs it (`src/run.ts`): raw payloads go to R2,
   plugin output is validated, and each meeting is written in one D1 batch.
   Documents (not video) are copied to the `DOCUMENTS` bucket keyed by SHA-256
   (`src/documents.ts`, `src/upsert-versions.ts`); the web app serves a version's
-  copy at `/documents/{versionId}`. Register a new plugin in `src/plugins.ts`.
-  Sources (plugin, settings, date limits) and their body mappings are rows in
-  `source` and `source_body`, added by migration like other seed data;
+  copy at `/documents/{versionId}`. After each queued run, `src/alerts.ts`
+  opens, retries or resolves the source's failure alert and emails the admins
+  (#30). Sources (plugin, settings, date limits) and their body mappings are
+  rows in `source` and `source_body`, added by migration like other seed data;
   `src/sources.test.ts` checks each against its plugin's settings schema. Tests
   use `src/test-harness.ts` (in-memory D1 and R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations
 
-- Add a numbered SQL file in `packages/db/migrations` (`NNNN_name.sql`, next
-  number in sequence) and update `packages/db/src/schema.ts` in the same commit.
-  Migrations are append-only: once merged, fix forward with a new file.
-- Only one open PR at a time should add a migration. If `main` gained one while
-  your PR was open, renumber yours before merge.
+- Create a migration with `pnpm db:migration <snake_case_name>`, which names it
+  for the current UTC time (`YYYYMMDDHHMMSS_name.sql`), so parallel PRs never
+  collide. Update `packages/db/src/schema.ts` in the same commit. Wrangler
+  applies unapplied migrations in order of that leading number and tracks them
+  by file name; the original `0001`–`0011` files keep their names.
+- Migrations are append-only: once merged, fix forward with a new file. If yours
+  depends on one that merged after you created it, recreate yours so its
+  timestamp is later.
 - Unit tests apply every migration to an in-memory D1 (see
   `packages/db/src/index.test.ts`), so a broken migration fails `pnpm test`.
 

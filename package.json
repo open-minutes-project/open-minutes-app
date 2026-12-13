@@ -4,6 +4,7 @@
   "scripts": {
     "admin:create": "node scripts/create-admin.ts",
     "build": "pnpm --filter @pma/web build",
+    "db:migration": "node scripts/new-migration.ts",
     "check": "pnpm run lint && pnpm run format:check && pnpm run spell",
     "deploy:web": "node scripts/deploy.ts",
     "dev": "pnpm --filter @pma/web dev",

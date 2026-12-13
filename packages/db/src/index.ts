@@ -11,6 +11,7 @@ export * from "./body-detail.ts";
 export * from "./coverage.ts";
 export * from "./coverage-assess.ts";
 export * from "./document-cache.ts";
+export * from "./email-log.ts";
 export * from "./feeds.ts";
 export * from "./meeting-detail.ts";
 export * from "./meetings.ts";
@@ -19,6 +20,9 @@ export * from "./provenance.ts";
 export * from "./local-dates.ts";
 export * from "./search.ts";
 export * from "./search-text.ts";
+export * from "./source-alerts.ts";
+export * from "./source-save.ts";
+export * from "./sources.ts";
 export * from "./typeid.ts";
 
 export type Db = Kysely<Database>;
