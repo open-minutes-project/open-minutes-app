@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import type { DocumentLinks } from "~/utils/document-links";
+
 /** A document linked from an agenda item, such as a staff report. */
 export interface AgendaDocument {
   id: string;
   label: string;
-  href: string;
-  /** The saved copy on this site, if one is kept. */
-  copyHref?: string;
+  links: DocumentLinks;
   format?: string;
 }
 
@@ -46,14 +46,11 @@ defineProps<{ items: AgendaEntry[] }>();
       </p>
       <ul v-if="item.documents.length" class="agenda-list__documents">
         <li v-for="doc in item.documents" :key="doc.id">
-          <ExternalDocumentLink
-            :href="doc.href"
+          <DocumentLinks
+            :links="doc.links"
             :label="doc.label"
             :format="doc.format"
           />
-          <template v-if="doc.copyHref">
-            {{ " · " }}<SavedCopyLink :href="doc.copyHref" :label="doc.label" />
-          </template>
         </li>
       </ul>
       <AgendaList v-if="item.children.length" :items="item.children" />
