@@ -1,8 +1,11 @@
 <script setup lang="ts">
-const [{ data: admin }, { data: storage }] = await Promise.all([
-  useFetch("/api/admin/me"),
-  useFetch("/api/admin/storage"),
-]);
+const [{ data: admin }, { data: storage }, { data: email }] = await Promise.all(
+  [
+    useFetch("/api/admin/me"),
+    useFetch("/api/admin/storage"),
+    useFetch("/api/admin/email"),
+  ],
+);
 
 useHead({
   title: "Admin",
@@ -62,6 +65,27 @@ async function signOut(): Promise<void> {
     <p class="text-muted">
       The budget expects about 4 GB a year of new copies. R2 storage is free up
       to 10 GB.
+    </p>
+  </template>
+
+  <template v-if="email">
+    <h2>Email</h2>
+    <DetailList
+      data-testid="email"
+      :items="[
+        {
+          label: 'Sent this month',
+          value: `${email.month.total} of ${email.included} included (${email.month.sent.notice} notices, ${email.month.sent.confirmation} confirmations, ${email.month.sent.alert} alerts)`,
+        },
+        { label: 'Failed this month', value: String(email.month.failed) },
+        {
+          label: 'Subscriptions',
+          value: `${email.subscriptions.confirmed} confirmed, ${email.subscriptions.pending} awaiting confirmation`,
+        },
+      ]"
+    />
+    <p class="text-muted">
+      Past the included emails, Cloudflare charges $0.35 per 1,000.
     </p>
   </template>
 

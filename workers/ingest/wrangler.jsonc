@@ -15,8 +15,10 @@
     "SITE_URL": "https://openminutesproject.org",
     // On the domain onboarded in Email Service (docs/research/email-provider.md).
     "ALERTS_FROM": "alerts@notify.openminutesproject.org",
+    "NOTICES_FROM": "meetings@notify.openminutesproject.org",
   },
-  // Cloudflare Email Service, for failure alerts to the admins (#30). Locally,
+  // Cloudflare Email Service, for failure alerts to the admins (#30) and
+  // notices to subscribers (#32). Locally,
   // wrangler dev logs emails instead of sending them.
   "send_email": [
     {

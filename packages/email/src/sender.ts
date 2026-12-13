@@ -29,11 +29,27 @@ export interface EmailSender {
 }
 
 /**
+ * The part of Cloudflare's `SendEmail` binding this uses, declared here so
+ * callers don't need Cloudflare's global types.
+ */
+export interface SendEmailBinding {
+  send: (message: {
+    from: Mailbox;
+    to: string | string[];
+    subject: string;
+    text: string;
+    html?: string;
+    replyTo?: string;
+    headers?: Record<string, string>;
+  }) => Promise<{ messageId: string }>;
+}
+
+/**
  * Sends through a Cloudflare Email Service `send_email` binding.
  * @param binding The binding, such as `env.EMAIL`.
  * @returns A sender.
  */
-export function cloudflareSender(binding: SendEmail): EmailSender {
+export function cloudflareSender(binding: SendEmailBinding): EmailSender {
   return {
     async send(email) {
       const result = await binding.send({

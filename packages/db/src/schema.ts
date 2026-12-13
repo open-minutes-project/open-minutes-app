@@ -5,7 +5,7 @@
 import type { Generated } from "kysely";
 
 import type { ArtifactRuleTable } from "./schema-coverage.ts";
-import type { EmailSendTable } from "./schema-email.ts";
+import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
 import type {
   ImportRunTable,
   RawPayloadTable,
@@ -262,6 +262,7 @@ export interface Database {
   body_relation: BodyRelationTable;
   division: DivisionTable;
   email_send: EmailSendTable;
+  email_subscription: EmailSubscriptionTable;
   external_identifier: ExternalIdentifierTable;
   field_provenance: FieldProvenanceTable;
   import_run: ImportRunTable;
