@@ -15,6 +15,7 @@ import type { ArtifactRuleTable } from "./schema-coverage.ts";
 import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
 import type {
   ImportRunTable,
+  PluginVersionTable,
   RawPayloadTable,
   SourceBodyTable,
   SourceCacheTable,
@@ -244,6 +245,7 @@ export interface Database {
   meeting_closed_authority: MeetingClosedAuthorityTable;
   membership: MembershipTable;
   person: PersonTable;
+  plugin_version: PluginVersionTable;
   press_item: PressItemTable;
   press_link: PressLinkTable;
   raw_payload: RawPayloadTable;

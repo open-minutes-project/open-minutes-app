@@ -106,3 +106,23 @@ export interface SourceAlertTable {
   resolved_run_id: string | null;
   resolved_at: string | null;
 }
+
+export type PluginVersionStatus = "draft" | "active" | "retired";
+
+/** Plugin code saved in the admin editor, run in a sandbox. */
+export interface PluginVersionTable {
+  id: string;
+  plugin_id: string;
+  /** The version the code declares. */
+  version: string;
+  /** One ES module whose default export is the plugin. */
+  code: string;
+  sha256: string;
+  status: Generated<PluginVersionStatus>;
+  note: string | null;
+  /** JSON of the last test run. */
+  test_report: string | null;
+  created_by: string | null;
+  created_at: Generated<string>;
+  activated_at: string | null;
+}

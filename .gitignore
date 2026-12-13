@@ -168,3 +168,4 @@ wrangler.deploy.json
 
 # Local Worker secrets for `nuxt dev` and `wrangler dev`
 .dev.vars
+workers/ingest/generated/bundles.js
