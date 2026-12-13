@@ -1,32 +1,29 @@
-import { listSearchBodies } from "@pma/db";
+import { getNavContext, type NavPlace } from "@pma/db";
+
+const kinds = new Set<NavPlace["kind"]>(["jurisdiction", "body", "meeting"]);
 
 /**
- * The sidebar's tree: each jurisdiction with its bodies, by name.
- * @param event The current request.
- * @returns Jurisdictions with their paths, each with its bodies' paths.
+ * The sidebar's context for a page: its jurisdiction and a short list of that
+ * jurisdiction's bodies. Never the whole site, which may hold thousands.
+ * @param event The current request; `kind` and `id` name the record in view.
+ * @returns The context with canonical paths, or `null` outside any jurisdiction.
  */
 export default defineEventHandler(async (event) => {
-  const groups = new Map<
-    string,
-    {
-      id: string;
-      name: string;
-      path: string;
-      bodies: { id: string; name: string; path: string }[];
-    }
-  >();
-  for (const b of await listSearchBodies(useDb(event))) {
-    let group = groups.get(b.jurisdictionId);
-    if (!group) {
-      const jurisdiction = { id: b.jurisdictionId, name: b.jurisdictionName };
-      group = {
-        ...jurisdiction,
-        path: jurisdictionPath(jurisdiction),
-        bodies: [],
-      };
-      groups.set(b.jurisdictionId, group);
-    }
-    group.bodies.push({ id: b.id, name: b.name, path: bodyPath(b) });
+  const { kind, id } = getQuery(event);
+  if (typeof id !== "string" || !kinds.has(kind as NavPlace["kind"])) {
+    return null;
   }
-  return [...groups.values()];
+  const nav = await getNavContext(useDb(event), {
+    kind: kind as NavPlace["kind"],
+    id,
+  });
+  if (!nav) return null;
+  return {
+    jurisdiction: Object.assign(nav.jurisdiction, {
+      path: jurisdictionPath(nav.jurisdiction),
+    }),
+    bodyId: nav.bodyId,
+    bodies: nav.bodies.map((b) => Object.assign(b, { path: bodyPath(b) })),
+    total: nav.total,
+  };
 });

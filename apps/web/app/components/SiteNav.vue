@@ -17,42 +17,26 @@ const items: NavItem[] = [
 ];
 
 const route = useRoute();
-const { data: groups } = await useFetch("/api/nav", { default: () => [] });
 
-/** The first path segment and the ID after it, such as `bodies` and its ID. */
+/** Path sections that name a record the sidebar can place. */
+const placeKinds: Record<string, "jurisdiction" | "body" | "meeting"> = {
+  jurisdictions: "jurisdiction",
+  bodies: "body",
+  meetings: "meeting",
+};
+
+/** The record in the URL, such as a body and its ID. */
 const place = computed(() => {
-  const [, section, id] = route.path.split("/");
-  return { section, id };
+  const [, section = "", id] = route.path.split("/");
+  const kind = placeKinds[section];
+  return kind && id ? { kind, id } : null;
 });
 
-// A meeting belongs to the body that convened it. useRequestFetch carries
-// the request through on the server, where a bare $fetch found nothing.
-const requestFetch = useRequestFetch();
-const { data: meetingBodyId } = await useAsyncData(
-  "site-nav-meeting-body",
-  async () => {
-    if (place.value.section !== "meetings" || !place.value.id) return null;
-    const found = await requestFetch(`/api/meetings/${place.value.id}`).catch(
-      () => null,
-    );
-    return found?.bodies[0]?.id ?? null;
-  },
-  { watch: [place] },
-);
-
-/** The body the visitor is looking at, or one of its meetings. */
-const currentBodyId = computed(() =>
-  place.value.section === "bodies"
-    ? place.value.id
-    : (meetingBodyId.value ?? undefined),
-);
-
-/** The jurisdiction whose group starts open. */
-const currentJurisdictionId = computed(() => {
-  if (place.value.section === "jurisdictions") return place.value.id;
-  return groups.value.find((g) =>
-    g.bodies.some((b) => b.id === currentBodyId.value),
-  )?.id;
+// Only the current jurisdiction and a few of its bodies: the site may hold
+// thousands, so the full list lives on the jurisdiction pages instead.
+const { data: nav } = await useFetch("/api/nav", {
+  query: computed(() => place.value ?? {}),
+  immediate: true,
 });
 
 /**
@@ -81,63 +65,52 @@ function inSection(item: NavItem): boolean {
       </li>
     </ul>
 
-    <template v-if="groups.length">
-      <p id="site-nav-bodies" class="site-nav__heading site-nav__wide">
-        Public bodies
+    <template v-if="place && nav">
+      <p id="site-nav-context" class="site-nav__heading site-nav__wide">
+        Jurisdiction
       </p>
-      <ul
-        class="site-nav__groups site-nav__wide"
-        aria-labelledby="site-nav-bodies"
-      >
-        <li v-for="group in groups" :key="group.id">
-          <details
-            class="site-nav__group"
-            :open="group.id === currentJurisdictionId"
-          >
-            <summary class="site-nav__summary">{{ group.name }}</summary>
-            <ul class="site-nav__bodies">
+      <div class="site-nav__context site-nav__wide">
+        <NuxtLink :to="nav.jurisdiction.path" class="site-nav__jurisdiction">{{
+          nav.jurisdiction.name
+        }}</NuxtLink>
+        <ul class="site-nav__bodies" aria-labelledby="site-nav-context">
+          <li v-for="body in nav.bodies" :key="body.id">
+            <NuxtLink
+              :to="body.path"
+              class="site-nav__body"
+              :class="{ 'site-nav__body--current': body.id === nav.bodyId }"
+              >{{ body.name }}</NuxtLink
+            >
+            <ul
+              v-if="body.id === nav.bodyId"
+              class="site-nav__pages"
+              :aria-label="`${body.name} pages`"
+            >
               <li>
                 <NuxtLink
-                  :to="group.path"
-                  class="site-nav__body site-nav__body--muted"
-                  >Jurisdiction overview</NuxtLink
+                  :to="`/bodies/${body.id}/coverage`"
+                  class="site-nav__page"
+                  >Record coverage</NuxtLink
                 >
               </li>
-              <li v-for="body in group.bodies" :key="body.id">
-                <NuxtLink
-                  :to="body.path"
-                  class="site-nav__body"
-                  :class="{
-                    'site-nav__body--current': body.id === currentBodyId,
-                  }"
-                  >{{ body.name }}</NuxtLink
+              <li>
+                <!-- A plain link: an in-page anchor isn't a separate page. -->
+                <a :href="`${body.path}#email-updates`" class="site-nav__page"
+                  >Email updates</a
                 >
-                <ul
-                  v-if="body.id === currentBodyId"
-                  class="site-nav__pages"
-                  :aria-label="`${body.name} pages`"
-                >
-                  <li>
-                    <NuxtLink
-                      :to="`/bodies/${body.id}/coverage`"
-                      class="site-nav__page"
-                      >Record coverage</NuxtLink
-                    >
-                  </li>
-                  <li>
-                    <!-- A plain link: an in-page anchor isn't a separate page. -->
-                    <a
-                      :href="`${body.path}#email-updates`"
-                      class="site-nav__page"
-                      >Email updates</a
-                    >
-                  </li>
-                </ul>
               </li>
             </ul>
-          </details>
-        </li>
-      </ul>
+          </li>
+        </ul>
+        <NuxtLink
+          v-if="nav.total > nav.bodies.length"
+          :to="nav.jurisdiction.path"
+          class="site-nav__more"
+          >All {{ nav.total }} bodies<span class="visually-hidden">
+            in {{ nav.jurisdiction.name }}</span
+          ></NuxtLink
+        >
+      </div>
     </template>
   </nav>
 </template>
@@ -159,7 +132,6 @@ function inSection(item: NavItem): boolean {
 }
 
 .site-nav__list,
-.site-nav__groups,
 .site-nav__bodies,
 .site-nav__pages {
   max-width: none;
@@ -189,9 +161,10 @@ function inSection(item: NavItem): boolean {
 }
 
 .site-nav__link:hover,
+.site-nav__jurisdiction:hover,
 .site-nav__body:hover,
 .site-nav__page:hover,
-.site-nav__summary:hover {
+.site-nav__more:hover {
   background: var(--color-canvas);
   color: var(--color-ink);
   text-decoration: underline;
@@ -255,42 +228,23 @@ function inSection(item: NavItem): boolean {
     box-shadow: inset 3px 0 var(--color-brand);
   }
 
-  /* Jurisdiction groups fold open; the current one starts open. */
-  .site-nav__summary {
+  /* The current jurisdiction, then a short list of its bodies. */
+  .site-nav__jurisdiction,
+  .site-nav__jurisdiction:visited {
     display: flex;
-    gap: 0.5rem;
     align-items: center;
     min-height: 2.75rem;
     padding: 0.375rem 0.75rem;
     border-radius: var(--radius-sm);
+    color: var(--color-ink);
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.3;
-    list-style: none;
-    cursor: pointer;
-  }
-
-  .site-nav__summary::-webkit-details-marker {
-    display: none;
-  }
-
-  /* Chevron drawn in CSS: right when closed, down when open. */
-  .site-nav__summary::before {
-    content: "";
-    flex: none;
-    width: 0.4em;
-    height: 0.4em;
-    border-top: 2px solid var(--color-ink-muted);
-    border-right: 2px solid var(--color-ink-muted);
-    transform: rotate(45deg);
-  }
-
-  .site-nav__group[open] > .site-nav__summary::before {
-    transform: rotate(135deg);
+    text-decoration: none;
   }
 
   .site-nav__bodies {
-    margin: 0 0 var(--space-1) 1.125rem;
+    margin: 0 0 0 1.125rem;
     padding-left: 0.5rem;
     border-left: 1px solid var(--color-border);
   }
@@ -298,7 +252,9 @@ function inSection(item: NavItem): boolean {
   .site-nav__body,
   .site-nav__body:visited,
   .site-nav__page,
-  .site-nav__page:visited {
+  .site-nav__page:visited,
+  .site-nav__more,
+  .site-nav__more:visited {
     display: flex;
     align-items: center;
     min-height: 2.5rem;
@@ -310,15 +266,17 @@ function inSection(item: NavItem): boolean {
     text-decoration: none;
   }
 
-  .site-nav__body--muted,
-  .site-nav__body--muted:visited {
-    color: var(--color-ink-muted);
-  }
-
   .site-nav__body--current,
   .site-nav__body--current:visited {
     color: var(--color-link-hover);
     font-weight: 700;
+  }
+
+  .site-nav__more,
+  .site-nav__more:visited {
+    margin-left: 1.125rem;
+    color: var(--color-link);
+    text-decoration: underline;
   }
 
   /* The current body's own pages, indented beneath it. */
