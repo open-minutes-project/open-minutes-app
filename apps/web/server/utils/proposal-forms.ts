@@ -68,7 +68,8 @@ export function parseMeetingForm(
     changes: {
       title,
       status,
-      start_at: zonedToUtc(`${date}T${time}`, timeZone),
+      // Stored like imports write them: no milliseconds.
+      start_at: zonedToUtc(`${date}T${time}`, timeZone).replace(".000Z", "Z"),
       location: location || null,
     },
     reason,

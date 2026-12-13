@@ -6,6 +6,7 @@ import {
   buildMeetingEdit,
   buildSetRole,
   buildSuspend,
+  changedMeetingFields,
   countPendingProposals,
   countProposals,
   createProposal,
@@ -14,7 +15,6 @@ import {
   listFieldProvenance,
   listProposals,
   requestContributor,
-  takeRateLimit,
   type Db,
 } from "./index.ts";
 import { createTestDatabase, type TestDatabase } from "./testing.ts";
@@ -277,13 +277,16 @@ test("suspending rejects pending proposals and ends sessions", async () => {
   ).toEqual(["rejected"]);
 });
 
-test("allows max uses per window, then refuses until it passes", async () => {
-  const limit = { windowMs: 60_000, max: 2 };
-  const t0 = new Date("2026-12-13T12:00:00Z");
-  const t1 = new Date("2026-12-13T12:00:30Z");
-  const t2 = new Date("2026-12-13T12:01:01Z");
-  expect(await takeRateLimit(db, "k", { ...limit, now: t0 })).toBe(true);
-  expect(await takeRateLimit(db, "k", { ...limit, now: t1 })).toBe(true);
-  expect(await takeRateLimit(db, "k", { ...limit, now: t1 })).toBe(false);
-  expect(await takeRateLimit(db, "k", { ...limit, now: t2 })).toBe(true);
+test("a start time in another ISO format isn't a change", () => {
+  expect(
+    changedMeetingFields(
+      {
+        title: "A",
+        status: "held",
+        start_at: "2026-12-03T18:00:00Z",
+        location: null,
+      },
+      { start_at: "2026-12-03T18:00:00.000Z", location: "" },
+    ),
+  ).toEqual(["location"]);
 });

@@ -3,7 +3,7 @@ import {
   buildMeetingEdit,
   countProposals,
   createProposal,
-  MEETING_FIELDS,
+  changedMeetingFields,
   meetingFieldValues,
   type MeetingChanges,
   type PressInput,
@@ -76,9 +76,10 @@ export async function changeMeeting(
     throw createError({ statusCode: 404, statusMessage: "No such meeting" });
   }
   const changes = Object.fromEntries(
-    MEETING_FIELDS.filter(
-      (f) => f in input.changes && input.changes[f] !== current[f],
-    ).map((f) => [f, input.changes[f] ?? null]),
+    changedMeetingFields(current, input.changes).map((f) => [
+      f,
+      input.changes[f] ?? null,
+    ]),
   ) as MeetingChanges;
   if (Object.keys(changes).length === 0) return "unchanged";
   const now = new Date().toISOString();

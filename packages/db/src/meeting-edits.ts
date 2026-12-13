@@ -47,6 +47,28 @@ export async function meetingFieldValues(
   return row;
 }
 
+/**
+ * Which proposed values differ from the current ones. Start times compare as
+ * instants, so `18:00:00Z` and `18:00:00.000Z` are the same.
+ * @param current The meeting's values now.
+ * @param changes Proposed values.
+ * @returns The fields that would change.
+ */
+export function changedMeetingFields(
+  current: Record<MeetingField, string | null>,
+  changes: MeetingChanges,
+): MeetingField[] {
+  return MEETING_FIELDS.filter((field) => {
+    if (!(field in changes)) return false;
+    const next = changes[field] ?? null;
+    const now = current[field];
+    if (field === "start_at" && next && now) {
+      return Date.parse(next) !== Date.parse(now);
+    }
+    return next !== now;
+  });
+}
+
 /** How an edit came about, for provenance and the audit trail. */
 export interface EditContext {
   /** The admin applying it. */
@@ -112,9 +134,7 @@ export async function buildMeetingEdit(
 ): Promise<CompiledQuery[] | undefined> {
   const current = await meetingFieldValues(db, id);
   if (!current) return undefined;
-  const changed = MEETING_FIELDS.filter(
-    (f) => f in changes && changes[f] !== current[f],
-  );
+  const changed = changedMeetingFields(current, changes);
   if (changed.length === 0) return [];
   const set: Partial<Record<MeetingField, string | null>> = {};
   for (const field of changed) set[field] = changes[field] ?? null;
