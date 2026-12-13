@@ -27,6 +27,10 @@ same on every push.
   Better Auth's tables are ordinary migrations (ADR 0007).
 - `packages/feeds`: iCalendar and RSS builders for each body's feeds, served
   from `apps/web/server/routes/bodies/[id]/`. Pure functions, so unit-tested.
+- `packages/email`: the `EmailSender` interface (Cloudflare Email Service
+  `send_email` binding behind it), `sendAndLog` (logs every send to `email_send`
+  for the budget, never throws), and email templates. Tests use
+  `memorySender()`.
 - `packages/source-sdk`, `plugins/source-*`: source plugin interface and
   plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only
   (lint blocks `node:` imports outside tests). How to write and test one:
@@ -39,8 +43,10 @@ same on every push.
   plugin output is validated, and each meeting is written in one D1 batch.
   Documents (not video) are copied to the `DOCUMENTS` bucket keyed by SHA-256
   (`src/documents.ts`, `src/upsert-versions.ts`); the web app serves a version's
-  copy at `/documents/{versionId}`. Tests use `src/test-harness.ts` (in-memory
-  D1 and R2, example plugin fixtures).
+  copy at `/documents/{versionId}`. After each queued run, `src/alerts.ts`
+  opens, retries or resolves the source's failure alert and emails the admins
+  (#30). Tests use `src/test-harness.ts` (in-memory D1 and R2, example plugin
+  fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations

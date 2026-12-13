@@ -8,6 +8,8 @@ export interface SourceFormValue {
   enabled: boolean;
   lookbackDays: number;
   lookaheadDays: number;
+  alertAfterRuns: number;
+  expectsMeetings: boolean;
   bodies: { scheme: string; value: string; bodyId: string }[];
 }
 
@@ -35,6 +37,8 @@ const form = reactive<SourceFormValue>(
       enabled: true,
       lookbackDays: 30,
       lookaheadDays: 60,
+      alertAfterRuns: 3,
+      expectsMeetings: true,
       bodies: [],
     },
   ),
@@ -136,6 +140,31 @@ async function submit(): Promise<void> {
           required
         />
       </div>
+    </div>
+    <div class="field">
+      <label :for="`${id}-alert-after`">Alert after failed runs</label>
+      <p :id="`${id}-alert-after-hint`" class="hint">
+        Email the admins when this many runs in a row fail or list nothing.
+      </p>
+      <input
+        :id="`${id}-alert-after`"
+        v-model.number="form.alertAfterRuns"
+        :aria-describedby="`${id}-alert-after-hint`"
+        type="number"
+        min="1"
+        max="100"
+        required
+      />
+    </div>
+    <div class="field field--check">
+      <input
+        :id="`${id}-expects`"
+        v-model="form.expectsMeetings"
+        type="checkbox"
+      />
+      <label :for="`${id}-expects`">
+        A run that lists no meetings is a problem
+      </label>
     </div>
     <div class="field">
       <label :for="`${id}-config`">Settings</label>

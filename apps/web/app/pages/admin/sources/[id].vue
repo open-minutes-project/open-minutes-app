@@ -28,6 +28,8 @@ const initial = computed(() => {
     enabled: s.enabled,
     lookbackDays: s.lookbackDays,
     lookaheadDays: s.lookaheadDays,
+    alertAfterRuns: s.alertAfterRuns,
+    expectsMeetings: s.expectsMeetings,
     bodies: s.bodies.map(({ scheme, value, bodyId }) => ({
       scheme,
       value,
@@ -93,6 +95,25 @@ const triggerLabels: Record<string, string> = {
         }}.
       </p>
     </PageHeading>
+
+    <div v-if="source.openAlert" class="alert" role="status">
+      <p>
+        <strong>
+          {{
+            source.openAlert.kind === "failing"
+              ? "This source is failing."
+              : "This source keeps listing no meetings."
+          }}
+        </strong>
+        Alert opened {{ formatTimestamp(source.openAlert.openedAt) }};
+        {{
+          source.openAlert.notifiedAt
+            ? "the admins were emailed."
+            : "the email hasn't been sent yet."
+        }}
+        It closes after the next healthy run.
+      </p>
+    </div>
 
     <p class="actions">
       <button
@@ -164,6 +185,18 @@ const triggerLabels: Record<string, string> = {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.alert {
+  margin-block: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 0.25rem solid var(--tag-red-fg);
+  background: var(--tag-red-bg);
+  color: var(--tag-red-fg);
+}
+
+.alert p {
+  margin: 0;
 }
 
 .errors {
