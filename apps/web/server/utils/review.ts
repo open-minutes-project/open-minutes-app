@@ -65,15 +65,16 @@ async function describeMeeting(
 /**
  * Names a public body or place and gives its page.
  * @param event The current request.
- * @param table `body` or `jurisdiction`.
+ * @param table `body` or `jurisdiction`; undefined for anything else.
  * @param id Its TypeID.
  * @returns Its summary; undefined when it's gone.
  */
 async function describeNamed(
   event: H3Event,
-  table: "body" | "jurisdiction",
+  table: "body" | "jurisdiction" | undefined,
   id: string,
 ): Promise<TargetSummary | undefined> {
+  if (!table) return;
   const row = await useDb(event)
     .selectFrom(table)
     .select(["id", "name"])
@@ -102,10 +103,8 @@ export function describeProposalTarget(
   if (parseTypeId(targetId, "body")) {
     return describeNamed(event, "body", targetId);
   }
-  if (parseTypeId(targetId, "jurisdiction")) {
-    return describeNamed(event, "jurisdiction", targetId);
-  }
-  return Promise.resolve();
+  const isPlace = parseTypeId(targetId, "jurisdiction") !== undefined;
+  return describeNamed(event, isPlace ? "jurisdiction" : undefined, targetId);
 }
 
 /**

@@ -184,10 +184,10 @@ us, without making volunteers public.
 ### Built in the follow-up
 
 - Proposal kinds `record` (a missing record's link, added as a hand-entered
-  artifact with no owning source), `channel` (a body's YouTube channel, added
-  as a `recording_channel` row) and `place` (a public body or place to cover).
-  Admins add records and channels at once; a place always waits in review,
-  since setting one up is an admin's job at `/admin/governments/new`.
+  artifact with no owning source), `channel` (a body's YouTube channel, added as
+  a `recording_channel` row) and `place` (a public body or place to cover).
+  Admins add records and channels at once; a place always waits in review, since
+  setting one up is an admin's job at `/admin/governments/new`.
 - Admins never get sign-in links, and can turn on a second factor (TOTP with
   backup codes) at `/admin/security`; once on, a password alone doesn't sign
   them in.

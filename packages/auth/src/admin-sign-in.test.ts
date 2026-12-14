@@ -68,6 +68,19 @@ function totpSecret(uri: string): string {
 }
 
 /**
+ * Turns on an authenticator-app second factor, as the security page does.
+ * @param headers The admin's session cookie.
+ * @returns The TOTP secret.
+ */
+async function enableTotp(headers: Headers): Promise<string> {
+  const enabled = await auth.api.enableTwoFactor({
+    body: { password },
+    headers,
+  });
+  return "totpURI" in enabled ? totpSecret(enabled.totpURI) : "";
+}
+
+/**
  * The `name=value` part of each cookie a response sets.
  * @param response A response.
  * @returns The cookies.
@@ -104,11 +117,7 @@ test("admins get no sign-in link", async () => {
 test("once on, a password alone doesn't sign an admin in", async () => {
   const first = await post("/sign-in/email", { email, password });
   const headers = new Headers({ cookie: cookiesOf(first).join("; ") });
-  const { totpURI } = await auth.api.enableTwoFactor({
-    body: { password },
-    headers,
-  });
-  const secret = totpSecret(totpURI);
+  const secret = await enableTotp(headers);
   const setup = await auth.api.generateTOTP({ body: { secret } });
   await auth.api.verifyTOTP({ body: { code: setup.code }, headers });
 
