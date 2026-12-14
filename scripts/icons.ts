@@ -10,12 +10,14 @@
  * - `icon-192.png`, `icon-512.png`: the web app manifest's icons.
  * - `icon-maskable-512.png`: the manifest's maskable icon, with the mark
  *   inside the safe zone so any launcher shape keeps it whole.
+ * - `og-image.png`: 1200 by 630, the picture in link previews (`og:image` in
+ *   `app.vue`): the mark and the site's name on the highlighter yellow.
  *
  * The yellow tile reads on light and dark tab bars alike, so the icon needs no
  * dark variant. PNGs are rendered by Playwright's Chromium (`pnpm exec
  * playwright install chromium`, or set `CHROMIUM_PATH`).
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { chromium } from "@playwright/test";
@@ -114,8 +116,56 @@ async function render(svg: string, size: number) {
   return png;
 }
 
+/**
+ * Renders the link-preview card in the site's own type (Public Sans, from
+ * `public/fonts/`).
+ * @returns The PNG's bytes.
+ */
+async function renderOgImage() {
+  const font = readFileSync(
+    join(publicDir, "fonts", "public-sans-latin.woff2"),
+  );
+  // The mark in reverse, black on yellow, so it stands out from the card.
+  const reversed = favicon
+    .replace(`fill="${highlight}"`, `fill="${ink}"`)
+    .replace(`fill="${ink}" d=`, `fill="${highlight}" d=`);
+  const icon = `data:image/svg+xml;base64,${Buffer.from(reversed).toString("base64")}`;
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 630 },
+  });
+  await page.setContent(`<!doctype html>
+<style>
+  @font-face {
+    font-family: "Public Sans";
+    font-weight: 100 900;
+    src: url(data:font/woff2;base64,${font.toString("base64")}) format("woff2");
+  }
+  * { margin: 0; box-sizing: border-box; }
+  body {
+    width: 1200px; height: 630px; padding: 88px 96px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background: ${highlight}; color: ${ink};
+    font-family: "Public Sans", sans-serif;
+    border-bottom: 24px solid ${ink};
+  }
+  img { width: 128px; height: 128px; display: block; }
+  h1 { font-size: 104px; font-weight: 900; letter-spacing: -0.04em; line-height: 0.95; }
+  p { margin-top: 28px; font-size: 40px; font-weight: 700; letter-spacing: -0.01em; }
+</style>
+<img src="${icon}" alt="">
+<div>
+  <h1>Open Minutes Project</h1>
+  <p>Agendas, minutes and transcripts of public meetings.</p>
+</div>`);
+  await page.evaluate(() => document.fonts.ready);
+  const png = await page.screenshot();
+  await page.close();
+  return png;
+}
+
 try {
   writeFileSync(join(publicDir, "favicon.svg"), favicon);
+  writeFileSync(join(publicDir, "og-image.png"), await renderOgImage());
   await Promise.all(
     pngFiles.map(async ({ file, svg, size }) => {
       writeFileSync(join(publicDir, file), await render(svg, size));

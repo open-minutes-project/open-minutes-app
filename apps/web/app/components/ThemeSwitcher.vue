@@ -13,14 +13,32 @@ const options: { value: Theme; label: string }[] = [
 ];
 
 /**
- * Applies the pressed button's theme without a page load.
+ * Applies the pressed button's theme without a page load, cross-fading to
+ * the new colors where the browser can and motion is welcome.
  * @param event The form's submit event.
  */
 function choose(event: SubmitEvent): void {
   const button = event.submitter;
-  if (button instanceof HTMLButtonElement) {
-    theme.value = parseTheme(button.value);
+  if (!(button instanceof HTMLButtonElement)) return;
+  const next = parseTheme(button.value);
+  const root = document.documentElement;
+  const apply = (): void => {
+    theme.value = next;
+    // Set now, not when the head next updates, so the transition sees it.
+    if (next === "system") delete root.dataset.theme;
+    else root.dataset.theme = next;
+  };
+  if (
+    !document.startViewTransition ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    apply();
+    return;
   }
+  // Cross-fades the old colors into the new (styles in main.css).
+  root.classList.add("theme-change");
+  const transition = document.startViewTransition(apply);
+  void transition.finished.finally(() => root.classList.remove("theme-change"));
 }
 </script>
 

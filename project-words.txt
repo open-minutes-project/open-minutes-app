@@ -64,6 +64,7 @@ otpauth
 oxfmt
 oxlint
 Popolo
+prerendered
 PRODID
 remoteip
 sandboxed
@@ -74,6 +75,7 @@ Semrush
 shellcheck
 shellcheckrc
 shfmt
+sitemapindex
 Sparq
 strftime
 Subcomponents

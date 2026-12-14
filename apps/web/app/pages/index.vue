@@ -3,6 +3,19 @@ const { data: site } = await useFetch("/api/site");
 
 useHead({ title: () => site.value?.name ?? "Open Minutes Project" });
 
+// Lets search engines offer a search box for the site.
+const { siteUrl } = useRuntimeConfig().public;
+useStructuredData(() => ({
+  "@type": "WebSite",
+  name: site.value?.name ?? "Open Minutes Project",
+  url: `${siteUrl}/`,
+  potentialAction: {
+    "@type": "SearchAction",
+    target: `${siteUrl}/search?q={search_term_string}`,
+    "query-input": "required name=search_term_string",
+  },
+}));
+
 /** Searches that show what the records hold. */
 const examples = [
   "budget",

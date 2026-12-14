@@ -19,6 +19,11 @@ if (route.path !== person.value.path) {
 
 useHead({ title: () => person.value?.name ?? "Person" });
 
+const description = computed(
+  () => `${person.value?.name}'s seats on public bodies, from their records.`,
+);
+useSeoMeta({ description, ogDescription: description });
+
 const details = computed(() => [
   {
     label: "Website",

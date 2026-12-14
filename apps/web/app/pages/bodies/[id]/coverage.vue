@@ -2,10 +2,10 @@
 const locale = useLocale();
 const route = useRoute();
 
-const { data: body } = await useFetch(() => `/api/bodies/${route.params.id}`);
-const { data: coverage } = await useFetch(
-  () => `/api/bodies/${route.params.id}/coverage`,
-);
+const [{ data: body }, { data: coverage }] = await Promise.all([
+  useFetch(() => `/api/bodies/${route.params.id}`),
+  useFetch(() => `/api/bodies/${route.params.id}/coverage`),
+]);
 
 if (!body.value || !coverage.value) {
   throw createError({

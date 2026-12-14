@@ -37,6 +37,46 @@ useHead({
     `${m.value.title}, ${date.value}${convening.value ? `: ${convening.value.name}` : ""}`,
 });
 
+const { siteUrl } = useRuntimeConfig().public;
+const description = computed(() => {
+  const who = convening.value ? `${convening.value.name}, ` : "";
+  const what =
+    m.value.transcripts.length > 0
+      ? "Transcript, agenda and records"
+      : "Agenda and records";
+  return `${what} of the ${who}${m.value.title}, ${date.value}${m.value.location ? `, at ${m.value.location}` : ""}.`;
+});
+useSeoMeta({ description, ogDescription: description });
+
+/** schema.org's word for each meeting status. */
+const eventStatus = {
+  scheduled: "EventScheduled",
+  held: "EventScheduled",
+  cancelled: "EventCancelled",
+  rescheduled: "EventRescheduled",
+} as const;
+
+useStructuredData(() => ({
+  "@type": "Event",
+  name: convening.value
+    ? `${convening.value.name}: ${m.value.title}`
+    : m.value.title,
+  description: description.value,
+  url: `${siteUrl}${m.value.path}`,
+  startDate: m.value.startAt,
+  endDate: m.value.endAt ?? undefined,
+  eventStatus: `https://schema.org/${eventStatus[m.value.status]}`,
+  location: m.value.location
+    ? { "@type": "Place", name: m.value.location, address: m.value.location }
+    : undefined,
+  organizer: m.value.bodies.map((b) => ({
+    "@type": "GovernmentOrganization",
+    name: b.name,
+    url: `${siteUrl}${b.path}`,
+  })),
+  isAccessibleForFree: true,
+}));
+
 const details = computed(() => [
   {
     label: "When",

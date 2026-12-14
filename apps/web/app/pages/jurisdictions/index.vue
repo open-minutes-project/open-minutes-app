@@ -8,6 +8,10 @@ const { data: jurisdictions } = await useFetch("/api/jurisdictions", {
 
 useHead({ title: "Places" });
 
+const description =
+  "Cities, counties and districts, the bodies that govern them, and every meeting found for each.";
+useSeoMeta({ description, ogDescription: description });
+
 const columns = [
   { key: "name", label: "Place" },
   { key: "classification", label: "Type" },
