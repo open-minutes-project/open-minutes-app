@@ -14,11 +14,7 @@
         documents belong to the public bodies that publish them. They are linked
         to their original source, not relicensed.
       </p>
-      <p>
-        <a href="https://github.com/htunnicliff/public-meetings-app"
-          >Source code on GitHub</a
-        >
-      </p>
+      <ThemeSwitcher />
     </div>
   </footer>
 </template>
@@ -37,7 +33,7 @@
   padding: var(--space-3) var(--page-gutter) var(--space-5);
 }
 
-.site-footer__inner p:last-child {
+.site-footer__inner > :last-child {
   margin-bottom: 0;
 }
 </style>

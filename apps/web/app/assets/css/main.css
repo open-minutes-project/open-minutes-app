@@ -7,9 +7,10 @@
  * big targets. Every text/background pair below meets WCAG 2.2 AA; the ratio
  * is noted where it isn't obvious.
  *
- * Dark mode follows the device setting (`prefers-color-scheme`): the tokens
- * flip to light ink on near-black, and the yellow band stays as it is, a
- * light island (`.on-highlight`) with its own tokens. Text on yellow always
+ * Dark mode follows the device setting unless the visitor picks light or dark
+ * in the footer. Each color token is light-dark(light, dark); in dark the
+ * tokens flip to light ink on near-black, and the yellow band stays as it
+ * is, a light island (`.on-highlight`) with its own tokens. Text on yellow always
  * uses `--color-on-highlight`, never `--color-ink`, so it stays dark.
  */
 
@@ -33,37 +34,55 @@
   color-scheme: light dark;
 
   /* Color. Ink and surfaces first, then roles. */
-  --color-ink: #111111; /* 18.9:1 on paper, 13.9:1 on the highlight */
-  --color-ink-muted: #474747; /* 9.4:1 on paper, 6.9:1 on the highlight */
-  --color-canvas: #ffffff; /* the page */
-  --color-paper: #ffffff; /* cards, inputs */
-  --color-paper-muted: #f6f6f4; /* table headers, quiet panels */
-  --color-border: #c8c8c8; /* row dividers (decorative) */
-  --color-rule: #111111; /* card edges, input and control edges */
+  --color-ink: light-dark(
+    #111111,
+    #f2f2ef
+  ); /* 18.9:1 on paper, 13.9:1 on the highlight */
+  --color-ink-muted: light-dark(
+    #474747,
+    #b9b9b4
+  ); /* 9.4:1 on paper, 6.9:1 on the highlight */
+  --color-canvas: light-dark(#ffffff, #121212); /* the page */
+  --color-paper: light-dark(#ffffff, #1b1b1b); /* cards, inputs */
+  --color-paper-muted: light-dark(
+    #f6f6f4,
+    #242424
+  ); /* table headers, quiet panels */
+  --color-border: light-dark(#c8c8c8, #4a4a4a); /* row dividers (decorative) */
+  --color-rule: light-dark(
+    #111111,
+    #d6d6d2
+  ); /* card edges, input and control edges */
   --color-highlight: #ffd52e; /* the brand: header, matches, current place */
-  --color-highlight-tint: #fff4c2; /* a highlighted row or panel */
+  --color-highlight-tint: light-dark(
+    #fff4c2,
+    #3d3300
+  ); /* a highlighted row or panel */
   --color-on-highlight: #111111; /* text on the highlight, in both modes */
   --color-brand: var(--color-ink); /* actions are black */
   --color-brand-tint: var(--color-highlight-tint);
   --color-hover: var(--color-highlight);
   --color-link: var(--color-ink);
   --color-link-hover: var(--color-ink);
-  --color-link-visited: #4c2c92; /* 10.4:1 on paper */
+  --color-link-visited: light-dark(#4c2c92, #c9b8ff); /* 10.4:1 on paper */
   --color-focus: #ffd52e; /* focus fill */
   --color-focus-text: #111111;
-  --color-button-hover: #333333; /* 12.6:1 under paper text */
+  --color-button-hover: light-dark(
+    #333333,
+    #cfcfcb
+  ); /* 12.6:1 under paper text */
 
   /* Tag tones: dark text on a pale tint, each 8:1 or better. */
-  --tag-blue-bg: #d9e8f6;
-  --tag-blue-fg: #0b2a4a;
-  --tag-green-bg: #dbf0e0;
-  --tag-green-fg: #154c21;
-  --tag-red-bg: #f8dfe2;
-  --tag-red-fg: #6f1a1a;
+  --tag-blue-bg: light-dark(#d9e8f6, #13314f);
+  --tag-blue-fg: light-dark(#0b2a4a, #d9e8f6);
+  --tag-green-bg: light-dark(#dbf0e0, #143d20);
+  --tag-green-fg: light-dark(#154c21, #dbf0e0);
+  --tag-red-bg: light-dark(#f8dfe2, #4f1a1f);
+  --tag-red-fg: light-dark(#6f1a1a, #f8dfe2);
   --tag-yellow-bg: #ffd52e;
   --tag-yellow-fg: #111111;
-  --tag-gray-bg: #e6e6e6;
-  --tag-gray-fg: #2e2e2e;
+  --tag-gray-bg: light-dark(#e6e6e6, #333333);
+  --tag-gray-fg: light-dark(#2e2e2e, #e6e6e6);
 
   /* Type. Public Sans, served from this site (no third-party requests). */
   --font-body:
@@ -104,31 +123,16 @@
 }
 
 /*
- * Dark mode: light ink on near-black, light rules, the same yellow. Ratios
- * are against --color-canvas unless noted.
+ * The color scheme picks a side of each light-dark() token: the device
+ * setting by default, or the visitor's choice from the footer, which the
+ * server writes onto <html> as data-theme so the first paint is right.
  */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-ink: #f2f2ef; /* 16.7:1, 15.4:1 on paper */
-    --color-ink-muted: #b9b9b4; /* 9.5:1, 8.7:1 on paper */
-    --color-canvas: #121212;
-    --color-paper: #1b1b1b;
-    --color-paper-muted: #242424;
-    --color-border: #4a4a4a;
-    --color-rule: #d6d6d2;
-    --color-highlight-tint: #3d3300; /* 11.2:1 under ink */
-    --color-link-visited: #c9b8ff; /* 10.5:1 */
-    --color-button-hover: #cfcfcb; /* 11.0:1 under paper text */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
 
-    --tag-blue-bg: #13314f;
-    --tag-blue-fg: #d9e8f6; /* 10.6:1 */
-    --tag-green-bg: #143d20;
-    --tag-green-fg: #dbf0e0; /* 10.2:1 */
-    --tag-red-bg: #4f1a1f;
-    --tag-red-fg: #f8dfe2; /* 11.1:1 */
-    --tag-gray-bg: #333333;
-    --tag-gray-fg: #e6e6e6; /* 10.1:1 */
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 /* The yellow band keeps the light tokens in both modes. */
