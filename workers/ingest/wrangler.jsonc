@@ -67,17 +67,12 @@
       "migrations_dir": "../../packages/db/migrations",
     },
   ],
-  // Raw payloads. DOCUMENTS is the retired document cache, bound only until
-  // src/retire-documents.ts has emptied it. scripts/deploy.ts creates the
-  // buckets if they're missing.
+  // Raw payloads. scripts/deploy.ts creates the bucket if it's missing. No
+  // copies of documents or media are kept (ADR 0013).
   "r2_buckets": [
     {
       "binding": "RAW",
       "bucket_name": "public-meetings-raw",
-    },
-    {
-      "binding": "DOCUMENTS",
-      "bucket_name": "public-meetings-documents",
     },
   ],
   // One message per import. scripts/deploy.ts creates the queue if it's

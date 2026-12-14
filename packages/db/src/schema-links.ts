@@ -21,5 +21,7 @@ export interface LinkCheckTable {
   archive_checked_at: string | null;
   /** When the Wayback Machine was last asked to save it (migration 20261214030955). */
   archive_requested_at: string | null;
+  /** Why the last save request was refused, if it was (migration 20261214080236). */
+  archive_save_error: string | null;
   created_at: Generated<string>;
 }
