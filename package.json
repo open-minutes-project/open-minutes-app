@@ -10,6 +10,7 @@
     "deploy:web": "node scripts/deploy.ts",
     "dev": "pnpm --filter @pma/web dev",
     "fix": "oxlint --fix && pnpm run format",
+    "icons": "node scripts/icons.ts",
     "format": "oxfmt && shfmt --write .",
     "format:check": "oxfmt --check && shfmt --diff .",
     "lint": "pnpm run lint:js && pnpm run lint:sh",
