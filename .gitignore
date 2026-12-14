@@ -18,6 +18,8 @@ dist
 .cache/
 *.tsbuildinfo
 coverage
+.pytest_cache/
+.venv/
 
 # Playwright
 /test-results/

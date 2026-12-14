@@ -1,4 +1,5 @@
 Acquia
+addopts
 advancedsearch
 agendawatch
 Ahrefs
@@ -8,6 +9,7 @@ autoincrement
 biglocalnews
 boardbook
 boarddocs
+bootout
 caffeinate
 CALDESC
 CALNAME
@@ -30,7 +32,10 @@ DTEND
 DTSTAMP
 DTSTART
 esbuild
+fchmod
+gethostname
 getpid
+getuid
 granularities
 HACC
 happyvalleyor
@@ -72,6 +77,8 @@ oxlint
 Popolo
 prerendered
 PRODID
+pytest
+readpassphrase
 remoteip
 sandboxed
 Savas
@@ -86,7 +93,9 @@ Sparq
 strftime
 Subcomponents
 subrip
+testpaths
 TOTP
+typer
 TZOFFSETFROM
 TZOFFSETTO
 UCDZICB
@@ -101,6 +110,7 @@ USDS
 ustar
 USWDS
 VCALENDAR
+venv
 VEVENT
 videolink
 VTIMEZONE
