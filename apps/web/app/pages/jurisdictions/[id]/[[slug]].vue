@@ -86,6 +86,8 @@ const columns = [
       <p v-if="jurisdiction.description">{{ jurisdiction.description }}</p>
     </PageHeading>
 
+    <ChangedNotice />
+
     <DetailList :items="details" />
 
     <DataTable
@@ -110,6 +112,7 @@ const columns = [
       </template>
     </DataTable>
     <p v-else>We don't follow any of its public bodies yet.</p>
+    <AdminControls :about="jurisdiction.id" kind="place" />
     <ContributeLinks :about="jurisdiction.id" kind="place" />
   </template>
 </template>

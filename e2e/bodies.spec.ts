@@ -80,7 +80,7 @@ test("a body page says when its records were last verified", async ({
 });
 
 test("the list of places can be narrowed by name", async ({ page }) => {
-  await page.goto("/jurisdictions");
+  await page.goto("/jurisdictions", { waitUntil: "networkidle" });
   await page.getByLabel("Name or area").fill("housing");
   await page.getByRole("button", { name: "Show" }).click();
   await expect(page).toHaveURL(/find=housing/u);

@@ -56,6 +56,7 @@ test("visitors see Report a problem, which asks them to sign in", async ({
   page,
 }) => {
   await page.goto(meetingPath);
+  await expect(page.getByRole("navigation", { name: "Admin" })).toHaveCount(0);
   const improve = page.getByRole("navigation", { name: "Improve this page" });
   await expect(improve.getByRole("link")).toHaveText(["Report a problem"]);
   await improve.getByRole("link", { name: "Report a problem" }).click();
@@ -89,6 +90,7 @@ test("a reader can report a problem but not suggest changes", async ({
 }) => {
   await signInByLink(page, email);
   await page.goto(meetingPath);
+  await expect(page.getByRole("navigation", { name: "Admin" })).toHaveCount(0);
   const improve = page.getByRole("navigation", { name: "Improve this page" });
   await expect(improve.getByRole("link")).toHaveText(["Report a problem"]);
   await improve.getByRole("link", { name: "Report a problem" }).click();
@@ -101,6 +103,15 @@ test("a reader can report a problem but not suggest changes", async ({
     maxRedirects: 0,
   });
   expect(suggest.status()).toBe(403);
+  const adminRead = await page.request.get(`/api/admin/meetings/${meetingId}`);
+  const adminWrite = await page.request.put(
+    `/api/admin/meetings/${meetingId}`,
+    {
+      data: {},
+    },
+  );
+  expect(adminRead.status()).toBe(403);
+  expect(adminWrite.status()).toBe(403);
 });
 
 test("an admin makes the reader a contributor", async ({ page }) => {
@@ -117,6 +128,7 @@ test("a contributor suggests a change, and it waits for review", async ({
 }) => {
   await signInByLink(page, email);
   await page.goto(meetingPath);
+  await expect(page.getByRole("navigation", { name: "Admin" })).toHaveCount(0);
   await page.getByRole("link", { name: "Suggest a change" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: /Suggest a change/u }),

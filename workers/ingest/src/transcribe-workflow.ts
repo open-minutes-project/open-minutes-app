@@ -106,6 +106,7 @@ export class TranscribeWorkflow extends WorkflowEntrypoint<
         await finishTranscriptionJob(db, params.youtubeId, {
           error: error instanceof Error ? error.message : String(error),
           at: new Date(),
+          jobRunId: params.jobRunId,
         });
       });
       throw error;

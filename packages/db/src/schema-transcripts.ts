@@ -54,6 +54,8 @@ export interface TranscriptionJobTable {
   worker_id: Generated<string | null>;
   lease_until: Generated<string | null>;
   attempts: Generated<number>;
+  /** The targeted transcription job run this recording belongs to. */
+  job_run_id: Generated<string | null>;
 }
 
 /** A computer allowed to claim transcription jobs (migration 20261214080334). */

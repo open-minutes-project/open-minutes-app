@@ -10,7 +10,9 @@ import {
 } from "@pma/db";
 import {
   alertEmail,
+  cloudflareSender,
   sendAndLog,
+  SITE_NAME,
   type EmailSender,
   type Mailbox,
 } from "@pma/email";
@@ -21,6 +23,24 @@ export interface Mailer {
   from: Mailbox;
   /** The site's origin, for links to the admin pages. */
   siteUrl: string;
+}
+
+/**
+ * Builds a mailer from the Worker's email binding.
+ * @param env The bindings with an optional email sender and site URL.
+ * @param from The address to send from.
+ * @returns The mailer, or undefined without an email binding.
+ */
+export function mailerFor(
+  env: { EMAIL?: SendEmail; SITE_URL: string },
+  from: string,
+): Mailer | undefined {
+  if (!env.EMAIL) return undefined;
+  return {
+    sender: cloudflareSender(env.EMAIL),
+    from: { email: from, name: SITE_NAME },
+    siteUrl: env.SITE_URL,
+  };
 }
 
 /**

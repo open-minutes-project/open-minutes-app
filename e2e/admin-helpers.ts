@@ -20,7 +20,9 @@ export async function signInAsAdmin(
   next: string,
   attemptsLeft = 3,
 ): Promise<void> {
-  await page.goto(`/admin/sign-in?next=${next}`);
+  await page.goto(`/admin/sign-in?next=${next}`, {
+    waitUntil: "networkidle",
+  });
   await page.getByLabel("Email").fill(e2eAdmin.email);
   await page.getByLabel("Password").fill(e2eAdmin.password);
   await page.getByRole("button", { name: "Sign in" }).click();

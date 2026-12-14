@@ -101,7 +101,7 @@ test("old transcript links and search hits open the meeting's transcript", async
 test("finding in the transcript shows only the paragraphs that match", async ({
   page,
 }) => {
-  await page.goto(meetingPath);
+  await page.goto(meetingPath, { waitUntil: "networkidle" });
   const transcript = page.locator("#transcript");
   await transcript.getByLabel("Find in the transcript").fill("motion carries");
   await expect(page.getByTestId("transcript-matches")).toHaveText(
@@ -135,7 +135,9 @@ test.describe("in a British English browser", () => {
     );
     // A 24-hour clock, still in the meeting's own time zone.
     await expect(
-      page.getByText("Thursday, 3 December 2026 at 10:00 GMT-8"),
+      page
+        .getByRole("definition")
+        .filter({ hasText: "Thursday, 3 December 2026 at 10:00 GMT-8" }),
     ).toBeVisible();
   });
 });

@@ -6,6 +6,7 @@
 import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
+import { completeJobRun, failJobRun } from "./job-runs.ts";
 import type { TranscriptionEngine, TranscriptionJobTable } from "./schema.ts";
 
 /** A recording with Archive audio and no captions anywhere. */
@@ -137,12 +138,19 @@ export async function startTranscriptionJob(
     | "audio_file"
     | "audio_seconds"
     | "started_at"
-  > & { engine?: TranscriptionEngine; model?: string | null },
+  > & {
+    engine?: TranscriptionEngine;
+    model?: string | null;
+    /** The targeted transcription job run this recording fulfills. */
+    jobRunId?: string | null;
+  },
 ): Promise<void> {
+  const { jobRunId, ...jobFields } = job;
   const row = {
     engine: "workers-ai" as const,
     model: null,
-    ...job,
+    ...jobFields,
+    job_run_id: jobRunId ?? null,
     status: "running" as const,
     finished_at: null,
     error: null,
@@ -164,13 +172,26 @@ export async function startTranscriptionJob(
  * @param outcome.error Why it failed, if it did.
  * @param outcome.at When it ended.
  * @param outcome.model The model that made the transcript, when done.
+ * @param outcome.meetings How many meetings received the transcript.
+ * @param outcome.jobRunId The targeted job run to finish, when known.
  * @returns Nothing.
  */
 export async function finishTranscriptionJob(
   db: Db,
   youtubeId: string,
-  outcome: { error?: string; at: Date; model?: string },
+  outcome: {
+    error?: string;
+    at: Date;
+    model?: string;
+    meetings?: number;
+    jobRunId?: string | null | undefined;
+  },
 ): Promise<void> {
+  const existing = await db
+    .selectFrom("transcription_job")
+    .select("job_run_id")
+    .where("youtube_id", "=", youtubeId)
+    .executeTakeFirst();
   await db
     .updateTable("transcription_job")
     .set({
@@ -182,6 +203,41 @@ export async function finishTranscriptionJob(
     })
     .where("youtube_id", "=", youtubeId)
     .execute();
+  const jobRunId = outcome.jobRunId ?? existing?.job_run_id;
+  if (!jobRunId) return;
+  const summary = {
+    outcome: outcome.error === undefined ? "transcription" : "failed",
+    ...(outcome.model ? { model: outcome.model } : {}),
+    ...(outcome.meetings === undefined ? {} : { meetings: outcome.meetings }),
+  };
+  await finishLinkedJobRun(db, jobRunId, summary, outcome);
+}
+
+/**
+ * Writes a recording job's terminal state onto its targeted job run.
+ * @param db The database.
+ * @param jobRunId The targeted job run.
+ * @param summary The aggregate summary.
+ * @param outcome The recording outcome.
+ * @returns Nothing.
+ */
+async function finishLinkedJobRun(
+  db: Db,
+  jobRunId: string,
+  summary: Record<string, unknown>,
+  outcome: { error?: string; at: Date },
+): Promise<void> {
+  const at = outcome.at.toISOString();
+  if (outcome.error === undefined) {
+    await completeJobRun(db, jobRunId, {
+      status: "succeeded",
+      summary,
+      error: null,
+      at,
+    });
+    return;
+  }
+  await failJobRun(db, jobRunId, { error: outcome.error, summary, at });
 }
 
 /** A video artifact, for attaching a transcript to its meeting. */

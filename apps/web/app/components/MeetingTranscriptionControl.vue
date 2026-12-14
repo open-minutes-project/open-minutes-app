@@ -1,0 +1,269 @@
+<script setup lang="ts">
+import type { JobStatus } from "~/utils/admin-work";
+
+import type { TranscriptStatus } from "./TranscriptStatusTag.vue";
+
+interface MeetingTranscriptionState {
+  meetingId: string;
+  meeting: {
+    id: string;
+    title: string;
+    startAt: string;
+    timeZone: string;
+    path: string;
+  };
+  transcriptStatus: TranscriptStatus;
+  existingTranscript: {
+    id: string;
+    origin: "official" | "platform_captions" | "machine";
+    model: string | null;
+    title: string | null;
+  } | null;
+  recording: {
+    artifactId: string;
+    youtubeId: string;
+    sequence: number;
+    captionCheck: {
+      outcome: "captions" | "no_captions" | "not_archived" | "failed";
+      checkedAt: string;
+      archiveItem: string | null;
+      audioFile: string | null;
+    } | null;
+    transcriptionJob: {
+      status: "queued" | "running" | "done" | "failed";
+      engine: string;
+      error: string | null;
+      jobRunId: string | null;
+    } | null;
+  } | null;
+  latestRequest: {
+    id: string;
+    status: JobStatus;
+    trigger: "schedule" | "manual";
+    requestedBy: { id: string; name: string; email: string } | null;
+    summary: Record<string, unknown>;
+    error: string | null;
+    queuedAt: string;
+    startedAt: string | null;
+    finishedAt: string | null;
+  } | null;
+  eligible: boolean;
+  unavailableReason: string | null;
+}
+
+const props = defineProps<{ meetingId: string }>();
+const adminTime = useAdminTime();
+const { can } = useViewer();
+const allowed = computed(() => can("admin:tools"));
+
+const { data: state, refresh } = await useFetch<MeetingTranscriptionState>(
+  () =>
+    `/api/admin/meetings/${encodeURIComponent(props.meetingId)}/transcription`,
+  {
+    key: `meeting-transcription-${props.meetingId}`,
+    immediate: allowed.value,
+  },
+);
+
+watch(allowed, async (isAllowed) => {
+  if (isAllowed && !state.value) await refresh();
+});
+
+const requesting = ref(false);
+const statusMessage = ref("");
+const requestError = ref("");
+let pollTimer: ReturnType<typeof setTimeout> | undefined;
+
+const active = computed(
+  () =>
+    state.value?.latestRequest?.status === "queued" ||
+    state.value?.latestRequest?.status === "running" ||
+    state.value?.recording?.transcriptionJob?.status === "queued" ||
+    state.value?.recording?.transcriptionJob?.status === "running",
+);
+
+const requestLabel = computed(() =>
+  state.value?.latestRequest?.status === "failed" ||
+  state.value?.latestRequest?.status === "partial"
+    ? "Retry transcription"
+    : "Transcribe recording",
+);
+
+const requesterLabel = computed(() => {
+  const requester = state.value?.latestRequest?.requestedBy;
+  if (!requester) return "An admin";
+  return requester.name || requester.email;
+});
+
+const pauseReason = computed(() =>
+  state.value?.latestRequest
+    ? adminJobBudgetPause(state.value.latestRequest.summary)
+    : null,
+);
+
+/** Stops the current polling timer, if any. */
+function stopPolling(): void {
+  if (pollTimer !== undefined) {
+    clearTimeout(pollTimer);
+    pollTimer = undefined;
+  }
+}
+
+/** Polls the admin endpoint only while a request or recording job is active. */
+function schedulePolling(): void {
+  stopPolling();
+  if (!import.meta.client || !active.value) return;
+  pollTimer = setTimeout(async () => {
+    try {
+      await refresh();
+    } catch {
+      // Keep the last known state; the next poll can recover.
+    } finally {
+      schedulePolling();
+    }
+  }, 5000);
+}
+
+watch(active, schedulePolling);
+onMounted(schedulePolling);
+onBeforeUnmount(stopPolling);
+
+/** Requests the latest targeted transcription for this meeting. */
+async function requestTranscription(): Promise<void> {
+  requesting.value = true;
+  statusMessage.value = "";
+  requestError.value = "";
+  try {
+    const updated = await $fetch<MeetingTranscriptionState>(
+      `/api/admin/meetings/${encodeURIComponent(props.meetingId)}/transcription`,
+      { method: "POST" },
+    );
+    state.value = updated;
+    statusMessage.value =
+      "Transcription requested. It will start within a minute or two.";
+    schedulePolling();
+  } catch (caught) {
+    const error = caught as {
+      data?: { statusMessage?: string; data?: { error?: string } };
+    };
+    requestError.value =
+      error.data?.data?.error ??
+      error.data?.statusMessage ??
+      "The transcription couldn't be requested.";
+    await refresh().catch(() => {});
+  } finally {
+    requesting.value = false;
+  }
+}
+</script>
+
+<template>
+  <section
+    v-if="state"
+    class="meeting-transcription"
+    aria-labelledby="meeting-transcription-heading"
+    data-testid="meeting-transcription"
+  >
+    <h3 id="meeting-transcription-heading">Transcribe recording</h3>
+
+    <p>
+      Transcript state:
+      <TranscriptStatusTag :status="state.transcriptStatus" />
+    </p>
+
+    <p v-if="state.existingTranscript" data-testid="transcript-exists">
+      This meeting already has a transcript. Targeted transcription won't
+      replace or delete it.
+      <template v-if="state.existingTranscript.model">
+        Made by {{ transcriptModelLabel(state.existingTranscript.model) }}.
+      </template>
+    </p>
+
+    <div
+      v-if="state.latestRequest"
+      class="meeting-transcription__request"
+      data-testid="latest-transcription-request"
+    >
+      <p>
+        Latest request:
+        <JobStatusTag :status="state.latestRequest.status" />
+        requested by {{ requesterLabel }}
+        {{ adminTime(state.latestRequest.queuedAt) }}.
+      </p>
+      <p
+        v-if="state.recording?.transcriptionJob?.status === 'queued'"
+        class="text-muted"
+      >
+        Waiting for a transcription worker to ask for work.
+      </p>
+      <p v-if="pauseReason" class="budget-pause">
+        <AppTag tone="yellow">Paused by budget</AppTag>
+        {{ pauseReason }}
+      </p>
+      <p
+        v-if="state.latestRequest.error"
+        class="meeting-transcription__error"
+        role="alert"
+        data-testid="transcription-error"
+      >
+        <strong>Transcription failed:</strong> {{ state.latestRequest.error }}
+      </p>
+      <p v-if="state.latestRequest.status === 'succeeded'">
+        Transcription finished
+        <template v-if="state.latestRequest.finishedAt">
+          {{ adminTime(state.latestRequest.finishedAt) }}</template
+        >.
+      </p>
+    </div>
+
+    <p v-if="!state.existingTranscript && active" class="text-muted">
+      This request is in progress. You can leave this page; it keeps running.
+    </p>
+
+    <button
+      v-if="state.eligible && !active"
+      type="button"
+      class="button"
+      :disabled="requesting"
+      data-testid="request-transcription"
+      @click="requestTranscription"
+    >
+      {{ requestLabel }}
+    </button>
+
+    <p
+      v-else-if="
+        !state.existingTranscript && !active && state.unavailableReason
+      "
+      class="text-muted"
+      data-testid="transcription-unavailable"
+    >
+      {{ state.unavailableReason }}
+    </p>
+
+    <p role="status" data-testid="transcription-status">
+      {{ statusMessage }}
+    </p>
+    <p v-if="requestError" role="alert">{{ requestError }}</p>
+  </section>
+</template>
+
+<style scoped>
+.meeting-transcription {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.meeting-transcription h3 {
+  margin-top: 0;
+}
+
+.meeting-transcription__error {
+  padding-left: var(--space-2);
+  border-left: 4px solid var(--tag-red-fg);
+}
+
+.budget-pause {
+  color: var(--color-ink-muted);
+}
+</style>

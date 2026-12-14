@@ -7,9 +7,10 @@ import type { PluginServiceRpc } from "@pma/plugins";
  * `workers/ingest/src/index.ts`.
  */
 export type IngestMessage =
-  | { sourceId: string; trigger: "manual" }
-  | { kind: "hourly" }
-  | { kind: "captions" };
+  | { sourceId: string; trigger: "manual"; jobRunId: string }
+  | { kind: "hourly"; jobRunId: string }
+  | { kind: "captions"; jobRunId: string }
+  | { kind: "transcription"; meetingId: string; jobRunId: string };
 
 /** Bindings declared in `wrangler.jsonc`, plus Worker secrets. */
 export interface CloudflareEnv {
@@ -27,6 +28,10 @@ export interface CloudflareEnv {
   EMAIL?: SendEmail;
   /** The address subscription email comes from. */
   NOTICES_FROM?: string;
+  /** Whisper audio minutes per UTC day, from `wrangler.jsonc`. */
+  TRANSCRIBE_DAY_MINUTES?: string;
+  /** Whisper audio minutes per month, from `wrangler.jsonc`. */
+  TRANSCRIBE_MONTH_MINUTES?: string;
   /**
    * Signs session cookies. A Worker secret in production (set by
    * `scripts/deploy.ts`); `.dev.vars` locally.

@@ -37,8 +37,12 @@ export const roleLabels: Record<string, string> = {
 export const meetingFieldLabels: Record<string, string> = {
   title: "Title",
   status: "Status",
-  start_at: "Date and time",
+  start_at: "Start date and time",
+  end_at: "End date and time",
+  time_zone: "Time zone",
   location: "Where",
+  closed: "Closed to the public",
+  url: "Official page",
 };
 
 export const meetingStatusLabels: Record<string, string> = {
@@ -63,10 +67,15 @@ export function showMeetingValue(
   locale: string,
 ): string {
   if (value === null || value === undefined || value === "") return "(none)";
-  if (field === "start_at" && typeof value === "string" && timeZone) {
+  if (
+    (field === "start_at" || field === "end_at") &&
+    typeof value === "string" &&
+    timeZone
+  ) {
     return formatMeetingTime(value, timeZone, locale);
   }
   if (field === "status")
     return meetingStatusLabels[String(value)] ?? String(value);
+  if (field === "closed") return value ? "Yes" : "No";
   return String(value);
 }

@@ -6,6 +6,7 @@
  */
 import {
   dueLinks,
+  LINK_RECHECK_MS,
   queueArtifactLinks,
   queuePressLinks,
   recordLinkCheck,
@@ -25,7 +26,7 @@ import {
 const LINKS_PER_RUN = 60;
 
 /** A link is checked again after this long. */
-export const RECHECK_LINK_MS = 7 * 86_400_000;
+export const RECHECK_LINK_MS = LINK_RECHECK_MS;
 
 const YOUTUBE_HOSTS = new Set([
   "youtube.com",
@@ -192,7 +193,7 @@ export async function runLinkChecks(
   };
   await queueArtifactLinks(deps.db);
   await queuePressLinks(deps.db);
-  const before = new Date(now().getTime() - RECHECK_LINK_MS).toISOString();
+  const before = new Date(now().getTime() - LINK_RECHECK_MS).toISOString();
   for (const url of await dueLinks(deps.db, before, LINKS_PER_RUN)) {
     // oxlint-disable-next-line no-await-in-loop -- one request at a time is polite
     const result = await checkLink(deps.fetch, url);

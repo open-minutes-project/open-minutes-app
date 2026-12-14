@@ -79,6 +79,7 @@ export async function requeueForEngine(
       worker_id: null,
       lease_until: null,
       attempts: 0,
+      job_run_id: null,
     })
     .where("engine", "!=", engine)
     .where("status", "in", ["queued", "done", "failed"])

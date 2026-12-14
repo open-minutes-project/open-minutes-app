@@ -175,6 +175,8 @@ export interface MachineTranscript {
   engine: TranscriptionEngine;
   model: string;
   segments: TranscriptSegment[];
+  /** The targeted transcription job run, when one requested it. */
+  jobRunId?: string | null;
 }
 
 /**
@@ -204,6 +206,7 @@ export async function saveMachineTranscript(
     await finishTranscriptionJob(deps.db, result.youtubeId, {
       error: "The model heard no speech",
       at,
+      jobRunId: result.jobRunId ?? null,
     });
     return 0;
   }
@@ -228,6 +231,8 @@ export async function saveMachineTranscript(
   await finishTranscriptionJob(deps.db, result.youtubeId, {
     at,
     model: result.model,
+    meetings: videos.length,
+    jobRunId: result.jobRunId ?? null,
   });
   return videos.length;
 }

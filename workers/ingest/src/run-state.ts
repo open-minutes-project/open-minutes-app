@@ -3,10 +3,17 @@
  * plugin, its context, the source's body mapping, the document checker).
  */
 import type { D1Database } from "@cloudflare/workers-types";
-import { parseTitleRules, type Db, type TitleRule } from "@pma/db";
+import {
+  newTypeId,
+  parseTitleRules,
+  type Db,
+  type ImportTrigger,
+  type TitleRule,
+} from "@pma/db";
 import {
   createPoliteFetch,
   parseConfig,
+  type DateRange,
   type PluginContext,
   type PluginFetch,
   type SourcePlugin,
@@ -17,6 +24,8 @@ import { createRunLogger, createSourceCache, type LogLine } from "./context.ts";
 import { createDocumentChecker, type DocumentChecker } from "./documents.ts";
 import {
   loadBodyMap,
+  sourceRange,
+  startRun,
   type ImportSummary,
   type SourceRow,
 } from "./run-record.ts";
@@ -50,6 +59,16 @@ export interface ImportDeps {
    * outliving the queue consumer. Default ten minutes.
    */
   timeBudgetMs?: number;
+}
+
+/** One import to run. */
+export interface ImportRequest {
+  sourceId: string;
+  trigger: ImportTrigger;
+  /** Dates to list; defaults to the source's lookback and lookahead. */
+  range?: DateRange;
+  /** The durable job run this import belongs to, when queued by the app. */
+  jobRunId?: string;
 }
 
 /** What one run carries while it imports meetings. */
@@ -142,4 +161,62 @@ export async function prepareRun(
     documents,
     summary,
   };
+}
+
+/**
+ * Finds a source's plugin, keeping a failure to record on the run.
+ * @param deps What the pipeline runs against.
+ * @param pluginId The source's plugin.
+ * @param replay Whether this is a replay.
+ * @returns The plugin, or why there's none.
+ */
+async function tryResolve(
+  deps: ImportDeps,
+  pluginId: string,
+  replay: boolean,
+): Promise<{ plugin?: SourcePlugin<unknown>; resolveError?: unknown }> {
+  try {
+    return { plugin: await resolvePlugin(deps, pluginId, replay) };
+  } catch (error) {
+    return { resolveError: error };
+  }
+}
+
+/**
+ * Resolves the plugin, chooses the date range and creates the import_run row.
+ * @param deps The pipeline dependencies.
+ * @param source The source.
+ * @param request The requested import.
+ * @param replay The saved run for a replay, if any.
+ * @param now The clock.
+ * @returns The new run and resolved plugin, or why resolution failed.
+ */
+export async function beginImport(
+  deps: ImportDeps,
+  source: SourceRow,
+  request: ImportRequest,
+  replay: { runId: string; fetch: PluginFetch } | undefined,
+  now: () => Date,
+): Promise<{
+  runId: string;
+  plugin: SourcePlugin<unknown> | undefined;
+  resolveError: unknown;
+  range: DateRange | undefined;
+}> {
+  const range = request.range ?? sourceRange(source, now());
+  const runId = newTypeId("import_run");
+  const { plugin, resolveError } = await tryResolve(
+    deps,
+    source.plugin_id,
+    replay !== undefined,
+  );
+  await startRun(deps.db, source, {
+    pluginVersion: plugin?.version ?? "missing",
+    id: runId,
+    trigger: request.trigger,
+    replayOf: replay?.runId ?? null,
+    range,
+    startedAt: now().toISOString(),
+  });
+  return { runId, plugin, resolveError, range };
 }

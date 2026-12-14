@@ -142,3 +142,39 @@ export interface RecordingChannelTable {
   last_error: string | null;
   created_at: Generated<string>;
 }
+
+/** What a background job does. */
+export type JobKind =
+  | "import"
+  | "transcript_scan"
+  | "link_check"
+  | "transcription";
+
+/** Where a job is in its lifecycle. */
+export type JobStatus =
+  | "queued"
+  | "running"
+  | "succeeded"
+  | "partial"
+  | "failed";
+
+/** Why a job was created. */
+export type JobTrigger = "schedule" | "manual";
+
+/** One execution of a scheduled or requested background job. */
+export interface JobRunTable {
+  id: string;
+  kind: JobKind;
+  status: Generated<JobStatus>;
+  trigger: JobTrigger;
+  target_id: string | null;
+  requested_by: string | null;
+  import_run_id: string | null;
+  dedup_key: string;
+  /** JSON object with the aggregate outcome. */
+  summary: Generated<string>;
+  error: string | null;
+  queued_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}

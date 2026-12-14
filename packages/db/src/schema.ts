@@ -19,6 +19,7 @@ import type { ArtifactRuleTable } from "./schema-coverage.ts";
 import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
 import type {
   ImportRunTable,
+  JobRunTable,
   PluginVersionTable,
   RecordingChannelTable,
   RawPayloadTable,
@@ -244,6 +245,7 @@ export interface Database {
   external_identifier: ExternalIdentifierTable;
   field_provenance: FieldProvenanceTable;
   import_run: ImportRunTable;
+  job_run: JobRunTable;
   jurisdiction: JurisdictionTable;
   legal_authority: LegalAuthorityTable;
   link_check: LinkCheckTable;

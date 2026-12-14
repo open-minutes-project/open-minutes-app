@@ -55,6 +55,25 @@ export function startOfLocalDay(date: string, timeZone: string): string {
 }
 
 /**
+ * Turns wall-clock date and time values in a time zone into a UTC instant.
+ * @param date Local date, `YYYY-MM-DD`.
+ * @param time Local time, `HH:mm`.
+ * @param timeZone IANA time zone the values are written in.
+ * @returns UTC ISO 8601, such as `2026-12-03T18:00:00.000Z`.
+ */
+export function zonedDateTimeToUtc(
+  date: string,
+  time: string,
+  timeZone: string,
+): string {
+  const wall = Date.parse(`${date}T${time}:00Z`);
+  if (!Number.isFinite(wall)) throw new RangeError("Invalid date or time");
+  const guess = wall - offset(wall, timeZone);
+  // Correct once, for when the offset differs across a DST change.
+  return new Date(wall - offset(guess, timeZone)).toISOString();
+}
+
+/**
  * How far a time zone's wall clock is ahead of UTC at an instant.
  * @param instant Milliseconds since the epoch.
  * @param timeZone IANA time zone.

@@ -5,7 +5,8 @@
  */
 import type { CompiledQuery } from "kysely";
 
-import { buildAuditEvent, type Actor } from "./audit.ts";
+import { buildAuditEvent } from "./audit.ts";
+import { buildFieldLock, type EditContext } from "./edit-utils.ts";
 import type { Db } from "./index.ts";
 import type { MeetingStatus } from "./schema-meetings.ts";
 
@@ -19,6 +20,20 @@ export const MEETING_FIELDS = [
 
 export type MeetingField = (typeof MEETING_FIELDS)[number];
 
+/** Meeting fields only an admin may change. */
+export const ADMIN_MEETING_FIELDS = [
+  "title",
+  "status",
+  "start_at",
+  "end_at",
+  "time_zone",
+  "location",
+  "closed",
+  "url",
+] as const;
+
+export type AdminMeetingField = (typeof ADMIN_MEETING_FIELDS)[number];
+
 export const MEETING_STATUSES: readonly MeetingStatus[] = [
   "scheduled",
   "held",
@@ -28,6 +43,30 @@ export const MEETING_STATUSES: readonly MeetingStatus[] = [
 
 /** Proposed values for some of a meeting's fields. */
 export type MeetingChanges = Partial<Record<MeetingField, string | null>>;
+
+/** A meeting's values an admin may edit. */
+export interface AdminMeetingValues {
+  title: string;
+  status: MeetingStatus;
+  start_at: string;
+  end_at: string | null;
+  time_zone: string;
+  location: string | null;
+  closed: boolean;
+  url: string | null;
+}
+
+/** An admin's changes to a meeting. */
+export type AdminMeetingChanges = Partial<{
+  title: string;
+  status: MeetingStatus;
+  start_at: string;
+  end_at: string | null;
+  time_zone: string;
+  location: string | null;
+  closed: boolean;
+  url: string | null;
+}>;
 
 /**
  * A meeting's current values for the fields contributors may change.
@@ -67,52 +106,6 @@ export function changedMeetingFields(
     }
     return next !== now;
   });
-}
-
-/** How an edit came about, for provenance and the audit trail. */
-export interface EditContext {
-  /** The admin applying it. */
-  actor: Actor;
-  /** The proposal it came from; omit for an admin's own edit. */
-  proposal?: { id: string; proposedBy: string } | undefined;
-  note?: string | null;
-  evidenceUrl?: string | null;
-  now: string;
-}
-
-/**
- * Builds the statement that marks a field as set by a person and locks it
- * against imports (ADR 0006). An approved proposal is the proposer's (`user`);
- * an admin's own edit is `moderator`.
- * @param db The database.
- * @param id The record.
- * @param field The column.
- * @param context Who, and when.
- * @returns The statement.
- */
-function buildFieldLock(
-  db: Db,
-  id: string,
-  field: string,
-  context: EditContext,
-): CompiledQuery {
-  const setBy = context.proposal ? "user" : "moderator";
-  const setterId = context.proposal?.proposedBy ?? context.actor.id;
-  const values = {
-    set_by: setBy,
-    setter_id: setterId,
-    set_at: context.now,
-    locked: 1,
-  } as const;
-  return db
-    .insertInto("field_provenance")
-    .values({ record_id: id, field, ...values })
-    .onConflict((oc) =>
-      oc
-        .columns(["record_id", "field"])
-        .doUpdateSet({ ...values, pending_value: null, pending_at: null }),
-    )
-    .compile();
 }
 
 /**
