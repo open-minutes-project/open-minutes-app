@@ -50,10 +50,25 @@ const details = computed(() => [
   },
 ]);
 
+/** Transcripts shown in full, so not listed again among the records. */
+const shownTranscripts = computed(
+  () => new Set(m.value.transcripts.map((t) => t.artifactId)),
+);
+
+/** Whether a recording of the meeting is known. */
+const recorded = computed(() =>
+  m.value.artifacts.some((a) => a.type === "video" || a.type === "audio"),
+);
+
 /** Meeting-level records, such as the agenda, minutes and video. */
 const records = computed(() =>
   m.value.artifacts
-    .filter((a) => !a.agendaItemId && a.versions.length > 0)
+    .filter(
+      (a) =>
+        !a.agendaItemId &&
+        a.versions.length > 0 &&
+        !shownTranscripts.value.has(a.id),
+    )
     .map((a) => {
       const current = a.versions[0]!;
       return {
@@ -76,12 +91,6 @@ const records = computed(() =>
       };
     }),
 );
-
-const recordColumns = [
-  { key: "record", label: "Record" },
-  { key: "retrieved", label: "Last checked" },
-  { key: "versions", label: "Versions found", numeric: true },
-];
 
 /** Agenda items nested under their sections, with their documents. */
 const agenda = computed<AgendaEntry[]>(() => {
@@ -167,8 +176,54 @@ const agenda = computed<AgendaEntry[]>(() => {
     <ChangedNotice />
 
     <div class="meeting-layout">
+      <div class="meeting-layout__main">
+        <MeetingTranscript
+          :transcripts="meeting.transcripts"
+          :time-zone="meeting.timeZone"
+          :past="isPast"
+          :recorded="recorded"
+          :path="meeting.path"
+        />
+
+        <h2>Agenda</h2>
+        <AgendaList v-if="agenda.length" :items="agenda" />
+        <p v-else>No agenda items have been recorded for this meeting.</p>
+
+        <PressCoverage :about="meeting.id" />
+      </div>
       <aside class="meeting-layout__side" aria-label="About this meeting">
         <DetailList :items="details" />
+
+        <h2>Other records</h2>
+        <ul v-if="records.length" class="records" data-testid="records">
+          <li v-for="row in records" :key="row.id">
+            <DocumentLinks
+              :links="row.links"
+              :label="row.record"
+              :format="row.format"
+            />
+            <template v-if="row.origin">
+              {{ " " }}<AppTag tone="yellow">{{ row.origin }}</AppTag>
+            </template>
+            <br />
+            <span class="records__checked"
+              >Last checked {{ row.retrieved }}</span
+            >
+            <details v-if="row.earlier.length" class="versions">
+              <summary>
+                {{ row.versions }} versions<span class="visually-hidden">
+                  of {{ row.record }}</span
+                >
+              </summary>
+              <ul>
+                <li v-for="v in row.earlier" :key="v.id">
+                  <DocumentLinks :links="v.links" :label="v.label" />
+                </li>
+              </ul>
+            </details>
+          </li>
+        </ul>
+        <p v-else>No agenda, minutes or recording has been found yet.</p>
 
         <template v-if="meeting.bodies.length > 1">
           <h2>Meeting together</h2>
@@ -205,71 +260,20 @@ const agenda = computed<AgendaEntry[]>(() => {
         />
         <ContributeLinks :about="meeting.id" kind="meeting" />
       </aside>
-      <div class="meeting-layout__main">
-        <DataTable
-          v-if="records.length"
-          caption="Records"
-          :columns="recordColumns"
-          :rows="records"
-          row-key="id"
-          row-header="record"
-        >
-          <template #cell-record="{ row }">
-            <DocumentLinks
-              :links="row.links"
-              :label="row.record"
-              :format="row.format"
-            />
-            <template v-if="row.origin">
-              <br /><AppTag tone="yellow">{{ row.origin }}</AppTag>
-              <NuxtLink :to="`/meetings/${meeting.id}/transcript`"
-                >Read the transcript</NuxtLink
-              >
-            </template>
-          </template>
-          <template #cell-versions="{ row }">
-            <template v-if="row.earlier.length === 0">1</template>
-            <details v-else class="versions">
-              <summary>
-                {{ row.versions }}
-                <span class="visually-hidden"
-                  >versions of {{ row.record }}</span
-                >
-              </summary>
-              <p>Earlier versions:</p>
-              <ul>
-                <li v-for="v in row.earlier" :key="v.id">
-                  <DocumentLinks :links="v.links" :label="v.label" />
-                </li>
-              </ul>
-            </details>
-          </template>
-        </DataTable>
-        <template v-else>
-          <h2>Records</h2>
-          <p>No agenda, minutes or recording has been found yet.</p>
-        </template>
-
-        <h2>Agenda</h2>
-        <AgendaList v-if="agenda.length" :items="agenda" />
-        <p v-else>No agenda items have been recorded for this meeting.</p>
-
-        <PressCoverage :about="meeting.id" />
-      </div>
     </div>
   </template>
 </template>
 
 <style scoped>
-/* The record first; the meeting's facts beside it on wide screens. */
+/* The transcript first; the meeting's facts and other records beside it on
+   wide screens, after it on narrow ones. */
 .meeting-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0 var(--space-5);
 }
 
-.meeting-layout__main > h2:first-child,
-.meeting-layout__main > :first-child {
+.meeting-layout__main > :first-child :deep(h2:first-child) {
   margin-top: 0;
 }
 
@@ -282,20 +286,23 @@ const agenda = computed<AgendaEntry[]>(() => {
   .meeting-layout {
     grid-template-columns: minmax(0, 1fr) 21rem;
   }
-
-  .meeting-layout__side {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .meeting-layout__main {
-    grid-column: 1;
-    grid-row: 1;
-  }
 }
 
-.versions > :not(summary) {
-  min-width: 16rem;
-  text-align: left;
+.records {
+  padding: 0;
+  list-style: none;
+}
+
+.records > li {
+  margin-bottom: var(--space-3);
+}
+
+.records__checked {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.versions {
+  font-size: var(--text-sm);
 }
 </style>
