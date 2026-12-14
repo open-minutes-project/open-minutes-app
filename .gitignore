@@ -37,3 +37,4 @@ workers/ingest/generated/bundles.js
 
 # Plugins repository, checked out by `pnpm plugins` (scripts/plugins.ts)
 /plugins/
+__pycache__/
