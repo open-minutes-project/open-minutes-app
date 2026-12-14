@@ -25,15 +25,19 @@ function jobEligible(retryBefore: string) {
 
 /**
  * Excludes meetings with a transcript that should stop speech-to-text.
- * @param includePlatformCaptions Whether platform captions leave it eligible.
+ * @param includeCaptions Whether automatic captions leave it eligible.
  * @returns A Kysely filter.
  */
-function noBlockingTranscript(includePlatformCaptions: boolean) {
-  const captionsDoNotBlock = includePlatformCaptions
-    ? sql`AND t.origin IS NOT 'platform_captions'`
+function noBlockingTranscript(includeCaptions: boolean) {
+  const captionsDoNotBlock = includeCaptions
+    ? sql`AND NOT (
+        t.origin = 'platform_captions'
+        OR (t.origin = 'machine' AND tt.model IS NULL)
+      )`
     : sql``;
   return sql<boolean>`NOT EXISTS (
     SELECT 1 FROM artifact AS t
+    LEFT JOIN transcript AS tt ON tt.artifact_id = t.id
     WHERE t.meeting_id = a.meeting_id
       AND t.type = 'transcript'
       ${captionsDoNotBlock}
@@ -46,7 +50,7 @@ function noBlockingTranscript(includePlatformCaptions: boolean) {
  * @param options Retry cutoff, limit, and whether captions block candidates.
  * @param options.retryBefore Failed jobs older than this may run again.
  * @param options.limit The most recordings to return.
- * @param options.includePlatformCaptions Whether captioned recordings qualify.
+ * @param options.includeCaptions Whether captioned recordings qualify.
  * @returns The query, ready to execute.
  */
 function candidateQuery(
@@ -54,7 +58,7 @@ function candidateQuery(
   options: {
     retryBefore: string;
     limit: number;
-    includePlatformCaptions: boolean;
+    includeCaptions: boolean;
   },
 ) {
   const videoId = sql<string>`json_extract(a.extras, '$.youtubeId')`;
@@ -73,14 +77,14 @@ function candidateQuery(
     .select(({ fn }) => fn.max("m.start_at").as("latest"))
     .where("a.type", "=", "video")
     .where((eb) =>
-      options.includePlatformCaptions
+      options.includeCaptions
         ? eb("c.outcome", "in", ["no_captions", "captions"])
         : eb("c.outcome", "=", "no_captions"),
     )
     .where("c.archive_item", "is not", null)
     .where("c.audio_file", "is not", null)
     .where(jobEligible(options.retryBefore))
-    .where(noBlockingTranscript(options.includePlatformCaptions))
+    .where(noBlockingTranscript(options.includeCaptions))
     .groupBy("c.youtube_id")
     .orderBy("latest", "desc")
     .limit(options.limit)
@@ -97,8 +101,8 @@ function candidateQuery(
  * @param options When it is, and how many to return.
  * @param options.now The current time.
  * @param options.limit The most to return.
- * @param options.includePlatformCaptions Whether a platform captions artifact
- *   should still leave the recording eligible for speech-to-text.
+ * @param options.includeCaptions Whether automatic captions should still leave
+ *   the recording eligible for speech-to-text.
  * @returns The recordings.
  */
 export async function listTranscriptionCandidates(
@@ -106,7 +110,7 @@ export async function listTranscriptionCandidates(
   options: {
     now: Date;
     limit: number;
-    includePlatformCaptions?: boolean;
+    includeCaptions?: boolean;
   },
 ): Promise<TranscriptionCandidate[]> {
   const retryBefore = new Date(
@@ -115,6 +119,6 @@ export async function listTranscriptionCandidates(
   return await candidateQuery(db, {
     retryBefore,
     limit: options.limit,
-    includePlatformCaptions: Boolean(options.includePlatformCaptions),
+    includeCaptions: Boolean(options.includeCaptions),
   }).execute();
 }

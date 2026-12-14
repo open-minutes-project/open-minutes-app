@@ -54,15 +54,21 @@ async function schedule(
 
 /**
  * Adds platform captions and the Archive audio findings for the seeded video.
+ * @param origin Whether the captions came from YouTube or the Archive's ASR.
  * @returns Nothing.
  */
-async function addPlatformCaptions(): Promise<void> {
+async function addCaptions(
+  origin: "platform_captions" | "machine",
+): Promise<void> {
   await storeTranscript(
     { db, now: () => now },
     { meetingId, youtubeId, sequence: 1 },
     {
-      title: "YouTube captions",
-      origin: "platform_captions",
+      title:
+        origin === "platform_captions"
+          ? "YouTube captions"
+          : "Archive automatic captions",
+      origin,
       extras: {},
       sourceUrl: "https://archive.org/download/item/captions.vtt",
       text: "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nAutomatic caption.",
@@ -79,26 +85,14 @@ async function addPlatformCaptions(): Promise<void> {
   });
 }
 
-beforeEach(async () => {
-  await dispose?.();
-  ({ db, dispose } = await createTestDatabase());
-  await db
-    .updateTable("artifact")
-    .set({ extras: JSON.stringify({ youtubeId }) })
-    .where("id", "=", videoId)
-    .execute();
-  await addPlatformCaptions();
-});
-
-afterAll(async () => {
-  await dispose?.();
-});
-
-it("lets a worker transcribe captioned recordings while cloud engines stay captions-first", async () => {
-  expect((await schedule()).started).toEqual([]);
-  await setTranscriptionEngine(db, "worker");
-  expect((await schedule()).started).toEqual([youtubeId]);
-
+/**
+ * Claims the queued recording, saves its worker transcript, and returns what
+ * the meeting now shows.
+ * @returns The meeting's transcripts.
+ */
+async function saveWorkerTranscript(): ReturnType<
+  typeof getMeetingTranscripts
+> {
   await claimWorkerJob(db, "w-captioned", now);
   await saveMachineTranscript(
     { db, now: () => now },
@@ -111,7 +105,29 @@ it("lets a worker transcribe captioned recordings while cloud engines stay capti
       segments: [{ start: 0, text: "Machine transcript." }],
     },
   );
-  const transcripts = await getMeetingTranscripts(db, meetingId);
+  return await getMeetingTranscripts(db, meetingId);
+}
+
+beforeEach(async () => {
+  await dispose?.();
+  ({ db, dispose } = await createTestDatabase());
+  await db
+    .updateTable("artifact")
+    .set({ extras: JSON.stringify({ youtubeId }) })
+    .where("id", "=", videoId)
+    .execute();
+});
+
+afterAll(async () => {
+  await dispose?.();
+});
+
+it("lets a worker transcribe platform captions while cloud engines stay captions-first", async () => {
+  await addCaptions("platform_captions");
+  expect((await schedule()).started).toEqual([]);
+  await setTranscriptionEngine(db, "worker");
+  expect((await schedule()).started).toEqual([youtubeId]);
+  const transcripts = await saveWorkerTranscript();
   expect(transcripts).toHaveLength(2);
   expect(transcripts).toEqual(
     expect.arrayContaining([
@@ -122,4 +138,18 @@ it("lets a worker transcribe captioned recordings while cloud engines stay capti
       }),
     ]),
   );
+});
+
+it("lets a worker transcribe the Archive's automatic captions while cloud engines stay captions-first", async () => {
+  await addCaptions("machine");
+  expect((await schedule()).started).toEqual([]);
+  await setTranscriptionEngine(db, "worker");
+  expect((await schedule()).started).toEqual([youtubeId]);
+
+  expect(await saveWorkerTranscript()).toEqual([
+    expect.objectContaining({
+      origin: "machine",
+      model: "mlx-community/cohere-transcribe-2.0-8bit",
+    }),
+  ]);
 });

@@ -157,7 +157,12 @@ export function archiveCaptions(): TargetedTranscriptionDeps["fetch"] {
     }
     if (url === "https://archive.org/metadata/item-1") {
       return Promise.resolve(
-        Response.json({ files: [{ name: "captions.en.vtt" }] }),
+        Response.json({
+          files: [
+            { name: "captions.en.vtt" },
+            { name: "audio.mp3", size: "3000", length: "00:30" },
+          ],
+        }),
       );
     }
     if (url === "https://archive.org/download/item-1/captions.en.vtt") {

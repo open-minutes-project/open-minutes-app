@@ -112,4 +112,3 @@ def test_all_commands_are_available() -> None:
     assert result.exit_code == 0
     for command in ("setup", "run", "status", "logs", "uninstall"):
         assert command in result.output
-

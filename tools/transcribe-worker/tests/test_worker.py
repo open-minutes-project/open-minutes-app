@@ -265,4 +265,3 @@ def test_idle_wait_and_words_to_lines() -> None:
             {"word": "Next", "start": 3.0, "end": 3.5},
         ]
     ) == [(0.0, "Hello world."), (3.0, "Next")]
-

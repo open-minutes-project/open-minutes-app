@@ -12,7 +12,7 @@ import {
 } from "@pma/db/testing";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
-import { normalizeDeviceTokenRequest } from "./device-authorization-errors.ts";
+import { normalizeDeviceTokenRequest } from "./device-authorization-http.ts";
 import {
   approveTranscriptionDeviceRequest,
   denyTranscriptionDeviceRequest,
@@ -162,6 +162,7 @@ test("approves a pending worker code so the CLI can exchange it", async () => {
   await expect(decide("approve", code.user_code)).rejects.toMatchObject({
     statusCode: 409,
     code: "already_processed",
+    deviceStatus: "approved",
   });
   const token = await pollToken(code.device_code);
   expect(token.status).toBe(200);

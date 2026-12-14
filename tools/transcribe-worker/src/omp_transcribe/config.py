@@ -150,4 +150,3 @@ def save_config(path: Path, config: WorkerConfig) -> None:
         os.chmod(path, 0o600)
     finally:
         temp.unlink(missing_ok=True)
-

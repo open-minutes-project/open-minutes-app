@@ -183,4 +183,3 @@ def uninstall() -> None:
 
 
 __all__ = ["app"]
-

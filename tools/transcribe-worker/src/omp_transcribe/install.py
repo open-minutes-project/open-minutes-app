@@ -277,4 +277,3 @@ def remove_install(paths: LocalPaths) -> None:
     """Removes the stable virtual environment and non-secret config."""
     if paths.app_dir.exists():
         shutil.rmtree(paths.app_dir)
-

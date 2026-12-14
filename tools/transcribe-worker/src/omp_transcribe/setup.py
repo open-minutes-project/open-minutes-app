@@ -227,4 +227,3 @@ __all__ = [
     "status_report",
     "uninstall_worker",
 ]
-

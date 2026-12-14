@@ -76,7 +76,7 @@ def test_keychain_passes_token_only_on_stdin() -> None:
         "-w",
     ]
     assert worker_token not in " ".join(command)
-    assert kwargs["input"] == f"{worker_token}\n"
+    assert kwargs["input"] == f"{worker_token}\n{worker_token}\n"
     assert kwargs["start_new_session"] is True
 
 
@@ -94,4 +94,3 @@ def test_keychain_missing_item_and_errors() -> None:
         Keychain(runner=denied).get()
     with pytest.raises(KeychainError, match="save"):
         Keychain(runner=denied).set("omtw_secret")
-

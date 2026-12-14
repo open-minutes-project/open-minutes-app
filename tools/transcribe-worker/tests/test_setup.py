@@ -328,4 +328,3 @@ def test_uninstall_stops_and_removes_local_state_and_credential(tmp_path: Path) 
     assert not paths.launch_agent.exists()
     assert wallet.token is None
     assert paths.log_file.exists()
-
