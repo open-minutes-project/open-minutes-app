@@ -1,0 +1,40 @@
+-- A machine transcript of the seeded Clackamas County business meeting's
+-- recording, applied to the local database before end-to-end tests only.
+-- Production gets transcripts from imports, never from this file.
+INSERT
+OR IGNORE INTO artifact (id, meeting_id, type, title, origin, extras)
+VALUES
+  (
+    'artifact_01m9nx1hnvfzzzzzzzzzzzzzzz',
+    'meeting_01m9nx1hnafqv8dves3c34zq0m',
+    'transcript',
+    'Transcript',
+    'machine',
+    '{"youtubeId":"WihTFpJ9XLA"}'
+  );
+
+INSERT
+OR IGNORE INTO artifact_version (
+  id,
+  artifact_id,
+  source_url,
+  retrieved_at,
+  media_type
+)
+VALUES
+  (
+    'artifact_version_01m9nx1hnvfzzzzzzzzzzzzzzz',
+    'artifact_01m9nx1hnvfzzzzzzzzzzzzzzz',
+    'https://archive.org/download/example/example.mp3',
+    '2026-12-04T09:00:00Z',
+    'text/vtt'
+  );
+
+INSERT
+OR IGNORE INTO transcript (artifact_id, artifact_version_id, segments)
+VALUES
+  (
+    'artifact_01m9nx1hnvfzzzzzzzzzzzzzzz',
+    'artifact_version_01m9nx1hnvfzzzzzzzzzzzzzzz',
+    '[[0,"Good morning. This business meeting of the Board of County Commissioners will come to order."],[4000,"Would the clerk please call the roll?"],[65000,"We will now take up the intergovernmental agreement amendment with the housing authority."],[130000,"Is there a motion? It is moved and seconded. All in favor? The motion carries."]]'
+  );

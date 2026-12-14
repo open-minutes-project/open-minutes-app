@@ -11,7 +11,7 @@ test("a body page lists its meetings and links to them", async ({ page }) => {
   const row = past.getByRole("row", { name: /December 3, 2026/u });
   await expect(row).toContainText("Business Meeting");
   await expect(row).toContainText("Held");
-  await expect(row).toContainText("Agenda, Minutes, Video");
+  await expect(row).toContainText("Transcript, Agenda, Minutes, Video");
   await row.getByRole("link", { name: "December 3, 2026" }).click();
   await expect(page).toHaveURL(meetingPath);
 });
@@ -38,7 +38,7 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
     "WES Board of Directors",
   ]);
 
-  const records = page.getByRole("table", { name: "Records" });
+  const records = page.getByTestId("records");
   await expect(
     records.getByRole("link", { name: /Draft minutes/u }),
   ).toHaveAttribute("href", /#minutes$/u);
@@ -59,6 +59,39 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
       name: /Z0155-26\.pdf \(PDF, docs\.clackamas\.us\)/u,
     }),
   ).toBeVisible();
+});
+
+test("the transcript comes first, each paragraph playing the recording", async ({
+  page,
+}) => {
+  await page.goto(meetingPath);
+  const main = page.locator(".meeting-layout__main");
+  await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText(
+    "Transcript",
+  );
+  const transcript = page.locator("#transcript");
+  await expect(transcript).toContainText("Computer transcript");
+  await expect(transcript).toContainText("The minutes are the official record");
+  await expect(
+    transcript.getByRole("link", { name: /^Play the recording from 1:05$/u }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=WihTFpJ9XLA&t=65s",
+  );
+  await expect(transcript).toContainText("The motion carries.");
+  // Shown once, not repeated among the other records.
+  await expect(page.getByTestId("records")).not.toContainText("transcript");
+});
+
+test("old transcript links and search hits open the meeting's transcript", async ({
+  page,
+}) => {
+  await page.goto("/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/transcript");
+  await expect(page).toHaveURL(`${meetingPath}#transcript`);
+  await page.goto("/search?q=seconded&type=transcript");
+  const results = page.getByRole("list", { name: /results? for/u });
+  await results.getByRole("link", { name: "Transcript", exact: true }).click();
+  await expect(page).toHaveURL(`${meetingPath}#transcript`);
 });
 
 test.describe("in a British English browser", () => {

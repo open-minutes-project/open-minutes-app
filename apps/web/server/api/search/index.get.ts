@@ -65,7 +65,7 @@ export default defineEventHandler(async (event) => {
       const transcript = r.artifactType === "transcript";
       return Object.assign(r, {
         path: transcript
-          ? `/meetings/${r.meeting.id}/transcript`
+          ? `${meeting}#transcript`
           : anchor
             ? `${meeting}#${anchor}`
             : meeting,

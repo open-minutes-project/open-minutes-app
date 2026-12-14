@@ -89,8 +89,12 @@ function meetingRows(list: typeof meetings.value.upcoming) {
     status: m.status,
     closed: m.closed,
     past: new Date(m.startAt) < now,
+    // The transcript is each meeting's main record, so it's named first.
     records: m.artifactTypes
       .filter((t) => t !== "attachment")
+      .toSorted(
+        (a, b) => Number(b === "transcript") - Number(a === "transcript"),
+      )
       .map((t) => artifactTypeLabels[t])
       .join(", "),
   }));

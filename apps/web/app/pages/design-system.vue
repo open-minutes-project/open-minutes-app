@@ -244,6 +244,34 @@ const rows: {
     ]"
   />
 
+  <MeetingTranscript
+    :transcripts="[
+      {
+        artifactId: 'example-transcript',
+        title: null,
+        origin: 'machine',
+        sourceUrl: 'https://archive.org/download/example/example.mp3',
+        retrievedAt: '2026-12-04T17:00:00Z',
+        passages: [
+          {
+            start: 0,
+            text: 'Good morning. This meeting will come to order.',
+            href: 'https://www.youtube.com/watch?v=example&t=0s',
+          },
+          {
+            start: 65000,
+            text: 'Is there a motion? The motion carries.',
+            href: 'https://www.youtube.com/watch?v=example&t=65s',
+          },
+        ],
+      },
+    ]"
+    time-zone="America/Los_Angeles"
+    :past="true"
+    :recorded="true"
+    path="/design-system"
+  />
+
   <h2>Press coverage</h2>
   <p>
     News articles linked to a meeting, body or person, set apart from official
