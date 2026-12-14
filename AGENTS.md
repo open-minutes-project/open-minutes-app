@@ -75,15 +75,16 @@ same on every push.
   source's failure alert and emails the admins. The same cron queues the
   transcript work (`src/transcripts-run.ts`): the NCSD recordings backfill from
   DistrictView (`src/districtview.ts`; its video list is committed in `data/`,
-  unmatched videos listed at `/admin/backfill`), a caption lookup
-  (`src/captions.ts`) that imports Internet Archive captions as transcripts,
-  then Whisper jobs for recordings without any, within the minutes budget in
-  `wrangler.jsonc` (`src/whisper-schedule.ts`; one Workflow step per audio chunk
-  in `src/transcribe-workflow.ts`). Sources (plugin, settings, date limits) and
-  their body mappings are rows in `source` and `source_body`, added by migration
-  like other seed data; `src/sources.test.ts` checks each against its plugin's
-  settings schema. Tests use `src/test-harness.ts` (in-memory D1 and R2, example
-  plugin fixtures).
+  with `ncsd-channel-2026.json` for the streams between DistrictView's end and
+  the channel feed's reach, unmatched videos listed at `/admin/backfill`), a
+  caption lookup (`src/captions.ts`) that imports Internet Archive captions as
+  transcripts, then Whisper jobs for recordings without any, within the minutes
+  budget in `wrangler.jsonc` (`src/whisper-schedule.ts`; one Workflow step per
+  audio chunk in `src/transcribe-workflow.ts`). Sources (plugin, settings, date
+  limits) and their body mappings are rows in `source` and `source_body`, added
+  by migration like other seed data; `src/sources.test.ts` checks each against
+  its plugin's settings schema. Tests use `src/test-harness.ts` (in-memory D1
+  and R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations

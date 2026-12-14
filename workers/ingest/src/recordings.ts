@@ -110,13 +110,13 @@ export function parseFeed(xml: string): FeedVideo[] {
 }
 
 /**
- * Reads a date such as "November 19, 2026" from a title.
+ * Reads a date such as "November 19, 2026" (comma optional) from a title.
  * @param title The title.
  * @returns The date as `YYYY-MM-DD`, or undefined when there is none.
  */
 export function dateInTitle(title: string): string | undefined {
   const match = new RegExp(
-    `(${months.join("|")}) (\\d{1,2}), (\\d{4})`,
+    `(${months.join("|")}) (\\d{1,2}),? (\\d{4})`,
     "u",
   ).exec(title);
   if (match === null) return undefined;

@@ -22,7 +22,13 @@ import {
   type BackfillVideoRow,
 } from "@pma/db";
 
-import { DATASET, NCSD_JURISDICTION, videos } from "./districtview-data.ts";
+import {
+  DATASET,
+  LISTING_DATASET,
+  listingVideos,
+  NCSD_JURISDICTION,
+  videos,
+} from "./districtview-data.ts";
 import {
   importTranscripts,
   type TranscriptImportDeps,
@@ -90,7 +96,8 @@ function window(
 }
 
 /**
- * Matches every unmatched video, adding video artifacts for new matches.
+ * Matches every unmatched video of every dataset, adding video artifacts for
+ * new matches.
  * @param db The database.
  * @param now The current time.
  * @returns How many matched and how many are still unmatched.
@@ -100,7 +107,7 @@ async function matchVideos(
   now: Date,
 ): Promise<{ matched: number; unmatched: number }> {
   const result = { matched: 0, unmatched: 0 };
-  for (const video of await listUnmatchedBackfill(db, DATASET)) {
+  for (const video of await listUnmatchedBackfill(db)) {
     const [from, to] = window(video);
     // oxlint-disable-next-line no-await-in-loop -- about 140 small queries, once a run
     const meetings = await listJurisdictionMeetings(
@@ -121,7 +128,7 @@ async function matchVideos(
           youtubeId: video.youtube_id,
           title: video.title,
           published: video.published_at,
-          via: DATASET,
+          via: video.dataset,
         },
         now,
       );
@@ -150,6 +157,13 @@ export async function runDistrictViewBackfill(
     .executeTakeFirst();
   if (!jurisdiction) return { matched: 0, unmatched: 0, transcripts: 0 };
   await addBackfillVideos(deps.db, DATASET, NCSD_JURISDICTION, videos, now);
+  await addBackfillVideos(
+    deps.db,
+    LISTING_DATASET,
+    NCSD_JURISDICTION,
+    listingVideos,
+    now,
+  );
   const matches = await matchVideos(deps.db, now);
   return { ...matches, transcripts: await importTranscripts(deps) };
 }
