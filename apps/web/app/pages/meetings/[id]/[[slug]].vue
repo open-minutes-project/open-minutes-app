@@ -350,10 +350,8 @@ onMounted(() => {
         <MeetingTranscript
           :transcripts="meeting.transcripts"
           :time-zone="meeting.timeZone"
-          :past="isPast"
-          :recorded="recorded"
+          :status="meeting.transcript"
           :path="meeting.path"
-          :find="typeof route.query.find === 'string' ? route.query.find : ''"
         />
       </div>
 
