@@ -29,55 +29,82 @@ export interface TargetSummary {
 }
 
 /**
+ * Names a meeting and gives its page and the fields a proposal may change.
+ * @param event The current request.
+ * @param id The meeting.
+ * @returns Its summary; undefined when it's gone.
+ */
+async function describeMeeting(
+  event: H3Event,
+  id: string,
+): Promise<TargetSummary | undefined> {
+  const row = await useDb(event)
+    .selectFrom("meeting")
+    .select(["id", "title", "start_at", "time_zone", "status", "location"])
+    .where("id", "=", id)
+    .executeTakeFirst();
+  if (!row) return undefined;
+  return {
+    label: row.title,
+    path: meetingPath({
+      id: row.id,
+      title: row.title,
+      startAt: row.start_at,
+      timeZone: row.time_zone,
+    }),
+    timeZone: row.time_zone,
+    current: {
+      title: row.title,
+      status: row.status,
+      start_at: row.start_at,
+      location: row.location,
+    },
+  };
+}
+
+/**
+ * Names a public body or place and gives its page.
+ * @param event The current request.
+ * @param table `body` or `jurisdiction`; undefined for anything else.
+ * @param id Its TypeID.
+ * @returns Its summary; undefined when it's gone.
+ */
+async function describeNamed(
+  event: H3Event,
+  table: "body" | "jurisdiction" | undefined,
+  id: string,
+): Promise<TargetSummary | undefined> {
+  if (!table) return;
+  const row = await useDb(event)
+    .selectFrom(table)
+    .select(["id", "name"])
+    .where("id", "=", id)
+    .executeTakeFirst();
+  if (!row) return undefined;
+  return {
+    label: row.name,
+    path: table === "body" ? bodyPath(row) : jurisdictionPath(row),
+    timeZone: null,
+    current: {},
+  };
+}
+
+/**
  * Names the record a proposal is about and gives its page.
  * @param event The current request.
- * @param targetId A meeting or body TypeID.
- * @returns Its label and path; undefined when it's gone.
+ * @param targetId A meeting, body or place TypeID.
+ * @returns Its label and path; undefined when it's gone or empty.
  */
-export async function describeProposalTarget(
+export function describeProposalTarget(
   event: H3Event,
   targetId: string,
 ): Promise<TargetSummary | undefined> {
-  const db = useDb(event);
-  if (parseTypeId(targetId, "meeting")) {
-    const row = await db
-      .selectFrom("meeting")
-      .select(["id", "title", "start_at", "time_zone", "status", "location"])
-      .where("id", "=", targetId)
-      .executeTakeFirst();
-    if (!row) return undefined;
-    return {
-      label: row.title,
-      path: meetingPath({
-        id: row.id,
-        title: row.title,
-        startAt: row.start_at,
-        timeZone: row.time_zone,
-      }),
-      timeZone: row.time_zone,
-      current: {
-        title: row.title,
-        status: row.status,
-        start_at: row.start_at,
-        location: row.location,
-      },
-    };
-  }
+  if (parseTypeId(targetId, "meeting")) return describeMeeting(event, targetId);
   if (parseTypeId(targetId, "body")) {
-    const row = await db
-      .selectFrom("body")
-      .select(["id", "name"])
-      .where("id", "=", targetId)
-      .executeTakeFirst();
-    if (!row) return undefined;
-    return {
-      label: row.name,
-      path: bodyPath(row),
-      timeZone: null,
-      current: {},
-    };
+    return describeNamed(event, "body", targetId);
   }
-  return undefined;
+  const isPlace = parseTypeId(targetId, "jurisdiction") !== undefined;
+  return describeNamed(event, isPlace ? "jurisdiction" : undefined, targetId);
 }
 
 /**
@@ -127,7 +154,8 @@ async function emailDecision(
 
 /**
  * Builds the statements that apply an approved proposal: a meeting change as
- * the proposer's, locked against imports; a news article added in their name.
+ * the proposer's, locked against imports; a news article, record link or
+ * recording channel added in their name.
  * @param event The current request.
  * @param proposal The proposal.
  * @param actor The admin approving it.
@@ -141,6 +169,9 @@ async function buildApproval(
   now: string,
 ): Promise<CompiledQuery[] | undefined> {
   const db = useDb(event);
+  if (["record", "channel", "place"].includes(proposal.kind)) {
+    return buildAdditionApproval(event, proposal, actor, now);
+  }
   if (proposal.kind === "meeting") {
     return buildMeetingEdit(
       db,

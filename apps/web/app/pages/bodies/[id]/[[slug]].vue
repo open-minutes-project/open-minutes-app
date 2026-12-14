@@ -336,7 +336,7 @@ function nameSpan(name: {
     <p v-else>We haven't recorded which law applies to it yet.</p>
 
     <PressCoverage :about="body.id" />
-    <ContributeLinks :about="body.id" />
+    <ContributeLinks :about="body.id" kind="body" />
   </template>
 </template>
 

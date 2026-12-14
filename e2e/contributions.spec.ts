@@ -3,17 +3,31 @@
  * link and asks to contribute, an admin promotes them, they suggest a change,
  * and the admin approves it. Runs in order, since each step needs the last.
  */
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 
 import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
 
 const meetingId = "meeting_01m9nx1hnafqv8dves3c34zq0m";
 const meetingPath = `/meetings/${meetingId}/business-meeting-2026-12-03`;
+const bodyPath =
+  "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners";
+const placePath =
+  "/jurisdictions/jurisdiction_01m9nvzyrmf25txmqrqmgdywqe/clackamas-county";
+const channelId = `UCe2e${String(Date.now()).padStart(19, "0")}`;
 const originalLocation = "2051 Kaen Road #409, Oregon City";
 // A new address each run, so per-address sign-in limits never carry over.
 const email = `e2e-reader-${Date.now()}@example.org`;
 
 test.describe.configure({ mode: "serial" });
+
+/** The contributor's cookies, kept so later steps skip the per-address sign-in limit. */
+let contributorState: Awaited<ReturnType<BrowserContext["storageState"]>>;
 
 /**
  * Signs in by email link. The e2e server keeps links instead of sending
@@ -123,9 +137,77 @@ test("a contributor suggests a change, and it waits for review", async ({
   await expect(
     page.getByRole("definition").filter({ hasText: originalLocation }),
   ).toBeVisible();
+  contributorState = await page.context().storageState();
 });
 
-test("an admin approves it, and the meeting shows the correction", async ({
+/**
+ * Opens a page signed in as the contributor.
+ * @param browser The browser.
+ * @returns The page.
+ */
+async function asContributor(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ storageState: contributorState });
+  return context.newPage();
+}
+
+test("a contributor suggests a missing record", async ({ browser }) => {
+  const page = await asContributor(browser);
+  await page.goto(meetingPath);
+  await page.getByRole("link", { name: "Suggest a missing record" }).click();
+  await expectAccessible(page);
+  await page.getByLabel("What is it?").selectOption("minutes");
+  await page
+    .getByLabel("Web address")
+    .fill("https://example.org/e2e-minutes.pdf");
+  await page.getByLabel("Where did you find it?").fill("The clerk's page.");
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(page.getByText("Your suggestion was sent")).toBeVisible();
+});
+
+test("a contributor suggests a recording channel", async ({ browser }) => {
+  const page = await asContributor(browser);
+  const handle = await page.request.post("/proposals/channel", {
+    form: {
+      about: "body_01m9nvzyrnf25txmtaj79548ze",
+      channel: "https://www.youtube.com/@nope",
+      titleIncludes: "",
+      reason: "Their site links it.",
+    },
+    maxRedirects: 0,
+  });
+  expect(handle.headers().location).toContain("error=channel");
+
+  await page.goto(bodyPath);
+  await page.getByRole("link", { name: "Suggest a recording channel" }).click();
+  await expectAccessible(page);
+  await page
+    .getByLabel("YouTube channel")
+    .fill(`https://www.youtube.com/channel/${channelId}`);
+  await page
+    .getByLabel("How do you know it's theirs?")
+    .fill("Their site links it.");
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(page.getByText("Your suggestion was sent")).toBeVisible();
+});
+
+test("a contributor suggests a public body", async ({ browser }) => {
+  const page = await asContributor(browser);
+  await page.goto(placePath);
+  await page.getByRole("link", { name: "Suggest a public body" }).click();
+  await expectAccessible(page);
+  await page.getByLabel("Name").fill("E2E Water District");
+  await page.getByLabel("Website").fill("https://example.org/water");
+  await page
+    .getByLabel("Anything else we should know?")
+    .fill("Agendas are on its website.");
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(page.getByText("Suggestion sent")).toBeVisible();
+  await expect(
+    page.getByRole("rowheader", { name: /Public body or place/u }),
+  ).toHaveCount(1);
+});
+
+test("an admin approves the change and handles the report", async ({
   page,
 }) => {
   await signInAsAdmin(page, "/review");
@@ -139,7 +221,34 @@ test("an admin approves it, and the meeting shows the correction", async ({
     .getByRole("article")
     .filter({ hasText: "The video link is broken." });
   await report.getByRole("button", { name: "Mark as handled" }).click();
+});
 
+test("an admin decides the other suggestions", async ({ page }) => {
+  await signInAsAdmin(page, "/review");
+  const channel = page.getByRole("article").filter({ hasText: channelId });
+  await channel.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Approved and applied")).toBeVisible();
+  const record = page
+    .getByRole("article")
+    .filter({ hasText: "e2e-minutes.pdf" });
+  await record
+    .getByLabel("Note (optional)")
+    .fill("Not this meeting's minutes.");
+  await record.getByRole("button", { name: "Reject" }).click();
+  await expect(page.getByText("Rejected", { exact: true })).toBeVisible();
+  const place = page
+    .getByRole("article")
+    .filter({ hasText: "E2E Water District" });
+  await expect(
+    place.getByRole("link", { name: "Add a government" }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await place.getByRole("button", { name: "Reject" }).click();
+  await expect(page.getByText("Say why it's rejected")).toBeVisible();
+});
+
+test("the meeting shows the approved correction", async ({ page }) => {
+  await signInAsAdmin(page, "/review");
   await page.goto(meetingPath);
   await expect(
     page.getByRole("definition").filter({ hasText: "Room 1" }),
@@ -155,4 +264,12 @@ test("an admin approves it, and the meeting shows the correction", async ({
   await page.getByLabel("Where (optional)").fill(originalLocation);
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("The change is live")).toBeVisible();
+});
+
+test("the admin security page offers a second sign-in step", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "/admin/security");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expectAccessible(page);
 });

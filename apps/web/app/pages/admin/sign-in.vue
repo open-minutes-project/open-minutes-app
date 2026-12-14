@@ -2,23 +2,57 @@
 const route = useRoute();
 const email = ref("");
 const password = ref("");
+const code = ref("");
 const error = ref("");
 const pending = ref(false);
+/** Set once the password is right and a second factor is needed. */
+const needsCode = ref(false);
+const useBackup = ref(false);
 
 useHead({
   title: "Sign in",
   meta: [{ name: "robots", content: "noindex" }],
 });
 
+/** Checks the second factor, then continues to the admin page asked for. */
+async function verifyCode(): Promise<void> {
+  pending.value = true;
+  error.value = "";
+  try {
+    await $fetch(
+      useBackup.value
+        ? "/api/auth/two-factor/verify-backup-code"
+        : "/api/auth/two-factor/verify-totp",
+      { method: "POST", body: { code: code.value.replaceAll(/\s/gu, "") } },
+    );
+    await navigateTo(afterSignInPath(route.query.next));
+  } catch (caught) {
+    const status = (caught as { statusCode?: number }).statusCode;
+    error.value =
+      status === 429
+        ? "Too many attempts. Wait a minute and try again."
+        : "That code didn't work. Check it and try again.";
+  } finally {
+    pending.value = false;
+  }
+}
+
 /** Signs in with Better Auth, then continues to the admin page asked for. */
 async function signIn(): Promise<void> {
   pending.value = true;
   error.value = "";
   try {
-    await $fetch("/api/auth/sign-in/email", {
-      method: "POST",
-      body: { email: email.value, password: password.value },
-    });
+    const result = await $fetch<{ twoFactorRedirect?: boolean }>(
+      "/api/auth/sign-in/email",
+      {
+        method: "POST",
+        body: { email: email.value, password: password.value },
+      },
+    );
+    if (result.twoFactorRedirect) {
+      needsCode.value = true;
+      return;
+    }
     await navigateTo(afterSignInPath(route.query.next));
   } catch (caught) {
     const status = (caught as { statusCode?: number }).statusCode;
@@ -36,7 +70,28 @@ async function signIn(): Promise<void> {
   <PageHeading title="Sign in">
     <p>For the site's admin. There's no public sign-up.</p>
   </PageHeading>
-  <form class="sign-in" @submit.prevent="signIn">
+  <form v-if="needsCode" class="sign-in" @submit.prevent="verifyCode">
+    <div class="sign-in__field">
+      <label for="code">{{
+        useBackup ? "Backup code" : "Code from your authenticator app"
+      }}</label>
+      <input
+        id="code"
+        v-model="code"
+        :inputmode="useBackup ? 'text' : 'numeric'"
+        autocomplete="one-time-code"
+        required
+      />
+    </div>
+    <p v-if="error" role="alert" class="sign-in__error">{{ error }}</p>
+    <button type="submit" class="button" :disabled="pending">Continue</button>
+    <p>
+      <button type="button" class="link-button" @click="useBackup = !useBackup">
+        {{ useBackup ? "Use the app's code" : "Use a backup code instead" }}
+      </button>
+    </p>
+  </form>
+  <form v-else class="sign-in" @submit.prevent="signIn">
     <div class="sign-in__field">
       <label for="email">Email</label>
       <input
@@ -63,6 +118,16 @@ async function signIn(): Promise<void> {
 </template>
 
 <style scoped>
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .sign-in {
   max-width: 26rem;
   padding: var(--space-3);

@@ -14,7 +14,19 @@ export const proposalKindLabels: Record<string, string> = {
   meeting: "Change to meeting details",
   press: "News article",
   report: "Problem report",
+  record: "Missing record",
+  channel: "Recording channel",
+  place: "Public body or place to add",
 };
+
+/** Records a person may add a link for; matches `LINKABLE_RECORD_TYPES`. */
+export const linkableRecordTypes = [
+  "agenda",
+  "packet",
+  "minutes",
+  "video",
+  "audio",
+] as const;
 
 export const roleLabels: Record<string, string> = {
   reader: "Reader",

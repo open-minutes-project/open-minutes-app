@@ -10,6 +10,7 @@ export * from "./accounts.ts";
 export * from "./artifacts.ts";
 export * from "./audit.ts";
 export * from "./body-detail.ts";
+export * from "./contributed-records.ts";
 export * from "./coverage.ts";
 export * from "./coverage-assess.ts";
 export * from "./document-cache.ts";

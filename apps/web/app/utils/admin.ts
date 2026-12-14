@@ -35,6 +35,9 @@ export function isSignedInPath(path: string): boolean {
     path === "/account" ||
     path === "/report" ||
     path === "/press/suggest" ||
+    path === "/records/suggest" ||
+    path === "/recordings/suggest" ||
+    path === "/places/suggest" ||
     /^\/meetings\/[^/]+\/suggest$/u.test(path)
   );
 }

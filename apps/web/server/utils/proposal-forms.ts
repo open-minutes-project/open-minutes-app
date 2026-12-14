@@ -87,3 +87,36 @@ const fieldMessages: Record<string, string> = {
   evidence: "Enter a link starting with https://",
   note: "Describe the problem",
 };
+
+/**
+ * Sends a form back to its page with what was typed and the fields to fix.
+ * @param event The current request.
+ * @param page The form's page, such as `/records/suggest`.
+ * @param form The posted fields.
+ * @param fields The fields with problems.
+ * @returns The redirect.
+ */
+export function backToForm(
+  event: H3Event,
+  page: string,
+  form: Record<string, string>,
+  fields: string[],
+): ReturnType<typeof sendRedirect> {
+  const query = new URLSearchParams({
+    ...form,
+    error: [...new Set(fields)].join(","),
+  });
+  return sendRedirect(event, `${page}?${query}`, 303);
+}
+
+/**
+ * The fields a failed zod check named.
+ * @param error The failed check.
+ * @param error.issues Its issues.
+ * @returns Field names.
+ */
+export function failedFields(error: {
+  issues: { path: PropertyKey[] }[];
+}): string[] {
+  return error.issues.map((i) => String(i.path[0] ?? "form"));
+}

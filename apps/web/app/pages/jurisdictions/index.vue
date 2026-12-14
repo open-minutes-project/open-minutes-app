@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { can } = useViewer();
 const route = useRoute();
 
 const { data: jurisdictions } = await useFetch("/api/jurisdictions", {
@@ -95,6 +96,10 @@ const filtered = computed(() => Boolean(find.value || kind.value));
     </template>
   </DataTable>
   <p v-else>No places match. Try fewer words.</p>
+  <p v-if="can('propose')">
+    Missing a place?
+    <NuxtLink to="/places/suggest">Suggest a place</NuxtLink>
+  </p>
 </template>
 
 <style scoped>

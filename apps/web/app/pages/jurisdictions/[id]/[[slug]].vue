@@ -90,5 +90,6 @@ const columns = [
       </template>
     </DataTable>
     <p v-else>We don't follow any of its public bodies yet.</p>
+    <ContributeLinks :about="jurisdiction.id" kind="place" />
   </template>
 </template>

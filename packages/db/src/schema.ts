@@ -9,6 +9,7 @@ import type {
   AuthAccountTable,
   AuthRateLimitTable,
   AuthSessionTable,
+  AuthTwoFactorTable,
   AuthUserTable,
   AuthVerificationTable,
   ProposalTable,
@@ -227,6 +228,7 @@ export interface Database {
   audit_event: AuditEventTable;
   auth_user: AuthUserTable;
   auth_session: AuthSessionTable;
+  auth_two_factor: AuthTwoFactorTable;
   auth_account: AuthAccountTable;
   auth_verification: AuthVerificationTable;
   auth_rate_limit: AuthRateLimitTable;

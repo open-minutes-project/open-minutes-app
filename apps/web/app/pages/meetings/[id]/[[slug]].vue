@@ -203,7 +203,7 @@ const agenda = computed<AgendaEntry[]>(() => {
           :corrections="meeting.corrections"
           :time-zone="meeting.timeZone"
         />
-        <ContributeLinks :about="meeting.id" meeting />
+        <ContributeLinks :about="meeting.id" kind="meeting" />
       </aside>
       <div class="meeting-layout__main">
         <DataTable

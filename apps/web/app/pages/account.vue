@@ -27,6 +27,9 @@ const whyError = computed(() =>
       <p>An admin will look at it and email you.</p>
     </StatusNotice>
     <StatusNotice v-if="route.query.saved" title="Saved" />
+    <StatusNotice v-if="route.query.sent === 'place'" title="Suggestion sent">
+      <p>An admin will look at it. It's listed below.</p>
+    </StatusNotice>
 
     <h2 id="alerts">Your email updates</h2>
     <template v-if="account.alerts.length">
@@ -92,7 +95,7 @@ const whyError = computed(() =>
     <template v-if="account.proposals.length || account.canPropose">
       <h2 id="suggestions">Your suggestions and reports</h2>
       <p v-if="!account.proposals.length">
-        None yet. Look for "Suggest a change" on meeting pages.
+        None yet. Look for "Improve this page" at the foot of meeting pages.
       </p>
       <DataTable
         v-else

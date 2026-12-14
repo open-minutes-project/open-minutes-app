@@ -181,12 +181,24 @@ us, without making volunteers public.
    the audit trail, the "Corrected" history and rate limits. **Built.**
 3. Record links, public bodies and places, recording channels.
 
+### Built in the follow-up
+
+- Proposal kinds `record` (a missing record's link, added as a hand-entered
+  artifact with no owning source), `channel` (a body's YouTube channel, added as
+  a `recording_channel` row) and `place` (a public body or place to cover).
+  Admins add records and channels at once; a place always waits in review, since
+  setting one up is an admin's job at `/admin/governments/new`.
+- Admins never get sign-in links, and can turn on a second factor (TOTP with
+  backup codes) at `/admin/security`; once on, a password alone doesn't sign
+  them in.
+- Turnstile on the email-link sign-in form. CI creates the widget and its keys
+  when it deploys; without keys (local, e2e) the check passes.
+
 ### Not built yet
 
-- Proposal kinds 2, 4 and 5 above (record links, new public bodies or places,
-  recording channels), and "Held by" corrections (which body held a meeting is a
-  relation, not a field, so it needs its own change type).
-- Turnstile, and a second factor for admins.
+- "Held by" corrections (which body held a meeting is a relation, not a field,
+  so it needs its own change type).
+- Requiring the second factor for every admin; for now the admin home asks.
 - Undoing a change from the audit trail; for now an admin edits the field back,
   which is itself recorded.
 
