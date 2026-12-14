@@ -19,8 +19,8 @@ const id = useId();
     <label :for="`${id}-email`">Email address</label>
     <p :id="`${id}-hint`" class="hint">
       We'll email you when {{ props.bodyName }} schedules a meeting or posts an
-      agenda, packet or minutes. You'll confirm first, and every email has an
-      unsubscribe link. We never show or share your address.
+      agenda, agenda packet or minutes. You'll confirm first, and every email
+      has an unsubscribe link. We never show or share your address.
     </p>
     <p v-if="props.invalid" :id="`${id}-error`" class="error">
       Enter an email address, such as name@example.com.

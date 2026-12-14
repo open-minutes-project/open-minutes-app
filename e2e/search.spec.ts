@@ -15,7 +15,7 @@ test("the form searches and filters, and results link to the meeting", async ({
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/[?&]q=bridge/u);
 
-  await page.getByLabel("Body", { exact: true }).selectOption({
+  await page.getByLabel("Held by", { exact: true }).selectOption({
     label: "Board of County Commissioners",
   });
   await page.getByLabel("Meetings from").fill("2026-12-01");
@@ -25,7 +25,7 @@ test("the form searches and filters, and results link to the meeting", async ({
   ).toBeVisible();
   // Filters keep their values on the results page.
   await expect(page.getByLabel("Search for")).toHaveValue("bridge");
-  await expect(page.getByLabel("Body", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Held by", { exact: true })).toHaveValue(
     "body_01m9nvzyrnf25txmsjrdjbrec4",
   );
 

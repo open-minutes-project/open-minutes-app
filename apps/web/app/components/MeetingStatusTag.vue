@@ -22,7 +22,7 @@ const display: Record<MeetingStatus, { label: string; tone: TagTone }> = {
 
 const tag = computed(() =>
   props.status === "scheduled" && props.past
-    ? { label: "No record it was held", tone: "gray" as const }
+    ? { label: "Not confirmed as held", tone: "gray" as const }
     : display[props.status],
 );
 </script>

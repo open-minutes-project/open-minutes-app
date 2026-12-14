@@ -34,7 +34,7 @@ interface Item {
 
 const artifactNames: Record<string, string> = {
   agenda: "Agenda",
-  packet: "Meeting packet",
+  packet: "Agenda packet",
   minutes: "Minutes",
   video: "Video recording",
   audio: "Audio recording",

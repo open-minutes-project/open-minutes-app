@@ -25,7 +25,7 @@ test("a body page lists current members, linking to each person", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Craig Roberts" }),
   ).toBeVisible();
-  const seats = page.getByRole("table", { name: "Memberships" });
+  const seats = page.getByRole("table", { name: "Serves on" });
   await expect(
     seats.getByRole("row", { name: /Board of County Commissioners/u }),
   ).toContainText("Current");

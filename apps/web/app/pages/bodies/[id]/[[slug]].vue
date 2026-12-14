@@ -7,7 +7,7 @@ const { data: body } = await useFetch(() => `/api/bodies/${route.params.id}`);
 if (!body.value) {
   throw createError({
     statusCode: 404,
-    statusMessage: "Body not found",
+    statusMessage: "Page not found",
     fatal: true,
   });
 }
@@ -54,7 +54,7 @@ const { data: members } = await useFetch(
 const memberColumns = [
   { key: "name", label: "Name" },
   { key: "role", label: "Role" },
-  { key: "onBehalfOf", label: "On behalf of" },
+  { key: "onBehalfOf", label: "Representing" },
 ];
 
 const memberRows = computed(() =>
@@ -100,12 +100,12 @@ const details = computed(() => {
   const b = body.value!;
   return [
     {
-      label: "Jurisdiction",
+      label: "Place",
       value: b.jurisdiction.name,
       to: b.jurisdiction.path,
     },
     { label: "Part of", value: b.parent?.name, to: b.parent?.path },
-    { label: "Kind", value: bodyKindLabels[b.classification] },
+    { label: "Type", value: bodyKindLabels[b.classification] },
     {
       label: "Founded",
       value: b.foundingDate ? formatDate(b.foundingDate, locale) : null,
@@ -116,14 +116,14 @@ const details = computed(() => {
     },
     {
       label: "Website",
-      value: b.url ? "Official page" : null,
+      value: b.url ? "Official website" : null,
       href: b.url ?? undefined,
     },
     {
-      label: "Last verified",
+      label: "Last checked against the official website",
       value: b.lastVerifiedAt
-        ? `${formatTimestamp(b.lastVerifiedAt, b.timeZone, locale)}, from the official source`
-        : "Not yet checked against an official source",
+        ? formatTimestamp(b.lastVerifiedAt, b.timeZone, locale)
+        : "Not yet",
     },
   ];
 });
@@ -159,7 +159,7 @@ function nameSpan(name: {
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Jurisdictions', to: '/jurisdictions' },
+        { label: 'Places', to: '/jurisdictions' },
         { label: body.jurisdiction.name, to: body.jurisdiction.path },
         { label: body.name },
       ]"
@@ -232,7 +232,7 @@ function nameSpan(name: {
         <template #cell-status="{ row }">
           <MeetingStatusTag :status="row.status" :past="row.past" />
           <template v-if="row.closed">
-            {{ " " }}<AppTag tone="red">Closed session</AppTag>
+            {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
           </template>
         </template>
         <template #cell-records="{ row }">
@@ -248,7 +248,7 @@ function nameSpan(name: {
       </p>
     </template>
 
-    <h2>Follow this body</h2>
+    <h2>Follow {{ body.name }}</h2>
     <ul class="feeds">
       <li>
         <a :href="calendarSubscribeUrl">Subscribe to its meeting calendar</a>
@@ -257,8 +257,8 @@ function nameSpan(name: {
         (iCalendar). Cancelled and rescheduled meetings update in place.
       </li>
       <li>
-        <a :href="body.feeds.news">News feed</a> (RSS) of new meetings and of
-        agendas, packets, minutes and recordings as they're found.
+        <a :href="body.feeds.news">RSS feed</a> of new meetings and of agendas,
+        agenda packets, minutes and recordings as they're found.
       </li>
     </ul>
     <h3 id="email-updates">Email updates</h3>
@@ -290,15 +290,14 @@ function nameSpan(name: {
       </ul>
     </template>
 
-    <h2>Why it's tracked</h2>
+    <h2>Why its meetings are public</h2>
     <template v-if="body.legalBasis.length">
       <p v-if="body.stateLaw">
-        The legal basis that makes this body subject to
         {{ body.stateLaw.state }}'s {{ body.stateLaw.name }} ({{
           body.stateLaw.citation
-        }}).
+        }}) applies to it because:
       </p>
-      <p v-else>The legal basis that makes this body's meetings public.</p>
+      <p v-else>Its meetings are public because:</p>
       <ul class="legal-basis">
         <li v-for="(basis, index) in body.legalBasis" :key="index">
           <strong>{{ subjectKindLabels[basis.subjectKind] }}</strong>
@@ -325,7 +324,7 @@ function nameSpan(name: {
             {{ " "
             }}<ExternalDocumentLink
               :href="basis.evidenceUrl"
-              label="Evidence"
+              label="Where this comes from"
             />
           </template>
           <span v-if="basis.verifiedAt" class="text-muted">
@@ -334,7 +333,7 @@ function nameSpan(name: {
         </li>
       </ul>
     </template>
-    <p v-else>No legal basis has been recorded for this body yet.</p>
+    <p v-else>We haven't recorded which law applies to it yet.</p>
 
     <PressCoverage :about="body.id" />
     <ContributeLinks :about="body.id" kind="body" />

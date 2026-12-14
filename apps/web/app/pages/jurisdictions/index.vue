@@ -6,13 +6,13 @@ const { data: jurisdictions } = await useFetch("/api/jurisdictions", {
   default: () => [],
 });
 
-useHead({ title: "Jurisdictions" });
+useHead({ title: "Places" });
 
 const columns = [
-  { key: "name", label: "Jurisdiction" },
-  { key: "classification", label: "Kind" },
+  { key: "name", label: "Place" },
+  { key: "classification", label: "Type" },
   { key: "divisionName", label: "Area" },
-  { key: "bodyCount", label: "Bodies", numeric: true },
+  { key: "bodyCount", label: "Public bodies", numeric: true },
 ];
 
 /**
@@ -44,10 +44,8 @@ const filtered = computed(() => Boolean(find.value || kind.value));
 </script>
 
 <template>
-  <AppBreadcrumbs
-    :items="[{ label: 'Home', to: '/' }, { label: 'Jurisdictions' }]"
-  />
-  <PageHeading title="Jurisdictions">
+  <AppBreadcrumbs :items="[{ label: 'Home', to: '/' }, { label: 'Places' }]" />
+  <PageHeading title="Places">
     <p>
       The governments whose public bodies are tracked here. Special districts
       run by another government's board are listed on their own.
@@ -84,7 +82,7 @@ const filtered = computed(() => Boolean(find.value || kind.value));
 
   <DataTable
     v-if="shown.length > 0"
-    :caption="filtered ? 'Matching places' : 'All jurisdictions'"
+    :caption="filtered ? 'Matching places' : 'All places'"
     :columns="columns"
     :rows="shown"
     row-key="id"

@@ -9,7 +9,7 @@ const { data: jurisdiction } = await useFetch(
 if (!jurisdiction.value) {
   throw createError({
     statusCode: 404,
-    statusMessage: "Jurisdiction not found",
+    statusMessage: "Page not found",
     fatal: true,
   });
 }
@@ -23,12 +23,12 @@ if (route.path !== jurisdiction.value.path) {
   });
 }
 
-useHead({ title: () => jurisdiction.value?.name ?? "Jurisdiction" });
+useHead({ title: () => jurisdiction.value?.name ?? "Place" });
 
 const details = computed(() => {
   const j = jurisdiction.value!;
   return [
-    { label: "Kind", value: jurisdictionKindLabels[j.classification] },
+    { label: "Type", value: jurisdictionKindLabels[j.classification] },
     { label: "Area", value: j.division.name },
     {
       label: "Founded",
@@ -47,8 +47,8 @@ const details = computed(() => {
 });
 
 const columns = [
-  { key: "name", label: "Body" },
-  { key: "classification", label: "Kind" },
+  { key: "name", label: "Name" },
+  { key: "classification", label: "Type" },
   { key: "parentName", label: "Part of" },
 ];
 </script>
@@ -58,7 +58,7 @@ const columns = [
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Jurisdictions', to: '/jurisdictions' },
+        { label: 'Places', to: '/jurisdictions' },
         { label: jurisdiction.name },
       ]"
     />
@@ -70,7 +70,7 @@ const columns = [
 
     <DataTable
       v-if="jurisdiction.bodies.length"
-      caption="Public bodies"
+      caption="Who meets here"
       :columns="columns"
       :rows="jurisdiction.bodies"
       row-key="id"
@@ -89,7 +89,7 @@ const columns = [
         {{ row.parentName ?? "" }}
       </template>
     </DataTable>
-    <p v-else>No public bodies are recorded for this jurisdiction yet.</p>
+    <p v-else>We don't follow any of its public bodies yet.</p>
     <ContributeLinks :about="jurisdiction.id" kind="place" />
   </template>
 </template>
