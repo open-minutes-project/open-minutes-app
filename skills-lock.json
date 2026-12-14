@@ -84,6 +84,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "playwright-cli": {
+      "commit": "08f3db174ac08d6145de6de675a1837315724b27",
+      "computedHash": "96f6387ae279535deef88f8cb397c60b5bc4a3902c7f987e1b44920f746cd277",
+      "skillPath": "skills/playwright-cli/SKILL.md",
+      "source": "microsoft/playwright-cli",
+      "sourceType": "github"
+    },
     "pr": {
       "commit": "8497ce434abe59d36dc159ef47d46b4f84912c4f",
       "computedHash": "a66195583d0f9323004cdd4da169f93449071f29023671f3e31a916e740f6861",
