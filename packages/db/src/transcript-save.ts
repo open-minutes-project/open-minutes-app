@@ -50,9 +50,10 @@ export async function sha256Hex(text: string): Promise<string> {
 }
 
 /**
- * Finds the meeting's transcript of a video, or adds one. A machine
- * transcript made again by another engine keeps its artifact, with the new
- * title and extras.
+ * Finds the meeting's transcript of a video with the same origin, or adds one.
+ * A machine transcript made again by another engine keeps its artifact, with
+ * the new title and extras; platform captions stay a separate artifact so
+ * machine text is never labeled as captions.
  * @param db The database.
  * @param video The meeting's recording.
  * @param file The transcript.
@@ -69,6 +70,7 @@ async function ensureTranscriptArtifact(
     .select(["id", "origin"])
     .where("meeting_id", "=", video.meetingId)
     .where("type", "=", "transcript")
+    .where("origin", "=", file.origin)
     .where(
       (eb) => eb.fn("json_extract", ["extras", eb.val("$.youtubeId")]),
       "=",
@@ -76,7 +78,7 @@ async function ensureTranscriptArtifact(
     )
     .executeTakeFirst();
   if (existing) {
-    if (existing.origin === "machine" && file.origin === "machine") {
+    if (file.origin === "machine") {
       await db
         .updateTable("artifact")
         .set({ title: file.title, extras })

@@ -119,7 +119,11 @@ async function queueForWorkers(
   if (room <= 0) {
     return { started: [], paused: "waiting: the worker queue is full" };
   }
-  const due = await listTranscriptionCandidates(deps.db, { now, limit: room });
+  const due = await listTranscriptionCandidates(deps.db, {
+    now,
+    limit: room,
+    includeCaptions: true,
+  });
   const started: string[] = [];
   for await (const r of withAudioInfo(deps, due, now)) {
     const recording = { ...r, audioSeconds: r.seconds };

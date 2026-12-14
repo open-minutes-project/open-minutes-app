@@ -7,9 +7,12 @@ import { getJobRun } from "./job-run-queries.ts";
 import { ACTIVE_JOB_STATUSES, type JobRun } from "./job-run-types.ts";
 import {
   getMeetingTranscriptionTarget,
+  transcriptBlocksSpeechToText,
   type MeetingTranscriptionRecording,
   type MeetingTranscriptionTarget,
 } from "./meeting-transcription-target.ts";
+import type { TranscriptionEngine } from "./schema.ts";
+import { getTranscriptionEngine } from "./transcription-admin.ts";
 
 export * from "./meeting-transcription-target.ts";
 
@@ -47,13 +50,15 @@ function audioUnavailableReason(
  * Explains why a meeting can't accept a new targeted transcription request.
  * @param target The meeting and recording facts.
  * @param latestRequest Its newest targeted request, if any.
+ * @param engine The engine new jobs will use.
  * @returns The reason, or null when a request is allowed.
  */
 function requestBlockedReason(
   target: MeetingTranscriptionTarget,
   latestRequest: JobRun | null,
+  engine: TranscriptionEngine,
 ): string | null {
-  if (target.existingTranscript) {
+  if (transcriptBlocksSpeechToText(target.existingTranscript, engine)) {
     return "This meeting already has a transcript.";
   }
   if (!target.recording) {
@@ -90,19 +95,22 @@ export async function getMeetingTranscriptionState(
 ): Promise<MeetingTranscriptionState | undefined> {
   const target = await getMeetingTranscriptionTarget(db, meetingId);
   if (!target) return undefined;
-  const latestRow = await db
-    .selectFrom("job_run")
-    .select("id")
-    .where("kind", "=", "transcription")
-    .where("target_id", "=", meetingId)
-    .orderBy("queued_at", "desc")
-    .orderBy("id", "desc")
-    .limit(1)
-    .executeTakeFirst();
+  const [engine, latestRow] = await Promise.all([
+    getTranscriptionEngine(db),
+    db
+      .selectFrom("job_run")
+      .select("id")
+      .where("kind", "=", "transcription")
+      .where("target_id", "=", meetingId)
+      .orderBy("queued_at", "desc")
+      .orderBy("id", "desc")
+      .limit(1)
+      .executeTakeFirst(),
+  ]);
   const latestRequest = latestRow
     ? ((await getJobRun(db, latestRow.id)) ?? null)
     : null;
-  const unavailableReason = requestBlockedReason(target, latestRequest);
+  const unavailableReason = requestBlockedReason(target, latestRequest, engine);
   return {
     ...target,
     meetingId,

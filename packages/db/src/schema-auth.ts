@@ -81,6 +81,20 @@ export interface AuthRateLimitTable {
   last_request: number;
 }
 
+/** A one-time Better Auth device-authorization request. */
+export interface AuthDeviceCodeTable {
+  id: string;
+  device_code: string;
+  user_code: string;
+  user_id: string | null;
+  expires_at: string;
+  status: string;
+  last_polled_at: string | null;
+  polling_interval: number | null;
+  client_id: string | null;
+  scope: string | null;
+}
+
 export type ProposalKind =
   | "meeting"
   | "press"

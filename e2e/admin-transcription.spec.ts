@@ -1,57 +1,96 @@
 import { expect, test } from "@playwright/test";
 
-import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
+import {
+  approveDevice,
+  denyDeviceCode,
+  expectDeviceApisRequireAdmin,
+  expectDeviceErrors,
+  expectDevicePageAccessible,
+  expectPendingDevicePage,
+  requestDeviceCode,
+  signInThroughDeviceFlow,
+  type AdminState,
+} from "./admin-device-helpers.ts";
+import {
+  claimAndRevokeWorker,
+  enrollDeviceWorker,
+  expectEnrolledWorkerPage,
+} from "./admin-transcription-helpers.ts";
 
-test("the worker API refuses requests without a worker token", async ({
+let adminState: AdminState;
+
+test.describe.configure({ mode: "serial" });
+
+test("worker endpoints refuse missing and invalid worker tokens", async ({
   request,
 }) => {
-  const res = await request.post("/api/transcription-worker/jobs/claim", {
-    headers: { authorization: "Bearer omtw_not-a-token" },
-  });
-  expect(res.status()).toBe(401);
+  expect((await request.get("/api/transcription-worker/status")).status()).toBe(
+    401,
+  );
+  expect(
+    (
+      await request.get("/api/transcription-worker/status", {
+        headers: { authorization: "Bearer omtw_not-a-token" },
+      })
+    ).status(),
+  ).toBe(401);
+  expect(
+    (
+      await request.post("/api/transcription-worker/jobs/claim", {
+        headers: { authorization: "Bearer not-a-worker-token" },
+      })
+    ).status(),
+  ).toBe(401);
 });
 
-test("an admin picks the engine and adds a worker that can ask for jobs", async ({
+test("an admin approves a device code, enrolls a worker, and revokes it", async ({
   page,
   request,
 }) => {
-  test.setTimeout(60_000);
-  await signInAsAdmin(page, "/admin/transcription");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Transcription" }),
-  ).toBeVisible();
-  await expectAccessible(page);
-
-  await page.getByLabel("A transcription worker, such as your own Mac").check();
-  await page.getByRole("button", { name: "Save engine" }).click();
-  await expect(page.getByTestId("transcription-status")).toContainText(
-    "New jobs now go to: A transcription worker",
+  test.setTimeout(120_000);
+  const code = await requestDeviceCode(request);
+  expect(code.verification_uri).toMatch(/\/admin\/device$/u);
+  expect(code.verification_uri_complete).toContain(
+    `user_code=${code.user_code}`,
   );
+  expect(code.expires_in).toBe(600);
+  expect(code.interval).toBe(5);
 
-  await page.getByLabel("Computer's name").fill("Test Mac");
-  await page.getByRole("button", { name: "Add worker" }).click();
-  const token = (
-    await page.getByTestId("worker-token").locator("code").last().textContent()
-  )?.trim();
-  expect(token).toMatch(/^omtw_/u);
-  await expectAccessible(page);
+  await expectDeviceApisRequireAdmin(request, code);
 
-  const claim = await request.post("/api/transcription-worker/jobs/claim", {
-    headers: { authorization: `Bearer ${token}` },
-  });
-  expect(claim.status()).toBe(204);
+  adminState = await signInThroughDeviceFlow(page, code);
+  await expectPendingDevicePage(page, code);
+  await expectDevicePageAccessible(page, code);
 
-  await page.getByRole("button", { name: "Revoke Test Mac" }).click();
-  await expect(page.getByText("Revoked", { exact: true })).toBeVisible();
-  const refused = await request.post("/api/transcription-worker/jobs/claim", {
-    headers: { authorization: `Bearer ${token}` },
-  });
-  expect(refused.status()).toBe(401);
+  const before = await page.request.get("/api/admin/transcription");
+  expect(before.ok()).toBe(true);
+  const initialEngine = ((await before.json()) as { engine: string }).engine;
+  expect(
+    (await page.request.get("/api/transcription-worker/status")).status(),
+  ).toBe(401);
 
-  // Put the engine back for other specs.
-  await page.getByLabel("Whisper on Cloudflare Workers AI").check();
-  await page.getByRole("button", { name: "Save engine" }).click();
-  await expect(page.getByTestId("transcription-status")).toContainText(
-    "Whisper",
-  );
+  await approveDevice(page);
+  const workerName = `E2E Test Mac ${Date.now()}`;
+  const worker = await enrollDeviceWorker(request, code, workerName);
+  await expectEnrolledWorkerPage(page, workerName, initialEngine);
+  try {
+    await claimAndRevokeWorker(page, request, worker);
+  } finally {
+    await page.request.put("/api/admin/transcription/engine", {
+      data: { engine: "workers-ai" },
+    });
+  }
+});
+
+test("an admin denies a device code and the worker sees access_denied", async ({
+  browser,
+  request,
+}) => {
+  await denyDeviceCode(browser, request, adminState);
+});
+
+test("the device page explains unknown, expired, and unsupported codes", async ({
+  browser,
+}) => {
+  await expectDeviceErrors(browser, adminState);
 });

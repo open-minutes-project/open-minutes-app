@@ -11,9 +11,11 @@ import {
   queueTranscriptionJob,
   recordCaptionCheck,
   startTranscriptionJob,
+  transcriptBlocksSpeechToText,
   type CaptionCheckTable,
   type Db,
   type MeetingTranscriptionRecording,
+  type TranscriptionEngine,
   type TranscriptionLimits,
 } from "@pma/db";
 import type { PluginFetch } from "@pma/source-sdk";
@@ -178,6 +180,7 @@ async function startWorkflow(
  * @param audio The Archive audio details.
  * @param jobRunId The durable job run carrying the request.
  * @param now The current time.
+ * @param engine The selected transcription engine.
  * @returns Whether an engine now owns the work, or a readable failure.
  */
 async function startEngine(
@@ -186,8 +189,8 @@ async function startEngine(
   audio: TargetAudio,
   jobRunId: string,
   now: Date,
+  engine: TranscriptionEngine,
 ): Promise<TargetedTranscriptionOutcome> {
-  const engine = await getTranscriptionEngine(deps.db);
   if (engine === "worker") {
     const recordingJob = {
       youtubeId: recording.youtubeId,
@@ -233,9 +236,15 @@ export async function runTargetedTranscription(
   jobRunId: string,
 ): Promise<TargetedTranscriptionOutcome> {
   const now = deps.now?.() ?? new Date();
-  const target = await getMeetingTranscriptionTarget(deps.db, meetingId);
+  const [target, engine] = await Promise.all([
+    getMeetingTranscriptionTarget(deps.db, meetingId),
+    getTranscriptionEngine(deps.db),
+  ]);
   if (!target) return failed("The meeting no longer exists.", "meeting");
-  if (target.existingTranscript) {
+  if (
+    target.existingTranscript &&
+    transcriptBlocksSpeechToText(target.existingTranscript, engine)
+  ) {
     return {
       status: "succeeded",
       summary: {
@@ -257,7 +266,7 @@ export async function runTargetedTranscription(
   if (existing) return existing;
   const checked = await checkTargetCaptions(deps, recording, meetingId, now);
   if (!checked.ok) return checked.failure;
-  if (checked.check.outcome === "captions") {
+  if (checked.check.outcome === "captions" && engine !== "worker") {
     return {
       status: "succeeded",
       summary: {
@@ -269,5 +278,5 @@ export async function runTargetedTranscription(
   }
   const audio = await readTargetAudio(deps.fetch, checked.check);
   if (!audio.ok) return audio.failure;
-  return await startEngine(deps, recording, audio.audio, jobRunId, now);
+  return await startEngine(deps, recording, audio.audio, jobRunId, now, engine);
 }
