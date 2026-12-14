@@ -118,6 +118,21 @@ function shouldSave(link: ArchiveLookup): boolean {
 }
 
 /**
+ * Asks for a save, turning a refusal into its reason.
+ * @param deps What the job runs against.
+ * @param url The link.
+ * @returns Null when the request was accepted, else why it wasn't.
+ */
+async function trySave(deps: WaybackDeps, url: string): Promise<string | null> {
+  try {
+    await requestArchiveSave(deps.fetch, url, deps.archiveKeys);
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+/**
  * Looks up due links' snapshots, asking for saves of the ones without.
  * @param deps What the job runs against.
  * @param now The current time.
@@ -144,22 +159,26 @@ export async function runArchiveLookups(
     try {
       // oxlint-disable-next-line no-await-in-loop -- one request at a time is polite
       const archiveUrl = await findArchiveSnapshot(deps.fetch, link.url);
-      const requested = !archiveUrl && shouldSave(link);
+      const wanted = !archiveUrl && shouldSave(link);
       // Out of saves: leave the rest due for the next run.
-      if (requested && summary.saveRequests >= saves) break;
-      if (requested) {
-        // oxlint-disable-next-line no-await-in-loop -- as above
-        await requestArchiveSave(deps.fetch, link.url, deps.archiveKeys);
-        summary.saveRequests += 1;
-      }
+      if (wanted && summary.saveRequests >= saves) break;
+      // oxlint-disable-next-line no-await-in-loop -- as above
+      const saveError = wanted ? await trySave(deps, link.url) : null;
+      const requested = wanted && saveError === null;
+      if (requested) summary.saveRequests += 1;
       // oxlint-disable-next-line no-await-in-loop -- records follow requests
       await recordArchiveLookup(
         deps.db,
         link.url,
-        { archiveUrl, requested },
+        { archiveUrl, requested, saveError },
         now.toISOString(),
       );
       if (archiveUrl) summary.archived += 1;
+      if (saveError !== null) {
+        // Refused (such as rate-limited): stop here, the rest stay due.
+        summary.errors.push({ url: link.url, message: saveError });
+        break;
+      }
     } catch (error) {
       summary.errors.push({
         url: link.url,

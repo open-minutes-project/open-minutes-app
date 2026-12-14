@@ -30,8 +30,9 @@ its audio.
 - **Retiring the bucket.** Hunter chose to delete what was stored. Before
   deleting, the ingest Worker parses the transcripts that only existed as files
   (Happy Valley's Zoom transcripts, whose recordings Zoom deletes after about a
-  year) into D1, then empties the bucket (`retire-documents.ts`). A follow-up
-  removes the binding and deletes the bucket.
+  year) into D1, then empties the bucket. Done 2026-12-14: 23 Zoom transcripts
+  saved as text, every object deleted; the binding and the bucket were then
+  removed.
 - **Audio** is still never stored: Whisper reads it in byte ranges from where
   it's published (ADR 0010 governs how it's fetched).
 

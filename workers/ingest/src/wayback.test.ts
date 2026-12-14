@@ -45,6 +45,17 @@ const network: PluginFetch = (input, init) => {
 };
 
 /**
+ * The network, except Save Page Now refuses every request.
+ * @param input The URL.
+ * @param init The request.
+ * @returns The response.
+ */
+const refusing: PluginFetch = (input, init) =>
+  String(input) === "https://web.archive.org/save"
+    ? Promise.resolve(new Response(null, { status: 429 }))
+    : network(input, init);
+
+/**
  * Adds links to check.
  * @param urls The links, with their status.
  */
@@ -139,5 +150,31 @@ describe("runArchiveLookups, limits", () => {
     expect(
       (await runArchiveLookups({ db, fetch: network }, NOW)).saveRequests,
     ).toBe(0);
+  });
+});
+
+describe("runArchiveLookups, refusals", () => {
+  it("records why a save was refused, and leaves the rest due", async () => {
+    await addLinks([
+      [PDF, "ok"],
+      ["https://city.example.gov/b.pdf", "ok"],
+    ]);
+    const summary = await runArchiveLookups({ db, fetch: refusing }, NOW);
+    expect(summary).toMatchObject({ saveRequests: 0 });
+    expect(summary.errors).toStrictEqual([
+      { url: PDF, message: "Save Page Now answered 429" },
+    ]);
+    const refused = await db
+      .selectFrom("link_check")
+      .select(["archive_checked_at", "archive_save_error"])
+      .where("url", "=", PDF)
+      .executeTakeFirstOrThrow();
+    expect(refused).toStrictEqual({
+      archive_checked_at: NOW.toISOString(),
+      archive_save_error: "Save Page Now answered 429",
+    });
+    expect(
+      (await row("https://city.example.gov/b.pdf")).archive_checked_at,
+    ).toBe(null);
   });
 });

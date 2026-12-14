@@ -169,13 +169,18 @@ export async function dueArchiveLookups(
  * @param lookup What it found.
  * @param lookup.archiveUrl The snapshot found, or null.
  * @param lookup.requested Whether a save was asked for just now.
+ * @param lookup.saveError Why a save request was refused, if one was.
  * @param now UTC ISO 8601.
  * @returns Nothing.
  */
 export async function recordArchiveLookup(
   db: Db,
   url: string,
-  lookup: { archiveUrl: string | null; requested: boolean },
+  lookup: {
+    archiveUrl: string | null;
+    requested: boolean;
+    saveError?: string | null;
+  },
   now: string,
 ): Promise<void> {
   await db
@@ -184,6 +189,7 @@ export async function recordArchiveLookup(
       archive_url: lookup.archiveUrl,
       archive_checked_at: now,
       ...(lookup.requested ? { archive_requested_at: now } : {}),
+      archive_save_error: lookup.saveError ?? null,
     })
     .where("url", "=", url)
     .execute();

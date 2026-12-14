@@ -31,11 +31,6 @@ export interface Env {
   DB: D1Database;
   /** Raw payloads. */
   RAW: R2Bucket;
-  /**
-   * The old document cache, being emptied (`retire-documents.ts`); unbound
-   * once it is.
-   */
-  DOCUMENTS?: R2Bucket;
   IMPORT_QUEUE: Queue<ImportMessage>;
   /**
    * Optional secret: archive.org keys (`access:secret`, from
@@ -148,7 +143,7 @@ async function runTranscripts(env: Env): Promise<TranscriptsSummary> {
 }
 
 /**
- * Runs the hourly link checks, archive.org lookups and cache retirement.
+ * Runs the hourly link checks and archive.org lookups.
  * @param env The bindings.
  * @returns What they did.
  */
@@ -157,7 +152,6 @@ async function hourly(env: Env): Promise<HourlySummary> {
     db: createDb(env.DB),
     fetch: politeFetch,
     archiveKeys: env.ARCHIVE_ORG_KEYS,
-    documents: env.DOCUMENTS,
   });
 }
 
