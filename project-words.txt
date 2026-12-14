@@ -64,6 +64,7 @@ otpauth
 oxfmt
 oxlint
 Popolo
+prerendered
 PRODID
 remoteip
 sandboxed
