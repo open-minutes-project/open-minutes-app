@@ -3,7 +3,12 @@
  * and how a field change is applied when a human locked it or another source
  * owns the record (ADR 0006).
  */
-import { matchTitleRule, type Db, type TitleRule } from "@pma/db";
+import {
+  matchTitleRule,
+  selectInChunks,
+  type Db,
+  type TitleRule,
+} from "@pma/db";
 import type { ExternalIdentifier } from "@pma/source-sdk";
 import type { CompiledQuery } from "kysely";
 
@@ -130,12 +135,17 @@ export async function loadLocks(
 ): Promise<Map<string, Set<string>>> {
   const locks = new Map<string, Set<string>>();
   if (recordIds.length === 0) return locks;
-  const rows = await db
-    .selectFrom("field_provenance")
-    .select(["record_id", "field"])
-    .where("record_id", "in", recordIds)
-    .where("locked", "=", 1)
-    .execute();
+  const rows = await selectInChunks(
+    recordIds,
+    async (ids) =>
+      await db
+        .selectFrom("field_provenance")
+        .select(["record_id", "field"])
+        .where("record_id", "in", ids)
+        .where("locked", "=", 1)
+        .execute(),
+    1,
+  );
   for (const row of rows) {
     const fields = locks.get(row.record_id) ?? new Set<string>();
     fields.add(row.field);

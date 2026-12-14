@@ -2,6 +2,7 @@
  * What a body's calendar and news feeds list.
  */
 import type { Db } from "./index.ts";
+import { selectInChunks } from "./limits.ts";
 import type { ArtifactType, MeetingStatus } from "./schema.ts";
 
 export interface FeedMeeting {
@@ -133,14 +134,18 @@ async function loadBodyNames(
 ): Promise<Map<string, string[]>> {
   const names = new Map<string, string[]>();
   if (meetingIds.length === 0) return names;
-  const rows = await db
-    .selectFrom("meeting_body as mb")
-    .innerJoin("body as b", "b.id", "mb.body_id")
-    .select(["mb.meeting_id as meetingId", "b.name"])
-    .where("mb.meeting_id", "in", meetingIds)
-    .orderBy("mb.meeting_id")
-    .orderBy("mb.position")
-    .execute();
+  const rows = await selectInChunks(
+    meetingIds,
+    async (ids) =>
+      await db
+        .selectFrom("meeting_body as mb")
+        .innerJoin("body as b", "b.id", "mb.body_id")
+        .select(["mb.meeting_id as meetingId", "b.name"])
+        .where("mb.meeting_id", "in", ids)
+        .orderBy("mb.meeting_id")
+        .orderBy("mb.position")
+        .execute(),
+  );
   for (const { meetingId, name } of rows) {
     names.set(meetingId, [...(names.get(meetingId) ?? []), name]);
   }

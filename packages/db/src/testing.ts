@@ -5,6 +5,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { getPlatformProxy } from "wrangler";
 
 import { createDb, type Db } from "./index.ts";
+import { D1_MAX_PARAMETERS } from "./limits.ts";
 
 interface Env {
   DB: D1Database;
@@ -46,7 +47,55 @@ export async function createTestDatabase(): Promise<TestDatabase> {
       .flatMap((source) => splitStatements(source))
       .map((sql) => d1.prepare(sql)),
   );
-  return { d1, db: createDb(d1), dispose: () => proxy.dispose() };
+  const limited = withParameterLimit(d1);
+  return { d1: limited, db: createDb(limited), dispose: () => proxy.dispose() };
+}
+
+/**
+ * Makes a local D1 refuse statements with more bound parameters than D1 in
+ * production accepts. Local SQLite allows thousands, so without this a bulk
+ * insert or a long `IN (...)` list passes tests and fails in production
+ * with "too many SQL variables".
+ * @param d1 The local D1 binding.
+ * @returns The same binding, with `prepare` checking the limit.
+ */
+export function withParameterLimit(d1: D1Database): D1Database {
+  return new Proxy(d1, {
+    get(target, property) {
+      const value: unknown = Reflect.get(target, property);
+      if (typeof value !== "function") return value;
+      if (property !== "prepare") return value.bind(target);
+      return (query: string) => {
+        const count = countParameters(query);
+        if (count > D1_MAX_PARAMETERS) {
+          throw new Error(
+            `D1_ERROR: too many SQL variables: ${count} bound parameters, D1 allows ${D1_MAX_PARAMETERS}`,
+          );
+        }
+        return target.prepare(query);
+      };
+    },
+  });
+}
+
+/**
+ * Counts `?` placeholders outside string literals and quoted names.
+ * @param query The SQL.
+ * @returns How many parameters it binds.
+ */
+export function countParameters(query: string): number {
+  let count = 0;
+  let quote: string | null = null;
+  for (const char of query) {
+    if (quote) {
+      if (char === quote) quote = null;
+    } else if (char === "'" || char === '"' || char === "`") {
+      quote = char;
+    } else if (char === "?") {
+      count += 1;
+    }
+  }
+  return count;
 }
 
 /**
