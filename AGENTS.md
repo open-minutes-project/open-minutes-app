@@ -45,13 +45,20 @@ same on every push.
   `app/pages/subscriptions/`); the ingest Worker's `src/notices.ts` emails
   confirmed subscribers after each run, using the `notices_through` watermark in
   `app_meta`.
-- `packages/source-sdk`, `plugins/source-*`: source plugin interface and
-  plugins. Plugins run on Workers: web-standard APIs and `nodejs_compat` only
-  (lint blocks `node:` imports outside tests). How to write and test one:
-  `packages/source-sdk/README.md`; copy `plugins/source-example`. Fetch only
-  through the host's polite fetch: public meeting records may be retrieved where
-  robots.txt disallows them, but always identified, rate-limited and logged, and
-  nothing beyond the records (ADR 0010).
+- `plugins/`: the source plugin SDK (`plugins/source-sdk`) and every plugin
+  (`plugins/source-*`) live in the public
+  [plugins repository](https://github.com/open-minutes-project/plugins), which
+  `pnpm plugins` checks out here at the commit pinned in `plugins.json` (run it
+  before `pnpm install`; the folder is gitignored, and is its own git
+  repository). Change plugins or the SDK with a PR there, with its own CI and
+  lint rules, then `pnpm plugins:update` and a PR here to bump the pin (ADR
+  0014). The app imports them as before (`@pma/source-sdk`, `@pma/source-*`).
+  Plugins run on Workers: web-standard APIs and `nodejs_compat` only. How to
+  write and test one: `plugins/source-sdk/README.md`; copy
+  `plugins/source-example`. Fetch only through the host's polite fetch: public
+  meeting records may be retrieved where robots.txt disallows them, but always
+  identified, rate-limited and logged, and nothing beyond the records (ADR
+  0010).
 - `packages/plugins`: the plugin registry (`src/registry.ts`; register new
   plugins there), shared by the ingest Worker and the admin sources pages, which
   check settings against each plugin's `configSchema`. Every plugin runs in a

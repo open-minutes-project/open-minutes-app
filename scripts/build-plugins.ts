@@ -1,7 +1,8 @@
 /**
  * Bundles what the ingest Worker loads into plugin sandboxes (Dynamic
- * Workers): the SDK as one module, and each plugin in `plugins/` as one
- * module that imports the SDK. Writes `workers/ingest/generated/bundles.js`
+ * Workers): the SDK as one module, and each plugin in `plugins/` (the plugins
+ * repository, checked out by `pnpm plugins`) as one module that imports the
+ * SDK. Writes `workers/ingest/generated/bundles.js`
  * (gitignored; its types are in the committed `bundles.d.ts`).
  *
  *     pnpm build:plugins
@@ -42,13 +43,14 @@ async function bundle(entry: string, external: string[]): Promise<string> {
   return file.text;
 }
 
-const sdk = await bundle(join(root, "packages/source-sdk/src/index.ts"), [
+const sdk = await bundle(join(root, "plugins/source-sdk/src/index.ts"), [
   "cloudflare:workers",
 ]);
 
 const pluginsDir = join(root, "plugins");
 const dirs = readdirSync(pluginsDir, { withFileTypes: true }).filter(
-  (d) => d.isDirectory() && d.name.startsWith("source-"),
+  (d) =>
+    d.isDirectory() && d.name.startsWith("source-") && d.name !== "source-sdk",
 );
 const plugins: Record<string, string> = Object.fromEntries(
   await Promise.all(

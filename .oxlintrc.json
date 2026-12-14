@@ -23,33 +23,9 @@
     "node": true,
     "es2024": true
   },
-  "ignorePatterns": [".claude/skills/**"],
+  "ignorePatterns": [".claude/skills/**", "plugins/**"],
   "rules": {
     "jsdoc/require-param-type": "off",
     "jsdoc/require-returns-type": "off"
-  },
-  "overrides": [
-    {
-      "files": ["packages/source-sdk/src/**/*.ts", "plugins/*/src/**/*.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "regex": "^node:",
-                "message": "Plugins and the SDK run on Workers: use web-standard APIs. Node APIs are only for tests and the SDK's testing kit."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["**/*.test.ts", "packages/source-sdk/src/testing/**"],
-      "rules": {
-        "no-restricted-imports": "off"
-      }
-    }
-  ]
+  }
 }
