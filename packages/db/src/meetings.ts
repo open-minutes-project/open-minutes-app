@@ -6,6 +6,10 @@ import { sql } from "kysely";
 import type { Db } from "./index.ts";
 import { zonedRanges } from "./local-dates.ts";
 import type { ArtifactType, MeetingStatus } from "./schema.ts";
+import {
+  transcriptStatus,
+  type TranscriptStatus,
+} from "./transcript-status.ts";
 
 export interface MeetingSummary {
   id: string;
@@ -17,15 +21,18 @@ export interface MeetingSummary {
   closed: boolean;
   /** Distinct types of the meeting's artifacts, such as `["agenda", "video"]`. */
   artifactTypes: ArtifactType[];
+  /** Whether it has a transcript, or why not. */
+  transcript: TranscriptStatus;
 }
 
 /**
  * The query behind every body meeting list.
  * @param db The database.
  * @param bodyId A body TypeID.
+ * @param now The current time, for transcript status.
  * @returns A select of meeting summary rows for the body.
  */
-function bodyMeetings(db: Db, bodyId: string) {
+function bodyMeetings(db: Db, bodyId: string, now: string) {
   return db
     .selectFrom("meeting as m")
     .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
@@ -41,6 +48,7 @@ function bodyMeetings(db: Db, bodyId: string) {
       >`(SELECT group_concat(DISTINCT a.type) FROM artifact AS a WHERE a.meeting_id = m.id)`.as(
         "types",
       ),
+      transcriptStatus(now).as("transcript"),
     ])
     .where("mb.body_id", "=", bodyId);
 }
@@ -60,7 +68,7 @@ export async function listBodyMeetings(
   now = new Date().toISOString(),
   pastLimit = 100,
 ): Promise<{ upcoming: MeetingSummary[]; past: MeetingSummary[] }> {
-  const base = bodyMeetings(db, bodyId);
+  const base = bodyMeetings(db, bodyId, now);
   const [upcoming, past] = await Promise.all([
     base.where("m.start_at", ">=", now).orderBy("m.start_at").execute(),
     base
@@ -138,7 +146,7 @@ export async function listPastMeetingsInYear(
     `${year}-12-31`,
   );
   if (ranges.length === 0) return [];
-  const rows = await bodyMeetings(db, bodyId)
+  const rows = await bodyMeetings(db, bodyId, now)
     .where("m.start_at", "<", now)
     .where((eb) =>
       eb.or(
@@ -169,6 +177,7 @@ function toSummary(row: {
   timeZone: string;
   closed: number;
   types: string | null;
+  transcript: TranscriptStatus;
 }): MeetingSummary {
   const { closed, types, ...rest } = row;
   return Object.assign(rest, {

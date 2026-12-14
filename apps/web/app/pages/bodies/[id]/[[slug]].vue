@@ -71,7 +71,8 @@ const meetingColumns = [
   { key: "date", label: "Date", mono: true },
   { key: "title", label: "Meeting" },
   { key: "status", label: "Status" },
-  { key: "records", label: "Records" },
+  { key: "transcript", label: "Transcript" },
+  { key: "records", label: "Other records" },
 ];
 
 /**
@@ -89,12 +90,10 @@ function meetingRows(list: typeof meetings.value.upcoming) {
     status: m.status,
     closed: m.closed,
     past: new Date(m.startAt) < now,
-    // The transcript is each meeting's main record, so it's named first.
+    // The transcript is each meeting's main record, so it has its own column.
+    transcript: m.transcript,
     records: m.artifactTypes
-      .filter((t) => t !== "attachment")
-      .toSorted(
-        (a, b) => Number(b === "transcript") - Number(a === "transcript"),
-      )
+      .filter((t) => t !== "attachment" && t !== "transcript")
       .map((t) => artifactTypeLabels[t])
       .join(", "),
   }));
@@ -238,6 +237,9 @@ function nameSpan(name: {
           <template v-if="row.closed">
             {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
           </template>
+        </template>
+        <template #cell-transcript="{ row }">
+          <TranscriptStatusTag :status="row.transcript" />
         </template>
         <template #cell-records="{ row }">
           {{ row.records || "None found yet" }}

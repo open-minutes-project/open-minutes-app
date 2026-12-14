@@ -55,11 +55,6 @@ const shownTranscripts = computed(
   () => new Set(m.value.transcripts.map((t) => t.artifactId)),
 );
 
-/** Whether a recording of the meeting is known. */
-const recorded = computed(() =>
-  m.value.artifacts.some((a) => a.type === "video" || a.type === "audio"),
-);
-
 /** Meeting-level records, such as the agenda, minutes and video. */
 const records = computed(() =>
   m.value.artifacts
@@ -180,8 +175,7 @@ const agenda = computed<AgendaEntry[]>(() => {
         <MeetingTranscript
           :transcripts="meeting.transcripts"
           :time-zone="meeting.timeZone"
-          :past="isPast"
-          :recorded="recorded"
+          :status="meeting.transcript"
           :path="meeting.path"
         />
 

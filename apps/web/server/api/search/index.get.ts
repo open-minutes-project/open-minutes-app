@@ -36,7 +36,8 @@ function date(value: unknown): string | undefined {
 /**
  * Full-text search over meetings, agenda items and document titles. Takes
  * `q`, and optional `body`, `jurisdiction`, `meeting`, `from`, `to` (local dates),
- * `type` (document type), `sort` (`newest`) and `page`. Unknown filter values
+ * `type` (document type), `transcript` (`yes` or `no`: whether the meeting
+ * has a transcript), `sort` (`newest`) and `page`. Unknown filter values
  * are ignored rather than refused, so a stale link still shows results.
  * @param event The current request.
  * @returns One page of results, each with the path of the page to open.
@@ -44,6 +45,7 @@ function date(value: unknown): string | undefined {
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
   const type = text(query.type);
+  const hasTranscript = text(query.transcript);
   const params: SearchParams = {
     query: (text(query.q) ?? "").slice(0, 200),
     bodyId: text(query.body),
@@ -53,6 +55,10 @@ export default defineEventHandler(async (event) => {
     to: date(query.to),
     artifactType:
       type && artifactTypes.has(type) ? (type as ArtifactType) : undefined,
+    transcript:
+      hasTranscript === "yes" || hasTranscript === "no"
+        ? hasTranscript
+        : undefined,
     sort: text(query.sort) === "newest" ? "newest" : "relevance",
     page: Math.min(Math.max(Number(text(query.page)) || 1, 1), 500),
   };

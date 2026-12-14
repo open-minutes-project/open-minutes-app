@@ -15,6 +15,11 @@ import {
   toSegments,
   type TextSegment,
 } from "./search-text.ts";
+import {
+  hasTranscript,
+  transcriptStatus,
+  type TranscriptStatus,
+} from "./transcript-status.ts";
 
 /** What a visitor asked for. Dates are local calendar dates, `YYYY-MM-DD`. */
 export interface SearchParams {
@@ -30,6 +35,10 @@ export interface SearchParams {
   to?: string;
   /** Only documents of this type. */
   artifactType?: ArtifactType;
+  /** Only meetings with a transcript (`yes`), or without one (`no`). */
+  transcript?: "yes" | "no";
+  /** The current time, UTC ISO 8601, for transcript status. */
+  now?: string;
   /** Best match first (default), or the latest meetings first. */
   sort?: "relevance" | "newest";
   /** 1-based. */
@@ -61,6 +70,8 @@ export interface SearchResult {
     timeZone: string;
     /** The convening body's name. */
     bodyName: string | null;
+    /** Whether it has a transcript, or why not. */
+    transcript: TranscriptStatus;
   };
 }
 
@@ -109,6 +120,7 @@ export async function search(
         "m.start_at as startAt",
         "m.time_zone as timeZone",
         conveningBodyName.as("bodyName"),
+        transcriptStatus(params.now).as("transcript"),
       ])
       .$call((q) =>
         params.sort === "newest"
@@ -194,6 +206,10 @@ async function conditions(
       sql<boolean>`e.kind = 'artifact' AND a.type = ${params.artifactType}`,
     );
   }
+  if (params.transcript === "yes") where.push(hasTranscript());
+  if (params.transcript === "no") {
+    where.push(sql<boolean>`NOT ${hasTranscript()}`);
+  }
   if (params.from || params.to) {
     const zones = await db
       .selectFrom("meeting")
@@ -243,6 +259,7 @@ function toResult(row: {
   startAt: string;
   timeZone: string;
   bodyName: string | null;
+  transcript: TranscriptStatus;
 }): SearchResult {
   const { excerpt } = row;
   return {
@@ -263,6 +280,7 @@ function toResult(row: {
       startAt: row.startAt,
       timeZone: row.timeZone,
       bodyName: row.bodyName,
+      transcript: row.transcript,
     },
   };
 }
