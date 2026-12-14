@@ -210,6 +210,18 @@ test("rejects an already processed code", async () => {
   });
 });
 
+test("rejects an already denied code", async () => {
+  await addDeviceCode({
+    user_code: "DENY2345",
+    status: "denied",
+    user_id: admin.id,
+  });
+  await expect(verify("DENY2345")).rejects.toMatchObject({
+    statusCode: 409,
+    code: "already_processed",
+  });
+});
+
 test("rejects a code already claimed by another admin", async () => {
   await addDeviceCode({
     user_code: "OTHER234",
