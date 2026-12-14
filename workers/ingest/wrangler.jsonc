@@ -31,7 +31,8 @@
     // "off" runs plugins in this Worker instead of in sandboxes.
     "PLUGIN_SANDBOX": "on",
   },
-  // Workers AI, for Whisper.
+  // Workers AI, for Whisper. The `cohere-api` transcription engine also needs
+  // the COHERE_API_KEY secret (`wrangler secret put COHERE_API_KEY`).
   // Plugin sandboxes (Dynamic Workers, open beta): plugin code saved in the
   // admin editor or built from plugins/ runs here, its network going through
   // PoliteGateway (src/entrypoints.ts).

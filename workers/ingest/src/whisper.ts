@@ -1,25 +1,21 @@
 /**
- * Speech-to-text with Workers AI Whisper, for recordings the Internet
- * Archive mirrors without captions. The audio is read from the Archive in
- * byte ranges, about 90 seconds at a time, and never stored: the Archive
- * keeps it, so it can be transcribed again. The Workflow in
- * `transcribe-workflow.ts` runs one chunk per step.
+ * Speech-to-text in a Workflow, for recordings the Internet Archive mirrors
+ * without captions. The audio is read from the Archive in byte ranges and
+ * never stored: the Archive keeps it, so it can be transcribed again. The
+ * Workflow in `transcribe-workflow.ts` runs one chunk per step; the engines
+ * are in `engines.ts`.
  */
 import {
-  finishTranscriptionJob,
-  listVideosOf,
+  saveMachineTranscript,
   type TranscriptSegment,
+  type TranscriptStoreDeps,
 } from "@pma/db";
 import type { PluginFetch } from "@pma/source-sdk";
 
 import { archiveFileUrl } from "./captions.ts";
-import {
-  storeTranscript,
-  type TranscriptStoreDeps,
-} from "./transcript-store.ts";
+import type { Transcriber } from "./engines.ts";
 
-/** The Whisper model; see docs/research/recordings-and-costs.md. */
-export const WHISPER_MODEL = "@cf/openai/whisper-large-v3-turbo";
+export { toWebVtt } from "@pma/db";
 
 /** Bytes per request. At the Archive's 96 kbps MP3s, about 87 seconds. */
 const CHUNK_BYTES = 1024 * 1024;
@@ -32,6 +28,8 @@ export interface TranscribeParams {
   /** The MP3's size and length, from the Archive's metadata. */
   bytes: number;
   seconds: number;
+  /** The engine; Workers AI if absent (jobs started before engines). */
+  engine?: "workers-ai" | "cohere-api";
 }
 
 /** One byte range of the audio. */
@@ -44,18 +42,6 @@ export interface AudioChunk {
   /** Where the chunk starts in the recording, estimated from its bytes. */
   offsetMs: number;
 }
-
-/** What Whisper returns that's used here. */
-export interface WhisperResult {
-  text: string;
-  segments?: { start?: number; text?: string }[];
-}
-
-/** Sends base64 audio to Whisper. */
-export type SpeechToText = (
-  audio: string,
-  initialPrompt?: string,
-) => Promise<WhisperResult>;
 
 /**
  * Parses the Archive's file length: seconds (`"3590.12"`) or a clock
@@ -136,9 +122,9 @@ export function toBase64(bytes: Uint8Array): string {
 
 /**
  * Transcribes one chunk of the audio.
- * @param deps The polite fetch and Whisper.
+ * @param deps The polite fetch and the engine.
  * @param deps.fetch The polite fetch.
- * @param deps.transcribe Whisper.
+ * @param deps.transcriber The engine.
  * @param params The recording.
  * @param chunk The byte range.
  * @param previous The last words of the chunk before, so a sentence cut at the
@@ -146,7 +132,7 @@ export function toBase64(bytes: Uint8Array): string {
  * @returns Its lines, timed from the start of the recording.
  */
 export async function transcribeChunk(
-  deps: { fetch: PluginFetch; transcribe: SpeechToText },
+  deps: { fetch: PluginFetch; transcriber: Transcriber },
   params: TranscribeParams,
   chunk: AudioChunk,
   previous?: string,
@@ -158,51 +144,13 @@ export async function transcribeChunk(
   if (res.status !== 206) {
     throw new Error(`${url} answered ${res.status} to a range request`);
   }
-  const audio = toBase64(new Uint8Array(await res.arrayBuffer()));
-  const result = await deps.transcribe(audio, previous);
-  const segments = result.segments ?? [{ start: 0, text: result.text }];
-  return segments.flatMap((s) => {
-    const text = s.text?.trim() ?? "";
+  const audio = new Uint8Array(await res.arrayBuffer());
+  const lines = await deps.transcriber.transcribe(audio, previous);
+  return lines.flatMap((s) => {
+    const text = s.text.trim();
     if (!text) return [];
-    return [
-      { start: chunk.offsetMs + Math.round((s.start ?? 0) * 1000), text },
-    ];
+    return [{ start: chunk.offsetMs + Math.round(s.start * 1000), text }];
   });
-}
-
-/**
- * Zero-pads a number.
- * @param n The number.
- * @param width Digits.
- * @returns Such as "05".
- */
-function pad(n: number, width = 2): string {
-  return String(n).padStart(width, "0");
-}
-
-/**
- * Formats a time for WebVTT.
- * @param ms Milliseconds.
- * @returns `HH:MM:SS.mmm`.
- */
-function vttTime(ms: number): string {
-  const h = Math.floor(ms / 3_600_000);
-  const m = Math.floor((ms % 3_600_000) / 60_000);
-  const s = Math.floor((ms % 60_000) / 1000);
-  return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(ms % 1000, 3)}`;
-}
-
-/**
- * Writes lines as WebVTT, each cue running until the next line starts.
- * @param segments The lines, in order.
- * @returns The file's text.
- */
-export function toWebVtt(segments: TranscriptSegment[]): string {
-  const cues = segments.map((s, i) => {
-    const end = segments[i + 1]?.start ?? s.start + 5000;
-    return `${vttTime(s.start)} --> ${vttTime(Math.max(end, s.start))}\n${s.text}`;
-  });
-  return `WEBVTT\n\n${cues.join("\n\n")}\n`;
 }
 
 /**
@@ -211,40 +159,21 @@ export function toWebVtt(segments: TranscriptSegment[]): string {
  * @param deps Where it's saved.
  * @param params The recording.
  * @param parts Each chunk's lines, in order.
+ * @param model The model that made them.
  * @returns How many meetings got the transcript.
  */
 export async function finishTranscription(
   deps: TranscriptStoreDeps,
   params: TranscribeParams,
   parts: TranscriptSegment[][],
+  model: string,
 ): Promise<number> {
-  const segments = parts.flat();
-  if (segments.length === 0) {
-    await finishTranscriptionJob(deps.db, params.youtubeId, {
-      error: "Whisper heard no speech",
-      at: deps.now?.() ?? new Date(),
-    });
-    return 0;
-  }
-  const videos = await listVideosOf(deps.db, params.youtubeId);
-  for (const video of videos) {
-    // oxlint-disable-next-line no-await-in-loop -- a handful of meetings at most
-    await storeTranscript(deps, video, {
-      title: "Speech recognition (Whisper)",
-      origin: "machine",
-      extras: {
-        archiveItem: params.archiveItem,
-        via: "workers-ai",
-        model: WHISPER_MODEL,
-      },
-      sourceUrl: archiveFileUrl(params.archiveItem, params.audioFile),
-      text: toWebVtt(segments),
-      mediaType: "text/vtt",
-      segments,
-    });
-  }
-  await finishTranscriptionJob(deps.db, params.youtubeId, {
-    at: deps.now?.() ?? new Date(),
+  return await saveMachineTranscript(deps, {
+    youtubeId: params.youtubeId,
+    archiveItem: params.archiveItem,
+    audioFile: params.audioFile,
+    engine: params.engine ?? "workers-ai",
+    model,
+    segments: parts.flat(),
   });
-  return videos.length;
 }

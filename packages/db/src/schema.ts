@@ -43,6 +43,7 @@ import type { PressItemTable, PressLinkTable } from "./schema-press.ts";
 import type {
   CaptionCheckTable,
   TranscriptionJobTable,
+  TranscriptionWorkerTable,
   TranscriptTable,
   VideoBackfillTable,
 } from "./schema-transcripts.ts";
@@ -267,5 +268,6 @@ export interface Database {
   source_cache: SourceCacheTable;
   transcript: TranscriptTable;
   transcription_job: TranscriptionJobTable;
+  transcription_worker: TranscriptionWorkerTable;
   video_backfill: VideoBackfillTable;
 }

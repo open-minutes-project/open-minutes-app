@@ -33,7 +33,8 @@ export type TypeIdPrefix =
   | "plugin_version"
   | "recording_channel"
   | "proposal"
-  | "audit_event";
+  | "audit_event"
+  | "transcription_worker";
 
 /**
  * Mints a new TypeID from a UUIDv7.

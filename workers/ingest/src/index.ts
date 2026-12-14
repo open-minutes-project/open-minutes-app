@@ -45,12 +45,14 @@ export interface Env {
   ALERTS_FROM: string;
   /** Workers AI, for Whisper. */
   AI: Ai;
-  /** The Whisper Workflow. */
+  /** The transcription Workflow (Whisper or Cohere's API). */
   TRANSCRIBE: Workflow<TranscribeParams>;
   /** Whisper audio minutes per UTC day; a number, as text. */
   TRANSCRIBE_DAY_MINUTES: string;
   /** Whisper audio minutes per month: the spending cap. */
   TRANSCRIBE_MONTH_MINUTES: string;
+  /** Cohere API key (a secret), for the `cohere-api` engine; optional. */
+  COHERE_API_KEY?: string;
   /** The address subscriber notices come from. */
   NOTICES_FROM: string;
   /** Loads plugin sandboxes (Dynamic Workers). */
@@ -132,6 +134,7 @@ async function runTranscripts(env: Env): Promise<TranscriptsSummary> {
       dayMinutes: Number(env.TRANSCRIBE_DAY_MINUTES),
       monthMinutes: Number(env.TRANSCRIBE_MONTH_MINUTES),
     },
+    cohereReady: Boolean(env.COHERE_API_KEY),
     start: async (params) => {
       const instance = await env.TRANSCRIBE.create({
         id: `${params.youtubeId}-${Date.now()}`,

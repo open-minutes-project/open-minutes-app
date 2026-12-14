@@ -8,6 +8,7 @@ import { createTestDatabase } from "@pma/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { archiveFileUrl } from "./captions.ts";
+import { WHISPER_MODEL, whisperTranscriber } from "./engines.ts";
 import { budgetStop, startTranscriptions } from "./whisper-schedule.ts";
 import {
   finishTranscription,
@@ -103,8 +104,8 @@ describe("transcribeChunk", () => {
     const segments = await transcribeChunk(
       {
         fetch: archive,
-        transcribe: (_audio, prompt) => {
-          prompts.push(prompt);
+        transcriber: whisperTranscriber((_model, input) => {
+          prompts.push(input.initial_prompt as string | undefined);
           return Promise.resolve({
             text: "Call to order. Roll call.",
             segments: [
@@ -113,7 +114,7 @@ describe("transcribeChunk", () => {
               { start: 3, text: " " },
             ],
           });
-        },
+        }),
       },
       params,
       { index: 1, from: 1000, to: 1999, offsetMs: 10_000 },
@@ -167,24 +168,32 @@ describe("startTranscriptions and finishTranscription", () => {
       started: [youtubeId],
       paused: null,
     });
-    expect(started).toEqual([params]);
+    expect(started).toEqual([{ ...params, engine: "workers-ai" }]);
     expect((await schedule(started)).started).toEqual([]);
 
-    await finishTranscription({ db, now: () => now }, params, [
-      [{ start: 0, text: "The quorum is present." }],
-      [{ start: 10_000, text: "Motion carries." }],
-    ]);
+    await finishTranscription(
+      { db, now: () => now },
+      params,
+      [
+        [{ start: 0, text: "The quorum is present." }],
+        [{ start: 10_000, text: "Motion carries." }],
+      ],
+      WHISPER_MODEL,
+    );
     const [transcript] = await getMeetingTranscripts(db, meetingId);
     expect(transcript).toMatchObject({
       origin: "machine",
+      model: WHISPER_MODEL,
       sourceUrl: archiveFileUrl(item, mp3),
     });
     expect((await search(db, { query: "quorum" })).total).toBe(1);
-    const job = await db
-      .selectFrom("transcription_job")
-      .selectAll()
-      .executeTakeFirstOrThrow();
-    expect(job).toMatchObject({ status: "done", audio_seconds: 30 });
+    await expect(
+      db.selectFrom("transcription_job").selectAll().executeTakeFirstOrThrow(),
+    ).resolves.toMatchObject({
+      status: "done",
+      audio_seconds: 30,
+      model: WHISPER_MODEL,
+    });
   });
 
   it("starts nothing once the month is nearly spent", async () => {

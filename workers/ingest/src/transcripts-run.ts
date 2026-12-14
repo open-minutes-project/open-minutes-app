@@ -26,6 +26,7 @@ export interface TranscriptWorkDeps {
   fetch: PluginFetch;
   limits: ScheduleDeps["limits"];
   start: ScheduleDeps["start"];
+  cohereReady?: boolean;
 }
 
 /** What each part did; a failed channel step or backfill is reported. */

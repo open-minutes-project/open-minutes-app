@@ -20,7 +20,7 @@ const jobs = [
     id: "transcripts",
     label: "Look for transcripts",
     about:
-      "Checks recordings for captions and starts transcriptions, within the budget.",
+      "Checks recordings for captions and starts or queues transcriptions with the chosen engine.",
   },
   {
     id: "links",
@@ -120,6 +120,7 @@ async function signOut(): Promise<void> {
   <p><NuxtLink to="/admin/links">Broken links</NuxtLink></p>
   <p><NuxtLink to="/admin/recordings">Recording channels</NuxtLink></p>
   <p><NuxtLink to="/admin/backfill">Recordings backfill</NuxtLink></p>
+  <p><NuxtLink to="/admin/transcription">Transcription</NuxtLink></p>
 
   <template v-if="email">
     <h2>Email</h2>

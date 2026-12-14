@@ -59,6 +59,24 @@ export const transcriptOriginLabels: Record<string, string> = {
 };
 
 /**
+ * Names the model that made a machine transcript, for people.
+ * @param model The model ID, such as `@cf/openai/whisper-large-v3-turbo` or
+ *   `mlx-community/cohere-transcribe-2.0-8bit`.
+ * @returns Such as "Whisper large v3 turbo" or "Cohere Transcribe 2".
+ */
+export function transcriptModelLabel(model: string): string {
+  const name = model.split("/").at(-1) ?? model;
+  if (name.startsWith("cohere-transcribe-2.0-nano")) {
+    return "Cohere Transcribe 2 Nano";
+  }
+  if (name.startsWith("cohere-transcribe-2.0")) return "Cohere Transcribe 2";
+  if (name.startsWith("cohere-transcribe")) return "Cohere Transcribe";
+  const whisper = /^whisper-(.+?)(?:-asr)?(?:-(?:fp16|\d+bit))?$/u.exec(name);
+  if (whisper) return `Whisper ${whisper[1]?.replaceAll("-", " ")}`;
+  return name;
+}
+
+/**
  * Formats an offset into a recording.
  * @param ms Milliseconds from the start.
  * @returns Such as "1:02:03" or "4:05".

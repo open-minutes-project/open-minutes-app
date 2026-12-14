@@ -8,6 +8,7 @@ autoincrement
 biglocalnews
 boardbook
 boarddocs
+caffeinate
 CALDESC
 CALNAME
 CALSCALE
@@ -29,6 +30,8 @@ DTEND
 DTSTAMP
 DTSTART
 esbuild
+getpid
+granularities
 HACC
 happyvalleyor
 highbond
@@ -54,10 +57,12 @@ NCPRD
 NCSD
 ncsdtv
 nosniff
+nostdin
 nullary
 nums
 nuxt
 oembed
+omtw
 opencivicdata
 openminutesproject
 otpauth
