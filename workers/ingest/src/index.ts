@@ -10,7 +10,7 @@ import { cloudflareSender, SITE_NAME } from "@pma/email";
 
 import { alertAfterRun, type Mailer } from "./alerts.ts";
 import { deps, type SandboxExports } from "./deps.ts";
-import { runHourly } from "./hourly.ts";
+import { runHourly, type HourlySummary } from "./hourly.ts";
 import { sendNotices } from "./notices.ts";
 import { politeFetch } from "./polite.ts";
 import {
@@ -68,7 +68,9 @@ export interface Env {
 export type ImportMessage =
   | { sourceId: string; trigger: "schedule" | "manual" }
   | { replayRunId: string }
-  | { kind: "captions" };
+  | { kind: "captions" }
+  // The hourly link checks and archive.org lookups, run now from /admin.
+  | { kind: "hourly" };
 
 /** The cron in `wrangler.jsonc` that runs link-health checks. */
 const LINK_CHECK_CRON = "30 * * * *";
@@ -96,7 +98,8 @@ function mailer(env: Env, from: string): Mailer | undefined {
 function isImportMessage(body: unknown): body is ImportMessage {
   if (typeof body !== "object" || body === null) return false;
   const b = body as Record<string, unknown>;
-  if (typeof b.replayRunId === "string" || b.kind === "captions") return true;
+  if (typeof b.replayRunId === "string") return true;
+  if (b.kind === "captions" || b.kind === "hourly") return true;
   return (
     typeof b.sourceId === "string" &&
     (b.trigger === "schedule" || b.trigger === "manual")
@@ -111,7 +114,7 @@ function isImportMessage(body: unknown): body is ImportMessage {
  */
 async function runMessage(
   importDeps: ImportDeps,
-  body: Exclude<ImportMessage, { kind: "captions" }>,
+  body: Exclude<ImportMessage, { kind: string }>,
 ): Promise<ImportSummary> {
   if ("replayRunId" in body) {
     return await replayImport(importDeps, body.replayRunId);
@@ -145,9 +148,23 @@ async function runTranscripts(env: Env): Promise<TranscriptsSummary> {
 }
 
 /**
+ * Runs the hourly link checks, archive.org lookups and cache retirement.
+ * @param env The bindings.
+ * @returns What they did.
+ */
+async function hourly(env: Env): Promise<HourlySummary> {
+  return await runHourly({
+    db: createDb(env.DB),
+    fetch: politeFetch,
+    archiveKeys: env.ARCHIVE_ORG_KEYS,
+    documents: env.DOCUMENTS,
+  });
+}
+
+/**
  * Runs one queued import, then checks the source's failure alert and tells
  * subscribers what's new (email trouble never fails the import); or runs the
- * caption lookup.
+ * transcript work or the hourly job.
  * @param env The bindings.
  * @param body The message.
  * @param exports The Worker's own entrypoints, for sandboxes.
@@ -157,9 +174,13 @@ async function runAndAlert(
   env: Env,
   body: ImportMessage,
   exports: SandboxExports,
-): Promise<ImportSummary | TranscriptsSummary> {
+): Promise<ImportSummary | TranscriptsSummary | HourlySummary> {
   const importDeps = deps(env, exports);
-  if ("kind" in body) return await runTranscripts(env);
+  if ("kind" in body) {
+    return body.kind === "hourly"
+      ? await hourly(env)
+      : await runTranscripts(env);
+  }
   const summary = await runMessage(importDeps, body);
   const now = new Date().toISOString();
   await alertAfterRun(
@@ -186,12 +207,7 @@ export default {
 
   async scheduled(controller, env): Promise<void> {
     if (controller.cron === LINK_CHECK_CRON) {
-      await runHourly({
-        db: createDb(env.DB),
-        fetch: politeFetch,
-        archiveKeys: env.ARCHIVE_ORG_KEYS,
-        documents: env.DOCUMENTS,
-      });
+      await hourly(env);
       return;
     }
     const db = createDb(env.DB);

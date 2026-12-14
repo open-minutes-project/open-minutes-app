@@ -1,12 +1,22 @@
 import type { SessionUser } from "@pma/auth";
 import type { PluginServiceRpc } from "@pma/plugins";
 
+/**
+ * What the web app queues for the ingest Worker: an import of one source, or
+ * one of its scheduled jobs run now. Mirrors `ImportMessage` in
+ * `workers/ingest/src/index.ts`.
+ */
+export type IngestMessage =
+  | { sourceId: string; trigger: "manual" }
+  | { kind: "hourly" }
+  | { kind: "captions" };
+
 /** Bindings declared in `wrangler.jsonc`, plus Worker secrets. */
 export interface CloudflareEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   /** Queues imports for the ingest Worker (`workers/ingest`). */
-  IMPORT_QUEUE: Queue<{ sourceId: string; trigger: "manual" }>;
+  IMPORT_QUEUE: Queue<IngestMessage>;
   /**
    * The ingest Worker's `PluginService`: runs plugin code in sandboxes for
    * the admin plugin editor. Absent when the ingest Worker isn't running

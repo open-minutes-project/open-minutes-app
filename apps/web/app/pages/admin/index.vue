@@ -9,6 +9,47 @@ useHead({
   meta: [{ name: "robots", content: "noindex" }],
 });
 
+/** Scheduled jobs an admin can run now. */
+const jobs = [
+  {
+    id: "imports",
+    label: "Import every source",
+    about: "Fetches new and changed meetings from every enabled source.",
+  },
+  {
+    id: "transcripts",
+    label: "Look for transcripts",
+    about:
+      "Checks recordings for captions and starts transcriptions, within the budget.",
+  },
+  {
+    id: "links",
+    label: "Check links and archive.org",
+    about:
+      "Checks record links, finds archive.org copies and asks it to save new records.",
+  },
+] as const;
+
+const jobMessage = ref("");
+const runningJob = ref<string | null>(null);
+
+/**
+ * Queues a job; the ingest Worker runs it within a minute or so.
+ * @param job Which job.
+ * @param label Its name, for the message.
+ */
+async function runJob(job: string, label: string): Promise<void> {
+  runningJob.value = job;
+  try {
+    await $fetch(`/api/admin/jobs/${job}`, { method: "POST" });
+    jobMessage.value = `${label}: queued. It runs within a minute or two.`;
+  } catch {
+    jobMessage.value = `${label}: couldn't be queued. Try again.`;
+  } finally {
+    runningJob.value = null;
+  }
+}
+
 /** Ends the session and returns to the public site. */
 async function signOut(): Promise<void> {
   // Better Auth requires a JSON body, even an empty one.
@@ -59,6 +100,23 @@ async function signOut(): Promise<void> {
     </li>
   </ul>
 
+  <h2>Run scheduled jobs now</h2>
+  <p>These run on their own schedule; run one now to see a change sooner.</p>
+  <ul class="jobs">
+    <li v-for="job in jobs" :key="job.id">
+      <button
+        type="button"
+        class="button button--secondary"
+        :disabled="runningJob !== null"
+        @click="runJob(job.id, job.label)"
+      >
+        {{ job.label }}
+      </button>
+      <span class="text-muted">{{ job.about }}</span>
+    </li>
+  </ul>
+  <p role="status" data-testid="job-status">{{ jobMessage }}</p>
+
   <p><NuxtLink to="/admin/links">Broken links</NuxtLink></p>
   <p><NuxtLink to="/admin/recordings">Recording channels</NuxtLink></p>
   <p><NuxtLink to="/admin/backfill">Recordings backfill</NuxtLink></p>
@@ -86,3 +144,18 @@ async function signOut(): Promise<void> {
 
   <button type="button" class="button" @click="signOut">Sign out</button>
 </template>
+
+<style scoped>
+.jobs {
+  padding: 0;
+  list-style: none;
+}
+
+.jobs > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+</style>
