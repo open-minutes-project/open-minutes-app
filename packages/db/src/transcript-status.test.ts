@@ -179,7 +179,11 @@ describe("transcriptStatus with a recording", () => {
  * @returns Each result's meeting and its transcript status.
  */
 async function ids(transcript?: "yes" | "no"): Promise<string[][]> {
-  const found = await search(db, { query: "wombat", transcript, now });
+  const found = await search(db, {
+    query: "wombat",
+    now,
+    ...(transcript && { transcript }),
+  });
   return found.results.map((r) => [r.meeting.id, r.meeting.transcript]);
 }
 
