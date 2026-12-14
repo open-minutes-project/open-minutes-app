@@ -175,3 +175,16 @@ describe("saveTranscript", () => {
     expect((await search(db, { query: "pellucid" })).total).toBe(1);
   });
 });
+
+describe("migration 20261214033858_youtube_ids_from_urls", () => {
+  test("gives the seeded YouTube recording its video ID", async () => {
+    const video = await db
+      .selectFrom("artifact")
+      .select("extras")
+      .where("id", "=", "artifact_01m9nx1hnvfgv93rjbz3mqda7p")
+      .executeTakeFirstOrThrow();
+    expect(JSON.parse(video.extras)).toMatchObject({
+      youtubeId: "WihTFpJ9XLA",
+    });
+  });
+});
