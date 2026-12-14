@@ -1,5 +1,5 @@
 /**
- * Kysely table types for transcripts (migrations 0012, 0016 and 0017). Part of `schema.ts`,
+ * Kysely table types for transcripts (migrations 0012, 0016, 0017 and 20261214080334). Part of `schema.ts`,
  * split for length.
  */
 import type { Generated } from "kysely";
@@ -11,6 +11,8 @@ export interface TranscriptTable {
   /** JSON array of `[startMs, text]`; see `TranscriptSegment`. */
   segments: string;
   updated_at: Generated<string>;
+  /** The model that made a machine transcript; null for caption files. */
+  model: Generated<string | null>;
 }
 
 export type CaptionCheckOutcome =
@@ -28,19 +30,41 @@ export interface CaptionCheckTable {
   audio_file: string | null;
 }
 
-export type TranscriptionJobStatus = "running" | "done" | "failed";
+export type TranscriptionJobStatus = "queued" | "running" | "done" | "failed";
 
-/** One recording sent to Whisper (migration 0016). */
+/**
+ * What turns audio into text: Whisper on Workers AI, Cohere's API, or a
+ * transcription worker an admin runs on their own computer.
+ */
+export type TranscriptionEngine = "workers-ai" | "cohere-api" | "worker";
+
+/** One recording sent for transcription (migrations 0016, 20261214080334). */
 export interface TranscriptionJobTable {
   youtube_id: string;
   workflow_id: string;
   status: TranscriptionJobStatus;
+  engine: Generated<TranscriptionEngine>;
+  model: Generated<string | null>;
   archive_item: string;
   audio_file: string;
   audio_seconds: number;
   started_at: string;
   finished_at: string | null;
   error: string | null;
+  worker_id: Generated<string | null>;
+  lease_until: Generated<string | null>;
+  attempts: Generated<number>;
+}
+
+/** A computer allowed to claim transcription jobs (migration 20261214080334). */
+export interface TranscriptionWorkerTable {
+  id: string;
+  name: string;
+  token_hash: string;
+  created_by: string | null;
+  created_at: string;
+  last_seen_at: string | null;
+  revoked_at: string | null;
 }
 
 export type BackfillTranscript = "pending" | "imported" | "none";

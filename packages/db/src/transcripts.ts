@@ -27,6 +27,7 @@ export interface TranscriptSegment {
  * @param transcript.artifactId The transcript artifact.
  * @param transcript.versionId The version the lines came from.
  * @param transcript.segments The lines, in order.
+ * @param transcript.model The model that made them; omit for a caption file.
  * @returns Nothing.
  */
 export async function saveTranscript(
@@ -35,8 +36,10 @@ export async function saveTranscript(
     artifactId: string;
     versionId: string;
     segments: TranscriptSegment[];
+    model?: string | null;
   },
 ): Promise<void> {
+  const model = transcript.model ?? null;
   const segments = JSON.stringify(
     transcript.segments.map((s) => [s.start, s.text]),
   );
@@ -46,11 +49,13 @@ export async function saveTranscript(
       artifact_id: transcript.artifactId,
       artifact_version_id: transcript.versionId,
       segments,
+      model,
     })
     .onConflict((oc) =>
       oc.column("artifact_id").doUpdateSet({
         artifact_version_id: transcript.versionId,
         segments,
+        model,
         updated_at: sql`strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
       }),
     )
@@ -207,6 +212,8 @@ export interface MeetingTranscript {
   retrievedAt: string;
   /** The YouTube video the transcript is of, for links into the recording. */
   youtubeId: string | null;
+  /** The model that made it, for a machine transcript. */
+  model: string | null;
   passages: TranscriptPassage[];
 }
 
@@ -232,6 +239,7 @@ export async function getMeetingTranscripts(
       "v.source_url as sourceUrl",
       "v.retrieved_at as retrievedAt",
       "t.segments",
+      "t.model",
     ])
     .where("a.meeting_id", "=", meetingId)
     .where("a.type", "=", "transcript")
@@ -243,6 +251,7 @@ export async function getMeetingTranscripts(
     title: row.title,
     origin: row.origin ?? "machine",
     youtubeId: row.youtubeId,
+    model: row.model,
     sourceUrl: row.sourceUrl,
     retrievedAt: row.retrievedAt,
     passages: toPassages(

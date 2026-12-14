@@ -1,5 +1,6 @@
 /**
- * The Whisper Workflow: fetch → transcribe → index. One step per chunk
+ * The transcription Workflow: fetch → transcribe → index, with Workers AI
+ * Whisper or Cohere's API (`engines.ts`). One step per chunk
  * of audio, so a long meeting survives a failed request, and the parts done
  * aren't paid for twice.
  */
@@ -15,13 +16,16 @@ import {
   type WorkflowStep,
 } from "cloudflare:workers";
 
+import {
+  cohereTranscriber,
+  whisperTranscriber,
+  type Transcriber,
+} from "./engines.ts";
 import type { Env } from "./index.ts";
 import {
   finishTranscription,
   planChunks,
   transcribeChunk,
-  WHISPER_MODEL,
-  type SpeechToText,
   type TranscribeParams,
 } from "./whisper.ts";
 
@@ -34,17 +38,27 @@ const chunkStep = {
 } as const;
 
 /**
- * Whisper through the Workers AI binding.
- * @param ai The binding.
- * @returns A function from base64 audio to Whisper's output.
+ * The engine a job asked for.
+ * @param env The bindings.
+ * @param engine The job's engine.
+ * @returns The engine.
  */
-function whisper(ai: Ai): SpeechToText {
-  return async (audio, initialPrompt) =>
-    await ai.run(WHISPER_MODEL, {
-      audio,
-      language: "en",
-      ...(initialPrompt ? { initial_prompt: initialPrompt } : {}),
-    });
+function transcriberFor(
+  env: Env,
+  engine: TranscribeParams["engine"],
+): Transcriber {
+  if (engine === "cohere-api") {
+    if (!env.COHERE_API_KEY) throw new Error("COHERE_API_KEY isn't set");
+    return cohereTranscriber(env.COHERE_API_KEY);
+  }
+  return whisperTranscriber(
+    async (model, input) =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the binding's types are per model
+      await env.AI.run(
+        model as "@cf/openai/whisper-large-v3-turbo",
+        input as never,
+      ),
+  );
 }
 
 /** Transcribes one recording's Archive audio. */
@@ -64,10 +78,15 @@ export class TranscribeWorkflow extends WorkflowEntrypoint<
   ): Promise<void> {
     const params = event.payload;
     const db = createDb(this.env.DB);
-    const deps = { fetch: politeFetch, transcribe: whisper(this.env.AI) };
+    const transcriber = transcriberFor(this.env, params.engine);
+    const deps = { fetch: politeFetch, transcriber };
     try {
       const parts: TranscriptSegment[][] = [];
-      for (const chunk of planChunks(params.bytes, params.seconds)) {
+      for (const chunk of planChunks(
+        params.bytes,
+        params.seconds,
+        transcriber.chunkBytes,
+      )) {
         const previous = parts.at(-1)?.at(-1)?.text;
         // oxlint-disable-next-line no-await-in-loop -- chunks run in order; each prompts the next
         const part = await step.do(
@@ -79,7 +98,8 @@ export class TranscribeWorkflow extends WorkflowEntrypoint<
       }
       await step.do(
         "save",
-        async () => await finishTranscription({ db }, params, parts),
+        async () =>
+          await finishTranscription({ db }, params, parts, transcriber.model),
       );
     } catch (error) {
       await step.do("record failure", async () => {

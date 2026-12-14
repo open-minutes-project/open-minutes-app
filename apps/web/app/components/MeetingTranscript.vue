@@ -8,6 +8,8 @@ export interface TranscriptEntry {
   origin: string;
   sourceUrl: string;
   retrievedAt: string;
+  /** The model that made a machine transcript. */
+  model?: string | null;
   passages: { start: number; text: string; href: string | null }[];
 }
 
@@ -76,8 +78,9 @@ function fromAudio(url: string): boolean {
         }}</AppTag>
         {{ " " }}
         <template v-if="t.origin !== 'official'">
-          Made by software, so expect mistakes. The minutes are the official
-          record.
+          Made by software<template v-if="t.model">
+            ({{ transcriptModelLabel(t.model) }})</template
+          >, so expect mistakes. The minutes are the official record.
         </template>
         <a :href="t.sourceUrl" rel="external noopener">{{
           fromAudio(t.sourceUrl)

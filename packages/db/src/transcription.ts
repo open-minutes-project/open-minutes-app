@@ -1,11 +1,12 @@
 /**
- * Speech-to-text jobs: which recordings need Whisper, and how
- * many audio minutes have been spent this day and month.
+ * Speech-to-text jobs: which recordings need transcribing, and how
+ * many Workers AI audio minutes have been spent this day and month. The
+ * worker queue is in `transcription-queue.ts`.
  */
 import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
-import type { TranscriptionJobTable } from "./schema.ts";
+import type { TranscriptionEngine, TranscriptionJobTable } from "./schema.ts";
 
 /** A recording with Archive audio and no captions anywhere. */
 export interface TranscriptionCandidate {
@@ -79,7 +80,7 @@ export async function listTranscriptionCandidates(
     .execute();
 }
 
-/** Audio seconds sent to Whisper so far. */
+/** Audio seconds sent to Workers AI so far. */
 export interface TranscriptionUsage {
   /** Since midnight UTC, when Workers AI's free allocation resets. */
   daySeconds: number;
@@ -88,8 +89,9 @@ export interface TranscriptionUsage {
 }
 
 /**
- * Sums the audio of jobs started today and this month (UTC), whatever their
- * outcome: a failed job may still have been billed for the parts it did.
+ * Sums the audio of Workers AI jobs started today and this month (UTC),
+ * whatever their outcome: a failed job may still have been billed for the
+ * parts it did. Other engines aren't billed by Cloudflare.
  * @param db The database.
  * @param now The current time.
  * @returns Seconds of audio.
@@ -110,6 +112,8 @@ export async function getTranscriptionUsage(
       sql<number>`coalesce(sum(audio_seconds), 0)`.as("monthSeconds"),
     ])
     .where("started_at", ">=", month)
+    .where("engine", "=", "workers-ai")
+    .where("status", "!=", "queued")
     .executeTakeFirstOrThrow();
   return {
     daySeconds: Number(row.daySeconds),
@@ -125,13 +129,25 @@ export async function getTranscriptionUsage(
  */
 export async function startTranscriptionJob(
   db: Db,
-  job: Omit<TranscriptionJobTable, "status" | "finished_at" | "error">,
+  job: Pick<
+    TranscriptionJobTable,
+    | "youtube_id"
+    | "workflow_id"
+    | "archive_item"
+    | "audio_file"
+    | "audio_seconds"
+    | "started_at"
+  > & { engine?: TranscriptionEngine; model?: string | null },
 ): Promise<void> {
   const row = {
+    engine: "workers-ai" as const,
+    model: null,
     ...job,
     status: "running" as const,
     finished_at: null,
     error: null,
+    worker_id: null,
+    lease_until: null,
   };
   await db
     .insertInto("transcription_job")
@@ -147,12 +163,13 @@ export async function startTranscriptionJob(
  * @param outcome Done, or failed with a reason.
  * @param outcome.error Why it failed, if it did.
  * @param outcome.at When it ended.
+ * @param outcome.model The model that made the transcript, when done.
  * @returns Nothing.
  */
 export async function finishTranscriptionJob(
   db: Db,
   youtubeId: string,
-  outcome: { error?: string; at: Date },
+  outcome: { error?: string; at: Date; model?: string },
 ): Promise<void> {
   await db
     .updateTable("transcription_job")
@@ -160,6 +177,8 @@ export async function finishTranscriptionJob(
       status: outcome.error === undefined ? "done" : "failed",
       error: outcome.error?.slice(0, 1000) ?? null,
       finished_at: outcome.at.toISOString(),
+      lease_until: null,
+      ...(outcome.model ? { model: outcome.model } : {}),
     })
     .where("youtube_id", "=", youtubeId)
     .execute();
