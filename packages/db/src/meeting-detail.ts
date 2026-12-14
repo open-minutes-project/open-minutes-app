@@ -12,6 +12,10 @@ import type {
   MinutesStage,
   TranscriptOrigin,
 } from "./schema.ts";
+import {
+  transcriptStatus,
+  type TranscriptStatus,
+} from "./transcript-status.ts";
 import { parseTypeId } from "./typeid.ts";
 
 export interface MeetingBody extends BodyRef {
@@ -91,6 +95,8 @@ export interface MeetingDetail {
   /** In agenda order; nest them by `parentId`. */
   agendaItems: AgendaItem[];
   artifacts: Artifact[];
+  /** Whether it has a transcript, or why not. */
+  transcript: TranscriptStatus;
 }
 
 /**
@@ -117,6 +123,7 @@ async function loadMeetingRow(db: Db, id: string) {
       "r.title as rTitle",
       "r.start_at as rStartAt",
       "r.time_zone as rTimeZone",
+      transcriptStatus(new Date().toISOString()).as("transcript"),
     ])
     .where("m.id", "=", id)
     .executeTakeFirst();

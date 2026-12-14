@@ -22,6 +22,7 @@ const form = computed(() => ({
   from: param("from"),
   to: param("to"),
   type: param("type"),
+  transcript: param("transcript"),
   sort: param("sort"),
 }));
 
@@ -111,6 +112,7 @@ function pageLink(page: number) {
               {{
                 formatMeetingDate(r.meeting.startAt, r.meeting.timeZone, locale)
               }}
+              {{ " " }}<TranscriptStatusTag :status="r.meeting.transcript" />
             </p>
           </li>
         </ol>
@@ -209,6 +211,18 @@ function pageLink(page: number) {
             :selected="form.type === type"
           >
             {{ label }}
+          </option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="search-transcript">Transcript</label>
+        <select id="search-transcript" name="transcript">
+          <option value="">Any meeting</option>
+          <option value="yes" :selected="form.transcript === 'yes'">
+            Meetings with a transcript
+          </option>
+          <option value="no" :selected="form.transcript === 'no'">
+            Meetings without one yet
           </option>
         </select>
       </div>

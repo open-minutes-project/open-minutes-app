@@ -57,3 +57,25 @@ test("a date range outside the meeting finds nothing", async ({ page }) => {
     page.getByRole("heading", { name: "0 results for “bridge”" }),
   ).toBeVisible();
 });
+
+test("a transcript filter keeps meetings with or without one", async ({
+  page,
+}) => {
+  await page.goto("/search?q=bridge&transcript=yes");
+  const results = page.getByRole("list", { name: /results for/u });
+  await expect(results.getByRole("listitem").first()).toContainText(
+    "Computer transcript",
+  );
+  const token = page.getByRole("checkbox", {
+    name: "only meetings with transcripts",
+  });
+  await expect(token).toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Transcript" })).toHaveValue(
+    "yes",
+  );
+
+  await page.goto("/search?q=bridge&transcript=no");
+  await expect(
+    page.getByRole("heading", { name: "0 results for “bridge”" }),
+  ).toBeVisible();
+});

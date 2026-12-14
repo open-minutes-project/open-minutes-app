@@ -42,6 +42,7 @@ export * from "./sources.ts";
 export * from "./subscriptions.ts";
 export * from "./title-rules.ts";
 export * from "./transcription.ts";
+export * from "./transcript-status.ts";
 export * from "./transcripts.ts";
 export * from "./typeid.ts";
 export * from "./video-backfill.ts";

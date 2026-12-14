@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { TranscriptStatus } from "./TranscriptStatusTag.vue";
+
 /** One transcript, as the meeting API returns it. */
 export interface TranscriptEntry {
   artifactId: string;
@@ -13,10 +15,8 @@ const props = defineProps<{
   transcripts: TranscriptEntry[];
   /** The meeting's time zone, for the retrieval date. */
   timeZone: string;
-  /** Whether the meeting has happened. */
-  past: boolean;
-  /** Whether a recording of the meeting is known. */
-  recorded: boolean;
+  /** Whether the meeting has a transcript, or why not. */
+  status: TranscriptStatus;
   /** The meeting's path, for links to each paragraph. */
   path: string;
 }>();
@@ -24,13 +24,23 @@ const props = defineProps<{
 const locale = useLocale();
 
 /** Why there's no transcript, in one sentence. */
-const missing = computed(() => {
-  if (!props.past) return "The transcript will appear here after the meeting.";
-  if (!props.recorded) {
-    return "No recording of this meeting has been found, so there's no transcript yet.";
-  }
-  return "This meeting's recording hasn't been transcribed yet.";
-});
+const missing = computed(
+  () => missingText[props.status] ?? missingText.waiting,
+);
+
+const missingText: Partial<Record<TranscriptStatus, string>> = {
+  upcoming: "The transcript will appear here after the meeting.",
+  not_held:
+    "This meeting wasn't held as scheduled, so there's no transcript of it.",
+  transcribing:
+    "The recording is being transcribed now. The transcript will appear here when it's done, usually within a day.",
+  waiting:
+    "This meeting's recording is waiting to be transcribed. The transcript will appear here when it's done.",
+  unavailable:
+    "A recording of this meeting was found, but its audio can't be fetched to transcribe yet. We'll keep trying.",
+  no_recording:
+    "No recording of this meeting has been found, so there's no transcript yet.",
+};
 
 /**
  * Whether a transcript was made from audio rather than a caption file.
@@ -50,7 +60,7 @@ function fromAudio(url: string): boolean {
   >
     <h2 id="transcript-heading">Transcript</h2>
     <p v-if="transcripts.length === 0" data-testid="no-transcript">
-      {{ missing }}
+      <TranscriptStatusTag :status="status" />{{ " " }}{{ missing }}
     </p>
     <div
       v-for="(t, index) in transcripts"

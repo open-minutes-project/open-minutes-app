@@ -81,7 +81,8 @@ function placeTokens(): ScopeToken[] {
 }
 
 /**
- * Tokens for the search page's own filters: record type and date range.
+ * Tokens for the search page's own filters: record type, transcript and date
+ * range.
  * @returns The filter tokens, if any.
  */
 function filterTokens(): ScopeToken[] {
@@ -96,6 +97,18 @@ function filterTokens(): ScopeToken[] {
       label: (
         artifactTypePlurals[type] ?? artifactTypeLabels[type]
       ).toLowerCase(),
+    });
+  }
+  const transcript = param("transcript");
+  if (transcript === "yes" || transcript === "no") {
+    found.push({
+      name: "transcript",
+      value: transcript,
+      kind: "only",
+      label:
+        transcript === "yes"
+          ? "meetings with transcripts"
+          : "meetings without transcripts",
     });
   }
   for (const [name, kind] of [

@@ -1,5 +1,18 @@
 <script setup lang="ts">
 import type { MeetingStatus } from "~/components/MeetingStatusTag.vue";
+import type { TranscriptStatus } from "~/components/TranscriptStatusTag.vue";
+
+const transcriptStatuses: TranscriptStatus[] = [
+  "official",
+  "captions",
+  "machine",
+  "transcribing",
+  "waiting",
+  "unavailable",
+  "no_recording",
+  "upcoming",
+  "not_held",
+];
 
 // Reference page for the shared components, and the fixture the automated
 // accessibility checks run against. Not linked from the site.
@@ -78,6 +91,13 @@ const rows: {
     <MeetingStatusTag status="rescheduled" />
     {{ " " }}
     <MeetingStatusTag status="scheduled" past />
+  </p>
+
+  <h2>Transcript status tags</h2>
+  <p>
+    <template v-for="s in transcriptStatuses" :key="s">
+      <TranscriptStatusTag :status="s" />{{ " " }}
+    </template>
   </p>
 
   <h2>Coverage status</h2>
@@ -267,8 +287,7 @@ const rows: {
       },
     ]"
     time-zone="America/Los_Angeles"
-    :past="true"
-    :recorded="true"
+    status="machine"
     path="/design-system"
   />
 
