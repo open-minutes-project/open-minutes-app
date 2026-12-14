@@ -164,7 +164,7 @@ async function importCaptions(
  * @param video The recording.
  * @returns The lookup to record.
  */
-async function checkVideo(
+export async function checkRecording(
   deps: CaptionDeps,
   video: CaptionCandidate,
 ): Promise<CaptionCheckTable> {
@@ -200,7 +200,7 @@ export async function runCaptions(
     summary.checked += 1;
     try {
       // oxlint-disable-next-line no-await-in-loop -- one at a time, to stay polite to the Archive
-      const check = await checkVideo(deps, video);
+      const check = await checkRecording(deps, video);
       if (check.outcome === "captions") summary.imported += 1;
       // oxlint-disable-next-line no-await-in-loop -- see above
       await recordCaptionCheck(deps.db, check);

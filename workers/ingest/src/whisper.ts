@@ -30,6 +30,8 @@ export interface TranscribeParams {
   seconds: number;
   /** The engine; Workers AI if absent (jobs started before engines). */
   engine?: "workers-ai" | "cohere-api";
+  /** The targeted transcription job run, when one requested this recording. */
+  jobRunId?: string;
 }
 
 /** One byte range of the audio. */
@@ -175,5 +177,6 @@ export async function finishTranscription(
     engine: params.engine ?? "workers-ai",
     model,
     segments: parts.flat(),
+    ...(params.jobRunId ? { jobRunId: params.jobRunId } : {}),
   });
 }

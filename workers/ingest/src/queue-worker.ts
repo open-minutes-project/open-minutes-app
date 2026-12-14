@@ -10,13 +10,13 @@ import {
   finishTranscriptScanJobRun,
 } from "./job-runs.ts";
 import { runHourlyJob, type ImportMessage } from "./job-scheduler.ts";
+import { runTargetedTranscriptionJob } from "./job-transcription.ts";
 import {
   runTranscriptsJob,
   type TranscriptsJobEnv,
 } from "./job-transcripts.ts";
 import { sendNotices } from "./notices.ts";
 import { replayImport, runImport, type ImportSummary } from "./run.ts";
-import type { TranscriptsSummary } from "./transcripts-run.ts";
 
 type WorkerEnv = Parameters<typeof deps>[0] &
   TranscriptsJobEnv & {
@@ -42,6 +42,13 @@ function isImportMessage(body: unknown): body is ImportMessage {
   ) {
     return true;
   }
+  if (
+    b.kind === "transcription" &&
+    typeof b.meetingId === "string" &&
+    typeof b.jobRunId === "string"
+  ) {
+    return true;
+  }
   return (
     typeof b.sourceId === "string" &&
     (b.trigger === "schedule" || b.trigger === "manual") &&
@@ -57,7 +64,7 @@ function isImportMessage(body: unknown): body is ImportMessage {
  */
 async function runScanJob(
   env: WorkerEnv,
-  body: Extract<ImportMessage, { kind: string }>,
+  body: Extract<ImportMessage, { kind: "captions" | "hourly" }>,
 ): Promise<
   | Awaited<ReturnType<typeof runTranscriptsJob>>
   | Awaited<ReturnType<typeof runHourlyJob>>
@@ -82,6 +89,19 @@ async function runScanJob(
     async (summary, at) =>
       await finishTranscriptScanJobRun(db, body.jobRunId, summary, at),
   );
+}
+
+/**
+ * Runs one targeted transcription request for a meeting.
+ * @param env The bindings.
+ * @param body The targeted transcription message.
+ * @returns Its outcome, or null when already finished.
+ */
+async function runTargetedJob(
+  env: WorkerEnv,
+  body: Extract<ImportMessage, { kind: "transcription" }>,
+): Promise<Awaited<ReturnType<typeof runTargetedTranscriptionJob>>> {
+  return await runTargetedTranscriptionJob(env, body.meetingId, body.jobRunId);
 }
 
 /**
@@ -140,13 +160,14 @@ async function runAndAlert(
   exports: SandboxExports,
 ): Promise<
   | ImportSummary
-  | TranscriptsSummary
+  | Awaited<ReturnType<typeof runScanJob>>
   | Awaited<ReturnType<typeof runHourlyJob>>
+  | Awaited<ReturnType<typeof runTargetedTranscriptionJob>>
   | null
 > {
-  return "kind" in body
-    ? await runScanJob(env, body)
-    : await runImportJob(env, body, exports);
+  if (!("kind" in body)) return await runImportJob(env, body, exports);
+  if (body.kind === "transcription") return await runTargetedJob(env, body);
+  return await runScanJob(env, body);
 }
 
 /**

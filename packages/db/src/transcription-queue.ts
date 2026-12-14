@@ -4,6 +4,7 @@
  */
 import type { Db } from "./index.ts";
 import type { TranscriptionEngine } from "./schema.ts";
+import { failTranscriptionJob } from "./transcription-failure.ts";
 
 /** How long a claim lasts without word from the worker. */
 export const WORKER_LEASE_MS = 60 * 60 * 1000;
@@ -25,6 +26,7 @@ export interface QueuedRecording {
  * @param recording The recording.
  * @param engine Its engine.
  * @param now The current time.
+ * @param jobRunId The targeted job run this recording fulfills, if any.
  * @returns Nothing.
  */
 export async function queueTranscriptionJob(
@@ -32,6 +34,7 @@ export async function queueTranscriptionJob(
   recording: QueuedRecording,
   engine: TranscriptionEngine,
   now: Date,
+  jobRunId: string | null = null,
 ): Promise<void> {
   const row = {
     youtube_id: recording.youtubeId,
@@ -48,6 +51,7 @@ export async function queueTranscriptionJob(
     worker_id: null,
     lease_until: null,
     attempts: 0,
+    job_run_id: jobRunId,
   };
   await db
     .insertInto("transcription_job")
@@ -163,7 +167,12 @@ export async function claimWorkerJob(
     .executeTakeFirst();
   if (!row) return undefined;
   if (row.attempts > WORKER_MAX_ATTEMPTS) {
-    await failJob(db, row.youtubeId, "Workers gave up on it too often", now);
+    await failTranscriptionJob(
+      db,
+      row.youtubeId,
+      "Workers gave up on it too often",
+      now,
+    );
     return await claimWorkerJob(db, workerId, now);
   }
   return {
@@ -173,32 +182,6 @@ export async function claimWorkerJob(
     audioSeconds: row.audioSeconds,
     leaseUntil,
   };
-}
-
-/**
- * Marks a job failed.
- * @param db The database.
- * @param youtubeId The recording.
- * @param error Why.
- * @param now The current time.
- * @returns Nothing.
- */
-async function failJob(
-  db: Db,
-  youtubeId: string,
-  error: string,
-  now: Date,
-): Promise<void> {
-  await db
-    .updateTable("transcription_job")
-    .set({
-      status: "failed",
-      error: error.slice(0, 1000),
-      finished_at: now.toISOString(),
-      lease_until: null,
-    })
-    .where("youtube_id", "=", youtubeId)
-    .execute();
 }
 
 /**
@@ -273,7 +256,7 @@ export async function releaseWorkerJob(
     .executeTakeFirst();
   if (!job) return false;
   if (job.attempts >= WORKER_MAX_ATTEMPTS) {
-    await failJob(db, youtubeId, error, now);
+    await failTranscriptionJob(db, youtubeId, error, now);
     return true;
   }
   await db

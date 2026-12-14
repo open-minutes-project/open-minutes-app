@@ -1,8 +1,4 @@
-/**
- * Link-health checks: which published URLs to check, what each check
- * found, and the broken links an admin should look at. Keyed by URL, so any
- * kind of link can be checked; artifacts' current URLs are queued today.
- */
+/** Link-health checks and broken-link queries, keyed by published URL. */
 import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
@@ -10,6 +6,9 @@ import type { ArtifactType, LinkStatus } from "./schema.ts";
 
 /** A link fails this many checks in a row before it counts as broken. */
 export const BROKEN_AFTER = 2;
+
+/** How long an ok link waits before it is checked again. */
+export const LINK_RECHECK_MS = 7 * 86_400_000;
 
 /** What one check of a URL found. */
 export type LinkCheckResult =

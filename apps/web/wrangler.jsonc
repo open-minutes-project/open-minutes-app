@@ -52,6 +52,10 @@
   "vars": {
     // On the domain onboarded in Email Service (docs/research/email-provider.md).
     "NOTICES_FROM": "meetings@notify.openminutesproject.org",
+    // Mirrors the ingest Worker's Whisper budget, so /admin can show usage
+    // against the same limits and current budget-stop reason.
+    "TRANSCRIBE_DAY_MINUTES": "150",
+    "TRANSCRIBE_MONTH_MINUTES": "4500",
   },
   // Manual imports from the admin API; the ingest Worker consumes them.
   "queues": {

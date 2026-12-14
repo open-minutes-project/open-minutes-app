@@ -28,7 +28,12 @@ test("admin APIs refuse visitors", async ({ request }) => {
   const response = await request.get("/api/admin/me");
   expect(response.status()).toBe(401);
   expect((await request.get("/api/admin/backfill")).status()).toBe(401);
+  expect((await request.get("/api/admin/jobs")).status()).toBe(401);
   expect((await request.post("/api/admin/jobs/links")).status()).toBe(401);
+  const transcription =
+    "/api/admin/meetings/meeting_01m9v650qyets935qkefhdyvdf/transcription";
+  expect((await request.get(transcription)).status()).toBe(401);
+  expect((await request.post(transcription)).status()).toBe(401);
 });
 
 test("public sign-up is refused", async ({ request }) => {
@@ -56,10 +61,9 @@ test("the admin can sign in and out", async ({ page }) => {
     `Signed in as ${e2eAdmin.email}.`,
   );
 
-  await page.getByRole("button", { name: "Look for transcripts" }).click();
-  await expect(page.getByTestId("job-status")).toHaveText(
-    "Look for transcripts: queued. It runs within a minute or two.",
-  );
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Background work" }),
+  ).toBeVisible();
 
   // A full page load is rendered on the server with the session cookie.
   await page.reload();

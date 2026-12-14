@@ -5,6 +5,7 @@
  * Workers AI bills. Worker jobs are queued for a worker to claim.
  */
 import {
+  budgetStop,
   countWorkerBacklog,
   finishTranscriptionJob,
   getTranscriptionEngine,
@@ -14,25 +15,14 @@ import {
   queueTranscriptionJob,
   startTranscriptionJob,
   type Db,
+  type TranscriptionLimits,
   type TranscriptionCandidate,
 } from "@pma/db";
 import type { PluginFetch } from "@pma/source-sdk";
 
 import { readAudioInfo, type TranscribeParams } from "./whisper.ts";
 
-/** Audio minutes Whisper may use. */
-export interface TranscriptionLimits {
-  /**
-   * Per UTC day. Workers AI's free allocation is about 214 Whisper minutes a
-   * day, so staying under it costs nothing.
-   */
-  dayMinutes: number;
-  /** Per month: the spending cap, in audio minutes. */
-  monthMinutes: number;
-}
-
-/** Share of the monthly cap after which no new job starts. */
-const PAUSE_AT = 0.9;
+export { budgetStop, type TranscriptionLimits };
 
 /** What starting jobs needs. */
 export interface ScheduleDeps {
@@ -51,36 +41,6 @@ export interface ScheduleSummary {
   started: string[];
   /** Why it stopped early, if it did. */
   paused: string | null;
-}
-
-/**
- * Why no more jobs can start now, if that's so.
- * @param used Seconds used today and this month.
- * @param used.daySeconds Today.
- * @param used.monthSeconds This month.
- * @param limits The budget.
- * @param next The next job's seconds, if known.
- * @returns The reason, or null if the job fits.
- */
-export function budgetStop(
-  used: { daySeconds: number; monthSeconds: number },
-  limits: TranscriptionLimits,
-  next = 0,
-): string | null {
-  const month = limits.monthMinutes * 60 * PAUSE_AT;
-  if (used.monthSeconds + next > month) {
-    return "paused: approaching the monthly transcription cap";
-  }
-  const day = limits.dayMinutes * 60;
-  // One long recording may run past the daily allowance, so a day with
-  // nothing started still starts one.
-  if (
-    used.daySeconds >= day ||
-    (used.daySeconds > 0 && used.daySeconds + next > day)
-  ) {
-    return "waiting: today's transcription allowance is used";
-  }
-  return null;
 }
 
 /**

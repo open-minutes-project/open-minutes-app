@@ -23,6 +23,7 @@ export type ImportMessage =
   | { sourceId: string; trigger: "schedule" | "manual"; jobRunId: string }
   | { replayRunId: string }
   | { kind: "captions"; jobRunId: string }
+  | { kind: "transcription"; meetingId: string; jobRunId: string }
   // The hourly link checks and archive.org lookups, run now from /admin.
   | { kind: "hourly"; jobRunId: string };
 

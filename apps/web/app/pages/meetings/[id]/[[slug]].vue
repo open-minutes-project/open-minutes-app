@@ -352,6 +352,7 @@ onMounted(() => {
           :time-zone="meeting.timeZone"
           :status="meeting.transcript"
           :path="meeting.path"
+          :find="String(route.query.find ?? '')"
         />
       </div>
 
@@ -361,7 +362,9 @@ onMounted(() => {
           :corrections="meeting.corrections"
           :time-zone="meeting.timeZone"
         />
-        <AdminControls :about="meeting.id" kind="meeting" />
+        <AdminControls :about="meeting.id" kind="meeting">
+          <MeetingTranscriptionControl :meeting-id="meeting.id" />
+        </AdminControls>
         <ContributeLinks :about="meeting.id" kind="meeting" />
       </div>
     </div>
