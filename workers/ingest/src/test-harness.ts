@@ -17,7 +17,6 @@ import {
 import { loadFixture } from "@pma/source-sdk/testing";
 
 import type { BlobStore } from "./blobs.ts";
-import type { DocumentStore } from "./documents.ts";
 import type { ImportDeps } from "./run.ts";
 
 /** Happy Valley bodies the example plugin's body codes map to. */
@@ -32,8 +31,6 @@ export interface Harness {
   db: Db;
   d1: D1Database;
   blobs: Map<string, string>;
-  /** The documents bucket: key → bytes and content type. */
-  documents: Map<string, { bytes: ArrayBuffer; contentType?: string }>;
   sourceId: string;
   /** Saved responses by URL; edit to change what the source serves. */
   responses: Map<string, SavedResponse>;
@@ -59,28 +56,6 @@ function memoryBlobs(blobs: Map<string, string>): BlobStore {
       return Promise.resolve(
         value === undefined ? null : { text: () => Promise.resolve(value) },
       );
-    },
-  };
-}
-
-/**
- * An in-memory documents bucket.
- * @param documents Where values are kept.
- * @returns The store.
- */
-function memoryDocuments(documents: Harness["documents"]): DocumentStore {
-  return {
-    head(key) {
-      return Promise.resolve(documents.has(key) ? {} : null);
-    },
-    put(key, value, options) {
-      const bytes =
-        typeof value === "string"
-          ? new TextEncoder().encode(value).buffer
-          : value;
-      const contentType = options?.httpMetadata?.contentType;
-      documents.set(key, contentType ? { bytes, contentType } : { bytes });
-      return Promise.resolve(null);
     },
   };
 }
@@ -146,14 +121,12 @@ export async function createHarness(): Promise<Harness> {
     .execute();
   await mapBodies(db, sourceId);
   const blobs = new Map<string, string>();
-  const documents: Harness["documents"] = new Map();
   const responses = new Map(fixture.responses);
   const now = fixture.now;
   return {
     db,
     d1,
     blobs,
-    documents,
     sourceId,
     responses,
     now,
@@ -161,7 +134,6 @@ export async function createHarness(): Promise<Harness> {
       db,
       d1,
       blobs: memoryBlobs(blobs),
-      documents: memoryDocuments(documents),
       plugins: new Map(plugins.map((p) => [p.id, p])),
       fetch: createPoliteFetch({
         fetch: servingFetch(responses),

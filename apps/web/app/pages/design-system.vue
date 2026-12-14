@@ -116,12 +116,21 @@ const rows: {
   <h2>Links to external documents</h2>
   <ul>
     <li>
-      <ExternalDocumentLink
-        href="https://www.clackamas.us/meetings/bcc/business"
+      <DocumentLinks
         label="Agenda"
         format="PDF"
+        :links="
+          documentLinks('agenda', {
+            sourceUrl: 'https://www.clackamas.us/meetings/bcc/business',
+            link: {
+              status: 'ok',
+              finalUrl: null,
+              archiveUrl:
+                'https://web.archive.org/web/2026/https://www.clackamas.us/meetings/bcc/business',
+            },
+          })
+        "
       />
-      {{ " · " }}<SavedCopyLink href="#" label="Agenda" />
     </li>
     <li>
       <DocumentLinks
@@ -129,9 +138,7 @@ const rows: {
         format="PDF"
         :links="
           documentLinks('minutes', {
-            id: 'example-broken',
             sourceUrl: 'https://www.clackamas.us/gone.pdf',
-            cached: true,
             link: { status: 'broken', finalUrl: null, archiveUrl: null },
           })
         "
@@ -142,9 +149,7 @@ const rows: {
         label="Recording"
         :links="
           documentLinks('video', {
-            id: 'example-video',
             sourceUrl: 'https://www.youtube.com/watch?v=removed',
-            cached: false,
             link: {
               status: 'broken',
               finalUrl: null,
@@ -226,9 +231,7 @@ const rows: {
                 id: 'example-doc',
                 label: 'Staff report',
                 links: documentLinks('attachment', {
-                  id: 'example-version',
                   sourceUrl: 'https://www.clackamas.us/meetings/bcc/business',
-                  cached: true,
                   link: null,
                 }),
                 format: 'PDF',

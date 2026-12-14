@@ -62,23 +62,14 @@ async function loadVersions(db: Db, id: string): Promise<ArtifactVersion[]> {
       "v.byte_size as byteSize",
       "v.content_hash as contentHash",
       "v.stage",
-      "v.r2_key",
     ])
     .where("a.meeting_id", "=", id)
     .orderBy("v.retrieved_at", "desc")
     .orderBy("v.created_at", "desc")
     .execute();
   return rows.map(
-    ({
-      r2_key,
-      linkStatus,
-      linkCheckedAt,
-      linkFinalUrl,
-      linkArchiveUrl,
-      ...v
-    }) =>
+    ({ linkStatus, linkCheckedAt, linkFinalUrl, linkArchiveUrl, ...v }) =>
       Object.assign(v, {
-        cached: r2_key !== null,
         link: linkStatus
           ? {
               status: linkStatus,

@@ -10,7 +10,7 @@ import { cloudflareSender, SITE_NAME } from "@pma/email";
 
 import { alertAfterRun, type Mailer } from "./alerts.ts";
 import { deps, type SandboxExports } from "./deps.ts";
-import { runLinkChecks } from "./links.ts";
+import { runHourly } from "./hourly.ts";
 import { sendNotices } from "./notices.ts";
 import { politeFetch } from "./polite.ts";
 import {
@@ -31,9 +31,17 @@ export interface Env {
   DB: D1Database;
   /** Raw payloads. */
   RAW: R2Bucket;
-  /** Cached copies of artifacts' documents. */
-  DOCUMENTS: R2Bucket;
+  /**
+   * The old document cache, being emptied (`retire-documents.ts`); unbound
+   * once it is.
+   */
+  DOCUMENTS?: R2Bucket;
   IMPORT_QUEUE: Queue<ImportMessage>;
+  /**
+   * Optional secret: archive.org keys (`access:secret`, from
+   * https://archive.org/account/s3.php) for more Wayback Machine saves a day.
+   */
+  ARCHIVE_ORG_KEYS?: string;
   /** Cloudflare Email Service, for failure alerts and subscriber notices. */
   EMAIL?: SendEmail;
   /** The site's origin, for links in emails. */
@@ -121,7 +129,6 @@ async function runTranscripts(env: Env): Promise<TranscriptsSummary> {
   return await runTranscriptWork({
     db: createDb(env.DB),
     raw: env.RAW,
-    documents: env.DOCUMENTS,
     fetch: politeFetch,
     limits: {
       dayMinutes: Number(env.TRANSCRIBE_DAY_MINUTES),
@@ -179,9 +186,12 @@ export default {
 
   async scheduled(controller, env): Promise<void> {
     if (controller.cron === LINK_CHECK_CRON) {
-      const db = createDb(env.DB);
-      const summary = await runLinkChecks({ db, fetch: politeFetch });
-      console.log("Link checks finished", summary);
+      await runHourly({
+        db: createDb(env.DB),
+        fetch: politeFetch,
+        archiveKeys: env.ARCHIVE_ORG_KEYS,
+        documents: env.DOCUMENTS,
+      });
       return;
     }
     const db = createDb(env.DB);

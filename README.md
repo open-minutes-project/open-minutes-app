@@ -117,4 +117,4 @@ To deploy from a laptop, export the same two values and run
 
 ## License
 
-Data: CC-BY. Government documents are linked and cached, not relicensed.
+Data: CC-BY. Government documents are linked, not copied or relicensed.

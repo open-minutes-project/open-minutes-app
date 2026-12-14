@@ -79,12 +79,7 @@ export class TranscribeWorkflow extends WorkflowEntrypoint<
       }
       await step.do(
         "save",
-        async () =>
-          await finishTranscription(
-            { db, documents: this.env.DOCUMENTS },
-            params,
-            parts,
-          ),
+        async () => await finishTranscription({ db }, params, parts),
       );
     } catch (error) {
       await step.do("record failure", async () => {

@@ -118,53 +118,73 @@ export async function recordLinkCheck(
   return (set.status as LinkStatus | undefined) ?? row.status;
 }
 
+/** A link whose Internet Archive lookup is due. */
+export interface ArchiveLookup {
+  url: string;
+  status: LinkStatus;
+  /** When a save was last asked for, if ever. */
+  requestedAt: string | null;
+}
+
 /**
- * Broken links whose Internet Archive lookup is due: never looked up, or
- * looked up before `lookedUpBefore` without finding anything.
+ * Links without an Internet Archive copy whose lookup is due: never looked
+ * up, looked up before `lookedUpBefore`, or saved since the last lookup and
+ * looked up before `savedLookupBefore` (a save takes a while to show).
  * @param db The database.
- * @param lookedUpBefore UTC ISO 8601.
+ * @param due When lookups are due.
+ * @param due.lookedUpBefore UTC ISO 8601.
+ * @param due.savedLookupBefore UTC ISO 8601, later than `lookedUpBefore`.
  * @param limit How many to return.
- * @returns URLs.
+ * @returns The links, never-looked-up first.
  */
 export async function dueArchiveLookups(
   db: Db,
-  lookedUpBefore: string,
+  due: { lookedUpBefore: string; savedLookupBefore: string },
   limit: number,
-): Promise<string[]> {
-  const rows = await db
+): Promise<ArchiveLookup[]> {
+  return await db
     .selectFrom("link_check")
-    .select("url")
-    .where("status", "=", "broken")
+    .select(["url", "status", "archive_requested_at as requestedAt"])
     .where("archive_url", "is", null)
     .where((eb) =>
       eb.or([
         eb("archive_checked_at", "is", null),
-        eb("archive_checked_at", "<", lookedUpBefore),
+        eb("archive_checked_at", "<", due.lookedUpBefore),
+        eb.and([
+          eb("archive_requested_at", ">=", eb.ref("archive_checked_at")),
+          eb("archive_checked_at", "<", due.savedLookupBefore),
+        ]),
       ]),
     )
-    .orderBy("checked_at")
+    .orderBy("archive_checked_at")
+    .orderBy("created_at")
     .limit(limit)
     .execute();
-  return rows.map((r) => r.url);
 }
 
 /**
  * Records an Internet Archive lookup.
  * @param db The database.
- * @param url The broken link.
- * @param archiveUrl The snapshot found, or null.
+ * @param url The link.
+ * @param lookup What it found.
+ * @param lookup.archiveUrl The snapshot found, or null.
+ * @param lookup.requested Whether a save was asked for just now.
  * @param now UTC ISO 8601.
  * @returns Nothing.
  */
 export async function recordArchiveLookup(
   db: Db,
   url: string,
-  archiveUrl: string | null,
+  lookup: { archiveUrl: string | null; requested: boolean },
   now: string,
 ): Promise<void> {
   await db
     .updateTable("link_check")
-    .set({ archive_url: archiveUrl, archive_checked_at: now })
+    .set({
+      archive_url: lookup.archiveUrl,
+      archive_checked_at: now,
+      ...(lookup.requested ? { archive_requested_at: now } : {}),
+    })
     .where("url", "=", url)
     .execute();
 }
@@ -183,8 +203,6 @@ export interface ProblemLink {
     id: string;
     type: ArtifactType;
     title: string | null;
-    /** Whether a saved copy of the current version exists. */
-    cached: boolean;
   };
   meeting: { id: string; title: string; startAt: string; timeZone: string };
 }
@@ -212,7 +230,6 @@ export async function listProblemLinks(db: Db): Promise<ProblemLink[]> {
       "a.id as artifactId",
       "a.type",
       "a.title as artifactTitle",
-      "v.r2_key",
       "m.id as meetingId",
       "m.title as meetingTitle",
       "m.start_at as startAt",
@@ -247,7 +264,6 @@ function toProblemLink(r: {
   artifactId: string;
   type: ArtifactType;
   artifactTitle: string | null;
-  r2_key: string | null;
   meetingId: string;
   meetingTitle: string;
   startAt: string;
@@ -266,7 +282,6 @@ function toProblemLink(r: {
       id: r.artifactId,
       type: r.type,
       title: r.artifactTitle,
-      cached: r.r2_key !== null,
     },
     meeting: {
       id: r.meetingId,

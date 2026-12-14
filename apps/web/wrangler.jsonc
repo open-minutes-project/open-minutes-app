@@ -42,12 +42,6 @@
       "entrypoint": "PluginService",
     },
   ],
-  "r2_buckets": [
-    {
-      "binding": "DOCUMENTS",
-      "bucket_name": "public-meetings-documents",
-    },
-  ],
   // Cloudflare Email Service, for subscription confirmations. Locally,
   // wrangler dev logs emails instead of sending them.
   "send_email": [

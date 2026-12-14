@@ -69,10 +69,6 @@ async function run(): Promise<
         );
       },
     },
-    documents: {
-      head: () => Promise.resolve(null),
-      put: () => Promise.resolve(null),
-    },
     fetch: dataverse,
     now: () => now,
   });

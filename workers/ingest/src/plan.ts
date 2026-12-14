@@ -12,14 +12,14 @@ import {
 import type { ExternalIdentifier } from "@pma/source-sdk";
 import type { CompiledQuery } from "kysely";
 
-import type { DocumentCache } from "./documents.ts";
+import type { DocumentChecker } from "./documents.ts";
 import { SkipMeeting } from "./skip.ts";
 
 /** Everything a plan needs about the run it's part of. */
 export interface PlanContext {
   db: Db;
-  /** Where artifact content is copied. */
-  documents: DocumentCache;
+  /** Reads artifacts' content to spot changed files. */
+  documents: DocumentChecker;
   source: { id: string; pluginId: string };
   runId: string;
   /** The raw payload the meeting was parsed from. */

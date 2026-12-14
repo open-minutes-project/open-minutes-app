@@ -130,7 +130,7 @@ export interface ArtifactVersionTable {
   byte_size: number | null;
   /** SHA-256, lowercase hex. */
   content_hash: string | null;
-  /** Key of the cached copy in the documents bucket: `sha256/{hash}`. */
+  /** Unused since ADR 0013 (no copies kept); was the copy's key in the retired documents bucket. */
   r2_key: string | null;
   /** Minutes only. */
   stage: MinutesStage | null;

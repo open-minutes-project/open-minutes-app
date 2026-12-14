@@ -16,8 +16,10 @@ export interface LinkCheckTable {
   failures: Generated<number>;
   checked_at: string | null;
   last_ok_at: string | null;
-  /** A replacement found in the Internet Archive. */
+  /** The Internet Archive's copy, linked beside the publisher's. */
   archive_url: string | null;
   archive_checked_at: string | null;
+  /** When the Wayback Machine was last asked to save it (migration 20261214030955). */
+  archive_requested_at: string | null;
   created_at: Generated<string>;
 }

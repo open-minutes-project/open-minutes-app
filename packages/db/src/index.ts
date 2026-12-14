@@ -13,7 +13,6 @@ export * from "./body-detail.ts";
 export * from "./contributed-records.ts";
 export * from "./coverage.ts";
 export * from "./coverage-assess.ts";
-export * from "./document-cache.ts";
 export * from "./email-log.ts";
 export * from "./limits.ts";
 export * from "./link-health.ts";

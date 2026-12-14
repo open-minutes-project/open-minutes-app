@@ -1,69 +1,49 @@
 /**
- * The document cache: copies of an artifact's document kept in R2,
- * keyed by the SHA-256 of their bytes, so a copy is stored once however many
- * versions or artifacts share it.
+ * Document checks: a record is downloaded only to fingerprint it (SHA-256),
+ * so a file changed at the same URL, such as draft minutes replaced by
+ * approved ones, becomes a new version. Nothing is kept: the site links the
+ * publisher's copy and the Internet Archive's. Transcripts are the exception
+ * in kind, not storage: their text is parsed into the database.
  */
 import type { PluginFetch, PluginLogger } from "@pma/source-sdk";
 
 import { fetchZoomTranscript } from "./zoom.ts";
 
-/** The slice of the documents bucket the cache uses. */
-export interface DocumentStore {
-  head(key: string): Promise<unknown>;
-  put(
-    key: string,
-    value: ArrayBuffer | string,
-    options?: { httpMetadata?: { contentType?: string } },
-  ): Promise<unknown>;
-}
-
-/** A document that is now in the cache. */
-export interface CachedDocument {
+/** What a download found. */
+export interface Fingerprint {
   /** SHA-256 of the bytes, lowercase hex. */
   hash: string;
   byteSize: number;
   mediaType: string | null;
-  /** `sha256/{hash}`. */
-  r2Key: string;
+  /** The text, for transcripts (`keepText`); otherwise null. */
+  text: string | null;
 }
 
-/** Counts for the import run, to check storage against the budget. */
-export interface CacheStats {
-  /** Documents written for the first time. */
-  stored: number;
-  /** Their bytes. */
-  bytes: number;
-}
-
-/** Caches documents for one import run. */
-export interface DocumentCache {
+/** Fingerprints documents for one import run. */
+export interface DocumentChecker {
   /** False on a replay: there's nothing to download from. */
   readonly canDownload: boolean;
-  readonly stats: CacheStats;
   /**
    * Downloads that failed for documents that may soon disappear (Zoom
-   * transcripts), to surface as import errors: the window to fetch them is
+   * transcripts), to surface as import errors: the window to read them is
    * limited.
    */
   readonly urgentFailures: { url: string; message: string }[];
   /**
-   * Stores content a plugin returned inline.
+   * Fingerprints content a plugin returned inline.
    * @param text The content.
    * @param mediaType Its type.
-   * @returns The cached copy.
+   * @returns Its fingerprint, with the text.
    */
-  storeText(text: string, mediaType: string): Promise<CachedDocument>;
+  fingerprintText(text: string, mediaType: string): Promise<Fingerprint>;
   /**
-   * Downloads and stores the document at a URL. Failures are logged, not
-   * thrown: the artifact is still recorded, and the next run tries again.
+   * Downloads the document at a URL and fingerprints it. Failures are logged,
+   * not thrown: the artifact is still recorded, and the next run tries again.
    * @param url Where the document is published.
    * @param options How to get it.
-   * @returns The cached copy, or null if it couldn't be cached.
+   * @returns Its fingerprint, or null if it couldn't be read.
    */
-  download(
-    url: string,
-    options?: DownloadOptions,
-  ): Promise<CachedDocument | null>;
+  download(url: string, options?: DownloadOptions): Promise<Fingerprint | null>;
 }
 
 /** How to get one document. */
@@ -77,6 +57,8 @@ export interface DownloadOptions {
   via?: string | undefined;
   /** It may soon disappear, so a failure is an import error. */
   urgent?: boolean;
+  /** Return the text too (a transcript, to parse). */
+  keepText?: boolean;
 }
 
 /** Ways of reaching a document through a page, by `extras.via`. */
@@ -99,7 +81,7 @@ interface FetchedDocument {
 }
 
 /**
- * Largest document kept. The Worker reads a document into memory to hash it,
+ * Largest document read. The Worker reads a document into memory to hash it,
  * and has 128 MB.
  */
 const MAX_DOCUMENT_BYTES = 64 * 1024 * 1024;
@@ -159,11 +141,11 @@ async function readCapped(response: Response): Promise<ArrayBuffer> {
   const declared = Number(response.headers.get("content-length") ?? "0");
   if (declared > MAX_DOCUMENT_BYTES) {
     await response.body?.cancel();
-    throw new Error(`too large to cache (${declared} bytes)`);
+    throw new Error(`too large to read (${declared} bytes)`);
   }
   const bytes = await response.arrayBuffer();
   if (bytes.byteLength > MAX_DOCUMENT_BYTES) {
-    throw new Error(`too large to cache (${bytes.byteLength} bytes)`);
+    throw new Error(`too large to read (${bytes.byteLength} bytes)`);
   }
   return bytes;
 }
@@ -197,60 +179,48 @@ async function fetchDocument(
 }
 
 /**
- * Writes bytes under their hash unless they're already there.
- * @param store The documents bucket.
- * @param stats Counts to add a new copy to.
+ * Fingerprints bytes.
  * @param bytes The content.
  * @param mediaType Its type.
- * @returns The cached copy.
+ * @param keepText Whether to decode and return the text.
+ * @returns The fingerprint.
  */
-async function put(
-  store: DocumentStore,
-  stats: CacheStats,
+async function fingerprint(
   bytes: ArrayBuffer,
   mediaType: string | null,
-): Promise<CachedDocument> {
-  const hash = await sha256(bytes);
-  const r2Key = `sha256/${hash}`;
-  if ((await store.head(r2Key)) === null) {
-    await store.put(
-      r2Key,
-      bytes,
-      mediaType ? { httpMetadata: { contentType: mediaType } } : {},
-    );
-    stats.stored += 1;
-    stats.bytes += bytes.byteLength;
-  }
-  return { hash, byteSize: bytes.byteLength, mediaType, r2Key };
+  keepText: boolean,
+): Promise<Fingerprint> {
+  return {
+    hash: await sha256(bytes),
+    byteSize: bytes.byteLength,
+    mediaType,
+    text: keepText ? new TextDecoder().decode(bytes) : null,
+  };
 }
 
 /**
- * Creates the cache for one run.
+ * Creates the checker for one run.
  * @param options What it runs against.
- * @param options.store The documents bucket.
  * @param options.fetch The polite fetch, or null on a replay.
  * @param options.log Where download failures are noted.
- * @returns The cache.
+ * @returns The checker.
  */
-export function createDocumentCache(options: {
-  store: DocumentStore;
+export function createDocumentChecker(options: {
   fetch: PluginFetch | null;
   log: PluginLogger;
-}): DocumentCache {
-  const { store, fetch, log } = options;
-  const stats: CacheStats = { stored: 0, bytes: 0 };
-  const urgentFailures: DocumentCache["urgentFailures"] = [];
+}): DocumentChecker {
+  const { fetch, log } = options;
+  const urgentFailures: DocumentChecker["urgentFailures"] = [];
   return {
     canDownload: fetch !== null,
-    stats,
     urgentFailures,
-    async storeText(text, mediaType) {
+    async fingerprintText(text, mediaType) {
       const bytes = new TextEncoder().encode(text);
-      return await put(store, stats, bytes.slice().buffer, mediaType);
+      return await fingerprint(bytes.slice().buffer, mediaType, true);
     },
     async download(url, how = {}) {
       if (!fetch) return null;
-      const { expected, via, urgent = false } = how;
+      const { expected, via, urgent = false, keepText = false } = how;
       try {
         const reader = via === undefined ? undefined : VIA[via];
         if (via !== undefined && !reader)
@@ -258,10 +228,10 @@ export function createDocumentCache(options: {
         const { bytes, mediaType } = reader
           ? await reader(fetch, url)
           : await fetchDocument(fetch, url, expected);
-        return await put(store, stats, bytes, mediaType);
+        return await fingerprint(bytes, mediaType, keepText);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        log.warn("couldn't cache document", { url, error: message });
+        log.warn("couldn't read document", { url, error: message });
         if (urgent) urgentFailures.push({ url, message });
         return null;
       }

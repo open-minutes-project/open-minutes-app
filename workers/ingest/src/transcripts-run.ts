@@ -12,7 +12,6 @@ import {
   runDistrictViewBackfill,
   type BackfillSummary,
 } from "./districtview.ts";
-import type { DocumentStore } from "./documents.ts";
 import { runRecordingChannels, type RecordingsSummary } from "./recordings.ts";
 import {
   startTranscriptions,
@@ -24,7 +23,6 @@ import {
 export interface TranscriptWorkDeps {
   db: Db;
   raw: BlobStore;
-  documents: DocumentStore;
   fetch: PluginFetch;
   limits: ScheduleDeps["limits"];
   start: ScheduleDeps["start"];

@@ -3,7 +3,6 @@ import { createTestDatabase } from "@pma/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { archiveFileUrl, pickCaptionFile, runCaptions } from "./captions.ts";
-import type { DocumentStore } from "./documents.ts";
 
 const meetingId = "meeting_01m9nx1hnafqv8dves3c34zq0m";
 const videoId = "artifact_01m9nx1hnvfgv93rjbz3mqda7p";
@@ -25,7 +24,6 @@ const metadataUrl = `https://archive.org/metadata/${item}`;
 let db: Db;
 let dispose: () => Promise<void>;
 let responses: Map<string, string>;
-let documents: Map<string, string>;
 
 /**
  * Serves the saved responses by URL; anything else is a 404.
@@ -41,14 +39,6 @@ function fakeFetch(input: string | URL): Promise<Response> {
   );
 }
 
-const store: DocumentStore = {
-  head: (key) => Promise.resolve(documents.has(key) ? {} : null),
-  put(key, value) {
-    documents.set(key, typeof value === "string" ? value : "bytes");
-    return Promise.resolve(null);
-  },
-};
-
 /**
  * Runs a caption lookup at `now`.
  * @returns What it did.
@@ -56,7 +46,6 @@ const store: DocumentStore = {
 async function run(): Promise<Awaited<ReturnType<typeof runCaptions>>> {
   return await runCaptions({
     db,
-    documents: store,
     fetch: fakeFetch,
     now: () => now,
   });
@@ -70,7 +59,6 @@ beforeEach(async () => {
     .set({ extras: JSON.stringify({ youtubeId }) })
     .where("id", "=", videoId)
     .execute();
-  documents = new Map();
   responses = new Map([
     [searchUrl, JSON.stringify({ response: { docs: [{ identifier: item }] } })],
     [
@@ -101,7 +89,6 @@ describe("runCaptions", () => {
       passages: [{ start: 1000, text: "The zymurgy ordinance passes." }],
     });
     expect((await search(db, { query: "zymurgy" })).total).toBe(1);
-    expect(documents.size).toBe(1);
     expect(await run()).toEqual({ checked: 0, imported: 0, failed: 0 });
   });
 
