@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,12 @@ from omp_transcribe.install import PreflightError, Prerequisites
 from omp_transcribe.setup import SetupResult
 
 runner = CliRunner()
+ANSI_ESCAPES = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+
+
+def plain_output(text: str) -> str:
+    """Removes terminal color and formatting codes before checking help text."""
+    return ANSI_ESCAPES.sub("", text)
 
 
 def test_setup_with_name_is_non_interactive(
@@ -96,6 +103,7 @@ def test_setup_preflight_error_changes_nothing(monkeypatch: pytest.MonkeyPatch) 
 def test_run_exposes_existing_tuning_options_and_no_token_flag() -> None:
     result = runner.invoke(cli.app, ["run", "--help"])
     assert result.exit_code == 0
+    output = plain_output(result.output)
     for option in (
         "--site",
         "--model",
@@ -103,12 +111,12 @@ def test_run_exposes_existing_tuning_options_and_no_token_flag() -> None:
         "--chunk-minutes",
         "--idle-minutes",
     ):
-        assert option in result.output
-    assert "--token" not in result.output
+        assert option in output
+    assert "--token" not in output
 
 
 def test_all_commands_are_available() -> None:
     result = runner.invoke(cli.app, ["--help"])
     assert result.exit_code == 0
     for command in ("setup", "run", "status", "logs", "uninstall"):
-        assert command in result.output
+        assert command in plain_output(result.output)
