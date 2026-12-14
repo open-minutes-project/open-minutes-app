@@ -101,7 +101,7 @@ export async function signInThroughDeviceFlow(
   page: Page,
   code: DeviceCode,
 ): Promise<AdminState> {
-  await page.goto(code.verification_uri_complete);
+  await page.goto(code.verification_uri_complete, { waitUntil: "networkidle" });
   await expect(page).toHaveURL(/\/admin\/sign-in\?/u);
   expect(new URL(page.url()).searchParams.get("next")).toBe(
     `/admin/device?user_code=${code.user_code}`,
