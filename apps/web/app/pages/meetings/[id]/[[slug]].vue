@@ -106,10 +106,12 @@ const records = computed(() =>
     )
     .map((a) => {
       const current = a.versions[0]!;
+      const links = documentLinks(a.type, current);
       return {
         id: a.id,
         record: artifactLabel(a.type, current.stage),
-        links: documentLinks(a.type, current),
+        links,
+        kind: recordLinkKind(a.type, current.mediaType, links.href),
         origin: a.origin ? transcriptOriginLabels[a.origin] : null,
         format: formatName(current.mediaType),
         retrieved: formatMeetingDate(
@@ -118,11 +120,15 @@ const records = computed(() =>
           locale,
         ),
         versions: a.versions.length,
-        earlier: a.versions.slice(1).map((v) => ({
-          id: v.id,
-          label: `${artifactLabel(a.type, v.stage)}, ${formatMeetingDate(v.retrievedAt, m.value.timeZone, locale)}`,
-          links: documentLinks(a.type, v),
-        })),
+        earlier: a.versions.slice(1).map((v) => {
+          const versionLinks = documentLinks(a.type, v);
+          return {
+            id: v.id,
+            label: `${artifactLabel(a.type, v.stage)}, ${formatMeetingDate(v.retrievedAt, m.value.timeZone, locale)}`,
+            links: versionLinks,
+            kind: recordLinkKind(a.type, v.mediaType, versionLinks.href),
+          };
+        }),
       };
     }),
 );
@@ -151,12 +157,17 @@ const agenda = computed<AgendaEntry[]>(() => {
           ? item.body
           : null,
       matter: item.matter,
-      documents: (docs.get(item.id) ?? []).map((a) => ({
-        id: a.id,
-        label: a.title ?? artifactLabel(a.type),
-        links: documentLinks(a.type, a.versions[0]!),
-        format: formatName(a.versions[0]!.mediaType),
-      })),
+      documents: (docs.get(item.id) ?? []).map((a) => {
+        const version = a.versions[0]!;
+        const links = documentLinks(a.type, version);
+        return {
+          id: a.id,
+          label: a.title ?? artifactLabel(a.type),
+          links,
+          kind: recordLinkKind(a.type, version.mediaType, links.href),
+          format: formatName(version.mediaType),
+        };
+      }),
       children: [],
     };
     entries.set(item.id, entry);
@@ -235,6 +246,7 @@ const agenda = computed<AgendaEntry[]>(() => {
               :links="row.links"
               :label="row.record"
               :format="row.format"
+              :kind="row.kind"
             />
             <template v-if="row.origin">
               {{ " " }}<AppTag tone="yellow">{{ row.origin }}</AppTag>
@@ -251,7 +263,11 @@ const agenda = computed<AgendaEntry[]>(() => {
               </summary>
               <ul>
                 <li v-for="v in row.earlier" :key="v.id">
-                  <DocumentLinks :links="v.links" :label="v.label" />
+                  <DocumentLinks
+                    :links="v.links"
+                    :label="v.label"
+                    :kind="v.kind"
+                  />
                 </li>
               </ul>
             </details>

@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import type { MeetingStatus } from "~/components/MeetingStatusTag.vue";
 import type { TranscriptStatus } from "~/components/TranscriptStatusTag.vue";
+import type { DocumentLinks } from "~/utils/document-links";
+import { documentLinks } from "~/utils/document-links";
+import type { RecordLinkKind } from "~/utils/labels";
+import { recordLinkKind } from "~/utils/labels";
 
 const transcriptStatuses: TranscriptStatus[] = [
   "official",
@@ -35,6 +39,7 @@ const rows: {
   body: string;
   status: MeetingStatus;
   agendaUrl: string | null;
+  agendaKind: RecordLinkKind;
   items: number;
 }[] = [
   {
@@ -43,6 +48,11 @@ const rows: {
     body: "Board of County Commissioners",
     status: "scheduled",
     agendaUrl: "https://www.clackamas.us/meetings/bcc/business",
+    agendaKind: recordLinkKind(
+      "agenda",
+      null,
+      "https://www.clackamas.us/meetings/bcc/business",
+    ),
     items: 14,
   },
   {
@@ -51,6 +61,11 @@ const rows: {
     body: "Planning Commission",
     status: "held",
     agendaUrl: "https://www.clackamas.us/meetings/planning",
+    agendaKind: recordLinkKind(
+      "agenda",
+      null,
+      "https://www.clackamas.us/meetings/planning",
+    ),
     items: 6,
   },
   {
@@ -59,6 +74,7 @@ const rows: {
     body: "City Council",
     status: "cancelled",
     agendaUrl: null,
+    agendaKind: "link",
     items: 0,
   },
   {
@@ -67,7 +83,100 @@ const rows: {
     body: "School Board",
     status: "rescheduled",
     agendaUrl: null,
+    agendaKind: "link",
     items: 9,
+  },
+];
+
+const recordLinkExamples: {
+  id: string;
+  label: string;
+  format?: string;
+  kind: RecordLinkKind;
+  links: DocumentLinks;
+}[] = [
+  {
+    id: "agenda-pdf",
+    label: "Agenda",
+    format: "PDF",
+    kind: recordLinkKind(
+      "agenda",
+      "application/pdf",
+      "https://www.clackamas.us/meetings/bcc/agenda.pdf",
+    ),
+    links: documentLinks("agenda", {
+      sourceUrl: "https://www.clackamas.us/meetings/bcc/agenda.pdf",
+      link: {
+        status: "ok",
+        finalUrl: null,
+        archiveUrl:
+          "https://web.archive.org/web/2026/https://www.clackamas.us/meetings/bcc/agenda.pdf",
+      },
+    }),
+  },
+  {
+    id: "staff-report",
+    label: "Staff report",
+    kind: recordLinkKind(
+      "attachment",
+      null,
+      "https://www.clackamas.us/meetings/bcc/staff-report.docx",
+    ),
+    links: documentLinks("attachment", {
+      sourceUrl: "https://www.clackamas.us/meetings/bcc/staff-report.docx",
+      link: null,
+    }),
+  },
+  {
+    id: "meeting-recording",
+    label: "Meeting recording",
+    kind: recordLinkKind(
+      "video",
+      null,
+      "https://www.youtube.com/watch?v=removed",
+    ),
+    links: documentLinks("video", {
+      sourceUrl: "https://www.youtube.com/watch?v=removed",
+      link: {
+        status: "broken",
+        finalUrl: null,
+        archiveUrl:
+          "https://web.archive.org/web/2026/https://www.youtube.com/watch?v=removed",
+      },
+    }),
+  },
+  {
+    id: "audio-recording",
+    label: "Audio recording",
+    format: "Audio",
+    kind: recordLinkKind(
+      "audio",
+      "audio/mpeg; codecs=mp3",
+      "https://www.clackamas.us/meetings/bcc/meeting.mp3",
+    ),
+    links: documentLinks("audio", {
+      sourceUrl: "https://www.clackamas.us/meetings/bcc/meeting.mp3",
+      link: null,
+    }),
+  },
+  {
+    id: "minutes-pdf",
+    label: "Minutes",
+    format: "PDF",
+    kind: recordLinkKind(
+      "minutes",
+      "application/pdf",
+      "https://www.clackamas.us/gone.pdf",
+    ),
+    links: documentLinks("minutes", {
+      sourceUrl: "https://www.clackamas.us/gone.pdf",
+      link: {
+        status: "broken",
+        finalUrl: null,
+        archiveUrl:
+          "https://web.archive.org/web/2026/https://www.clackamas.us/gone.pdf",
+      },
+    }),
   },
 ];
 </script>
@@ -135,55 +244,18 @@ const rows: {
 
   <h2>Links to external documents</h2>
   <ul>
-    <li>
+    <li v-for="example in recordLinkExamples" :key="example.id">
       <DocumentLinks
-        label="Agenda"
-        format="PDF"
-        :links="
-          documentLinks('agenda', {
-            sourceUrl: 'https://www.clackamas.us/meetings/bcc/business',
-            link: {
-              status: 'ok',
-              finalUrl: null,
-              archiveUrl:
-                'https://web.archive.org/web/2026/https://www.clackamas.us/meetings/bcc/business',
-            },
-          })
-        "
-      />
-    </li>
-    <li>
-      <DocumentLinks
-        label="Minutes"
-        format="PDF"
-        :links="
-          documentLinks('minutes', {
-            sourceUrl: 'https://www.clackamas.us/gone.pdf',
-            link: { status: 'broken', finalUrl: null, archiveUrl: null },
-          })
-        "
-      />
-    </li>
-    <li>
-      <DocumentLinks
-        label="Recording"
-        :links="
-          documentLinks('video', {
-            sourceUrl: 'https://www.youtube.com/watch?v=removed',
-            link: {
-              status: 'broken',
-              finalUrl: null,
-              archiveUrl:
-                'https://web.archive.org/web/2026/https://www.youtube.com/watch?v=removed',
-            },
-          })
-        "
+        :label="example.label"
+        :format="example.format"
+        :kind="example.kind"
+        :links="example.links"
       />
     </li>
     <li>
       <ExternalDocumentLink
-        href="https://www.youtube.com/@ClackamasCounty"
-        label="Recording"
+        href="https://www.clackamas.us"
+        label="County website"
       />
     </li>
   </ul>
@@ -204,6 +276,7 @@ const rows: {
         v-if="row.agendaUrl"
         :href="row.agendaUrl"
         label="Agenda"
+        :kind="row.agendaKind"
       />
       <span v-else class="text-muted">Not published</span>
     </template>
@@ -254,6 +327,11 @@ const rows: {
                   sourceUrl: 'https://www.clackamas.us/meetings/bcc/business',
                   link: null,
                 }),
+                kind: recordLinkKind(
+                  'attachment',
+                  'application/pdf',
+                  'https://www.clackamas.us/meetings/bcc/business',
+                ),
                 format: 'PDF',
               },
             ],

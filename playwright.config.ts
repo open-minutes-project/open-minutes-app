@@ -29,6 +29,7 @@ export default defineConfig({
     command: [
       "pnpm --filter @pma/web migrate:local",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/transcript.sql",
+      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/iconography.sql",
       `ADMIN_PASSWORD='${e2eAdmin.password}' pnpm admin:create --email ${e2eAdmin.email}`,
       `pnpm --filter @pma/web preview --var BETTER_AUTH_SECRET:${e2eSecret} --var E2E_OUTBOX:1`,
     ].join(" && "),

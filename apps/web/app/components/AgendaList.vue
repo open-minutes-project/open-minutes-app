@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DocumentLinks } from "~/utils/document-links";
+import type { RecordLinkKind } from "~/utils/labels";
 
 /** A document linked from an agenda item, such as a staff report. */
 export interface AgendaDocument {
@@ -7,6 +8,7 @@ export interface AgendaDocument {
   label: string;
   links: DocumentLinks;
   format?: string;
+  kind: RecordLinkKind;
 }
 
 /** One agenda entry. Sections hold their entries in `children`. */
@@ -50,6 +52,7 @@ defineProps<{ items: AgendaEntry[] }>();
             :links="doc.links"
             :label="doc.label"
             :format="doc.format"
+            :kind="doc.kind"
           />
         </li>
       </ul>

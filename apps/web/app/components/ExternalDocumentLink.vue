@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { Icon } from "@iconify/vue";
+
+import type { RecordLinkKind } from "~/utils/labels";
+import { recordLinkIcons } from "~/utils/record-link-icons";
+
 const props = defineProps<{
   /** URL of the document on the publisher's site. */
   href: string;
@@ -6,7 +11,12 @@ const props = defineProps<{
   label: string;
   /** File format, such as "PDF", shown so people know before they open it. */
   format?: string;
+  /** The target kind, when the caller knows it from record metadata. */
+  kind?: RecordLinkKind;
 }>();
+
+const kind = computed(() => props.kind ?? "link");
+const icon = computed(() => recordLinkIcons[kind.value]);
 
 /** Host name of the publisher, so it's clear the link leaves this site. */
 const host = computed(() => {
@@ -25,23 +35,17 @@ const details = computed(() =>
 <template>
   <!-- Same tab on purpose (GOV.UK and USWDS guidance): people choose. -->
   <a :href="href" class="external-doc" rel="external noopener"
-    >{{ label
-    }}<span v-if="details" class="external-doc__details"> ({{ details }})</span
-    ><svg
-      class="external-doc__icon"
+    ><Icon
+      :icon="icon"
+      :ssr="true"
+      :class="['external-doc__icon', `external-doc__icon--${kind}`]"
       aria-hidden="true"
       focusable="false"
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
-    >
-      <path
-        d="M9 2h5v5M14 2 7 9M12 9.5V14H2V4h4.5"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-      /></svg
-  ></a>
+    />{{ label
+    }}<span v-if="details" class="external-doc__details">
+      ({{ details }})</span
+    ></a
+  >
 </template>
 
 <style scoped>
@@ -50,9 +54,9 @@ const details = computed(() =>
 }
 
 .external-doc__icon {
-  width: 0.75em;
-  height: 0.75em;
-  margin-left: 0.25em;
-  vertical-align: baseline;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+  vertical-align: -0.125em;
 }
 </style>

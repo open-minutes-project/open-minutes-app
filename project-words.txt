@@ -35,6 +35,7 @@ highbond
 hjkmnp
 HSTS
 ical
+Iconify
 Kaen
 kbps
 Kysely

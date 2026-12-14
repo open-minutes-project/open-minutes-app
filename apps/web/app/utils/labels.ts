@@ -1,4 +1,66 @@
+// cspell:ignore msword officedocument openxmlformats presentationml spreadsheetml wordprocessingml
+
 /** Display labels for coded values from the database. */
+
+/** How a record link's target is represented visually. */
+export type RecordLinkKind = "pdf" | "document" | "video" | "audio" | "link";
+
+const documentArtifactTypes = new Set([
+  "agenda",
+  "packet",
+  "minutes",
+  "attachment",
+  "transcript",
+]);
+
+const documentMediaTypes = new Set([
+  "application/msword",
+  "application/rtf",
+  "application/vnd.ms-excel",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "text/csv",
+  "text/plain",
+]);
+
+const extensionKinds = new Map<string, Exclude<RecordLinkKind, "link">>([
+  ["aac", "audio"],
+  ["aif", "audio"],
+  ["aiff", "audio"],
+  ["avi", "video"],
+  ["csv", "document"],
+  ["doc", "document"],
+  ["docx", "document"],
+  ["flac", "audio"],
+  ["m4a", "audio"],
+  ["m4v", "video"],
+  ["mkv", "video"],
+  ["mov", "video"],
+  ["mp3", "audio"],
+  ["mp4", "video"],
+  ["mpeg", "video"],
+  ["mpg", "video"],
+  ["oga", "audio"],
+  ["ogg", "audio"],
+  ["ogv", "video"],
+  ["odp", "document"],
+  ["ods", "document"],
+  ["odt", "document"],
+  ["opus", "audio"],
+  ["pdf", "pdf"],
+  ["ppt", "document"],
+  ["pptx", "document"],
+  ["rtf", "document"],
+  ["txt", "document"],
+  ["wav", "audio"],
+  ["webm", "video"],
+  ["wma", "audio"],
+  ["wmv", "video"],
+  ["xls", "document"],
+  ["xlsx", "document"],
+]);
 
 export const jurisdictionKindLabels: Record<string, string> = {
   state: "State",
@@ -84,14 +146,114 @@ export function artifactLabel(type: string, stage?: string | null): string {
 }
 
 /**
+ * Strips MIME parameters and normalizes a media type for comparisons.
+ * @param mediaType Such as `audio/mpeg; codecs=mp3`.
+ * @returns The lowercase type/subtype, or `null` when missing.
+ */
+function mediaTypeEssence(mediaType: string | null | undefined): string | null {
+  if (!mediaType) return null;
+  const essence = mediaType.split(";")[0]?.trim().toLowerCase();
+  return essence || null;
+}
+
+/**
+ * Classifies a stored media type into a record-link kind.
+ * @param mediaType Such as `application/pdf` or `video/mp4; codecs=avc1`.
+ * @returns The kind, or `null` when the media type doesn't identify one.
+ */
+function mediaTypeKind(
+  mediaType: string | null | undefined,
+): RecordLinkKind | null {
+  const essence = mediaTypeEssence(mediaType);
+  if (!essence) return null;
+  if (essence === "application/pdf") return "pdf";
+  if (essence.startsWith("audio/")) return "audio";
+  if (essence.startsWith("video/")) return "video";
+  if (documentMediaTypes.has(essence)) return "document";
+  return null;
+}
+
+/**
+ * Reads a file extension from a URL's path, ignoring query and fragment.
+ * @param url The URL to inspect.
+ * @returns The lowercase extension, or `null`.
+ */
+function pathExtension(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const { pathname } = new URL(url);
+    const filename = pathname.slice(pathname.lastIndexOf("/") + 1);
+    const dot = filename.lastIndexOf(".");
+    return dot > 0 && dot < filename.length - 1
+      ? filename.slice(dot + 1).toLowerCase()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Classifies a record's artifact type when it isn't audio or video.
+ * @param artifactType Such as `agenda` or `attachment`.
+ * @returns `document`, `audio`, `video`, or `null`.
+ */
+function artifactKind(
+  artifactType: string | null | undefined,
+): RecordLinkKind | null {
+  const type = artifactType?.trim().toLowerCase();
+  if (type === "audio" || type === "video") return type;
+  if (type && documentArtifactTypes.has(type)) return "document";
+  return null;
+}
+
+/**
  * Short file format name for a media type, shown next to document links.
  * @param mediaType Such as `application/pdf`.
  * @returns Such as "PDF", or `undefined` for web pages and unknown types.
  */
 export function formatName(mediaType: string | null): string | undefined {
-  if (!mediaType) return undefined;
-  if (mediaType === "application/pdf") return "PDF";
-  if (mediaType.startsWith("audio/")) return "Audio";
-  if (mediaType.startsWith("video/")) return "Video";
-  return undefined;
+  switch (mediaTypeKind(mediaType)) {
+    case "pdf":
+      return "PDF";
+    case "audio":
+      return "Audio";
+    case "video":
+      return "Video";
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Picks the icon kind for a public record link.
+ *
+ * Audio and video artifact types win because the record's purpose is clearer
+ * than its transport; otherwise stored media types win, then a URL extension
+ * when no media type is stored, then a document-like artifact type. Anything
+ * uncertain stays a generic link.
+ * @param artifactType The artifact's type, if the link has one.
+ * @param mediaType The version's stored media type, if any.
+ * @param url The link's URL.
+ * @returns The kind of target to represent.
+ */
+export function recordLinkKind(
+  artifactType: string | null | undefined,
+  mediaType: string | null | undefined,
+  url: string | null | undefined,
+): RecordLinkKind {
+  const kindFromArtifact = artifactKind(artifactType);
+  if (kindFromArtifact === "audio" || kindFromArtifact === "video") {
+    return kindFromArtifact;
+  }
+
+  const kindFromMediaType = mediaTypeKind(mediaType);
+  if (kindFromMediaType) return kindFromMediaType;
+
+  if (!mediaTypeEssence(mediaType)) {
+    const extension = pathExtension(url);
+    const kindFromExtension = extension ? extensionKinds.get(extension) : null;
+    if (kindFromExtension) return kindFromExtension;
+  }
+
+  return kindFromArtifact ?? "link";
 }
