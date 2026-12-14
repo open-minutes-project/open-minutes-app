@@ -1,0 +1,49 @@
+{
+  "dataset": "ncsd-channel-2026",
+  "channelId": "UCzbqv6ZzSAwdI9zaydC1NuQ",
+  "note": "NCSD board meetings streamed after DistrictView v16 ends (2026-06-04) and before the channel feed's 15 newest uploads (issue #79). Read once on 2026-12-14 from the channel's live streams list; each title checked with YouTube's oEmbed endpoint. The list gives no publish time, so publishedAt is the meeting's start: they were streamed live.",
+  "videos": [
+    {
+      "id": "83L9YGYln9k",
+      "title": "NCSD Board Meeting June 18, 2026",
+      "publishedAt": "2026-06-19T01:00:00Z",
+      "meetingDate": "2026-06-18"
+    },
+    {
+      "id": "H6IVNHh_Lco",
+      "title": "Board Meeting July 9, 2026",
+      "publishedAt": "2026-07-10T01:00:00Z",
+      "meetingDate": "2026-07-09"
+    },
+    {
+      "id": "M3DqcYYvaQ8",
+      "title": "Board Meeting August 27, 2026",
+      "publishedAt": "2026-08-28T01:00:00Z",
+      "meetingDate": "2026-08-27"
+    },
+    {
+      "id": "70H4M9MgvLk",
+      "title": "Board Meeting September 10, 2026",
+      "publishedAt": "2026-09-11T01:00:00Z",
+      "meetingDate": "2026-09-10"
+    },
+    {
+      "id": "61S4QaOUqpo",
+      "title": "Board Meeting September 24, 2026",
+      "publishedAt": "2026-09-25T01:00:00Z",
+      "meetingDate": "2026-09-24"
+    },
+    {
+      "id": "Vz8QzU58QN0",
+      "title": "Board Meeting October 8 2026",
+      "publishedAt": "2026-10-09T01:00:00Z",
+      "meetingDate": "2026-10-08"
+    },
+    {
+      "id": "rJ7rOHnrIbc",
+      "title": "Board Meeting October 22, 2026",
+      "publishedAt": "2026-10-23T01:00:00Z",
+      "meetingDate": "2026-10-22"
+    }
+  ]
+}

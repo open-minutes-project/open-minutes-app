@@ -153,6 +153,25 @@ describe("runDistrictViewBackfill", { timeout: 30_000 }, () => {
   });
 });
 
+describe("the channel listing", { timeout: 30_000 }, () => {
+  it("adds the channel listing's videos after DistrictView ends", async () => {
+    const october = await addBoardMeeting("2026-10-23T01:00:00Z");
+    expect(await run()).toMatchObject({ matched: 2 });
+    const video = await db
+      .selectFrom("artifact")
+      .select("extras")
+      .where("meeting_id", "=", october)
+      .where("type", "=", "video")
+      .executeTakeFirstOrThrow();
+    expect(JSON.parse(video.extras)).toMatchObject({
+      // "Board Meeting October 22, 2026" in the listing.
+      // cspell:disable-next-line
+      youtubeId: "rJ7rOHnrIbc",
+      via: "ncsd-channel-2026",
+    });
+  });
+});
+
 /**
  * A meeting to match against.
  * @param id Its id.
