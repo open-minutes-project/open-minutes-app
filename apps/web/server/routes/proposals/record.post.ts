@@ -24,7 +24,12 @@ export default defineEventHandler(async (event) => {
   }
   const parsed = recordForm.safeParse(form);
   if (!parsed.success) {
-    return backToForm(event, "/records/suggest", form, failedFields(parsed.error));
+    return backToForm(
+      event,
+      "/records/suggest",
+      form,
+      failedFields(parsed.error),
+    );
   }
   const { about, type, url, reason } = parsed.data;
   if (!can(user, "edit") && !reason) {

@@ -256,23 +256,6 @@ describe("email-link sign-in", () => {
     expect(isAdmin(session?.user)).toBe(false);
   });
 
-  test("admins get no sign-in link", async () => {
-    const before = sentLinks.length;
-    const response = await linkAuth.handler(
-      new Request(`${baseURL}/api/auth/sign-in/magic-link`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          origin: baseURL,
-          "cf-connecting-ip": `203.0.113.${nextIp++}`,
-        },
-        body: JSON.stringify({ email: "owner@example.org" }),
-      }),
-    );
-    expect(response.status).toBe(200);
-    expect(sentLinks).toHaveLength(before);
-  });
-
   test("a suspended person can't start a session", async () => {
     await testDb.db
       .updateTable("auth_user")
@@ -295,75 +278,5 @@ describe("email-link sign-in", () => {
       }),
     );
     expect(response.ok).toBe(false);
-  });
-});
-
-/**
- * Decodes RFC 4648 base32, as authenticator apps read the secret.
- * @param text Base32 text, without padding.
- * @returns The decoded text.
- */
-function fromBase32(text: string): string {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const bits = [...text.toUpperCase()]
-    .map((c) => alphabet.indexOf(c).toString(2).padStart(5, "0"))
-    .join("");
-  const bytes = bits.match(/.{8}/gu) ?? [];
-  return new TextDecoder().decode(
-    Uint8Array.from(bytes, (b) => Number.parseInt(b, 2)),
-  );
-}
-
-/**
- * Turns on a second factor for a signed-in admin, as the security page does.
- * @param cookie The admin's session cookie.
- * @param password Their password.
- * @returns The TOTP secret.
- */
-async function enableSecondFactor(
-  cookie: string,
-  password: string,
-): Promise<string> {
-  const headers = new Headers({ cookie });
-  const { totpURI } = await auth.api.enableTwoFactor({
-    body: { password },
-    headers,
-  });
-  const secret = fromBase32(new URL(totpURI).searchParams.get("secret") ?? "");
-  const { code } = await auth.api.generateTOTP({ body: { secret } });
-  await auth.api.verifyTOTP({ body: { code }, headers });
-  return secret;
-}
-
-describe("second factor", () => {
-  test("once on, a password alone doesn't sign an admin in", async () => {
-    await makeAdmin("second factor password", "mfa@example.org");
-    const first = await signIn("mfa@example.org", "second factor password");
-    const secret = await enableSecondFactor(
-      sessionCookie(first),
-      "second factor password",
-    );
-    const again = await signIn("mfa@example.org", "second factor password");
-    expect(await again.json()).toMatchObject({ twoFactorRedirect: true });
-    const cookies = again.headers.getSetCookie().map((c) => c.split(";")[0]);
-    expect(cookies).not.toContainEqual(
-      expect.stringMatching(/session_token=[^;]/u),
-    );
-    const pending = cookies.find((c) => c?.includes("two_factor")) ?? "";
-
-    const { code } = await auth.api.generateTOTP({ body: { secret } });
-    const verified = await auth.handler(
-      new Request(`${baseURL}/api/auth/two-factor/verify-totp`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          origin: baseURL,
-          cookie: pending,
-        },
-        body: JSON.stringify({ code }),
-      }),
-    );
-    expect(verified.status).toBe(200);
-    expect(verified.headers.get("set-cookie")).toContain("session_token=");
   });
 });

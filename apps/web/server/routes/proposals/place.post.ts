@@ -28,7 +28,12 @@ export default defineEventHandler(async (event) => {
   }
   const parsed = placeForm.safeParse(form);
   if (!parsed.success) {
-    return backToForm(event, "/places/suggest", form, failedFields(parsed.error));
+    return backToForm(
+      event,
+      "/places/suggest",
+      form,
+      failedFields(parsed.error),
+    );
   }
   const { name, website, reason } = parsed.data;
   await proposePlace(event, user, { placeId: about, name, website, reason });

@@ -58,9 +58,7 @@ useHead({
     <FormField
       label="Name"
       :hint="
-        target
-          ? 'Such as Planning Commission.'
-          : 'Such as Lake Oswego, Oregon.'
+        target ? 'Such as Planning Commission.' : 'Such as Lake Oswego, Oregon.'
       "
       :error="error('name')"
     >

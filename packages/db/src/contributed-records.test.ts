@@ -61,18 +61,23 @@ afterAll(async () => {
 });
 
 test("adds record links as hand-entered records, numbered by type", async () => {
-  for (const url of ["https://example.org/a.pdf", "https://example.org/b.pdf"]) {
-    await run(
+  const add = (url: string) =>
+    run(
       buildAddRecordLink(
         db,
         { meetingId: meeting, type: "minutes", url },
         { actor: admin, note: "On the clerk's page", now },
       ),
     );
-  }
+  await add("https://example.org/a.pdf");
+  await add("https://example.org/b.pdf");
   const rows = await db
     .selectFrom("artifact")
-    .innerJoin("artifact_version", "artifact_version.artifact_id", "artifact.id")
+    .innerJoin(
+      "artifact_version",
+      "artifact_version.artifact_id",
+      "artifact.id",
+    )
     .select(["sequence", "source_id", "source_url", "stage"])
     .where("meeting_id", "=", meeting)
     .orderBy("sequence")

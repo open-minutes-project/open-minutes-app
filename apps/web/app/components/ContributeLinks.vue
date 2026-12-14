@@ -36,7 +36,9 @@ const about = computed(() => encodeURIComponent(props.about));
       </li>
       <li v-if="props.kind === 'body' && can('propose')">
         <NuxtLink :to="`/recordings/suggest?about=${about}`">{{
-          can("edit") ? "Add a recording channel" : "Suggest a recording channel"
+          can("edit")
+            ? "Add a recording channel"
+            : "Suggest a recording channel"
         }}</NuxtLink>
       </li>
       <li v-if="props.kind === 'place' && can('propose')">
