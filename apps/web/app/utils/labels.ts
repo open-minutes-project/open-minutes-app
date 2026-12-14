@@ -20,21 +20,32 @@ export const bodyKindLabels: Record<string, string> = {
 };
 
 export const subjectKindLabels: Record<string, string> = {
-  governing_body: "Governing body",
-  advisory_body: "Advisory body",
-  subcommittee: "Subcommittee",
-  acting_body: "Another body's members sit as it",
-  declared: "Declared subject by its own rules",
+  governing_body: "It governs a local government",
+  advisory_body: "It advises a local government",
+  subcommittee: "It is a subcommittee of a public body",
+  acting_body: "Another public body's members meet as it",
+  declared: "It chose to follow the law in its own rules",
 };
 
 export const artifactTypeLabels: Record<string, string> = {
   agenda: "Agenda",
-  packet: "Packet",
+  packet: "Agenda packet",
   minutes: "Minutes",
   attachment: "Attachment",
   video: "Video",
   audio: "Audio",
   transcript: "Transcript",
+};
+
+/** Plural record names, for "show only" filters. */
+export const artifactTypePlurals: Record<string, string> = {
+  agenda: "Agendas",
+  packet: "Agenda packets",
+  minutes: "Minutes",
+  attachment: "Attachments",
+  video: "Videos",
+  audio: "Audio",
+  transcript: "Transcripts",
 };
 
 /**
@@ -44,7 +55,7 @@ export const artifactTypeLabels: Record<string, string> = {
 export const transcriptOriginLabels: Record<string, string> = {
   official: "Official transcript",
   platform_captions: "Automatic captions",
-  machine: "Machine transcription",
+  machine: "Computer transcript",
 };
 
 /**

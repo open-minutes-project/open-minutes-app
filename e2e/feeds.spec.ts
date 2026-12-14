@@ -6,7 +6,7 @@ const haccPath = `/bodies/${hacc}/housing-authority-board-of-commissioners`;
 test("a body page links its calendar and news feeds", async ({ page }) => {
   await page.goto(haccPath);
   await expect(
-    page.getByRole("heading", { level: 2, name: "Follow this body" }),
+    page.getByRole("heading", { level: 2, name: /^Follow /u }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Subscribe to its meeting calendar" }),

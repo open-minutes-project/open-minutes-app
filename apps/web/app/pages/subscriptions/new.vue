@@ -7,7 +7,7 @@ const { data: body } = await useFetch(() => `/api/bodies/${bodyId.value}`);
 if (!body.value) {
   throw createError({
     statusCode: 404,
-    statusMessage: "Body not found",
+    statusMessage: "Page not found",
     fatal: true,
   });
 }

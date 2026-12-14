@@ -7,10 +7,10 @@ test("a visitor browses from the home page to a body", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Browse places" }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Jurisdictions" }),
+    page.getByRole("heading", { level: 1, name: "Places" }),
   ).toBeVisible();
 
-  const table = page.getByRole("table", { name: "All jurisdictions" });
+  const table = page.getByRole("table", { name: "All places" });
   await expect(table.getByRole("rowheader")).toHaveCount(7);
   await table
     .getByRole("link", { name: "Clackamas County", exact: true })
@@ -19,7 +19,7 @@ test("a visitor browses from the home page to a body", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Clackamas County" }),
   ).toBeVisible();
 
-  const bodies = page.getByRole("table", { name: "Public bodies" });
+  const bodies = page.getByRole("table", { name: "Who meets here" });
   await expect(
     bodies.getByRole("row", { name: /C4 Metro Subcommittee/u }),
   ).toContainText("Clackamas County Coordinating Committee (C4)");
@@ -35,11 +35,11 @@ test("a visitor browses from the home page to a body", async ({ page }) => {
     page.getByRole("heading", { level: 2, name: "Subcommittees" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Declared subject by its own rules"),
+    page.getByText("It chose to follow the law in its own rules"),
   ).toBeVisible();
 });
 
-test("an acting body links the body whose members sit as it", async ({
+test("an acting body links the body whose members meet as it", async ({
   page,
 }) => {
   await page.goto(
@@ -74,10 +74,12 @@ test("a body page says when its records were last verified", async ({
   page,
 }) => {
   await page.goto(c4Path);
-  await expect(page.getByText("Last verified")).toBeVisible();
+  await expect(
+    page.getByText("Last checked against the official website"),
+  ).toBeVisible();
 });
 
-test("the jurisdiction list can be narrowed by name", async ({ page }) => {
+test("the list of places can be narrowed by name", async ({ page }) => {
   await page.goto("/jurisdictions");
   await page.getByLabel("Name or area").fill("housing");
   await page.getByRole("button", { name: "Show" }).click();

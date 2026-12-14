@@ -28,9 +28,9 @@ const details = computed(() => [
 ]);
 
 const columns = [
-  { key: "body", label: "Body" },
+  { key: "body", label: "Public body" },
   { key: "role", label: "Role" },
-  { key: "onBehalfOf", label: "On behalf of" },
+  { key: "onBehalfOf", label: "Representing" },
   { key: "span", label: "Served" },
 ];
 
@@ -69,7 +69,7 @@ function servedSpan(start: string | null, end: string | null): string {
 
     <DataTable
       v-if="rows.length > 0"
-      caption="Memberships"
+      caption="Serves on"
       :columns="columns"
       :rows="rows"
       row-key="id"
@@ -80,7 +80,7 @@ function servedSpan(start: string | null, end: string | null): string {
         <span class="text-muted"> ({{ row.jurisdiction.name }})</span>
       </template>
     </DataTable>
-    <p v-else>No memberships are recorded for this person.</p>
+    <p v-else>We don't have any seats on record for this person.</p>
 
     <PressCoverage :about="person.id" />
   </template>

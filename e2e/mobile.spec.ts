@@ -35,13 +35,13 @@ test("the header stays short on a scoped page", async ({ page }) => {
 
 test("tables become one card per row, each cell labelled", async ({ page }) => {
   await page.goto("/jurisdictions");
-  const table = page.getByRole("table", { name: "All jurisdictions" });
+  const table = page.getByRole("table", { name: "All places" });
   await expect(table.getByRole("columnheader").first()).not.toBeInViewport();
   const label = await table
     .getByRole("cell")
     .first()
     .evaluate((cell) => getComputedStyle(cell, "::before").content);
-  expect(label).toBe('"Kind"');
+  expect(label).toBe('"Type"');
 });
 
 test("breadcrumbs show one link back up", async ({ page }) => {

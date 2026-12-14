@@ -21,14 +21,20 @@ const tasks = [
   {
     to: "/search",
     title: "Search the records",
-    text: "Find a topic, a place or a name across agendas, minutes, packets and transcripts.",
+    text: "Find a topic, a place or a name across agendas, minutes, agenda packets and transcripts.",
   },
 ];
 </script>
 
 <template>
   <section class="hero" aria-labelledby="home-title">
-    <p class="hero__name">{{ site?.name ?? "Open Minutes Project" }}</p>
+    <p
+      class="hero__name"
+      data-testid="site-name"
+      :data-from-db="site?.name ? 'true' : undefined"
+    >
+      {{ site?.name ?? "Open Minutes Project" }}
+    </p>
     <h1 id="home-title" class="hero__title">What did they decide?</h1>
     <p class="hero__lede">
       Search what city councils, county boards, school boards and districts said
@@ -56,13 +62,6 @@ const tasks = [
       <p class="task__text">{{ task.text }}</p>
     </li>
   </ul>
-
-  <p v-if="site?.name" data-testid="db-status" class="text-muted status">
-    Connected to the database.
-  </p>
-  <p v-else data-testid="db-status" class="text-muted status">
-    The database has no site name yet.
-  </p>
 </template>
 
 <style scoped>
@@ -157,9 +156,5 @@ const tasks = [
 .task__text {
   margin: 0;
   color: var(--color-ink-muted);
-}
-
-.status {
-  font-size: var(--text-sm);
 }
 </style>

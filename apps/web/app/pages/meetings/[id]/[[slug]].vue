@@ -44,7 +44,7 @@ const details = computed(() => [
   },
   { label: "Where", value: m.value.location },
   {
-    label: "Source",
+    label: "Official page",
     value: m.value.url ? "Meeting page" : null,
     href: m.value.url ?? undefined,
   },
@@ -80,7 +80,7 @@ const records = computed(() =>
 const recordColumns = [
   { key: "record", label: "Record" },
   { key: "retrieved", label: "Last checked" },
-  { key: "versions", label: "Versions", numeric: true },
+  { key: "versions", label: "Versions found", numeric: true },
 ];
 
 /** Agenda items nested under their sections, with their documents. */
@@ -128,7 +128,7 @@ const agenda = computed<AgendaEntry[]>(() => {
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Jurisdictions', to: '/jurisdictions' },
+        { label: 'Places', to: '/jurisdictions' },
         ...(convening
           ? [
               {
@@ -148,7 +148,7 @@ const agenda = computed<AgendaEntry[]>(() => {
       <p>
         <MeetingStatusTag :status="meeting.status" :past="isPast" />
         <template v-if="meeting.closed">
-          {{ " " }}<AppTag tone="red">Closed session</AppTag>
+          {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
         </template>
       </p>
       <p v-if="meeting.rescheduledTo">
@@ -171,7 +171,7 @@ const agenda = computed<AgendaEntry[]>(() => {
         <DetailList :items="details" />
 
         <template v-if="meeting.bodies.length > 1">
-          <h2>Bodies meeting jointly</h2>
+          <h2>Meeting together</h2>
           <ul>
             <li v-for="body in meeting.bodies" :key="body.id">
               <NuxtLink :to="body.path">{{ body.name }}</NuxtLink>

@@ -19,7 +19,8 @@ defineProps<{
       :format="format"
     />
     <a v-else :href="links.href"
-      >{{ label }}<span class="document-links__details"> (saved copy)</span></a
+      >{{ label
+      }}<span class="document-links__details"> (copy saved here)</span></a
     >
     <template v-if="links.problem">
       {{ " " }}<AppTag tone="red">{{ links.problem }}</AppTag>
