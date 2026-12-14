@@ -90,6 +90,7 @@ TOTP
 TZOFFSETFROM
 TZOFFSETTO
 UCDZICB
+uidx
 uncaptioned
 untick
 unticked
