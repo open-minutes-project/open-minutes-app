@@ -2,7 +2,7 @@
 defineProps<{
   /** URL of the copy kept on this site. */
   href: string;
-  /** What the document is, read out after "Saved copy" for screen readers. */
+  /** What the document is, read out after "Copy saved here" for screen readers. */
   label: string;
 }>();
 </script>
@@ -10,7 +10,7 @@ defineProps<{
 <template>
   <!-- A copy kept here, for when the publisher's link moves or breaks. -->
   <a :href="href" class="saved-copy"
-    >Saved copy<span class="visually-hidden"> of {{ label }}</span></a
+    >Copy saved here<span class="visually-hidden"> of {{ label }}</span></a
   >
 </template>
 

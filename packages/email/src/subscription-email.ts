@@ -63,7 +63,7 @@ export function confirmationEmail(
 
 const documentNames: Record<NoticeDocument["type"], string> = {
   agenda: "Agenda",
-  packet: "Packet",
+  packet: "Agenda packet",
   minutes: "Minutes",
 };
 

@@ -61,7 +61,7 @@ function placeTokens(): ScopeToken[] {
   const body = n.bodies.find((b) => b.id === n.bodyId);
   const found: ScopeToken[] = [
     body
-      ? { name: "body", value: body.id, kind: "body", label: body.name }
+      ? { name: "body", value: body.id, kind: "in", label: body.name }
       : {
           name: "jurisdiction",
           value: n.jurisdiction.id,
@@ -73,7 +73,7 @@ function placeTokens(): ScopeToken[] {
     found.push({
       name: "meeting",
       value: n.meeting.id,
-      kind: "meeting",
+      kind: "meeting on",
       label: formatDate(n.meeting.date, locale),
     });
   }
@@ -92,13 +92,15 @@ function filterTokens(): ScopeToken[] {
     found.push({
       name: "type",
       value: type,
-      kind: "type",
-      label: artifactTypeLabels[type].toLowerCase(),
+      kind: "only",
+      label: (
+        artifactTypePlurals[type] ?? artifactTypeLabels[type]
+      ).toLowerCase(),
     });
   }
   for (const [name, kind] of [
     ["from", "from"],
-    ["to", "until"],
+    ["to", "to"],
   ] as const) {
     const date = param(name);
     if (date)

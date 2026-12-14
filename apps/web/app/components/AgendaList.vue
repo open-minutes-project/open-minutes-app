@@ -39,7 +39,7 @@ defineProps<{ items: AgendaEntry[] }>();
         </template>
       </p>
       <p v-if="item.matter" class="agenda-list__meta">
-        Matter: {{ item.matter.title }}
+        Topic: {{ item.matter.title }}
       </p>
       <p v-if="item.description" class="agenda-list__meta">
         {{ item.description }}

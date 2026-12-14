@@ -10,9 +10,9 @@
         license.
       </p>
       <p>
-        Agendas, packets, minutes, recordings and other government documents
-        belong to the public bodies that publish them. They are linked to their
-        original source, not relicensed.
+        Agendas, agenda packets, minutes, recordings and other government
+        documents belong to the public bodies that publish them. They are linked
+        to their original source, not relicensed.
       </p>
       <p>
         <a href="https://github.com/htunnicliff/public-meetings-app"

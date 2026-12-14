@@ -16,14 +16,14 @@ useHead({
   <template v-if="!link">
     <PageHeading title="This link doesn't work" />
     <p>
-      It may be old, or you may have unsubscribed. Sign up again from the body's
-      page.
+      It may be old, or you may have unsubscribed. Sign up again from the page
+      you subscribed on.
     </p>
   </template>
   <template v-else-if="link.confirmed">
     <PageHeading title="You're subscribed" />
     <p>
-      We'll email you about new meetings and documents from
+      We'll email you about new meetings and records from
       <NuxtLink :to="link.body.path">{{ link.body.name }}</NuxtLink>.
     </p>
   </template>

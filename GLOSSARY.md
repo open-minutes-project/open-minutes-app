@@ -128,3 +128,26 @@ _Avoid_: Edit request, ticket
 
 **Audit event**: One change or decision by a person, kept forever. Corrections
 shown on a page come from these. _Avoid_: Log entry, history row
+
+## Words on the site
+
+The terms above are for code and docs. Pages, emails and feeds use plain words
+instead; labels live in `apps/web/app/utils/labels.ts`.
+
+| Term above            | On the site                                                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Jurisdiction**      | Place                                                                                                                         |
+| **Division**          | Area                                                                                                                          |
+| Kind (classification) | Type                                                                                                                          |
+| **Body**              | Its own name. Generic slots say what it does ("Held by", "Who meets here"); "public body" only where a noun can't be avoided. |
+| **Artifact**          | Record (agendas, agenda packets, minutes, recordings, transcripts); "document" only for a file                                |
+| **Packet**            | Agenda packet                                                                                                                 |
+| **Coverage**          | Missing records                                                                                                               |
+| **Closed session**    | "Closed to the public" (tag); closed session (text). Never Oregon's "executive session"                                       |
+| **Matter**            | Topic                                                                                                                         |
+| **Membership**        | Serves on; seat                                                                                                               |
+| **Legal basis**       | Why its meetings are public                                                                                                   |
+| **Press item**        | In the news                                                                                                                   |
+| **Source** (URL)      | Official page; official website                                                                                               |
+
+Admin pages may use the terms above.
