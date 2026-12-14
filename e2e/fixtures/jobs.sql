@@ -6,6 +6,7 @@
 DELETE FROM transcription_job WHERE youtube_id LIKE 'e2e%';
 DELETE FROM caption_check WHERE youtube_id LIKE 'e2e%';
 DELETE FROM transcription_worker WHERE name = 'Test Mac';
+DELETE FROM auth_device_code;
 DELETE FROM auth_rate_limit;
 DELETE FROM rate_counter;
 DELETE FROM job_run
@@ -63,6 +64,34 @@ INSERT OR IGNORE INTO caption_check (
 ) VALUES
   ('e2eRetry', '2026-12-13T12:00:00Z', 'not_archived', NULL, NULL),
   ('e2eActive', '2026-12-13T12:00:00Z', 'no_captions', 'e2e-item', 'e2e.mp3');
+
+-- A real queued job for an enrolled worker to claim, and device codes for
+-- error states the browser cannot otherwise create quickly.
+INSERT OR IGNORE INTO transcription_job (
+  youtube_id, workflow_id, status, engine, model, archive_item, audio_file,
+  audio_seconds, started_at, finished_at, error, worker_id, lease_until,
+  attempts, job_run_id
+) VALUES
+  (
+    'e2eWorker', '', 'queued', 'worker', NULL, 'e2e-worker-item',
+    'e2e-worker.mp3', 120, '2000-01-01T00:00:00.000Z', NULL, NULL, NULL, NULL,
+    0, NULL
+  );
+
+INSERT OR IGNORE INTO auth_device_code (
+  id, device_code, user_code, user_id, expires_at, status, last_polled_at,
+  polling_interval, client_id, scope
+) VALUES
+  (
+    'e2e-expired-device', 'e2e-expired-device-code', 'EXPIRED', NULL,
+    '2000-01-01T00:00:00.000Z', 'pending', NULL, NULL,
+    'open-minutes-transcription-worker', NULL
+  ),
+  (
+    'e2e-unknown-client-device', 'e2e-unknown-client-device-code',
+    'UNKNOWN', NULL, '2099-01-01T00:00:00.000Z', 'pending', NULL, NULL,
+    'unknown-client', NULL
+  );
 
 INSERT OR IGNORE INTO job_run (
   id, kind, status, trigger, target_id, requested_by, dedup_key, summary,

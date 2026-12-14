@@ -34,9 +34,6 @@ const engineLabels: Record<string, string> = Object.fromEntries(
 const id = useId();
 const chosen = ref(data.value?.engine ?? "workers-ai");
 const message = ref("");
-const workerName = ref("");
-const newToken = ref("");
-const issues = ref<string[]>([]);
 
 const columns = [
   { key: "youtubeId", label: "Recording" },
@@ -86,23 +83,6 @@ async function requeue(): Promise<void> {
   await refresh();
 }
 
-/** Adds a worker and shows its token once. */
-async function addWorker(): Promise<void> {
-  issues.value = [];
-  try {
-    const created = await $fetch("/api/admin/transcription/workers", {
-      method: "POST",
-      body: { name: workerName.value },
-    });
-    newToken.value = created.token;
-    workerName.value = "";
-    await refresh();
-  } catch (caught) {
-    const body = (caught as { data?: { data?: { issues?: string[] } } }).data;
-    issues.value = body?.data?.issues ?? ["The worker couldn't be added."];
-  }
-}
-
 /**
  * Revokes a worker's token.
  * @param workerId The worker.
@@ -122,9 +102,10 @@ async function revoke(workerId: string): Promise<void> {
   />
   <PageHeading title="Transcription">
     <p>
-      Recordings without captions are transcribed from their Internet Archive
-      audio. Choose what does it. Each transcript records the model that made
-      it, and redoing one adds a new version, so the old text is kept.
+      Recordings are transcribed from their Internet Archive audio, including
+      recordings that already have captions. Choose what does it. Each
+      transcript records the model that made it, and redoing one adds a new
+      version, so the old text is kept.
     </p>
   </PageHeading>
   <p role="status" data-testid="transcription-status">{{ message }}</p>
@@ -151,7 +132,7 @@ async function revoke(workerId: string): Promise<void> {
   <h2>Redo existing transcripts</h2>
   <p>
     Queues every machine transcript made by another engine to be made again by
-    the saved engine. Recordings with caption files aren't affected.
+    the saved engine. Existing text versions are kept.
   </p>
   <button type="button" class="button button--secondary" @click="requeue">
     Redo with the saved engine
@@ -160,22 +141,30 @@ async function revoke(workerId: string): Promise<void> {
   <h2>Transcription workers</h2>
   <p>
     A worker is a computer that asks this site for jobs, downloads the audio
-    from the Internet Archive, transcribes it, and sends back the text. It needs
-    no open ports. Setup:
+    from the Internet Archive, transcribes it, and sends back the text. It only
+    makes outgoing requests, so it needs no open ports. On an Apple Silicon Mac
+    with <code>uv</code> and <code>ffmpeg</code> installed, run this command
+    from a checkout of this repository:
+  </p>
+  <pre
+    class="setup-command"
+  ><code data-testid="setup-command">uv run --project tools/transcribe-worker omp-transcribe setup</code></pre>
+  <p>
+    The command opens this site in your browser. Sign in as an admin and approve
+    the code shown by the command. It stores the worker credential in macOS
+    Keychain and installs a background agent that starts when you log in. No
+    script download, PLIST edit, file copy, or token copy is needed.
+  </p>
+  <p>
+    Use the same command with <code>status</code>, <code>logs --follow</code>,
+    or <code>uninstall</code> in place of <code>setup</code> to check, follow,
+    or remove the worker. See the
     <a
       href="https://github.com/htunnicliff/public-meetings-app/tree/main/tools/transcribe-worker#readme"
-      >tools/transcribe-worker</a
-    >.
+      >worker guide</a
+    >
+    for options and operating details.
   </p>
-  <div v-if="newToken" class="token" role="alert" data-testid="worker-token">
-    <p>
-      <strong>Copy this token now.</strong> It won't be shown again. Pass it to
-      the worker with <code>--token</code>.
-    </p>
-    <p>
-      <code>{{ newToken }}</code>
-    </p>
-  </div>
   <DataTable
     v-if="data?.workers.length"
     caption="Transcription workers"
@@ -199,21 +188,9 @@ async function revoke(workerId: string): Promise<void> {
       </button>
     </template>
   </DataTable>
-  <form class="worker-form" @submit.prevent="addWorker">
-    <div v-if="issues.length" role="alert">
-      <ul>
-        <li v-for="issue in issues" :key="issue">{{ issue }}</li>
-      </ul>
-    </div>
-    <FormField
-      v-slot="{ id: fieldId }"
-      label="Computer's name"
-      hint="Such as “Hunter's Mac”."
-    >
-      <input :id="fieldId" v-model="workerName" type="text" required />
-    </FormField>
-    <button type="submit" class="button">Add worker</button>
-  </form>
+  <p v-else-if="data" data-testid="no-workers">
+    No workers yet. Run the setup command above to connect one.
+  </p>
 
   <h2>Jobs</h2>
   <ul v-if="data?.counts.length" data-testid="job-counts">
@@ -253,8 +230,7 @@ async function revoke(workerId: string): Promise<void> {
 </template>
 
 <style scoped>
-.engine-form,
-.worker-form {
+.engine-form {
   max-width: 40rem;
   margin-bottom: var(--space-4);
 }
@@ -285,10 +261,17 @@ legend {
   font-size: var(--text-sm);
 }
 
-.token {
-  padding: var(--space-2);
-  border-left: 0.25rem solid var(--color-highlight);
-  margin-bottom: var(--space-3);
+.setup-command {
+  max-width: 48rem;
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-strong);
+  background: var(--color-paper-muted);
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.setup-command code {
+  font-size: var(--text-sm);
 }
 </style>
