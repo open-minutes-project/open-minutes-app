@@ -54,3 +54,33 @@ test("breadcrumbs show one link back up", async ({ page }) => {
     "Housing Authority of Clackamas County",
   );
 });
+
+test("a meeting's sections stay in reach while reading", async ({ page }) => {
+  await page.goto(
+    "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03",
+  );
+  // The agenda is folded away above the transcript, not after it.
+  const agenda = page.locator("#agenda");
+  await expect(agenda).not.toHaveAttribute("open");
+  const bar = page.getByRole("navigation", {
+    name: "Sections of this meeting",
+  });
+  await page.locator("#transcript").scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 400);
+  await expect(bar).toBeInViewport();
+  await bar.getByRole("link", { name: /^Agenda/u }).click();
+  await expect(agenda).toHaveAttribute("open");
+  await expect(agenda.getByText("Roll Call")).toBeInViewport();
+});
+
+test("a link to an agenda item opens the agenda", async ({ page }) => {
+  await page.goto("/search?q=bridge&body=body_01m9nvzyrnf25txmtaj79548ze");
+  const hit = page
+    .locator('a[href*="/meetings/"][href*="#agenda_item_"]')
+    .first();
+  const href = await hit.getAttribute("href");
+  await page.goto(href!);
+  const id = href!.split("#")[1]!;
+  await expect(page.locator("#agenda")).toHaveAttribute("open");
+  await expect(page.locator(`[id="${id}"]`)).toBeInViewport();
+});
