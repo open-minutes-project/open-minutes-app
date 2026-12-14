@@ -11,16 +11,18 @@ test("a body's coverage shows which records each meeting is missing", async ({
     .click();
   await expect(page).toHaveURL(`/bodies/${bcc}/coverage`);
   await expect(
-    page.getByRole("heading", { level: 1, name: /Record coverage/u }),
+    page.getByRole("heading", { level: 1, name: /Missing records/u }),
   ).toBeVisible();
 
-  const summary = page.getByRole("table", { name: "Coverage by record" });
-  await expect(summary.getByRole("row", { name: /^Agenda/u })).toContainText(
-    "100%",
-  );
-  await expect(summary.getByRole("row", { name: /^Packet/u })).toContainText(
-    "0%",
-  );
+  const summary = page.getByRole("table", {
+    name: "Found and missing, by record",
+  });
+  await expect(
+    summary.getByRole("row", { name: /^Agenda(?! packet)/u }),
+  ).toContainText("100%");
+  await expect(
+    summary.getByRole("row", { name: /^Agenda packet/u }),
+  ).toContainText("0%");
 
   const meetings = page.getByRole("table", { name: "Records by meeting" });
   const row = meetings.getByRole("row", { name: /December 3, 2026/u });

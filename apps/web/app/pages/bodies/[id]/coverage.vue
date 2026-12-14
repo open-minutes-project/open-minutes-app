@@ -10,23 +10,23 @@ const { data: coverage } = await useFetch(
 if (!body.value || !coverage.value) {
   throw createError({
     statusCode: 404,
-    statusMessage: "Body not found",
+    statusMessage: "Page not found",
     fatal: true,
   });
 }
 
-useHead({ title: () => `Record coverage: ${body.value?.name ?? "Body"}` });
+useHead({ title: () => `Missing records: ${body.value?.name ?? ""}` });
 
 const columnLabels = {
   agenda: "Agenda",
-  packet: "Packet",
+  packet: "Agenda packet",
   minutes: "Minutes",
   recording: "Recording",
 } as const;
 
 const summaryColumns = [
   { key: "record", label: "Record" },
-  { key: "percent", label: "Coverage", numeric: true },
+  { key: "percent", label: "Found (%)", numeric: true },
   { key: "present", label: "Found", numeric: true },
   { key: "missing", label: "Missing", numeric: true },
   { key: "requiredMissing", label: "Missing, required by law", numeric: true },
@@ -39,7 +39,7 @@ const summaryRows = computed(() =>
     return {
       key,
       record,
-      percent: s.percent === null ? "None due" : `${s.percent}%`,
+      percent: s.percent === null ? "Nothing due yet" : `${s.percent}%`,
       present: s.present,
       missing: s.missing,
       requiredMissing: s.requiredMissing,
@@ -107,22 +107,22 @@ function dueText(days: number | null): string {
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Jurisdictions', to: '/jurisdictions' },
+        { label: 'Places', to: '/jurisdictions' },
         { label: body.jurisdiction.name, to: body.jurisdiction.path },
         { label: body.name, to: body.path },
-        { label: 'Record coverage' },
+        { label: 'Missing records' },
       ]"
     />
-    <PageHeading title="Record coverage" :caption="body.name">
+    <PageHeading title="Missing records" :caption="body.name">
       <p>
-        Which of this body's meetings are missing which records. Gaps are shown,
-        not hidden: "Missing" means this site hasn't found the record online,
-        not that the body broke the law.
+        Which of its meetings are missing which records. Gaps are shown, not
+        hidden: "Missing" means this site hasn't found the record online, not
+        that anyone broke the law.
       </p>
     </PageHeading>
 
     <DataTable
-      caption="Coverage by record"
+      caption="Found and missing, by record"
       :columns="summaryColumns"
       :rows="summaryRows"
       row-key="key"
@@ -148,7 +148,7 @@ function dueText(days: number | null): string {
           {{ " " }}<MeetingStatusTag :status="row.status" />
         </template>
         <template v-if="row.closed">
-          {{ " " }}<AppTag tone="red">Closed session</AppTag>
+          {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
         </template>
       </template>
       <template
@@ -169,16 +169,16 @@ function dueText(days: number | null): string {
         />
       </template>
     </DataTable>
-    <p v-else>No meetings of this body have been recorded yet.</p>
+    <p v-else>We haven't found any of its meetings yet.</p>
 
     <h2>What's expected</h2>
     <p>
       Every meeting that was held is expected to have an agenda and packet
       before it starts, minutes within 21 days, and a recording within 7 days.
-      Cancelled meetings and executive sessions aren't expected to have any.
+      Cancelled meetings and closed sessions aren't expected to have any.
     </p>
     <template v-if="coverage.rules.length">
-      <p>These rules apply to this body as well:</p>
+      <p>These rules apply to it as well:</p>
       <ul class="rules">
         <li v-for="rule in coverage.rules" :key="rule.id ?? 0">
           <strong>{{ ruleLevelLabels[rule.level] }}:</strong>
@@ -200,7 +200,7 @@ function dueText(days: number | null): string {
       </ul>
     </template>
     <p v-else>
-      No legal basis has been recorded for this body yet, so only the
+      We haven't recorded which law applies to it yet, so only the general
       expectations above apply.
     </p>
   </template>

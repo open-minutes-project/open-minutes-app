@@ -39,7 +39,7 @@ useHead({
   meta: [{ name: "robots", content: "noindex" }],
 });
 
-const documentTypes = Object.entries(artifactTypeLabels).filter(
+const documentTypes = Object.entries(artifactTypePlurals).filter(
   ([type]) => type !== "video" && type !== "audio",
 );
 
@@ -135,7 +135,7 @@ function pageLink(page: number) {
         <h1 class="search-page__title">Search the records</h1>
         <p class="lede">
           Type in the search bar above to find meetings, agenda items, minutes,
-          packets and transcripts by the words in them.
+          agenda packets and transcripts by the words in them.
         </p>
         <p>
           Put words in double quotes to find them together, such as "Bull Run".
@@ -151,7 +151,7 @@ function pageLink(page: number) {
       aria-labelledby="filters-heading"
     >
       <h2 id="filters-heading" class="search-page__filters-title">
-        Narrow it down
+        Filter results
       </h2>
       <input type="hidden" name="q" :value="form.q" />
       <input
@@ -161,9 +161,9 @@ function pageLink(page: number) {
         :value="form.meeting"
       />
       <div class="field">
-        <label for="search-jurisdiction">Jurisdiction</label>
+        <label for="search-jurisdiction">Place</label>
         <select id="search-jurisdiction" name="jurisdiction">
-          <option value="">Any jurisdiction</option>
+          <option value="">Anywhere</option>
           <option
             v-for="j in jurisdictions"
             :key="j.id"
@@ -175,9 +175,9 @@ function pageLink(page: number) {
         </select>
       </div>
       <div class="field">
-        <label for="search-body">Body</label>
+        <label for="search-body">Held by</label>
         <select id="search-body" name="body">
-          <option value="">Any body</option>
+          <option value="">Anyone</option>
           <optgroup v-for="j in jurisdictions" :key="j.id" :label="j.name">
             <option
               v-for="b in j.bodies"
@@ -199,25 +199,25 @@ function pageLink(page: number) {
         <input id="search-to" name="to" type="date" :value="form.to" />
       </div>
       <div class="field">
-        <label for="search-type">Document type</label>
+        <label for="search-type">Show only</label>
         <select id="search-type" name="type">
-          <option value="">Any result</option>
+          <option value="">All results</option>
           <option
             v-for="[type, label] in documentTypes"
             :key="type"
             :value="type"
             :selected="form.type === type"
           >
-            {{ label }} documents only
+            {{ label }}
           </option>
         </select>
       </div>
       <div class="field">
-        <label for="search-sort">Order</label>
+        <label for="search-sort">Sort by</label>
         <select id="search-sort" name="sort">
-          <option value="">Best match first</option>
+          <option value="">Best match</option>
           <option value="newest" :selected="form.sort === 'newest'">
-            Latest meetings first
+            Newest meetings first
           </option>
         </select>
       </div>

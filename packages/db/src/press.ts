@@ -4,6 +4,7 @@
  * official records; only metadata and links are stored, never article text.
  */
 import type { Db } from "./index.ts";
+import { selectInChunks } from "./limits.ts";
 import { parseTypeId } from "./typeid.ts";
 
 /** The kinds of record a press item can be linked to. */
@@ -128,22 +129,26 @@ async function loadMeetingTargets(
   itemIds: readonly string[],
 ): Promise<PressTarget[]> {
   const [meetings, items] = await Promise.all([
-    meetingIds.length === 0
-      ? []
-      : db
+    selectInChunks(
+      meetingIds,
+      async (ids) =>
+        await db
           .selectFrom("meeting as m")
           .select(meetingColumns)
-          .where("m.id", "in", meetingIds)
+          .where("m.id", "in", ids)
           .execute(),
-    itemIds.length === 0
-      ? []
-      : db
+    ),
+    selectInChunks(
+      itemIds,
+      async (ids) =>
+        await db
           .selectFrom("agenda_item as i")
           .innerJoin("meeting as m", "m.id", "i.meeting_id")
           .select(["i.id as itemId", "i.number", "i.title as itemTitle"])
           .select(meetingColumns)
-          .where("i.id", "in", itemIds)
+          .where("i.id", "in", ids)
           .execute(),
+    ),
   ]);
   return [
     ...meetings.map((m) => Object.assign(m, { kind: "meeting" as const })),
@@ -170,11 +175,15 @@ async function loadNamedTargets(
   ids: readonly string[],
 ): Promise<PressTarget[]> {
   if (ids.length === 0) return [];
-  const rows = await db
-    .selectFrom(kind)
-    .select(["id", "name"])
-    .where("id", "in", ids)
-    .execute();
+  const rows = await selectInChunks(
+    ids,
+    async (run) =>
+      await db
+        .selectFrom(kind)
+        .select(["id", "name"])
+        .where("id", "in", run)
+        .execute(),
+  );
   return rows.map((r) => Object.assign(r, { kind }));
 }
 

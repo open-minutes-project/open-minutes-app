@@ -53,7 +53,7 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
       hasText: "III.A",
     })
     .last();
-  await expect(item).toContainText("Matter: Zone change, File No. Z0155-26");
+  await expect(item).toContainText("Topic: Zone change, File No. Z0155-26");
   await expect(
     item.getByRole("link", {
       name: /Z0155-26\.pdf \(PDF, docs\.clackamas\.us\)/u,
