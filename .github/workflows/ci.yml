@@ -28,6 +28,10 @@ jobs:
       - run: pnpm plugins
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      - name: Python worker tests
+        run:
+          uv run --project tools/transcribe-worker --frozen pytest
+          tools/transcribe-worker/tests
 
   check:
     name: Lint, typecheck, build, e2e
@@ -35,7 +39,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      # Installs node, pnpm, shellcheck, and shfmt at the versions in mise.toml.
+      # Installs node, pnpm, uv, shellcheck, and shfmt at the versions in mise.toml.
       - uses: jdx/mise-action@v5
       # The SDK and plugins live in their own repository (plugins.json).
       - run: pnpm plugins
