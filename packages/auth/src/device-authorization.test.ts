@@ -43,6 +43,29 @@ function postAuth(path: string, body: object, cookie = ""): Promise<Response> {
 }
 
 /**
+ * Posts a form-encoded request as the command-line client does.
+ * @param path The endpoint, under `/api/auth`.
+ * @param fields The form fields.
+ * @returns The handler's response.
+ */
+function postFormAuth(
+  path: string,
+  fields: Record<string, string>,
+): Promise<Response> {
+  return auth.handler(
+    new Request(baseURL + "/api/auth" + path, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: baseURL,
+        "cf-connecting-ip": "192.0.2." + nextIp++,
+      },
+      body: new URLSearchParams(fields).toString(),
+    }),
+  );
+}
+
+/**
  * Starts a device authorization request for the worker CLI.
  * @returns The code response.
  */
@@ -160,4 +183,16 @@ test("polls pending until an admin approves, then yields a bearer session", asyn
   });
   expect(session?.user.email).toBe(adminEmail);
   expect(session?.user.role).toBe("admin");
+});
+
+test("accepts the CLI's form-encoded device-code request", async () => {
+  const requested = await postFormAuth("/device/code", {
+    client_id: TRANSCRIPTION_WORKER_CLIENT_ID,
+  });
+  expect(requested.status).toBe(200);
+  const code = (await requested.json()) as {
+    device_code: string;
+    user_code: string;
+  };
+  expect(code.user_code).toMatch(/^[A-Z2-9]{8}$/u);
 });

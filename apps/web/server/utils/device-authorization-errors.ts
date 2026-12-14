@@ -85,6 +85,45 @@ export function readUserCode(value: unknown): string {
   return value.trim();
 }
 
+/**
+ * Better Auth 1.7's device-token endpoint only accepts JSON, while RFC 8628
+ * clients send form encoding. Converts that one request shape before Better
+ * Auth handles it; every other request passes through untouched.
+ * @param request The incoming web request.
+ * @param pathname Its path.
+ * @returns A JSON token request, or the original request.
+ */
+export async function normalizeDeviceTokenRequest(
+  request: Request,
+  pathname: string,
+): Promise<Request> {
+  const path =
+    pathname.length > 1 ? pathname.replaceAll(/\/+$/gu, "") : pathname;
+  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+  if (
+    path !== "/api/auth/device/token" ||
+    request.method !== "POST" ||
+    !contentType.includes("application/x-www-form-urlencoded")
+  ) {
+    return request;
+  }
+  const form = new URLSearchParams(await request.text());
+  const headers = new Headers(request.headers);
+  headers.set("content-type", "application/json");
+  headers.delete("content-length");
+  return new Request(request.url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      grant_type: form.get("grant_type"),
+      device_code: form.get("device_code"),
+      client_id: form.get("client_id"),
+    }),
+    redirect: request.redirect,
+    signal: request.signal,
+  });
+}
+
 /** Details from a Better Auth error body. */
 interface AuthFailureDetails {
   code: string;

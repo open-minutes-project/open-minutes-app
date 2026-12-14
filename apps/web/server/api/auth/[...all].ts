@@ -1,4 +1,7 @@
-import { blocksDeviceAuthorizationEndpoint } from "../../utils/device-authorization-errors";
+import {
+  blocksDeviceAuthorizationEndpoint,
+  normalizeDeviceTokenRequest,
+} from "../../utils/device-authorization-errors";
 
 /**
  * Better Auth's endpoints (`/api/auth/sign-in/email`, `/sign-out`,
@@ -7,9 +10,14 @@ import { blocksDeviceAuthorizationEndpoint } from "../../utils/device-authorizat
  * @param event The current request.
  * @returns Better Auth's response.
  */
-export default defineEventHandler((event) => {
-  if (blocksDeviceAuthorizationEndpoint(getRequestURL(event).pathname)) {
+export default defineEventHandler(async (event) => {
+  const pathname = getRequestURL(event).pathname;
+  if (blocksDeviceAuthorizationEndpoint(pathname)) {
     throw createError({ statusCode: 404, statusMessage: "Not found" });
   }
-  return useAuth(event).handler(toWebRequest(event));
+  const request = await normalizeDeviceTokenRequest(
+    toWebRequest(event),
+    pathname,
+  );
+  return useAuth(event).handler(request);
 });

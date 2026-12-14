@@ -12,6 +12,7 @@ import {
 } from "@pma/db/testing";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
+import { normalizeDeviceTokenRequest } from "./device-authorization-errors.ts";
 import {
   approveTranscriptionDeviceRequest,
   denyTranscriptionDeviceRequest,
@@ -176,4 +177,32 @@ test("denies a pending worker code with access_denied at token exchange", async 
   const token = await pollToken(code.device_code);
   expect(token.status).toBe(400);
   expect(await token.json()).toMatchObject({ error: "access_denied" });
+});
+
+test("normalizes the CLI's form-encoded token request for Better Auth", async () => {
+  const code = await pendingCode();
+  expect(await decide("approve", code.user_code)).toEqual({ ok: true });
+  const request = new Request(baseURL + "/api/auth/device/token", {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      origin: baseURL,
+      "cf-connecting-ip": "192.0.2." + nextIp++,
+    },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+      device_code: code.device_code,
+      client_id: TRANSCRIPTION_WORKER_CLIENT_ID,
+    }).toString(),
+  });
+  const normalized = await normalizeDeviceTokenRequest(
+    request,
+    "/api/auth/device/token",
+  );
+  expect(normalized.headers.get("content-type")).toBe("application/json");
+  const token = await auth.handler(normalized);
+  expect(token.status).toBe(200);
+  expect(await token.json()).toMatchObject({
+    access_token: expect.any(String),
+  });
 });
