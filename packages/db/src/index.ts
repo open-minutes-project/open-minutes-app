@@ -22,7 +22,7 @@ export * from "./jurisdiction-edits.ts";
 export * from "./limits.ts";
 export * from "./link-health.ts";
 export * from "./feeds.ts";
-export * from "./governments.ts";
+export * from "./jurisdictions.ts";
 export * from "./job-run-queries.ts";
 export * from "./job-run-types.ts";
 export * from "./job-runs.ts";

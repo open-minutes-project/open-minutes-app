@@ -83,7 +83,7 @@ same on every push.
 - Body choices are host settings, not plugin settings: `source_body` mappings,
   `source.title_rules`, and per-body `recording_channel` rows
   (`workers/ingest/src/recordings.ts`). Plugins implement `detect` and
-  `listBodies` so `/admin/governments/new` can set up a government without code.
+  `listBodies` so `/admin/jurisdictions/new` can set up a place without code.
 - `workers/ingest`: import Worker. A cron queues one import per enabled
   `source`; the queue consumer runs it (`src/run.ts`): raw payloads go to R2,
   plugin output is validated, and each meeting is written in one D1 batch. No

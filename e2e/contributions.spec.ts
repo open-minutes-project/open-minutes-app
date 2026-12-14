@@ -251,9 +251,7 @@ test("an admin decides the other suggestions", async ({ page }) => {
   const place = page
     .getByRole("article")
     .filter({ hasText: "E2E Water District" });
-  await expect(
-    place.getByRole("link", { name: "Add a government" }),
-  ).toBeVisible();
+  await expect(place.getByRole("link", { name: "Add a place" })).toBeVisible();
   await expectAccessible(page);
   await place.getByRole("button", { name: "Reject" }).click();
   await expect(page.getByText("Say why it's rejected")).toBeVisible();

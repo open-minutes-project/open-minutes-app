@@ -235,8 +235,8 @@ async function signOut(): Promise<void> {
     </p>
   </StatusNotice>
   <p>
-    <NuxtLink to="/admin/governments/new" class="button">
-      Add a government
+    <NuxtLink to="/admin/jurisdictions/new" class="button">
+      Add a place
     </NuxtLink>
   </p>
   <ul>

@@ -3,7 +3,7 @@ import { ocdDivisionId, stateTimeZones, states, usTimeZones } from "@pma/legal";
 import type { BodyListing } from "@pma/plugins";
 
 useHead({
-  title: "Add a government",
+  title: "Add a place",
   meta: [{ name: "robots", content: "noindex" }],
 });
 
@@ -12,14 +12,14 @@ const { data: plugins } = await useFetch("/api/admin/plugins", {
 });
 
 const kinds = [
-  ["city", "City, town or village"],
-  ["county", "County"],
-  ["school_district", "School district"],
-  ["special_district", "Special district"],
-  ["township", "Township"],
-  ["regional", "Regional government"],
-  ["tribal", "Tribal government"],
-  ["state", "State"],
+  "city",
+  "county",
+  "school_district",
+  "special_district",
+  "township",
+  "regional",
+  "tribal",
+  "state",
 ] as const;
 
 const id = useId();
@@ -57,7 +57,7 @@ watch(
 );
 
 /**
- * Settings for a plugin, with the government's time zone where the plugin
+ * Settings for a plugin, with the place's time zone where the plugin
  * takes one.
  * @param pluginId The plugin.
  * @param config What it proposed.
@@ -102,7 +102,7 @@ async function attempt(step: string, work: () => Promise<void>): Promise<void> {
 /** Asks every plugin whether it reads the platform's address. */
 async function detect(): Promise<void> {
   await attempt("detect", async () => {
-    const found = await $fetch("/api/admin/governments/detect", {
+    const found = await $fetch("/api/admin/jurisdictions/detect", {
       method: "POST",
       body: { url: platformUrl.value },
     });
@@ -118,7 +118,7 @@ async function detect(): Promise<void> {
 /** Lists the platform's bodies for the chosen plugin and settings. */
 async function listBodies(): Promise<void> {
   await attempt("bodies", async () => {
-    const result = await $fetch("/api/admin/governments/bodies", {
+    const result = await $fetch("/api/admin/jurisdictions/bodies", {
       method: "POST",
       body: source,
     });
@@ -147,11 +147,11 @@ function addBody(): void {
   });
 }
 
-/** Adds the government, its bodies and source, then opens it. */
+/** Adds the place, its bodies and source, then opens it. */
 async function create(): Promise<void> {
   await attempt("create", async () => {
     const picked = bodies.value.filter((b) => b.pick);
-    const result = await $fetch("/api/admin/governments", {
+    const result = await $fetch("/api/admin/jurisdictions", {
       method: "POST",
       body: {
         ...place,
@@ -177,25 +177,25 @@ async function create(): Promise<void> {
 
 <template>
   <AppBreadcrumbs
-    :items="[{ label: 'Admin', to: '/admin' }, { label: 'Add a government' }]"
+    :items="[{ label: 'Admin', to: '/admin' }, { label: 'Add a place' }]"
   />
-  <PageHeading title="Add a government">
+  <PageHeading title="Add a place">
     <p>
-      Name the government, paste the address of its meeting platform, and pick
-      the bodies to follow. The bodies, a source that imports their meetings,
-      and a first import are set up together.
+      Name the place, paste the address of its meeting platform, and pick the
+      bodies to follow. The bodies, a source that imports their meetings, and a
+      first import are set up together.
     </p>
   </PageHeading>
 
-  <div v-if="issues.length" role="alert" class="gov-form__problems">
+  <div v-if="issues.length" role="alert" class="place-form__problems">
     <h2>Fix these to continue</h2>
     <ul>
       <li v-for="issue in issues" :key="issue">{{ issue }}</li>
     </ul>
   </div>
 
-  <form class="gov-form" @submit.prevent="create">
-    <h2>The government</h2>
+  <form class="place-form" @submit.prevent="create">
+    <h2>The place</h2>
     <div class="field-row">
       <div class="field">
         <label :for="`${id}-state`">State</label>
@@ -209,8 +209,8 @@ async function create(): Promise<void> {
       <div class="field">
         <label :for="`${id}-kind`">Kind</label>
         <select :id="`${id}-kind`" v-model="place.classification" required>
-          <option v-for="[value, label] in kinds" :key="value" :value="value">
-            {{ label }}
+          <option v-for="kind in kinds" :key="kind" :value="kind">
+            {{ jurisdictionKindLabels[kind] }}
           </option>
         </select>
       </div>
@@ -300,7 +300,7 @@ async function create(): Promise<void> {
       />
     </div>
 
-    <fieldset class="gov-form__bodies">
+    <fieldset class="place-form__bodies">
       <legend>Bodies to follow</legend>
       <p v-if="!bodies.length" class="hint">
         List them from the platform above, or add them by hand.
@@ -336,11 +336,11 @@ async function create(): Promise<void> {
         </div>
         <div class="field field--check">
           <input
-            :id="`${id}-gov-${index}`"
+            :id="`${id}-governing-${index}`"
             v-model="body.governing"
             type="checkbox"
           />
-          <label :for="`${id}-gov-${index}`">Governing body</label>
+          <label :for="`${id}-governing-${index}`">Governing body</label>
         </div>
       </div>
       <button type="button" class="button button--secondary" @click="addBody">
@@ -349,13 +349,13 @@ async function create(): Promise<void> {
     </fieldset>
 
     <button type="submit" class="button" :disabled="pending !== ''">
-      Add the government
+      Add the place
     </button>
   </form>
 </template>
 
 <style scoped>
-.gov-form {
+.place-form {
   max-width: 48rem;
 }
 
@@ -416,7 +416,7 @@ async function create(): Promise<void> {
   font-size: var(--text-sm);
 }
 
-.gov-form__bodies {
+.place-form__bodies {
   margin: 0 0 var(--space-3);
   padding: var(--space-2) var(--space-3) var(--space-3);
   border: 1px solid var(--color-border);
@@ -424,7 +424,7 @@ async function create(): Promise<void> {
   background: var(--color-paper);
 }
 
-.gov-form__problems {
+.place-form__problems {
   margin-bottom: var(--space-3);
   padding: var(--space-1) var(--space-2);
   border-left: 0.25rem solid var(--tag-red-fg);
@@ -432,7 +432,7 @@ async function create(): Promise<void> {
   color: var(--tag-red-fg);
 }
 
-.gov-form__problems h2 {
+.place-form__problems h2 {
   margin: 0 0 var(--space-1);
   font-size: var(--text-base);
 }

@@ -1,4 +1,8 @@
-import { buildAddGovernment, jobDedupKeyForImport, type Actor } from "@pma/db";
+import {
+  buildAddJurisdiction,
+  jobDedupKeyForImport,
+  type Actor,
+} from "@pma/db";
 import { ocdDivisionId, states } from "@pma/legal";
 import type { H3Event } from "h3";
 import { z } from "zod";
@@ -20,12 +24,12 @@ const kinds = [
   "tribal",
 ] as const;
 
-const governmentForm = z.strictObject({
+const jurisdictionForm = z.strictObject({
   state: z.enum(states.map((s) => s.code) as [string, ...string[]], {
     message: "Choose a state",
   }),
-  classification: z.enum(kinds, { message: "Choose a kind of government" }),
-  name: z.string().trim().min(1, "Enter the government's name"),
+  classification: z.enum(kinds, { message: "Choose a kind of place" }),
+  name: z.string().trim().min(1, "Enter the place's name"),
   divisionId: z
     .string()
     .trim()
@@ -61,7 +65,7 @@ const governmentForm = z.strictObject({
 /**
  * Queues the first import for a newly created source and job run.
  * @param event The current request.
- * @param admin The admin who added the government.
+ * @param admin The admin who added the place.
  * @param sourceId The new source.
  * @returns Nothing.
  */
@@ -93,14 +97,14 @@ async function queueFirstImport(
   } catch (error) {
     throwJobEnqueueError(
       error,
-      "The government was added, but its first import couldn't be queued",
+      "The place was added, but its first import couldn't be queued",
     );
   }
 }
 
 /**
- * Adds a government, its bodies and the source that imports them, all at
- * once, then queues the source's first import.
+ * Adds a place, its bodies and the source that imports them, all at once, then
+ * queues the source's first import.
  * @param event The current request.
  * @returns The new jurisdiction and source.
  */
@@ -110,11 +114,11 @@ export default defineEventHandler(
   ): Promise<{ jurisdictionId: string; sourceId: string | null }> => {
     // Set by server/middleware/admin.ts; checked again in case it's bypassed.
     const admin = event.context.admin ?? (await requireAdmin(event));
-    const parsed = governmentForm.safeParse(await readBody(event));
+    const parsed = jurisdictionForm.safeParse(await readBody(event));
     if (!parsed.success) {
       throw createError({
         statusCode: 422,
-        statusMessage: "The government has problems",
+        statusMessage: "The place has problems",
         data: { issues: parsed.error.issues.map((i) => i.message) },
       });
     }
@@ -128,7 +132,7 @@ export default defineEventHandler(
         input.source.config,
       ),
     };
-    const plan = buildAddGovernment(
+    const plan = buildAddJurisdiction(
       useDb(event),
       {
         ...input,

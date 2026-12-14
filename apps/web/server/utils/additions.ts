@@ -114,7 +114,7 @@ export async function addChannel(
 
 /**
  * Saves a suggested public body or place. Setting one up takes an admin at
- * `/admin/governments/new`, so even admins' suggestions wait in review.
+ * `/admin/jurisdictions/new`, so even admins' suggestions wait in review.
  * @param event The current request.
  * @param user The signed-in person, already allowed to propose.
  * @param input The name, website and why.
@@ -141,7 +141,7 @@ export async function proposePlace(
 /**
  * Builds the statements that apply an approved record or channel suggestion
  * in the proposer's name. An approved place adds nothing by itself: the
- * admin sets it up from `/admin/governments/new`.
+ * admin sets it up from `/admin/jurisdictions/new`.
  * @param event The current request.
  * @param proposal The proposal.
  * @param actor The admin approving it.

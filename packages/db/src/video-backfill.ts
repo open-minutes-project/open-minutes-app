@@ -25,7 +25,7 @@ const ROWS_PER_INSERT = 14;
  * Adds a dataset's videos, keeping matches already made.
  * @param db The database.
  * @param dataset Such as `districtview-v16`.
- * @param jurisdictionId The government whose videos they are.
+ * @param jurisdictionId The jurisdiction whose videos they are.
  * @param videos The videos.
  * @param now The current time.
  * @returns Nothing.
@@ -154,7 +154,7 @@ export interface BackfillMeeting {
  * Lists a jurisdiction's meetings that started in a window, by convening
  * body.
  * @param db The database.
- * @param jurisdictionId The government.
+ * @param jurisdictionId The jurisdiction.
  * @param from First instant, UTC ISO 8601.
  * @param to Last instant.
  * @returns The meetings, earliest first.
@@ -188,7 +188,7 @@ export async function listJurisdictionMeetings(
  * Lists a jurisdiction's held meetings since a date that have no recording,
  * for the review list.
  * @param db The database.
- * @param jurisdictionId The government.
+ * @param jurisdictionId The jurisdiction.
  * @param from First instant, UTC ISO 8601.
  * @param to Last instant.
  * @returns The meetings, earliest first.

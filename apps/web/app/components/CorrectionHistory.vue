@@ -39,8 +39,8 @@ const byLabel = {
       <AppTag tone="yellow">Corrected</AppTag> Corrections
     </h2>
     <p class="text-muted">
-      These details were corrected by people, not by the government's site.
-      Imports leave them as they are.
+      These details were corrected by people, not by an official source. Imports
+      leave them as they are.
     </p>
     <ul>
       <li v-for="(c, index) in props.corrections" :key="index">

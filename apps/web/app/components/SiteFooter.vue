@@ -10,9 +10,9 @@
         license.
       </p>
       <p>
-        Agendas, agenda packets, minutes, recordings and other government
-        documents belong to the public bodies that publish them. They are linked
-        to their original source, not relicensed.
+        Agendas, agenda packets, minutes, recordings and other official records
+        belong to the public bodies that publish them. They are linked to their
+        original source, not relicensed.
       </p>
       <ThemeSwitcher />
     </div>

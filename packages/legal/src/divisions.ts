@@ -1,6 +1,6 @@
 /**
- * Places for governments added from the admin: Open Civic Data division IDs
- * minted from a state, a kind of government and a name, and each state's
+ * Places for jurisdictions added from the admin: Open Civic Data division IDs
+ * minted from a state, a kind of jurisdiction and a name, and each state's
  * main time zone. OCD IDs follow the project's conventions where they exist
  * (`county:`, `place:`, `school_district:`); other kinds get a type of their
  * own, which OCD allows. An admin can always type a different ID.
@@ -8,8 +8,8 @@
 // cspell:ignore Adak
 import { stateDivisionId } from "./profile.ts";
 
-/** The kinds of government a jurisdiction can be. */
-export type GovernmentKind =
+/** The kinds of jurisdiction a place can be. */
+export type JurisdictionKind =
   | "state"
   | "county"
   | "city"
@@ -19,7 +19,7 @@ export type GovernmentKind =
   | "regional"
   | "tribal";
 
-const divisionType: Record<Exclude<GovernmentKind, "state">, string> = {
+const divisionType: Record<Exclude<JurisdictionKind, "state">, string> = {
   county: "county",
   city: "place",
   township: "township",
@@ -30,7 +30,7 @@ const divisionType: Record<Exclude<GovernmentKind, "state">, string> = {
 };
 
 // Words a name carries that the division ID leaves out.
-const dropped: Partial<Record<GovernmentKind, RegExp>> = {
+const dropped: Partial<Record<JurisdictionKind, RegExp>> = {
   county: /\b(?:county|parish|borough)\b/giu,
   city: /^(?:city|town|village|borough) of\b|\b(?:city|town|village)$/giu,
   township: /\btownship\b/giu,
@@ -56,15 +56,15 @@ export function ocdSlug(name: string): string {
 }
 
 /**
- * Mints the division ID of a government's place.
+ * Mints the division ID of a jurisdiction's place.
  * @param state Two-letter state code, such as `or`.
- * @param kind The kind of government.
+ * @param kind The kind of jurisdiction.
  * @param name Its name, such as `City of Happy Valley`.
  * @returns e.g. `ocd-division/country:us/state:or/place:happy_valley`.
  */
 export function ocdDivisionId(
   state: string,
-  kind: GovernmentKind,
+  kind: JurisdictionKind,
   name: string,
 ): string {
   const parent = stateDivisionId(state.toLowerCase());

@@ -46,7 +46,7 @@ useHead({
     />
     <PageHeading :title="heading" :caption="target.label">
       <p>
-        News coverage is listed apart from government records. We link to the
+        News coverage is listed apart from official records. We link to the
         article and never copy it.
         <template v-if="!isEdit">An admin checks it first.</template>
       </p>
