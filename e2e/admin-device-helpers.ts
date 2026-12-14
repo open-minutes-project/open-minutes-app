@@ -64,6 +64,34 @@ export async function redeemDeviceCode(
 }
 
 /**
+ * Checks that signed-out callers cannot verify, approve, or deny a code.
+ * @param request An unauthenticated API request context.
+ * @param code The device authorization code.
+ * @returns Nothing.
+ */
+export async function expectDeviceApisRequireAdmin(
+  request: APIRequestContext,
+  code: DeviceCode,
+): Promise<void> {
+  const query = `/api/admin/device?user_code=${encodeURIComponent(code.user_code)}`;
+  expect((await request.get(query)).status()).toBe(401);
+  expect(
+    (
+      await request.post("/api/admin/device/approve", {
+        data: { userCode: code.user_code },
+      })
+    ).status(),
+  ).toBe(401);
+  expect(
+    (
+      await request.post("/api/admin/device/deny", {
+        data: { userCode: code.user_code },
+      })
+    ).status(),
+  ).toBe(401);
+}
+
+/**
  * Follows the CLI's verification URL through admin sign-in and back to it.
  * @param page A signed-out browser page.
  * @param code The device authorization code.
@@ -183,11 +211,6 @@ export async function denyDeviceCode(
   await expect(
     page.getByRole("button", { name: "Deny", exact: true }),
   ).toHaveCount(0);
-  const tokenResponse = await redeemDeviceCode(request, code);
-  expect(tokenResponse.status()).toBe(400);
-  expect(((await tokenResponse.json()) as { error: string }).error).toBe(
-    "access_denied",
-  );
   await page.reload();
   await expect(
     page.locator('[data-testid="device-status"], [data-testid="device-error"]'),
@@ -195,6 +218,12 @@ export async function denyDeviceCode(
   await expect(
     page.getByRole("button", { name: "Approve", exact: true }),
   ).toHaveCount(0);
+
+  const tokenResponse = await redeemDeviceCode(request, code);
+  expect(tokenResponse.status()).toBe(400);
+  expect(((await tokenResponse.json()) as { error: string }).error).toBe(
+    "access_denied",
+  );
   await page.context().close();
 }
 
@@ -227,8 +256,10 @@ export async function expectDeviceErrors(
   );
   await expect(approve).toHaveCount(0);
 
-  await page.goto("/admin/device");
-  await page.getByLabel("Code shown by the worker").fill("EXPIRED");
+  await page.goto("/admin/device", { waitUntil: "networkidle" });
+  const input = page.getByLabel("Code shown by the worker");
+  await input.fill("EXPIRED");
+  await expect(input).toHaveValue("EXPIRED");
   await Promise.all([
     page.waitForURL((url) => url.searchParams.get("user_code") === "EXPIRED"),
     page.getByRole("button", { name: "Check code" }).click(),

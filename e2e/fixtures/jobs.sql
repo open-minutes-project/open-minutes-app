@@ -5,7 +5,8 @@
 -- jobs. The e2e admin owns every run created by these tests.
 DELETE FROM transcription_job WHERE youtube_id LIKE 'e2e%';
 DELETE FROM caption_check WHERE youtube_id LIKE 'e2e%';
-DELETE FROM transcription_worker WHERE name = 'Test Mac';
+DELETE FROM transcription_worker
+WHERE name = 'Test Mac' OR name LIKE 'E2E Test Mac%';
 DELETE FROM auth_device_code;
 DELETE FROM auth_rate_limit;
 DELETE FROM rate_counter;

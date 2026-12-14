@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   approveDevice,
   denyDeviceCode,
+  expectDeviceApisRequireAdmin,
   expectDeviceErrors,
   expectDevicePageAccessible,
   expectPendingDevicePage,
@@ -15,8 +16,6 @@ import {
   enrollDeviceWorker,
   expectEnrolledWorkerPage,
 } from "./admin-transcription-helpers.ts";
-
-const workerName = "Test Mac";
 
 let adminState: AdminState;
 
@@ -57,20 +56,7 @@ test("an admin approves a device code, enrolls a worker, and revokes it", async 
   expect(code.expires_in).toBe(600);
   expect(code.interval).toBe(5);
 
-  expect(
-    (
-      await request.get(
-        `/api/admin/device?user_code=${encodeURIComponent(code.user_code)}`,
-      )
-    ).status(),
-  ).toBe(401);
-  expect(
-    (
-      await request.post("/api/admin/device/approve", {
-        data: { userCode: code.user_code },
-      })
-    ).status(),
-  ).toBe(401);
+  await expectDeviceApisRequireAdmin(request, code);
 
   adminState = await signInThroughDeviceFlow(page, code);
   await expectPendingDevicePage(page, code);
@@ -84,6 +70,7 @@ test("an admin approves a device code, enrolls a worker, and revokes it", async 
   ).toBe(401);
 
   await approveDevice(page);
+  const workerName = `E2E Test Mac ${Date.now()}`;
   const worker = await enrollDeviceWorker(request, code, workerName);
   await expectEnrolledWorkerPage(page, workerName, initialEngine);
   try {

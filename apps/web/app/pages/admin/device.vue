@@ -111,7 +111,13 @@ function describeError(caught: unknown, fallback: string): string {
     words.includes("already been approved") ||
     words.includes("already been denied")
   ) {
-    return "This code has already been approved or denied. Run setup again if you need a new request.";
+    if (words.includes("denied")) {
+      return "This code has already been denied. Run setup again to start a new request.";
+    }
+    if (words.includes("approved")) {
+      return "This code has already been approved. Run setup again if you need a new request.";
+    }
+    return "This code has already been processed. Run setup again if you need a new request.";
   }
   if (statusCode === 401 || code === "forbidden" || code === "unauthorized") {
     return "You need an admin account to approve a transcription worker.";
