@@ -62,9 +62,9 @@ test("the admin sees recording channels and title rules", async ({ page }) => {
   await expectAccessible(page);
 });
 
-test("the admin fills in a government by hand", async ({ page }) => {
+test("the admin fills in a place by hand", async ({ page }) => {
   test.setTimeout(60_000);
-  await signInAsAdmin(page, "/admin/governments/new");
+  await signInAsAdmin(page, "/admin/jurisdictions/new");
   await page.getByLabel("State").selectOption({ label: "Illinois" });
   await expect(page.getByLabel("Time zone")).toHaveValue("America/Chicago");
   await page.getByLabel("Name", { exact: true }).fill("City of Springfield");
@@ -73,8 +73,8 @@ test("the admin fills in a government by hand", async ({ page }) => {
     page.getByText("ocd-division/country:us/state:il/place:springfield"),
   ).toBeVisible();
   // Saving here would add a jurisdiction the public specs don't expect, so
-  // this checks the server's refusal; governments.test.ts covers saving.
-  await page.getByRole("button", { name: "Add the government" }).click();
+  // this checks the server's refusal; jurisdictions.test.ts covers saving.
+  await page.getByRole("button", { name: "Add the place" }).click();
   await expect(page.getByRole("alert")).toContainText("Pick at least one body");
   await page.getByRole("button", { name: "Add a body by hand" }).click();
   await expect(page.getByLabel("Governing body")).toBeChecked();

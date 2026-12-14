@@ -47,7 +47,7 @@ const text = (key: string): string => String(props.changes[key] ?? "");
       <dt>Next step</dt>
       <dd>
         Approving records the decision. Set it up at
-        <NuxtLink to="/admin/governments/new">Add a government</NuxtLink>.
+        <NuxtLink to="/admin/jurisdictions/new">Add a place</NuxtLink>.
       </dd>
     </template>
   </dl>

@@ -1,8 +1,8 @@
 /**
- * Adding a government from the admin's "Add a government" flow: its place
- * (an OCD division), the jurisdiction, the bodies picked from its meeting
- * platform, a presumed legal basis for its governing body, and the source
- * that imports them. Built as statements for one D1 batch.
+ * Adding a place from the admin's "Add a place" flow: its division (an OCD
+ * division), the jurisdiction, the bodies picked from its meeting platform, a
+ * presumed legal basis for its governing body, and the source that imports
+ * them. Built as statements for one D1 batch.
  */
 import { profileFor, stateDivisionId } from "@pma/legal";
 import { sql, type CompiledQuery } from "kysely";
@@ -25,8 +25,8 @@ export interface NewBody {
   value: string;
 }
 
-/** What the admin enters for a government. */
-export interface GovernmentInput {
+/** What the admin enters for a place. */
+export interface JurisdictionInput {
   /** Two-letter state code, lower case. */
   state: string;
   classification: JurisdictionClassification;
@@ -40,7 +40,7 @@ export interface GovernmentInput {
 }
 
 /** What the statements will create. */
-export interface GovernmentPlan {
+export interface JurisdictionPlan {
   jurisdictionId: string;
   sourceId: string | null;
   statements: CompiledQuery[];
@@ -49,10 +49,10 @@ export interface GovernmentPlan {
 /**
  * The divisions a place needs: its state, and itself.
  * @param db The database, for building queries.
- * @param input The government.
+ * @param input The place.
  * @returns Inserts that skip divisions already stored.
  */
-function divisionStatements(db: Db, input: GovernmentInput): CompiledQuery[] {
+function divisionStatements(db: Db, input: JurisdictionInput): CompiledQuery[] {
   const stateId = stateDivisionId(input.state);
   const rows = [
     {
@@ -84,13 +84,13 @@ function divisionStatements(db: Db, input: GovernmentInput): CompiledQuery[] {
  * presumed basis citing it for each governing body. Presumed means not
  * verified: `verified_at` stays empty until someone checks.
  * @param db The database, for building queries.
- * @param input The government.
+ * @param input The place.
  * @param bodyIds Each body's new ID, in input order.
  * @returns The statements, none when the state has no profile.
  */
 function legalBasisStatements(
   db: Db,
-  input: GovernmentInput,
+  input: JurisdictionInput,
   bodyIds: string[],
 ): CompiledQuery[] {
   const stateId = stateDivisionId(input.state);
@@ -119,7 +119,7 @@ function legalBasisStatements(
           subject_kind: "governing_body",
           // The authority may predate this batch, so find it by citation.
           legal_authority_id: sql<string>`(SELECT id FROM legal_authority WHERE division_id = ${stateId} AND citation = ${citation})`,
-          note: `Presumed: the government's governing body, subject to the ${profile.act.name}. Not yet verified.`,
+          note: `Presumed: the place's governing body, subject to the ${profile.act.name}. Not yet verified.`,
         })
         .compile(),
     ),
@@ -137,7 +137,7 @@ function legalBasisStatements(
  */
 function sourceStatements(
   db: Db,
-  source: NonNullable<GovernmentInput["source"]>,
+  source: NonNullable<JurisdictionInput["source"]>,
   bodies: NewBody[],
   bodyIds: string[],
   now: string,
@@ -163,17 +163,17 @@ function sourceStatements(
 }
 
 /**
- * Builds the statements that add a government.
+ * Builds the statements that add a place.
  * @param db The database, for building queries.
- * @param input The government.
+ * @param input The place.
  * @param now The current time, as ISO 8601.
  * @returns The new IDs and the statements, to run in one batch.
  */
-export function buildAddGovernment(
+export function buildAddJurisdiction(
   db: Db,
-  input: GovernmentInput,
+  input: JurisdictionInput,
   now: string,
-): GovernmentPlan {
+): JurisdictionPlan {
   const jurisdictionId = newTypeId("jurisdiction");
   const bodyIds = input.bodies.map(() => newTypeId("body"));
   const statements = [

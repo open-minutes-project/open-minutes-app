@@ -51,8 +51,8 @@ const filtered = computed(() => Boolean(find.value || kind.value));
   <AppBreadcrumbs :items="[{ label: 'Home', to: '/' }, { label: 'Places' }]" />
   <PageHeading title="Places">
     <p>
-      The governments whose public bodies are tracked here. Special districts
-      run by another government's board are listed on their own.
+      The places whose public bodies are tracked here. Special districts with a
+      shared board are listed on their own.
     </p>
   </PageHeading>
 

@@ -258,7 +258,7 @@ async function save(): Promise<void> {
     <FormField
       label="Official page URL"
       optional
-      hint="The government's own page for this meeting, starting with http:// or https://."
+      hint="The public body's own page for this meeting, starting with http:// or https://."
       :error="errors.url"
     >
       <template #default="f">

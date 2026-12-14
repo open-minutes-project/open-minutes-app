@@ -81,7 +81,7 @@ useHead({
       <FormField
         label="Where did you find it?"
         :optional="isEdit"
-        hint="Such as the page on the government's website that links to it."
+        hint="Such as a page on the official website that links to it."
         :error="error('reason')"
       >
         <template #default="f">

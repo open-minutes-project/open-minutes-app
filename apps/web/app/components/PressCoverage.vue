@@ -32,7 +32,7 @@ const headingId = useId();
 </script>
 
 <template>
-  <!-- News coverage isn't a government record: kept apart, and labelled so. -->
+  <!-- News coverage isn't an official record: kept apart, and labelled so. -->
   <aside
     v-if="entries.length > 0"
     class="press"

@@ -80,17 +80,17 @@ export type JurisdictionClassification =
   | "township"
   | "school_district"
   | "special_district"
-  /** A council of governments or regional government. */
+  /** A regional jurisdiction, such as a council of governments. */
   | "regional"
   | "tribal";
 
-/** A government with authority over a division. */
+/** A jurisdiction with authority over a division. */
 export interface JurisdictionTable {
   id: string;
   division_id: string;
   name: string;
   classification: JurisdictionClassification;
-  /** IANA zone of the government's seat, e.g. `America/Chicago`. */
+  /** IANA zone of the jurisdiction's seat, e.g. `America/Chicago`. */
   time_zone: string;
   description: string | null;
   url: string | null;

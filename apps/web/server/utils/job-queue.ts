@@ -1,7 +1,7 @@
 /**
  * Creates durable manual job runs before queueing their messages. Shared by
  * the admin operations API, per-source imports and the first import when an
- * admin adds a government.
+ * admin adds a place.
  */
 import {
   ActiveJobRunError,

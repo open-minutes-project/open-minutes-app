@@ -170,7 +170,7 @@ useHead({
     <FormField
       label="Where can this be seen?"
       optional
-      hint="A link to the government's own page, agenda or notice, starting with https://."
+      hint="A link to an official page, agenda or notice, starting with https://."
       :error="error('evidence')"
     >
       <template #default="f">

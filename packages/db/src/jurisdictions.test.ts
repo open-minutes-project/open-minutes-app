@@ -2,8 +2,11 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { buildAddGovernment, type GovernmentInput } from "./governments.ts";
 import type { Db } from "./index.ts";
+import {
+  buildAddJurisdiction,
+  type JurisdictionInput,
+} from "./jurisdictions.ts";
 import { createTestDatabase } from "./testing.ts";
 
 let db: Db;
@@ -17,7 +20,7 @@ afterAll(async () => {
   await dispose();
 });
 
-const springfield: GovernmentInput = {
+const springfield: JurisdictionInput = {
   state: "il",
   classification: "city",
   name: "City of Springfield",
@@ -48,12 +51,12 @@ const springfield: GovernmentInput = {
 };
 
 /**
- * Adds a government, all at once.
- * @param input The government.
+ * Adds a place, all at once.
+ * @param input The place.
  * @returns The new IDs.
  */
-async function add(input: GovernmentInput) {
-  const plan = buildAddGovernment(db, input, "2026-12-13T00:00:00Z");
+async function add(input: JurisdictionInput) {
+  const plan = buildAddJurisdiction(db, input, "2026-12-13T00:00:00Z");
   await d1.batch(
     plan.statements.map((s) =>
       d1.prepare(s.sql).bind(...(s.parameters as unknown[])),
@@ -79,7 +82,7 @@ async function bodiesOf(jurisdictionId: string) {
     .execute();
 }
 
-describe("adding a government", () => {
+describe("adding a place", () => {
   it("adds its place, bodies, source and a presumed basis", async () => {
     const { jurisdictionId, sourceId } = await add(springfield);
     expect(await bodiesOf(jurisdictionId)).toEqual([
@@ -109,7 +112,7 @@ describe("adding a government", () => {
     });
   });
 
-  it("reuses the state and its act for the next government", async () => {
+  it("reuses the state and its act for the next place", async () => {
     await add({
       ...springfield,
       name: "Sangamon County",
