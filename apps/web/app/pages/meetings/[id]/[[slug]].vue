@@ -361,6 +361,7 @@ onMounted(() => {
           :corrections="meeting.corrections"
           :time-zone="meeting.timeZone"
         />
+        <AdminControls :about="meeting.id" kind="meeting" />
         <ContributeLinks :about="meeting.id" kind="meeting" />
       </div>
     </div>

@@ -15,10 +15,12 @@ if (!meeting.value) {
 }
 
 const m = computed(() => meeting.value!);
-const isEdit = computed(() => can("edit"));
-const heading = computed(() =>
-  isEdit.value ? "Edit meeting details" : "Suggest a change",
-);
+
+if (can("edit")) {
+  await navigateTo(`/admin/meetings/${m.value.id}/edit`, { replace: true });
+}
+
+const heading = "Suggest a change";
 const date = computed(() =>
   formatMeetingDate(m.value.startAt, m.value.timeZone, locale),
 );
@@ -50,7 +52,7 @@ const error = (field: string) =>
   errors.has(field) ? messages[field] : undefined;
 
 useHead({
-  title: () => `${heading.value}: ${m.value.title}, ${date.value}`,
+  title: () => `${heading}: ${m.value.title}, ${date.value}`,
   meta: [{ name: "robots", content: "noindex" }],
 });
 </script>
@@ -64,11 +66,7 @@ useHead({
     ]"
   />
   <PageHeading :title="heading" :caption="`${m.title}, ${date}`">
-    <p v-if="isEdit">
-      Your changes apply at once. Each changed field is marked as corrected, and
-      the next import won't overwrite it.
-    </p>
-    <p v-else>
+    <p>
       Change what's wrong, say how you know, and send it. An admin checks every
       suggestion before it appears on the site.
     </p>
@@ -153,8 +151,7 @@ useHead({
       </template>
     </FormField>
     <FormField
-      :label="isEdit ? 'Note' : 'Why is this right?'"
-      :optional="isEdit"
+      label="Why is this right?"
       hint="Shown publicly beside the correction."
       :error="error('reason')"
     >
@@ -163,7 +160,7 @@ useHead({
           :id="f.id"
           name="reason"
           maxlength="2000"
-          :required="!isEdit"
+          required
           :aria-invalid="f.invalid"
           :aria-describedby="f.describedby"
           :value="values.reason"
@@ -187,9 +184,7 @@ useHead({
         />
       </template>
     </FormField>
-    <button type="submit" class="button">
-      {{ isEdit ? "Save changes" : "Send for review" }}
-    </button>
+    <button type="submit" class="button">Send for review</button>
   </form>
 </template>
 

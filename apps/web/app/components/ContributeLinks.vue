@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * What the visitor can do to improve a page, by their role (ADR 0012):
- * everyone sees "Report a problem" (signing in first if needed); contributors
- * see "Suggest a change"; admins see "Edit", which applies at once.
+ * contributors see "Suggest a change" and everyone sees "Report a problem"
+ * where the page supports it. An admin's direct edit and add actions live in
+ * `AdminControls`, so they appear once.
  */
 const props = defineProps<{
   /** The meeting, body or place TypeID. */
@@ -14,6 +15,7 @@ const props = defineProps<{
 const { can } = useViewer();
 const headingId = useId();
 const about = computed(() => encodeURIComponent(props.about));
+const isAdmin = computed(() => can("admin:tools"));
 </script>
 
 <template>
@@ -24,32 +26,30 @@ const about = computed(() => encodeURIComponent(props.about));
   >
     <h2 :id="headingId" class="contribute__heading">Improve this page</h2>
     <ul>
-      <li v-if="props.kind === 'meeting' && can('propose')">
-        <NuxtLink :to="`/meetings/${props.about}/suggest`">{{
-          can("edit") ? "Edit meeting details" : "Suggest a change"
-        }}</NuxtLink>
+      <li v-if="props.kind === 'meeting' && can('propose') && !isAdmin">
+        <NuxtLink :to="`/meetings/${props.about}/suggest`"
+          >Suggest a change</NuxtLink
+        >
       </li>
-      <li v-if="props.kind === 'meeting' && can('propose')">
-        <NuxtLink :to="`/records/suggest?about=${about}`">{{
-          can("edit") ? "Add a missing record" : "Suggest a missing record"
-        }}</NuxtLink>
+      <li v-if="props.kind === 'meeting' && can('propose') && !isAdmin">
+        <NuxtLink :to="`/records/suggest?about=${about}`"
+          >Suggest a missing record</NuxtLink
+        >
       </li>
-      <li v-if="props.kind === 'body' && can('propose')">
-        <NuxtLink :to="`/recordings/suggest?about=${about}`">{{
-          can("edit")
-            ? "Add a recording channel"
-            : "Suggest a recording channel"
-        }}</NuxtLink>
+      <li v-if="props.kind === 'body' && can('propose') && !isAdmin">
+        <NuxtLink :to="`/recordings/suggest?about=${about}`"
+          >Suggest a recording channel</NuxtLink
+        >
       </li>
       <li v-if="props.kind === 'place' && can('propose')">
         <NuxtLink :to="`/places/suggest?about=${about}`"
           >Suggest a public body</NuxtLink
         >
       </li>
-      <li v-if="props.kind !== 'place' && can('propose')">
-        <NuxtLink :to="`/press/suggest?about=${about}`">{{
-          can("edit") ? "Add a news article" : "Suggest a news article"
-        }}</NuxtLink>
+      <li v-if="props.kind !== 'place' && can('propose') && !isAdmin">
+        <NuxtLink :to="`/press/suggest?about=${about}`"
+          >Suggest a news article</NuxtLink
+        >
       </li>
       <li v-if="props.kind !== 'place'">
         <NuxtLink :to="`/report?about=${about}`">Report a problem</NuxtLink>

@@ -43,7 +43,7 @@ test("public sign-up is refused", async ({ request }) => {
 });
 
 test("a wrong password is refused", async ({ page }) => {
-  await page.goto("/admin/sign-in");
+  await page.goto("/admin/sign-in", { waitUntil: "networkidle" });
   await signIn(page, "not the password");
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page).toHaveURL(/\/admin\/sign-in/u);

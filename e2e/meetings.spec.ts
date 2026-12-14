@@ -135,7 +135,9 @@ test.describe("in a British English browser", () => {
     );
     // A 24-hour clock, still in the meeting's own time zone.
     await expect(
-      page.getByText("Thursday, 3 December 2026 at 10:00 GMT-8"),
+      page
+        .getByRole("definition")
+        .filter({ hasText: "Thursday, 3 December 2026 at 10:00 GMT-8" }),
     ).toBeVisible();
   });
 });
