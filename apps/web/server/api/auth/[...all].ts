@@ -1,7 +1,7 @@
 import {
   blocksDeviceAuthorizationEndpoint,
   normalizeDeviceTokenRequest,
-} from "../../utils/device-authorization-errors";
+} from "../../utils/device-authorization-http";
 
 /**
  * Better Auth's endpoints (`/api/auth/sign-in/email`, `/sign-out`,

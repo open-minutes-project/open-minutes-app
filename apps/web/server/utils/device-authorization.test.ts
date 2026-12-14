@@ -12,7 +12,7 @@ import {
 } from "@pma/db/testing";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
-import { blocksDeviceAuthorizationEndpoint } from "./device-authorization-errors.ts";
+import { blocksDeviceAuthorizationEndpoint } from "./device-authorization-http.ts";
 import { verifyTranscriptionDeviceRequest } from "./device-authorization.ts";
 
 const baseURL = "http://localhost:3000";
@@ -207,6 +207,7 @@ test("rejects an already processed code", async () => {
   await expect(verify("DONE2345")).rejects.toMatchObject({
     statusCode: 409,
     code: "already_processed",
+    deviceStatus: "approved",
   });
 });
 
@@ -219,6 +220,7 @@ test("rejects an already denied code", async () => {
   await expect(verify("DENY2345")).rejects.toMatchObject({
     statusCode: 409,
     code: "already_processed",
+    deviceStatus: "denied",
   });
 });
 

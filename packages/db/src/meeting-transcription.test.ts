@@ -7,7 +7,10 @@ import {
   getMeetingTranscriptionState,
   jobDedupKeyForTranscription,
   newTypeId,
+  setTranscriptionEngine,
+  storeTranscript,
   type Db,
+  type TranscriptOrigin,
 } from "./index.ts";
 import { createTestDatabase, type TestDatabase } from "./testing.ts";
 
@@ -36,6 +39,32 @@ async function addVideo(youtubeId = "targetVideo"): Promise<void> {
       extras: JSON.stringify({ youtubeId }),
     })
     .execute();
+}
+
+/**
+ * Adds a transcript artifact to the meeting's video.
+ * @param origin Where the transcript came from.
+ * @param model The model that made it, if it was speech-to-text.
+ * @returns Nothing.
+ */
+async function addTranscript(
+  origin: TranscriptOrigin,
+  model: string | null = null,
+): Promise<void> {
+  await storeTranscript(
+    { db, now: () => new Date(now) },
+    { meetingId, youtubeId: "targetVideo", sequence: 0 },
+    {
+      title: origin === "official" ? "Approved transcript" : "Transcript",
+      origin,
+      extras: {},
+      sourceUrl: "https://archive.org/download/item/captions.vtt",
+      text: "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello.",
+      mediaType: "text/vtt",
+      segments: [{ start: 0, text: "Hello." }],
+      ...(model ? { model } : {}),
+    },
+  );
 }
 
 beforeAll(async () => {
@@ -108,30 +137,54 @@ test("requires a YouTube recording before offering targeted transcription", asyn
   });
 });
 
-test("shows an existing transcript and refuses to replace it", async () => {
+test("shows an official transcript and refuses to replace it", async () => {
   await addVideo();
-  const transcriptId = newTypeId("artifact");
-  await db
-    .insertInto("artifact")
-    .values({
-      id: transcriptId,
-      meeting_id: meetingId,
-      agenda_item_id: null,
-      body_id: null,
-      type: "transcript",
-      title: "Approved transcript",
-      origin: "official",
-    })
-    .execute();
+  await addTranscript("official");
   expect(await getMeetingTranscriptionState(db, meetingId)).toMatchObject({
     transcriptStatus: "official",
     existingTranscript: {
-      id: transcriptId,
       origin: "official",
       model: null,
     },
     eligible: false,
     unavailableReason: "This meeting already has a transcript.",
+  });
+});
+
+test("lets a worker transcribe caption-only meetings but refuses an actual machine transcript", async () => {
+  await addVideo();
+  await addTranscript("platform_captions");
+
+  expect(await getMeetingTranscriptionState(db, meetingId)).toMatchObject({
+    eligible: false,
+    unavailableReason: "This meeting already has a transcript.",
+    existingTranscript: { origin: "platform_captions", model: null },
+  });
+
+  await setTranscriptionEngine(db, "worker");
+  expect(await getMeetingTranscriptionState(db, meetingId)).toMatchObject({
+    eligible: true,
+    unavailableReason: null,
+    existingTranscript: { origin: "platform_captions", model: null },
+  });
+
+  await addTranscript("machine", "speech-model");
+  expect(await getMeetingTranscriptionState(db, meetingId)).toMatchObject({
+    eligible: false,
+    unavailableReason: "This meeting already has a transcript.",
+    existingTranscript: { origin: "machine", model: "speech-model" },
+  });
+});
+
+test("treats the Archive's automatic captions as captions for worker eligibility", async () => {
+  await addVideo();
+  await addTranscript("machine");
+  await setTranscriptionEngine(db, "worker");
+
+  expect(await getMeetingTranscriptionState(db, meetingId)).toMatchObject({
+    eligible: true,
+    unavailableReason: null,
+    existingTranscript: { origin: "machine", model: null },
   });
 });
 

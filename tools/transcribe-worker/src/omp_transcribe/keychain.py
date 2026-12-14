@@ -57,9 +57,10 @@ class Keychain:
         """Adds or replaces the credential without placing it in process arguments."""
         if not token or "\n" in token or "\r" in token:
             raise KeychainError("The worker credential is not a valid token")
-        # `security -w` prompts through readpassphrase(3). A new session has no
-        # controlling terminal, so macOS reads that prompt response from stdin.
-        # The token therefore never appears in argv or the process list.
+        # `security -w` prompts twice through readpassphrase(3) (password and
+        # confirmation). A new session has no controlling terminal, so macOS
+        # reads both responses from stdin. The token therefore never appears in
+        # argv or the process list.
         result = self.runner(
             [
                 "security",
@@ -71,7 +72,7 @@ class Keychain:
                 "-U",
                 "-w",
             ],
-            input=f"{token}\n",
+            input=f"{token}\n{token}\n",
             capture_output=True,
             text=True,
             check=False,
@@ -101,4 +102,3 @@ class Keychain:
         if result.returncode == 44 or "could not be found" in message:
             return False
         raise KeychainError("Couldn't remove the worker credential from the macOS Keychain")
-

@@ -17,6 +17,12 @@ from omp_transcribe.config import CLIENT_ID, USER_AGENT, normalize_site, validat
 GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code"
 SLOW_DOWN_INCREMENT = 5.0
 MAX_NETWORK_FAILURES = 5
+EXPIRED_MESSAGE = (
+    "The code expired before it was approved. Run `omp-transcribe setup` again."
+)
+INVALID_CLIENT_MESSAGE = (
+    "This site doesn't accept the Open Minutes transcription worker client"
+)
 
 
 class DeviceAuthorizationError(RuntimeError):
@@ -78,6 +84,20 @@ def _urlopen(request: urllib.request.Request, timeout: int) -> Any:
     return urllib.request.urlopen(request, timeout=timeout)
 
 
+def _enrollment_error_detail(error: urllib.error.HTTPError) -> str:
+    try:
+        body = json.loads(error.read().decode(errors="replace"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+    if not isinstance(body, dict):
+        return ""
+    data = body.get("data")
+    issues = data.get("issues") if isinstance(data, dict) else None
+    if isinstance(issues, list) and issues:
+        return str(issues[0])[:200]
+    return str(body.get("message") or body.get("error_description") or "")[:200]
+
+
 class DeviceClient:
     """Talks to Better Auth's device endpoints and the enrollment endpoint."""
 
@@ -92,6 +112,19 @@ class DeviceClient:
         self.timeout = timeout
         self.open_url = open_url
 
+    def _read_json(
+        self, request: urllib.request.Request, invalid_message: str
+    ) -> dict[str, Any]:
+        try:
+            with self.open_url(request, timeout=self.timeout) as response:
+                text = response.read().decode("utf-8")
+                payload = json.loads(text) if text else {}
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            raise DeviceAuthorizationError(invalid_message) from error
+        if not isinstance(payload, dict):
+            raise DeviceAuthorizationError(invalid_message)
+        return payload
+
     def _post_form(self, path: str, fields: dict[str, str]) -> dict[str, Any]:
         encoded = urllib.parse.urlencode(fields).encode("utf-8")
         request = urllib.request.Request(
@@ -105,20 +138,13 @@ class DeviceClient:
             },
         )
         try:
-            with self.open_url(request, timeout=self.timeout) as response:
-                text = response.read().decode("utf-8")
-                payload = json.loads(text) if text else {}
+            return self._read_json(
+                request, "The site returned an invalid device response"
+            )
         except urllib.error.HTTPError as error:
             raise _oauth_error(error) from error
         except (urllib.error.URLError, TimeoutError, OSError) as error:
             raise _NetworkError(f"Couldn't reach {self.site}") from error
-        except (json.JSONDecodeError, UnicodeDecodeError) as error:
-            raise DeviceAuthorizationError(
-                "The site returned an invalid response"
-            ) from error
-        if not isinstance(payload, dict):
-            raise DeviceAuthorizationError("The site returned an invalid device response")
-        return payload
 
     def request_device_code(self) -> DeviceAuthorization:
         """Starts the RFC 8628 device flow and returns the displayed user code."""
@@ -126,9 +152,7 @@ class DeviceClient:
             payload = self._post_form("/device/code", {"client_id": CLIENT_ID})
         except _OAuthHttpError as error:
             if error.code == "invalid_client":
-                raise DeviceAuthorizationError(
-                    "This site doesn't accept the Open Minutes transcription worker client"
-                ) from error
+                raise DeviceAuthorizationError(INVALID_CLIENT_MESSAGE) from error
             detail = error.description or error.code
             raise DeviceAuthorizationError(
                 f"Couldn't start device authorization: {detail}"
@@ -190,9 +214,7 @@ class DeviceClient:
         while True:
             sleep(interval)
             if clock() >= deadline:
-                raise DeviceAuthorizationError(
-                    "The code expired before it was approved. Run `omp-transcribe setup` again."
-                )
+                raise DeviceAuthorizationError(EXPIRED_MESSAGE)
             try:
                 return self._poll_once(authorization.device_code)
             except _OAuthHttpError as error:
@@ -208,13 +230,9 @@ class DeviceClient:
                         "The authorization was denied in the browser"
                     ) from error
                 if error.code == "expired_token":
-                    raise DeviceAuthorizationError(
-                        "The code expired before it was approved. Run `omp-transcribe setup` again."
-                    ) from error
+                    raise DeviceAuthorizationError(EXPIRED_MESSAGE) from error
                 if error.code == "invalid_client":
-                    raise DeviceAuthorizationError(
-                        "This site doesn't accept the Open Minutes transcription worker client"
-                    ) from error
+                    raise DeviceAuthorizationError(INVALID_CLIENT_MESSAGE) from error
                 if error.code == "invalid_grant":
                     raise DeviceAuthorizationError(
                         "The authorization request is no longer valid. Run `omp-transcribe setup` again."
@@ -248,35 +266,20 @@ class DeviceClient:
             },
         )
         try:
-            with self.open_url(request, timeout=self.timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+            payload = self._read_json(
+                request, "The site returned an invalid enrollment response"
+            )
         except urllib.error.HTTPError as error:
-            detail = ""
-            try:
-                body = json.loads(error.read().decode(errors="replace"))
-                if isinstance(body, dict):
-                    issues = body.get("data", {}).get("issues")
-                    if isinstance(issues, list) and issues:
-                        detail = str(issues[0])[:200]
-                    else:
-                        detail = str(body.get("message") or body.get("error_description") or "")[:200]
-            except (OSError, json.JSONDecodeError, AttributeError):
-                pass
             if error.code in {401, 403}:
                 raise DeviceAuthorizationError(
                     "The browser authorization is no longer valid. Run `omp-transcribe setup` again."
                 ) from error
+            detail = _enrollment_error_detail(error)
             raise DeviceAuthorizationError(
                 f"Couldn't enroll this computer: {detail or f'HTTP {error.code}'}"
             ) from error
         except (urllib.error.URLError, TimeoutError, OSError) as error:
             raise DeviceAuthorizationError("Couldn't reach the site to enroll this computer") from error
-        except (json.JSONDecodeError, UnicodeDecodeError) as error:
-            raise DeviceAuthorizationError(
-                "The site returned an invalid enrollment response"
-            ) from error
-        if not isinstance(payload, dict):
-            raise DeviceAuthorizationError("The site returned an invalid enrollment response")
         worker_id = payload.get("id")
         token = payload.get("token")
         if (
@@ -322,4 +325,3 @@ def authorize_and_enroll(
         # Best effort: drop the one-time Better Auth session token as soon as
         # enrollment has returned the dedicated worker credential.
         session_token = ""
-

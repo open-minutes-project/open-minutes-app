@@ -139,4 +139,3 @@ def test_write_plist_replaces_atomically(tmp_path: Path) -> None:
     write_plist(plist, b"second")
     assert plist.read_bytes() == b"second"
     assert list(plist.parent.glob(".omp-plist-*")) == []
-

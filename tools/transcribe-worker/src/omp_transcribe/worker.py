@@ -262,4 +262,3 @@ def run_worker(
                 awake.terminate()
         if revoked or once:
             return 0
-

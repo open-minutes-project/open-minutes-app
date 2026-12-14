@@ -5,22 +5,24 @@ import type { Db } from "@pma/db";
 export const TRANSCRIPTION_WORKER_CLIENT_NAME =
   "Open Minutes transcription worker";
 
-const BLOCKED_DEVICE_PATHS = new Set([
-  "/api/auth/device",
-  "/api/auth/device/approve",
-  "/api/auth/device/deny",
-]);
-
 /** A refusal the admin device endpoints can return with a readable reason. */
 export class DeviceAuthorizationError extends Error {
   readonly statusCode: number;
   readonly code: string;
+  /** Stored device status when a code was already approved, denied, or claimed. */
+  readonly deviceStatus: string | undefined;
 
-  constructor(statusCode: number, message: string, code: string) {
+  constructor(
+    statusCode: number,
+    message: string,
+    code: string,
+    deviceStatus?: string,
+  ) {
     super(message);
     this.name = "DeviceAuthorizationError";
     this.statusCode = statusCode;
     this.code = code;
+    this.deviceStatus = deviceStatus;
   }
 }
 
@@ -39,18 +41,6 @@ export interface DeviceDecisionInput {
   headers: Headers;
   userCode: unknown;
   now?: Date;
-}
-
-/**
- * Whether a path is Better Auth's own browser verification or decision
- * endpoint. The CLI's code and token endpoints stay available.
- * @param pathname The request's path.
- * @returns True when the app's admin wrappers must handle the operation.
- */
-export function blocksDeviceAuthorizationEndpoint(pathname: string): boolean {
-  const trimmed =
-    pathname.length > 1 ? pathname.replaceAll(/\/+$/gu, "") : pathname;
-  return BLOCKED_DEVICE_PATHS.has(trimmed);
 }
 
 /**
@@ -83,45 +73,6 @@ export function readUserCode(value: unknown): string {
     );
   }
   return value.trim();
-}
-
-/**
- * Better Auth 1.7's device-token endpoint only accepts JSON, while RFC 8628
- * clients send form encoding. Converts that one request shape before Better
- * Auth handles it; every other request passes through untouched.
- * @param request The incoming web request.
- * @param pathname Its path.
- * @returns A JSON token request, or the original request.
- */
-export async function normalizeDeviceTokenRequest(
-  request: Request,
-  pathname: string,
-): Promise<Request> {
-  const path =
-    pathname.length > 1 ? pathname.replaceAll(/\/+$/gu, "") : pathname;
-  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
-  if (
-    path !== "/api/auth/device/token" ||
-    request.method !== "POST" ||
-    !contentType.includes("application/x-www-form-urlencoded")
-  ) {
-    return request;
-  }
-  const form = new URLSearchParams(await request.text());
-  const headers = new Headers(request.headers);
-  headers.set("content-type", "application/json");
-  headers.delete("content-length");
-  return new Request(request.url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      grant_type: form.get("grant_type"),
-      device_code: form.get("device_code"),
-      client_id: form.get("client_id"),
-    }),
-    redirect: request.redirect,
-    signal: request.signal,
-  });
 }
 
 /** Details from a Better Auth error body. */

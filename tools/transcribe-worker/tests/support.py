@@ -73,5 +73,3 @@ def write_executable(paths: LocalPaths) -> None:
     paths.executable.parent.mkdir(parents=True, exist_ok=True)
     paths.executable.write_text("#!/bin/sh\n", encoding="utf-8")
     paths.executable.chmod(0o755)
-
-

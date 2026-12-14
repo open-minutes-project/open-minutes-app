@@ -1,37 +1,28 @@
 <script setup lang="ts">
 interface DeviceVerification {
-  userCode?: string;
-  user_code?: string;
-  status: string;
-  client?: string;
-  clientName?: string;
+  userCode: string;
+  status: "pending";
+  client: string;
 }
 
-interface ErrorResponse {
+type DeviceDecision = "approved" | "denied";
+
+interface DeviceErrorDetails {
+  error?: string;
+  status?: "pending" | DeviceDecision;
+}
+
+interface DeviceErrorEnvelope {
   statusCode?: number;
-  status?: number;
   statusMessage?: string;
-  message?: string;
-  data?: {
-    statusCode?: number;
-    statusMessage?: string;
-    message?: string;
-    error?: string;
-    error_description?: string;
-    data?: {
-      error?: string;
-      error_description?: string;
-      message?: string;
-      issues?: string[];
-    };
-  };
+  data?: DeviceErrorDetails | DeviceErrorEnvelope;
 }
 
 interface FailureDetails {
   statusCode: number | undefined;
   code: string;
+  status: DeviceErrorDetails["status"];
   message: string;
-  words: string;
 }
 
 const WORKER_CLIENT_NAME = "Open Minutes transcription worker";
@@ -46,7 +37,7 @@ const routeCode = computed(() => {
 const hasCode = computed(() => Boolean(routeCode.value));
 const action = ref<"approve" | "deny" | null>(null);
 const actionError = ref("");
-const decision = ref<"approved" | "denied" | null>(null);
+const decision = ref<DeviceDecision | null>(null);
 
 useHead({
   title: "Approve a transcription worker",
@@ -54,32 +45,25 @@ useHead({
 });
 
 /**
- * Pulls the useful fields out of an API or Nuxt error.
+ * Pulls the typed code and status out of a server or `$fetch` error.
  * @param caught The request failure.
- * @returns Its status, code, message, and searchable text.
+ * @returns Its HTTP status, application code, device status and message.
  */
 function failureDetails(caught: unknown): FailureDetails {
-  const response = caught as ErrorResponse | null | undefined;
-  const body = response?.data;
-  const nested = body?.data;
-  const statusCode =
-    response?.statusCode ?? response?.status ?? body?.statusCode;
-  const code = nested?.error ?? body?.error ?? "";
-  const message =
-    nested?.issues?.[0] ??
-    nested?.message ??
-    body?.message ??
-    body?.statusMessage ??
-    nested?.error_description ??
-    body?.error_description ??
-    response?.statusMessage ??
-    response?.message ??
-    "";
+  const error = caught as DeviceErrorEnvelope | null | undefined;
+  const payload = error?.data;
+  const envelope =
+    payload && "statusCode" in payload
+      ? (payload as DeviceErrorEnvelope)
+      : undefined;
+  const details = (envelope ? envelope.data : payload) as
+    | DeviceErrorDetails
+    | undefined;
   return {
-    statusCode,
-    code,
-    message,
-    words: `${code} ${message}`.toLowerCase(),
+    statusCode: error?.statusCode ?? envelope?.statusCode,
+    code: details?.error ?? "",
+    status: details?.status,
+    message: error?.statusMessage ?? envelope?.statusMessage ?? "",
   };
 }
 
@@ -90,49 +74,31 @@ function failureDetails(caught: unknown): FailureDetails {
  * @returns A sentence the page can show.
  */
 function describeError(caught: unknown, fallback: string): string {
-  const { statusCode, code, message, words } = failureDetails(caught);
-
-  if (words.includes("expired")) {
-    return "That code has expired. Run the setup command again to get a new code.";
+  const { statusCode, code, status, message } = failureDetails(caught);
+  switch (code) {
+    case "expired":
+      return "That code has expired. Run the setup command again to get a new code.";
+    case "unknown_client":
+      return "This code is for an unknown client, so it can't be approved here.";
+    case "already_processed":
+      if (status === "denied") {
+        return "This code has already been denied. Run setup again to start a new request.";
+      }
+      if (status === "approved") {
+        return "This code has already been approved. Run setup again if you need a new request.";
+      }
+      return "This code has already been processed. Run setup again if you need a new request.";
+    case "unknown_code":
+    case "invalid_code":
+      return "That code isn't valid. Check the code shown by the worker and try again.";
+    case "forbidden":
+    case "unauthorized":
+      return "You need an admin account to approve a transcription worker.";
+    default:
+      return statusCode === 401
+        ? "You need an admin account to approve a transcription worker."
+        : message || fallback;
   }
-  if (
-    code === "unknown_client" ||
-    code === "invalid_client" ||
-    words.includes("unknown client") ||
-    words.includes("invalid client") ||
-    words.includes("not supported") ||
-    words.includes("unsupported")
-  ) {
-    return "This code is for an unknown client, so it can't be approved here.";
-  }
-  if (
-    code === "already_processed" ||
-    words.includes("processed") ||
-    words.includes("already been approved") ||
-    words.includes("already been denied")
-  ) {
-    if (words.includes("denied")) {
-      return "This code has already been denied. Run setup again to start a new request.";
-    }
-    if (words.includes("approved")) {
-      return "This code has already been approved. Run setup again if you need a new request.";
-    }
-    return "This code has already been processed. Run setup again if you need a new request.";
-  }
-  if (statusCode === 401 || code === "forbidden" || code === "unauthorized") {
-    return "You need an admin account to approve a transcription worker.";
-  }
-  if (
-    code === "unknown_code" ||
-    code === "invalid_code" ||
-    code === "invalid_request" ||
-    words.includes("user code") ||
-    words.includes("not found") ||
-    words.includes("no such")
-  ) {
-    return "That code isn't valid. Check the code shown by the worker and try again.";
-  }
-  return message || fallback;
 }
 
 const {
@@ -159,22 +125,12 @@ const loadError = computed(() =>
       )
     : "",
 );
-const clientName = computed(
-  () => device.value?.client ?? device.value?.clientName ?? WORKER_CLIENT_NAME,
+const clientName = computed(() => device.value?.client ?? WORKER_CLIENT_NAME);
+const shownCode = computed(() => device.value?.userCode ?? routeCode.value);
+const isPending = computed(() =>
+  Boolean(device.value?.status === "pending" && !decision.value),
 );
-const shownCode = computed(
-  () => device.value?.userCode ?? device.value?.user_code ?? routeCode.value,
-);
-const isPending = computed(() => {
-  const status = device.value?.status.toLowerCase();
-  return status === "pending" && !decision.value;
-});
-const settledStatus = computed(() => {
-  if (decision.value) return decision.value;
-  const status = device.value?.status.toLowerCase();
-  if (!status) return "";
-  return status === "pending" ? "" : status;
-});
+const settledStatus = computed(() => decision.value);
 const settledTitle = computed(() => {
   if (settledStatus.value === "approved") return "Worker approved";
   if (settledStatus.value === "denied") return "Worker denied";
@@ -367,8 +323,8 @@ async function decide(kind: "approve" | "deny"): Promise<void> {
   padding: var(--space-2) var(--space-3);
   border: var(--border-strong);
   border-left-width: 0.5rem;
-  background: var(--tag-yellow-bg);
-  color: var(--tag-yellow-fg);
+  background: var(--color-highlight);
+  color: var(--color-on-highlight);
 }
 
 .warning p {

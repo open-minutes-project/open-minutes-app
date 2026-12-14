@@ -204,4 +204,3 @@ def test_enrollment_rejects_bad_credentials_and_does_not_echo_tokens() -> None:
         DeviceClient("https://openminutesproject.org", open_url=invalid_token).enroll(
             "session-secret", "Mac"
         )
-

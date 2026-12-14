@@ -122,7 +122,7 @@ async function queueForWorkers(
   const due = await listTranscriptionCandidates(deps.db, {
     now,
     limit: room,
-    includePlatformCaptions: true,
+    includeCaptions: true,
   });
   const started: string[] = [];
   for await (const r of withAudioInfo(deps, due, now)) {

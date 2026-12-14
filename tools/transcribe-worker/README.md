@@ -23,10 +23,10 @@ splits recordings into 10-minute pieces.
 
 ## Set it up
 
-Run one command from any directory:
+From a checkout of this repository, run one command:
 
 ```sh
-uvx --from "git+https://github.com/htunnicliff/public-meetings-app.git@main#subdirectory=tools/transcribe-worker" omp-transcribe setup
+uv run --project tools/transcribe-worker omp-transcribe setup
 ```
 
 `setup` prompts for a name for the computer (defaulting to its hostname), prints
@@ -89,8 +89,8 @@ worker="$HOME/Library/Application Support/OpenMinutes/transcribe-worker/venv/bin
 "$worker" uninstall                     # stop and remove agent, files, config, Keychain item
 ```
 
-Rerun the `uvx` setup command above to authorize, update, or restart the
-background worker.
+Rerun the setup command above to authorize, update, or restart the background
+worker.
 
 `run` supports the existing tuning options: `--once`, `--chunk-minutes`,
 `--idle-minutes`, `--model` (including `test-echo`), and `--site`. It reads the

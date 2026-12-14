@@ -67,14 +67,33 @@ export interface MeetingTranscriptionTarget {
 function bestTranscript(
   transcripts: readonly ExistingMeetingTranscript[],
 ): ExistingMeetingTranscript | null {
-  const rank: Record<TranscriptOrigin, number> = {
-    official: 0,
-    platform_captions: 1,
-    machine: 2,
+  const rank = (transcript: ExistingMeetingTranscript): number => {
+    if (transcript.origin === "official") return 0;
+    if (transcript.origin === "machine" && transcript.model !== null) return 1;
+    if (transcript.origin === "platform_captions") return 2;
+    return 3;
   };
-  return (
-    transcripts.toSorted((a, b) => rank[a.origin] - rank[b.origin])[0] ?? null
-  );
+  return transcripts.toSorted((a, b) => rank(a) - rank(b))[0] ?? null;
+}
+
+/**
+ * Whether an existing transcript should stop speech-to-text. A transcription
+ * worker can add speech recognition over automatic captions, whether they came
+ * from a platform or the Archive. Official and model-produced transcripts
+ * still block every engine; cloud engines also stay captions-first.
+ * @param transcript The meeting's transcript, if any.
+ * @param engine The selected transcription engine.
+ * @returns True when a new speech-to-text job should not be started.
+ */
+export function transcriptBlocksSpeechToText(
+  transcript: ExistingMeetingTranscript | null,
+  engine: TranscriptionEngine,
+): boolean {
+  if (!transcript) return false;
+  const isCaptions =
+    transcript.origin === "platform_captions" ||
+    (transcript.origin === "machine" && transcript.model === null);
+  return !isCaptions || engine !== "worker";
 }
 
 /**

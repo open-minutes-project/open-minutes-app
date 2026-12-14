@@ -77,6 +77,7 @@ function assertPendingRequest(
       409,
       processedMessage(row.status),
       "already_processed",
+      row.status,
     );
   }
   if (row.user_id && row.user_id !== admin.id) {
@@ -146,6 +147,7 @@ export async function verifyTranscriptionDeviceRequest(
       409,
       "This code has already been processed.",
       "already_processed",
+      verified.status,
     );
   }
   if (verified.client_id !== TRANSCRIPTION_WORKER_CLIENT_ID) {
@@ -163,24 +165,50 @@ export async function verifyTranscriptionDeviceRequest(
 }
 
 /**
+ * Approves or denies a pending worker enrollment after verifying it belongs to
+ * this administrator and worker client.
+ * @param input The current auth instance, admin, headers and code.
+ * @param decision Whether to approve or deny the request.
+ * @returns Confirmation that the request was decided.
+ */
+async function decideTranscriptionDeviceRequest(
+  input: DeviceDecisionInput,
+  decision: "approve" | "deny",
+): Promise<{ ok: true }> {
+  const verified = await verifyTranscriptionDeviceRequest(input);
+  try {
+    if (decision === "approve") {
+      await input.auth.api.deviceApprove({
+        body: { userCode: verified.userCode },
+        headers: input.headers,
+      });
+    } else {
+      await input.auth.api.deviceDeny({
+        body: { userCode: verified.userCode },
+        headers: input.headers,
+      });
+    }
+  } catch (error) {
+    throw authFailure(
+      error,
+      decision === "approve"
+        ? "The code couldn't be approved. Try setup again."
+        : "The code couldn't be denied. Try setup again.",
+    );
+  }
+  return { ok: true };
+}
+
+/**
  * Approves a pending worker enrollment after verifying it belongs to this
  * administrator and worker client.
  * @param input The current auth instance, admin, headers and code.
  * @returns Confirmation that the request was approved.
  */
-export async function approveTranscriptionDeviceRequest(
+export function approveTranscriptionDeviceRequest(
   input: DeviceDecisionInput,
 ): Promise<{ ok: true }> {
-  const verified = await verifyTranscriptionDeviceRequest(input);
-  try {
-    await input.auth.api.deviceApprove({
-      body: { userCode: verified.userCode },
-      headers: input.headers,
-    });
-  } catch (error) {
-    throw authFailure(error, "The code couldn't be approved. Try setup again.");
-  }
-  return { ok: true };
+  return decideTranscriptionDeviceRequest(input, "approve");
 }
 
 /**
@@ -189,17 +217,8 @@ export async function approveTranscriptionDeviceRequest(
  * @param input The current auth instance, admin, headers and code.
  * @returns Confirmation that the request was denied.
  */
-export async function denyTranscriptionDeviceRequest(
+export function denyTranscriptionDeviceRequest(
   input: DeviceDecisionInput,
 ): Promise<{ ok: true }> {
-  const verified = await verifyTranscriptionDeviceRequest(input);
-  try {
-    await input.auth.api.deviceDeny({
-      body: { userCode: verified.userCode },
-      headers: input.headers,
-    });
-  } catch (error) {
-    throw authFailure(error, "The code couldn't be denied. Try setup again.");
-  }
-  return { ok: true };
+  return decideTranscriptionDeviceRequest(input, "deny");
 }

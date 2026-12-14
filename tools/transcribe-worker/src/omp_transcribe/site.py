@@ -135,4 +135,3 @@ class SiteClient:
             f"/jobs/{job_id}/fail",
             {"error": error[:1000]},
         )
-

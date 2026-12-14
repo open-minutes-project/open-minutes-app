@@ -1,6 +1,8 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
+
 // Every page added to the site should be listed here, so axe checks it
 // against WCAG 2.2 A and AA in CI.
 const pages = [
@@ -94,4 +96,30 @@ test("breadcrumbs mark the current page", async ({ page }) => {
   await expect(trail.locator('[aria-current="page"]')).toHaveText(
     "Design system",
   );
+});
+
+test("admin device page has no detectable WCAG 2.2 AA violations", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await signInAsAdmin(page, "/admin/device");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Approve a transcription worker",
+    }),
+  ).toBeVisible();
+  await expectAccessible(page);
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Approve a transcription worker",
+    }),
+  ).toBeVisible();
+  await expectAccessible(page);
 });
