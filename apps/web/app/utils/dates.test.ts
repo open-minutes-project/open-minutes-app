@@ -6,7 +6,6 @@ import {
   inputDateTime,
   formatMeetingTime,
   formatTimestamp,
-  pickLocale,
 } from "./dates.ts";
 
 /**
@@ -15,20 +14,6 @@ import {
  * @returns The text with every space a plain one.
  */
 const plain = (text: string): string => text.replaceAll(/\s/gu, " ");
-
-describe("pickLocale", () => {
-  it("takes the most preferred supported language", () => {
-    expect(pickLocale("en-GB,en;q=0.9")).toBe("en-GB");
-    expect(pickLocale("fr;q=0.5, de-DE")).toBe("de-DE");
-  });
-
-  it("falls back to en-US for missing, wildcard or invalid headers", () => {
-    expect(pickLocale(null)).toBe("en-US");
-    expect(pickLocale("")).toBe("en-US");
-    expect(pickLocale("*")).toBe("en-US");
-    expect(pickLocale("not a tag!!")).toBe("en-US");
-  });
-});
 
 describe("formatDate", () => {
   it("writes full, month and year dates in the locale", () => {

@@ -25,6 +25,26 @@ if (route.path !== jurisdiction.value.path) {
 
 useHead({ title: () => jurisdiction.value?.name ?? "Place" });
 
+const { siteUrl } = useRuntimeConfig().public;
+const description = computed(() => {
+  const j = jurisdiction.value!;
+  return (
+    j.description ??
+    `Public bodies of ${j.name} and their meetings: agendas, minutes, recordings and transcripts.`
+  );
+});
+useSeoMeta({ description, ogDescription: description });
+useStructuredData(() => {
+  const j = jurisdiction.value!;
+  return {
+    "@type": "AdministrativeArea",
+    name: j.name,
+    description: description.value,
+    url: `${siteUrl}${j.path}`,
+    sameAs: j.url ?? undefined,
+  };
+});
+
 const details = computed(() => {
   const j = jurisdiction.value!;
   return [

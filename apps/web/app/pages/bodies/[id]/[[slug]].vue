@@ -2,7 +2,20 @@
 const locale = useLocale();
 const route = useRoute();
 
-const { data: body } = await useFetch(() => `/api/bodies/${route.params.id}`);
+// The body, its meetings and its members load at once, not one after another.
+// Past meetings come a year at a time (`?year=`), so long histories stay
+// short enough to scan, on phones too.
+const [{ data: body }, { data: meetings }, { data: members }] =
+  await Promise.all([
+    useFetch(() => `/api/bodies/${route.params.id}`),
+    useFetch(() => `/api/bodies/${route.params.id}/meetings`, {
+      query: computed(() => ({ year: route.query.year })),
+      default: () => ({ upcoming: [], years: [], year: null, past: [] }),
+    }),
+    useFetch(() => `/api/bodies/${route.params.id}/members`, {
+      default: () => [],
+    }),
+  ]);
 
 if (!body.value) {
   throw createError({
@@ -30,25 +43,42 @@ useHead({
   ],
 });
 
+const { siteUrl } = useRuntimeConfig().public;
+const description = computed(() => {
+  const b = body.value!;
+  return (
+    b.description ??
+    `Meetings of the ${b.name}, ${b.jurisdiction.name}: agendas, minutes, recordings and transcripts.`
+  );
+});
+useSeoMeta({ description, ogDescription: description });
+useStructuredData(() => {
+  const b = body.value!;
+  return {
+    "@type": "GovernmentOrganization",
+    name: b.name,
+    description: description.value,
+    url: `${siteUrl}${b.path}`,
+    sameAs: b.url ?? undefined,
+    parentOrganization: b.parent
+      ? {
+          "@type": "GovernmentOrganization",
+          name: b.parent.name,
+          url: `${siteUrl}${b.parent.path}`,
+        }
+      : undefined,
+    areaServed: {
+      "@type": "AdministrativeArea",
+      name: b.jurisdiction.name,
+      url: `${siteUrl}${b.jurisdiction.path}`,
+    },
+  };
+});
+
 // Calendar apps subscribe to webcal: links instead of downloading once.
 const requestUrl = useRequestURL();
 const calendarSubscribeUrl = computed(
   () => `webcal://${requestUrl.host}${body.value?.feeds.calendar}`,
-);
-
-// Past meetings come a year at a time (`?year=`), so long histories stay
-// short enough to scan, on phones too.
-const { data: meetings } = await useFetch(
-  () => `/api/bodies/${route.params.id}/meetings`,
-  {
-    query: computed(() => ({ year: route.query.year })),
-    default: () => ({ upcoming: [], years: [], year: null, past: [] }),
-  },
-);
-
-const { data: members } = await useFetch(
-  () => `/api/bodies/${route.params.id}/members`,
-  { default: () => [] },
 );
 
 const memberColumns = [

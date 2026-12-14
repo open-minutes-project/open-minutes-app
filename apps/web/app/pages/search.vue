@@ -25,14 +25,13 @@ const form = computed(() => ({
   sort: param("sort"),
 }));
 
-const { data: found } = await useFetch("/api/search", {
-  query: computed(() => route.query),
-  default: () => ({ total: 0, page: 1, pageSize: 20, results: [] }),
-});
-
-const { data: jurisdictions } = await useFetch("/api/search/bodies", {
-  default: () => [],
-});
+const [{ data: found }, { data: jurisdictions }] = await Promise.all([
+  useFetch("/api/search", {
+    query: computed(() => route.query),
+    default: () => ({ total: 0, page: 1, pageSize: 20, results: [] }),
+  }),
+  useFetch("/api/search/bodies", { default: () => [] }),
+]);
 
 useHead({
   title: () => (q.value ? `Search: ${q.value}` : "Search"),

@@ -23,6 +23,19 @@ same on every push.
   setting) works; text on the yellow highlight uses `--color-on-highlight`. Add
   each new page to `e2e/accessibility.spec.ts` so axe checks it against WCAG 2.2
   AA in light and dark mode.
+- Rendering: every page is server-rendered on the Worker; nothing is prerendered
+  and Nuxt's `swr`/`isr` rules aren't used, since pages depend on the visitor's
+  locale, theme and sign-in. Anonymous visitors' public pages and read APIs are
+  served from Cloudflare's edge cache, stale-while-revalidate
+  (`server/utils/edge-cache.ts`, keyed by URL, picked locale and theme). A
+  public page or API listed in `edgeCacheKind` must read nothing else from the
+  request; anything per-visitor stays off that list. In-app navigation uses View
+  Transitions (styles at the end of `main.css`).
+- SEO: public pages set a `description` with `useSeoMeta` and, for records,
+  schema.org data with `useStructuredData()`; `app.vue` sets canonical and Open
+  Graph defaults. Record pages are listed in the sitemaps
+  (`server/routes/sitemap.xml.ts`, `sitemaps/[name].ts`); private and form pages
+  get `noindex` in `nuxt.config.ts` `routeRules` and `robots.txt.ts`.
 - `packages/db`: Kysely schema types, queries, and the SQL migrations shared by
   every Worker. Query helpers live here so they're unit-testable.
 - `packages/auth`: Better Auth config shared by the web app and its tests.

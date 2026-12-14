@@ -401,6 +401,83 @@ a:focus-visible {
   color: var(--color-ink-muted);
 }
 
+/*
+ * Page changes. In-app navigation runs as a View Transition (Nuxt's
+ * `experimental.viewTransition`): the header stays put while the page under it
+ * fades out and the next one rises into place, quickly, so it reads as a
+ * response rather than a show. Full page loads (forms posted without
+ * JavaScript, the theme switch's fallback) get the same through the browser's
+ * cross-document transitions. None of it runs when the device asks for reduced
+ * motion; browsers without View Transitions just change the page.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  .site-header {
+    view-transition-name: site-header;
+  }
+
+  .site-main {
+    view-transition-name: site-main;
+  }
+
+  ::view-transition-group(site-header) {
+    animation: none;
+  }
+
+  ::view-transition-old(site-header),
+  ::view-transition-new(site-header) {
+    animation-duration: 150ms;
+  }
+
+  ::view-transition-group(site-main) {
+    animation-duration: 180ms;
+  }
+
+  ::view-transition-old(site-main) {
+    animation: 90ms ease-in both page-out;
+  }
+
+  ::view-transition-new(site-main) {
+    animation: 180ms cubic-bezier(0.2, 0, 0, 1) 30ms both page-in;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 150ms;
+  }
+
+  /* A new theme fades in place (ThemeSwitcher.vue); the page doesn't move. */
+  html.theme-change::view-transition-old(site-main) {
+    animation: 200ms ease both page-out;
+  }
+
+  html.theme-change::view-transition-new(site-main) {
+    animation: 200ms ease both fade-in;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

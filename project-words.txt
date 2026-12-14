@@ -74,6 +74,7 @@ Semrush
 shellcheck
 shellcheckrc
 shfmt
+sitemapindex
 Sparq
 strftime
 Subcomponents

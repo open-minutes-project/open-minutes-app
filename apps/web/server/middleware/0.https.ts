@@ -1,5 +1,4 @@
-/** Hosts served over plain HTTP on purpose: local dev and e2e. */
-const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+import { localHosts } from "../utils/hosts";
 
 /**
  * Keeps the site on HTTPS and on one address: plain-HTTP requests and `www.`

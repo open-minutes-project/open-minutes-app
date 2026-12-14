@@ -35,6 +35,7 @@ export * from "./rate-limits.ts";
 export * from "./recording-channels.ts";
 export * from "./local-dates.ts";
 export * from "./search.ts";
+export * from "./sitemap.ts";
 export * from "./search-text.ts";
 export * from "./source-alerts.ts";
 export * from "./source-save.ts";

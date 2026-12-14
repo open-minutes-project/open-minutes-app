@@ -1,4 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+
+/** Asks search engines not to list a page; crawlers read it on any response. */
+const noindex = { "x-robots-tag": "noindex" };
+
 export default defineNuxtConfig({
   compatibilityDate: "2026-12-01",
   devtools: { enabled: true },
@@ -13,6 +17,28 @@ export default defineNuxtConfig({
     },
   },
   css: ["~/assets/css/main.css"],
+  experimental: {
+    // In-app navigation cross-fades the page under a header that stays put
+    // (styles in main.css). Nuxt skips it when the device asks for reduced
+    // motion; full page loads use CSS cross-document transitions instead.
+    viewTransition: true,
+  },
+  // Rendering: every page is rendered on the Worker, because each depends on
+  // the request (the visitor's locale, theme and sign-in) and meeting data
+  // changes through the day. Anonymous visitors' public pages and data are
+  // then kept in Cloudflare's edge cache and served stale while revalidating
+  // (`server/utils/edge-cache.ts`); Nuxt's own `swr`/`isr` rules would cache
+  // one locale and theme for everyone, so they're not used. These rules only
+  // keep private and form pages out of search engines (robots.txt also asks).
+  routeRules: {
+    "/account/**": { headers: noindex },
+    "/admin/**": { headers: noindex },
+    "/review/**": { headers: noindex },
+    "/sign-in/**": { headers: noindex },
+    "/subscriptions/**": { headers: noindex },
+    "/report": { headers: noindex },
+    "/**/suggest": { headers: noindex },
+  },
   app: {
     head: {
       htmlAttrs: { lang: "en" },
