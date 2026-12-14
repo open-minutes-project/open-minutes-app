@@ -12,20 +12,9 @@ defineProps<{
 
 <template>
   <span class="document-links">
-    <ExternalDocumentLink
-      v-if="links.external"
-      :href="links.href"
-      :label="label"
-      :format="format"
-    />
-    <a v-else :href="links.href"
-      >{{ label }}<span class="document-links__details"> (saved copy)</span></a
-    >
+    <ExternalDocumentLink :href="links.href" :label="label" :format="format" />
     <template v-if="links.problem">
       {{ " " }}<AppTag tone="red">{{ links.problem }}</AppTag>
-    </template>
-    <template v-if="links.copyHref">
-      {{ " · " }}<SavedCopyLink :href="links.copyHref" :label="label" />
     </template>
     <template v-if="links.archiveHref">
       {{ " · "
@@ -51,10 +40,6 @@ defineProps<{
 </template>
 
 <style scoped>
-.document-links__details {
-  font-weight: 400;
-}
-
 .document-links__more {
   font-size: var(--text-sm);
 }

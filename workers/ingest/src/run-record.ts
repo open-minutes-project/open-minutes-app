@@ -21,10 +21,6 @@ export interface ImportSummary {
   /** Meetings left for the next run when the time budget ran out. */
   meetingsDeferred: number;
   versionsAdded: number;
-  /** Documents written to R2 for the first time, for the storage budget. */
-  documentsStored: number;
-  /** Their bytes. */
-  bytesStored: number;
   errors: { ref?: string; message: string }[];
 }
 
@@ -44,8 +40,6 @@ export function emptySummary(runId: string): ImportSummary {
     meetingsSkipped: 0,
     meetingsDeferred: 0,
     versionsAdded: 0,
-    documentsStored: 0,
-    bytesStored: 0,
     errors: [],
   };
 }
@@ -221,8 +215,6 @@ export async function finishRun(
       meetings_failed: summary.meetingsFailed,
       meetings_skipped: summary.meetingsSkipped,
       versions_added: summary.versionsAdded,
-      documents_stored: summary.documentsStored,
-      bytes_stored: summary.bytesStored,
       errors: JSON.stringify(summary.errors),
       log: JSON.stringify(log),
     })

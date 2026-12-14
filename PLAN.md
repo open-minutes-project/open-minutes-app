@@ -33,8 +33,10 @@ Outcomes, not features:
 - Public bodies are organized, searchable, and easy to traverse
 - All published information for each meeting is findable in one place
   - At minimum, links to the published source
-  - Ideally, cached copies of documents, since government sites reorganize and
-    links rot
+  - And the Internet Archive's copy, since government sites reorganize and links
+    rot. The app keeps no copies of its own (ADR 0013).
+- Each meeting's transcript is its primary content; agendas, minutes and other
+  records are secondary. Meetings without one are transcribed from the audio.
 - Coverage is measurable: for each tracked body, every meeting, with agenda,
   packet, minutes, and recording where they exist. Gaps are shown, not hidden.
 - I find out about upcoming meetings without checking each body's website
@@ -240,7 +242,7 @@ Budget for the 1 hour/week upkeep:
 
 - The database is licensed CC-BY: reuse requires attribution.
 - The underlying government documents can't be relicensed; the app links to and
-  indexes them, and caches copies for preservation.
+  indexes them, and asks the Internet Archive to preserve them.
 - Check the terms of third-party video hosts before copying media.
 - Press coverage is linked, never copied: store metadata and a link, not article
   text. Press items aren't covered by the database's CC-BY license beyond their
@@ -278,15 +280,15 @@ James.
 Current pricing, read 2026-12-12. Usage, sizes and sources are in
 [docs/research/recordings-and-costs.md](docs/research/recordings-and-costs.md).
 
-| Item                                                                                                                                                                                                                     | Est. / month    | Basis                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | --------------------------------------------------------- |
-| [Workers Paid plan](https://developers.cloudflare.com/workers/platform/pricing/)                                                                                                                                         | $5              | Subscription; imports stay inside included usage          |
-| [D1](https://developers.cloudflare.com/d1/platform/pricing/)                                                                                                                                                             | $0              | About 0.45 GB after the backfill; 5 GB included           |
-| [R2](https://developers.cloudflare.com/r2/pricing/)                                                                                                                                                                      | $0.55–$0.90     | About 40 GB of cached documents, +4 GB a year; 10 GB free |
-| [Workers AI transcription](https://developers.cloudflare.com/workers-ai/platform/pricing/)                                                                                                                               | $0              | 5–20 hours a month; inside the free daily Neurons         |
-| [Queues](https://developers.cloudflare.com/queues/platform/pricing/), [Workflows](https://developers.cloudflare.com/workflows/reference/pricing/), [Browser Run](https://developers.cloudflare.com/browser-run/pricing/) | $0              | Inside included usage                                     |
-| [Email sending](https://developers.cloudflare.com/email-service/platform/pricing/)                                                                                                                                       | $0–$8           | $0 for the owner; about $7 at 1,000 subscribers           |
-| **Total**                                                                                                                                                                                                                | **about $5.60** | **Cap $25; up to about $14 with 1,000 subscribers**       |
+| Item                                                                                                                                                                                                                     | Est. / month | Basis                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | --------------------------------------------------- |
+| [Workers Paid plan](https://developers.cloudflare.com/workers/platform/pricing/)                                                                                                                                         | $5           | Subscription; imports stay inside included usage    |
+| [D1](https://developers.cloudflare.com/d1/platform/pricing/)                                                                                                                                                             | $0           | About 0.45 GB after the backfill; 5 GB included     |
+| [R2](https://developers.cloudflare.com/r2/pricing/)                                                                                                                                                                      | $0           | Raw plugin payloads only, under the 10 GB free tier |
+| [Workers AI transcription](https://developers.cloudflare.com/workers-ai/platform/pricing/)                                                                                                                               | $0           | 5–20 hours a month; inside the free daily Neurons   |
+| [Queues](https://developers.cloudflare.com/queues/platform/pricing/), [Workflows](https://developers.cloudflare.com/workflows/reference/pricing/), [Browser Run](https://developers.cloudflare.com/browser-run/pricing/) | $0           | Inside included usage                               |
+| [Email sending](https://developers.cloudflare.com/email-service/platform/pricing/)                                                                                                                                       | $0–$8        | $0 for the owner; about $7 at 1,000 subscribers     |
+| **Total**                                                                                                                                                                                                                | **about $5** | **Cap $25; up to about $14 with 1,000 subscribers** |
 
 D1's per-database limit is 10 GB and can't be raised; transcripts with their FTS
 index are the largest part. Watch it if coverage grows well beyond the initial

@@ -8,7 +8,6 @@ import { createTestDatabase } from "@pma/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { archiveFileUrl } from "./captions.ts";
-import type { DocumentStore } from "./documents.ts";
 import { budgetStop, startTranscriptions } from "./whisper-schedule.ts";
 import {
   finishTranscription,
@@ -36,10 +35,6 @@ const params: TranscribeParams = {
 
 let db: Db;
 let dispose: (() => Promise<void>) | undefined;
-const store: DocumentStore = {
-  head: () => Promise.resolve(null),
-  put: () => Promise.resolve(null),
-};
 
 /**
  * Serves the item's metadata, and range requests on its MP3.
@@ -175,14 +170,10 @@ describe("startTranscriptions and finishTranscription", () => {
     expect(started).toEqual([params]);
     expect((await schedule(started)).started).toEqual([]);
 
-    await finishTranscription(
-      { db, documents: store, now: () => now },
-      params,
-      [
-        [{ start: 0, text: "The quorum is present." }],
-        [{ start: 10_000, text: "Motion carries." }],
-      ],
-    );
+    await finishTranscription({ db, now: () => now }, params, [
+      [{ start: 0, text: "The quorum is present." }],
+      [{ start: 10_000, text: "Motion carries." }],
+    ]);
     const [transcript] = await getMeetingTranscripts(db, meetingId);
     expect(transcript).toMatchObject({
       origin: "machine",

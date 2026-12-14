@@ -66,22 +66,24 @@ same on every push.
   `listBodies` so `/admin/governments/new` can set up a government without code.
 - `workers/ingest`: import Worker. A cron queues one import per enabled
   `source`; the queue consumer runs it (`src/run.ts`): raw payloads go to R2,
-  plugin output is validated, and each meeting is written in one D1 batch.
-  Documents (not video) are copied to the `DOCUMENTS` bucket keyed by SHA-256
-  (`src/documents.ts`, `src/upsert-versions.ts`); the web app serves a version's
-  copy at `/documents/{versionId}`. After each queued run, `src/alerts.ts`
-  opens, retries or resolves the source's failure alert and emails the admins.
-  The same cron queues the transcript work (`src/transcripts-run.ts`): the NCSD
-  recordings backfill from DistrictView (`src/districtview.ts`; its video list
-  is committed in `data/`, unmatched videos listed at `/admin/backfill`), a
-  caption lookup (`src/captions.ts`) that imports Internet Archive captions as
-  transcripts, then Whisper jobs for recordings without any, within the minutes
-  budget in `wrangler.jsonc` (`src/whisper-schedule.ts`; one Workflow step per
-  audio chunk in `src/transcribe-workflow.ts`). Sources (plugin, settings, date
-  limits) and their body mappings are rows in `source` and `source_body`, added
-  by migration like other seed data; `src/sources.test.ts` checks each against
-  its plugin's settings schema. Tests use `src/test-harness.ts` (in-memory D1
-  and R2, example plugin fixtures).
+  plugin output is validated, and each meeting is written in one D1 batch. No
+  copies of documents or media are kept (ADR 0013): documents are downloaded
+  only to hash them (`src/documents.ts`, `src/upsert-versions.ts`), transcripts
+  are parsed into `transcript` rows, and pages link the publisher's file plus
+  the Wayback Machine's copy (`src/wayback.ts` looks snapshots up and asks for
+  saves). After each queued run, `src/alerts.ts` opens, retries or resolves the
+  source's failure alert and emails the admins. The same cron queues the
+  transcript work (`src/transcripts-run.ts`): the NCSD recordings backfill from
+  DistrictView (`src/districtview.ts`; its video list is committed in `data/`,
+  unmatched videos listed at `/admin/backfill`), a caption lookup
+  (`src/captions.ts`) that imports Internet Archive captions as transcripts,
+  then Whisper jobs for recordings without any, within the minutes budget in
+  `wrangler.jsonc` (`src/whisper-schedule.ts`; one Workflow step per audio chunk
+  in `src/transcribe-workflow.ts`). Sources (plugin, settings, date limits) and
+  their body mappings are rows in `source` and `source_body`, added by migration
+  like other seed data; `src/sources.test.ts` checks each against its plugin's
+  settings schema. Tests use `src/test-harness.ts` (in-memory D1 and R2, example
+  plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations

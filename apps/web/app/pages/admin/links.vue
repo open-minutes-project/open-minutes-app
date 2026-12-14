@@ -31,7 +31,6 @@ const rows = computed(() =>
     lastOk: l.lastOkAt
       ? formatMeetingDate(l.lastOkAt, l.meeting.timeZone, locale)
       : "Never",
-    cached: l.artifact.cached,
     archiveUrl: l.archiveUrl,
   })),
 );
@@ -65,8 +64,8 @@ const pressRows = computed(() =>
   <PageHeading title="Broken links">
     <p>
       Published links are checked about once a week. A link is broken after two
-      failed checks in a row; the meeting page then links the saved copy or an
-      Internet Archive snapshot instead.
+      failed checks in a row; the meeting page then links the Internet Archive's
+      copy instead.
     </p>
   </PageHeading>
 
@@ -89,11 +88,7 @@ const pressRows = computed(() =>
       <NuxtLink :to="row.meetingPath">{{ row.meeting }}</NuxtLink>
     </template>
     <template #cell-fallback="{ row }">
-      <template v-if="row.cached">Saved copy</template>
-      <a
-        v-else-if="row.archiveUrl"
-        :href="row.archiveUrl"
-        rel="external noopener"
+      <a v-if="row.archiveUrl" :href="row.archiveUrl" rel="external noopener"
         >Internet Archive</a
       >
       <span v-else class="text-muted">None</span>

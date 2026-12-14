@@ -37,12 +37,12 @@ async function importDecember(at = h.now) {
 /**
  * Lists the versions recorded for a URL, oldest first.
  * @param url Where the artifact is published.
- * @returns Their hashes, sizes and copies.
+ * @returns Their hashes, sizes and types.
  */
 async function versionsAt(url: string) {
   return await h.db
     .selectFrom("artifact_version")
-    .select(["content_hash", "byte_size", "r2_key", "media_type"])
+    .select(["content_hash", "byte_size", "media_type"])
     .where("source_url", "=", url)
     .orderBy("created_at")
     .execute();
@@ -56,55 +56,43 @@ function afterRecheck(): string {
   return new Date(Date.parse(h.now) + RECHECK_MS).toISOString();
 }
 
-describe("document cache", () => {
-  it("keeps a copy of each document in R2, keyed by its hash", async () => {
+describe("document checks", () => {
+  it("fingerprints each document and keeps nothing", async () => {
     serveDocument(h, AGENDA, "%PDF agenda");
-    const summary = await importDecember();
+    await importDecember();
     const [version] = await versionsAt(AGENDA);
     expect(version).toMatchObject({
       byte_size: 11,
       media_type: "application/pdf",
+      content_hash: expect.stringMatching(/^[0-9a-f]{64}$/u),
     });
-    expect(version?.r2_key).toBe(`sha256/${version?.content_hash}`);
-    const stored = h.documents.get(String(version?.r2_key));
-    expect(new TextDecoder().decode(stored?.bytes)).toBe("%PDF agenda");
-    expect(stored?.contentType).toBe("application/pdf");
-    expect(summary).toMatchObject({ documentsStored: 1, bytesStored: 11 });
-    const run = await h.db
-      .selectFrom("import_run")
-      .select(["documents_stored", "bytes_stored"])
-      .where("id", "=", summary.runId)
-      .executeTakeFirstOrThrow();
-    expect(run).toStrictEqual({ documents_stored: 1, bytes_stored: 11 });
-  });
-
-  it("stores identical bytes once, however many documents share them", async () => {
-    serveDocument(h, AGENDA, "%PDF same");
-    serveDocument(h, MINUTES, "%PDF same");
-    const summary = await importDecember();
-    expect(summary).toMatchObject({ documentsStored: 1, bytesStored: 9 });
+    const kept = await h.db
+      .selectFrom("artifact_version")
+      .select("r2_key")
+      .where("r2_key", "is not", null)
+      .execute();
+    expect(kept).toStrictEqual([]);
   });
 
   it("never downloads recordings", async () => {
     await importDecember();
     const video = await h.db
       .selectFrom("artifact_version")
-      .select(["content_hash", "r2_key"])
+      .select(["content_hash"])
       .where("source_url", "like", "https://www.youtube.com/%")
       .executeTakeFirstOrThrow();
-    expect(video).toStrictEqual({ content_hash: null, r2_key: null });
+    expect(video).toStrictEqual({ content_hash: null });
   });
 
   it("refuses a web page served in place of a PDF", async () => {
     serveDocument(h, AGENDA, "<html>Not found</html>", "text/html");
-    const summary = await importDecember();
-    expect(await versionsAt(AGENDA)).toMatchObject([{ r2_key: null }]);
-    expect(summary.documentsStored).toBe(0);
+    await importDecember();
+    expect(await versionsAt(AGENDA)).toMatchObject([{ content_hash: null }]);
   });
 });
 
-describe("document cache, versions", () => {
-  it("adds a version when the bytes at a URL change, keeping the old copy", async () => {
+describe("document checks, versions", () => {
+  it("adds a version when the bytes at a URL change", async () => {
     serveDocument(h, MINUTES, "%PDF draft minutes");
     await importDecember();
     serveDocument(h, MINUTES, "%PDF corrected minutes");
@@ -113,7 +101,6 @@ describe("document cache, versions", () => {
     const versions = await versionsAt(MINUTES);
     expect(versions).toHaveLength(2);
     expect(versions[0]?.content_hash).not.toBe(versions[1]?.content_hash);
-    expect(versions.every((v) => h.documents.has(String(v.r2_key)))).toBe(true);
   });
 
   it("doesn't download an unchanged document again before the recheck", async () => {
@@ -129,22 +116,26 @@ describe("document cache, versions", () => {
     serveDocument(h, AGENDA, "%PDF agenda");
     await importDecember();
     const again = await importDecember(afterRecheck());
-    expect(again).toMatchObject({ versionsAdded: 0, documentsStored: 0 });
+    expect(again).toMatchObject({ versionsAdded: 0 });
   });
 
-  it("copies a document that was missing on an earlier run", async () => {
+  it("fingerprints a document that was missing on an earlier run", async () => {
     await importDecember();
     serveDocument(h, AGENDA, "%PDF agenda");
     const again = await importDecember();
     expect(again.versionsAdded).toBe(1);
     const versions = await versionsAt(AGENDA);
-    expect(versions.map((v) => v.r2_key === null)).toStrictEqual([true, false]);
+    expect(versions.map((v) => v.content_hash === null)).toStrictEqual([
+      true,
+      false,
+    ]);
   });
 
   it("downloads nothing on a replay", async () => {
     const first = await importDecember();
     serveDocument(h, AGENDA, "%PDF agenda");
     const replay = await replayImport(h.deps(), first.runId);
-    expect(replay).toMatchObject({ status: "succeeded", documentsStored: 0 });
+    expect(replay).toMatchObject({ status: "succeeded", versionsAdded: 0 });
+    expect(await versionsAt(AGENDA)).toMatchObject([{ content_hash: null }]);
   });
 });

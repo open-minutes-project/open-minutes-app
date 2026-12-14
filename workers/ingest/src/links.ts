@@ -1,21 +1,19 @@
 /**
  * Link-health checks. A scheduled job re-checks published URLs through
- * the polite fetch, records what it found, and looks up an Internet Archive
- * snapshot for links that broke. Nothing here is specific to artifacts except
+ * the polite fetch, records what it found, then looks up Internet Archive
+ * snapshots (`wayback.ts`). Nothing here is specific to artifacts except
  * which URLs get queued, so other links (such as press coverage) can join.
  */
 import {
-  dueArchiveLookups,
   dueLinks,
   queueArtifactLinks,
   queuePressLinks,
-  recordArchiveLookup,
   recordLinkCheck,
-  type Db,
   type LinkCheckResult,
 } from "@pma/db";
 import { RobotsDisallowedError, type PluginFetch } from "@pma/source-sdk";
 
+import { runArchiveLookups, type WaybackDeps } from "./wayback.ts";
 import {
   parseZoomShareLink,
   ZoomRecordingGoneError,
@@ -28,9 +26,6 @@ const LINKS_PER_RUN = 60;
 
 /** A link is checked again after this long. */
 export const RECHECK_LINK_MS = 7 * 86_400_000;
-
-/** A broken link with no snapshot is looked up again after this long. */
-const RETRY_ARCHIVE_MS = 30 * 86_400_000;
 
 const YOUTUBE_HOSTS = new Set([
   "youtube.com",
@@ -165,81 +160,34 @@ export async function checkLink(
   }
 }
 
-/**
- * Asks the Internet Archive for the snapshot closest to now.
- * @param fetch The polite fetch.
- * @param url The broken link.
- * @returns The snapshot's URL, or null if there's none.
- */
-async function findArchiveSnapshot(
-  fetch: PluginFetch,
-  url: string,
-): Promise<string | null> {
-  const response = await fetch(
-    `https://archive.org/wayback/available?url=${encodeURIComponent(url)}`,
-  );
-  if (!response.ok) throw new Error(`archive.org answered ${response.status}`);
-  const body = (await response.json()) as {
-    archived_snapshots?: { closest?: { available?: boolean; url?: string } };
-  };
-  const closest = body.archived_snapshots?.closest;
-  if (!closest?.available || !closest.url) return null;
-  return closest.url.replace(/^http:/u, "https:");
-}
-
 /** How a link-check run went. */
 export interface LinkCheckSummary {
   checked: number;
   broken: number;
   archived: number;
+  saveRequests: number;
   errors: { url: string; message: string }[];
 }
 
 /**
- * Looks up snapshots for broken links that don't have one yet.
+ * Checks the links that are due, then looks up the Internet Archive's
+ * snapshots, asking it to save records it has none of.
  * @param deps What the job runs against.
  * @param deps.db The database.
  * @param deps.fetch The polite fetch.
- * @param now The current time.
- * @param summary Where to count results.
- */
-async function lookUpArchives(
-  deps: { db: Db; fetch: PluginFetch },
-  now: Date,
-  summary: LinkCheckSummary,
-): Promise<void> {
-  const before = new Date(now.getTime() - RETRY_ARCHIVE_MS).toISOString();
-  for (const url of await dueArchiveLookups(deps.db, before, LINKS_PER_RUN)) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one request at a time is polite
-      const snapshot = await findArchiveSnapshot(deps.fetch, url);
-      // oxlint-disable-next-line no-await-in-loop -- records follow requests
-      await recordArchiveLookup(deps.db, url, snapshot, now.toISOString());
-      if (snapshot) summary.archived += 1;
-    } catch (error) {
-      summary.errors.push({ url, message: message(error) });
-    }
-  }
-}
-
-/**
- * Checks the links that are due, then looks up snapshots for broken ones.
- * @param deps What the job runs against.
- * @param deps.db The database.
- * @param deps.fetch The polite fetch.
+ * @param deps.archiveKeys archive.org keys, for higher save limits.
  * @param deps.now The clock; defaults to the real time.
  * @returns How it went.
  */
-export async function runLinkChecks(deps: {
-  db: Db;
-  fetch: PluginFetch;
-  now?: () => Date;
-}): Promise<LinkCheckSummary> {
+export async function runLinkChecks(
+  deps: WaybackDeps & { now?: () => Date },
+): Promise<LinkCheckSummary> {
   const now = deps.now ?? (() => new Date());
   const summary: LinkCheckSummary = {
     checked: 0,
     broken: 0,
     archived: 0,
+    saveRequests: 0,
     errors: [],
   };
   await queueArtifactLinks(deps.db);
@@ -258,6 +206,9 @@ export async function runLinkChecks(deps: {
     summary.checked += 1;
     if (status === "broken") summary.broken += 1;
   }
-  await lookUpArchives(deps, now(), summary);
+  const wayback = await runArchiveLookups(deps, now());
+  summary.archived = wayback.archived;
+  summary.saveRequests = wayback.saveRequests;
+  summary.errors.push(...wayback.errors);
   return summary;
 }

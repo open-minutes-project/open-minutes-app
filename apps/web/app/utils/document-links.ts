@@ -1,14 +1,13 @@
 /**
- * Which links to show for an artifact version: the publisher's, the saved
- * copy, and, once link-health checks find the publisher's link
- * broken, the saved copy or an Internet Archive snapshot in its place.
+ * Which links to show for an artifact version: the publisher's and the
+ * Internet Archive's copy. The site keeps no copies of its own. Once
+ * link-health checks find the publisher's link broken, the archive copy takes
+ * its place.
  */
 
 /** The parts of a version the links depend on. */
 export interface LinkedVersion {
-  id: string;
   sourceUrl: string;
-  cached: boolean;
   link: {
     status: "unchecked" | "ok" | "moved" | "broken";
     finalUrl: string | null;
@@ -20,13 +19,9 @@ export interface LinkedVersion {
 export interface DocumentLinks {
   /** The link to follow. */
   href: string;
-  /** False when `href` is the saved copy on this site. */
-  external: boolean;
-  /** The saved copy, when it isn't `href`. */
-  copyHref: string | null;
   /** Shown when the publisher's link is broken, such as "Link broken". */
   problem: string | null;
-  /** An Internet Archive snapshot, when it isn't `href`. */
+  /** The Internet Archive's copy, when it isn't `href`. */
   archiveHref: string | null;
   /** The publisher's broken link, when `href` is something else. */
   originalHref: string | null;
@@ -42,30 +37,21 @@ export function documentLinks(
   type: string,
   version: LinkedVersion,
 ): DocumentLinks {
-  const copy = version.cached ? `/documents/${version.id}` : null;
   const { link } = version;
+  const archive = link?.archiveUrl ?? null;
   if (link?.status !== "broken") {
     const href =
       link?.status === "moved" && link.finalUrl
         ? link.finalUrl
         : version.sourceUrl;
-    return {
-      href,
-      external: true,
-      copyHref: copy,
-      problem: null,
-      archiveHref: null,
-      originalHref: null,
-    };
+    return { href, problem: null, archiveHref: archive, originalHref: null };
   }
-  const href = copy ?? link.archiveUrl ?? version.sourceUrl;
+  const href = archive ?? version.sourceUrl;
   return {
     href,
-    external: href !== copy,
-    copyHref: null,
     problem:
       type === "video" || type === "audio" ? "Taken down" : "Link broken",
-    archiveHref: href === link.archiveUrl ? null : link.archiveUrl,
+    archiveHref: null,
     originalHref: href === version.sourceUrl ? null : version.sourceUrl,
   };
 }

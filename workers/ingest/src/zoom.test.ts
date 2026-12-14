@@ -1,3 +1,4 @@
+import { search } from "@pma/db";
 import examplePlugin from "@pma/source-example";
 import type { Artifact, SourcePlugin } from "@pma/source-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -125,31 +126,41 @@ async function importDecember() {
 
 /**
  * Lists the stored versions at the share link.
- * @returns Their copies and types.
+ * @returns Their types and fingerprints.
  */
 async function recordingVersions() {
   return await h.db
     .selectFrom("artifact_version as v")
     .innerJoin("artifact as a", "a.id", "v.artifact_id")
-    .select(["a.type", "v.r2_key", "v.media_type"])
+    .select(["a.type", "a.id", "v.content_hash", "v.media_type"])
     .where("v.source_url", "=", SHARE)
     .orderBy("a.type")
     .execute();
 }
 
 describe("Zoom recordings", () => {
-  it("archives the transcript and never the video", async () => {
+  it("saves the transcript's lines and never reads the video", async () => {
     serveRecording();
     const summary = await importDecember();
     expect(summary.errors).toStrictEqual([]);
     const [transcript, video] = await recordingVersions();
-    expect(video).toMatchObject({ type: "video", r2_key: null });
+    expect(video).toMatchObject({ type: "video", content_hash: null });
     expect(transcript).toMatchObject({
       type: "transcript",
       media_type: "text/vtt",
+      content_hash: expect.stringMatching(/^[0-9a-f]{64}$/u),
     });
-    const copy = h.documents.get(String(transcript?.r2_key));
-    expect(new TextDecoder().decode(copy?.bytes)).toBe(TRANSCRIPT);
+    const lines = await h.db
+      .selectFrom("transcript")
+      .select("segments")
+      .where("artifact_id", "=", transcript!.id)
+      .executeTakeFirstOrThrow();
+    expect(JSON.parse(lines.segments)).toStrictEqual([
+      [1000, "Council: Hello."],
+    ]);
+    expect((await search(h.db, { query: "hello" })).total).toBeGreaterThan(0);
+    // Read once: the next run doesn't fetch it again.
+    expect((await importDecember()).versionsAdded).toBe(0);
   });
 
   it("reports a transcript it couldn't archive as an import error", async () => {

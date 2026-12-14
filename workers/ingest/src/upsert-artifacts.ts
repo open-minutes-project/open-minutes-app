@@ -28,8 +28,29 @@ interface StoredArtifact {
   extras: string;
   source_id: string | null;
   content_checked_at: string | null;
+  /** Whether its lines are parsed (transcripts). */
+  has_lines: boolean;
   urls: Set<string>;
   latest: LatestVersion | undefined;
+}
+
+/**
+ * Finds a meeting's transcripts whose lines are stored.
+ * @param ctx The plan context.
+ * @param meetingId The meeting.
+ * @returns Their artifact IDs.
+ */
+async function parsedTranscripts(
+  ctx: PlanContext,
+  meetingId: string,
+): Promise<Set<string>> {
+  const rows = await ctx.db
+    .selectFrom("transcript as t")
+    .innerJoin("artifact as a", "a.id", "t.artifact_id")
+    .select("t.artifact_id")
+    .where("a.meeting_id", "=", meetingId)
+    .execute();
+  return new Set(rows.map((r) => r.artifact_id));
 }
 
 /**
@@ -43,7 +64,7 @@ async function loadArtifacts(
   ctx: PlanContext,
   meetingId: string,
 ): Promise<StoredArtifact[]> {
-  const [artifacts, versions] = await Promise.all([
+  const [artifacts, versions, parsed] = await Promise.all([
     ctx.db
       .selectFrom("artifact")
       .select([
@@ -68,18 +89,19 @@ async function loadArtifacts(
         "v.artifact_id",
         "v.source_url",
         "v.content_hash",
-        "v.r2_key",
         "v.stage",
       ])
       .where("a.meeting_id", "=", meetingId)
       .orderBy("v.retrieved_at")
       .orderBy("v.created_at")
       .execute(),
+    parsedTranscripts(ctx, meetingId),
   ]);
   const byArtifact = Map.groupBy(versions, (v) => v.artifact_id);
   return artifacts.map((a) => {
     const list = byArtifact.get(a.id) ?? [];
     return Object.assign(a, {
+      has_lines: parsed.has(a.id),
       urls: new Set(list.map((v) => v.source_url)),
       latest: list.at(-1),
     });

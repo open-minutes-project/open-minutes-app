@@ -14,7 +14,6 @@ import {
 import type { PluginFetch } from "@pma/source-sdk";
 
 import { parseCaptionFile } from "./caption-files.ts";
-import type { DocumentStore } from "./documents.ts";
 import { storeTranscript } from "./transcript-store.ts";
 
 const ARCHIVE = "https://archive.org";
@@ -22,7 +21,6 @@ const ARCHIVE = "https://archive.org";
 /** What the caption import runs against. */
 export interface CaptionDeps {
   db: Db;
-  documents: DocumentStore;
   fetch: PluginFetch;
   now?: () => Date;
 }

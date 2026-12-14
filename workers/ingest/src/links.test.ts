@@ -114,19 +114,20 @@ describe("runLinkChecks", () => {
     expect(requested).toStrictEqual([]);
   });
 
-  it("marks a link broken after two failed checks, and finds a snapshot", async () => {
+  it("marks a link broken after two failed checks, with its snapshot", async () => {
     statuses.set(AGENDA, 404);
-    await check();
+    const first = await check();
+    expect(first.archived).toBe(first.checked);
     expect(await listProblemLinks(h.db)).toStrictEqual([]);
     const second = await check(later(1));
-    expect(second).toMatchObject({ broken: 1, archived: 1 });
+    expect(second).toMatchObject({ broken: 1, archived: 0 });
     const [problem] = await listProblemLinks(h.db);
     expect(problem).toMatchObject({
       url: AGENDA,
       status: "broken",
       httpStatus: 404,
       archiveUrl: `https://web.archive.org/web/2026/${AGENDA}`,
-      artifact: { type: "agenda", cached: false },
+      artifact: { type: "agenda" },
     });
   });
 

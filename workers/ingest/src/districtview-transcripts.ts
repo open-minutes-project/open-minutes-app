@@ -14,7 +14,6 @@ import type { PluginFetch } from "@pma/source-sdk";
 import type { BlobStore } from "./blobs.ts";
 import { parseTimestamp } from "./caption-files.ts";
 import { CHANNEL_ID, DATASET, DOI_URL, PART_URL } from "./districtview-data.ts";
-import type { DocumentStore } from "./documents.ts";
 import { gunzipText, readTar } from "./tar.ts";
 import { storeTranscript } from "./transcript-store.ts";
 
@@ -23,7 +22,6 @@ export interface TranscriptImportDeps {
   db: Db;
   /** Where the extracted transcripts are kept (the raw payload bucket). */
   raw: BlobStore;
-  documents: DocumentStore;
   fetch: PluginFetch;
   now?: () => Date;
 }

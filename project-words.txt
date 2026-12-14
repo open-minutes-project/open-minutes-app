@@ -93,6 +93,7 @@ VCALENDAR
 VEVENT
 videolink
 VTIMEZONE
+wayback
 WCAG
 webcal
 WEBVTT

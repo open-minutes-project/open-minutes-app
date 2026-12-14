@@ -24,7 +24,6 @@ export function deps(env: Env, exports: SandboxExports): ImportDeps {
     db: createDb(env.DB),
     d1: env.DB,
     blobs: env.RAW,
-    documents: env.DOCUMENTS,
     plugins,
     fetch: politeFetch,
   };

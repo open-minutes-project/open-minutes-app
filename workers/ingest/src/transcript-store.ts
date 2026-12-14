@@ -1,6 +1,6 @@
 /**
- * Saves a transcript for one meeting's recording: the file in the documents
- * bucket, a `transcript` artifact and version, and the parsed lines.
+ * Saves a transcript for one meeting's recording: a `transcript` artifact and
+ * version, and the parsed lines. The file itself isn't kept.
  */
 import {
   newTypeId,
@@ -12,12 +12,11 @@ import {
   type VideoRef,
 } from "@pma/db";
 
-import { createDocumentCache, type DocumentStore } from "./documents.ts";
+import { byteLength, sha256Hex } from "./blobs.ts";
 
 /** What saving a transcript needs. */
 export interface TranscriptStoreDeps {
   db: Db;
-  documents: DocumentStore;
   now?: () => Date;
 }
 
@@ -29,7 +28,7 @@ export interface TranscriptFile {
   extras: Record<string, unknown>;
   /** Where the file was retrieved from, or the audio it was made from. */
   sourceUrl: string;
-  /** The file's text, kept in the documents bucket. */
+  /** The file's text, hashed to spot a changed file. */
   text: string;
   mediaType: string;
   segments: TranscriptSegment[];
@@ -88,26 +87,15 @@ export async function storeTranscript(
   video: VideoRef,
   file: TranscriptFile,
 ): Promise<void> {
-  const cache = createDocumentCache({
-    store: deps.documents,
-    fetch: null,
-    log: { debug() {}, info() {}, warn() {}, error() {} },
-  });
-  const copy = await cache.storeText(file.text, file.mediaType);
   const artifactId = await ensureTranscriptArtifact(deps.db, video, file);
   const version = await recordArtifactVersion(deps.db, {
     artifactId,
     sourceUrl: file.sourceUrl,
     retrievedAt: (deps.now?.() ?? new Date()).toISOString(),
     mediaType: file.mediaType,
-    byteSize: copy.byteSize,
-    contentHash: copy.hash,
+    byteSize: byteLength(file.text),
+    contentHash: await sha256Hex(file.text),
   });
-  await deps.db
-    .updateTable("artifact_version")
-    .set({ r2_key: copy.r2Key })
-    .where("id", "=", version.id)
-    .execute();
   await saveTranscript(deps.db, {
     artifactId,
     versionId: version.id,

@@ -1,6 +1,6 @@
 /**
  * What an import runs with: its dependencies, and the per-run state (the
- * plugin, its context, the source's body mapping, the document cache).
+ * plugin, its context, the source's body mapping, the document checker).
  */
 import type { D1Database } from "@cloudflare/workers-types";
 import { parseTitleRules, type Db, type TitleRule } from "@pma/db";
@@ -14,11 +14,7 @@ import {
 
 import type { BlobStore } from "./blobs.ts";
 import { createRunLogger, createSourceCache, type LogLine } from "./context.ts";
-import {
-  createDocumentCache,
-  type DocumentCache,
-  type DocumentStore,
-} from "./documents.ts";
+import { createDocumentChecker, type DocumentChecker } from "./documents.ts";
 import {
   loadBodyMap,
   type ImportSummary,
@@ -33,8 +29,6 @@ export interface ImportDeps {
   d1: D1Database;
   /** Raw payloads. */
   blobs: BlobStore;
-  /** Cached copies of artifacts' documents, keyed by content hash. */
-  documents: DocumentStore;
   plugins: ReadonlyMap<string, SourcePlugin<unknown>>;
   /**
    * Runs plugins in sandboxes, from code saved in the admin editor or built
@@ -68,7 +62,7 @@ export interface RunState {
   now: () => Date;
   bodyMap: Map<string, string>;
   titleRules: TitleRule[];
-  documents: DocumentCache;
+  documents: DocumentChecker;
   summary: ImportSummary;
 }
 
@@ -131,8 +125,7 @@ export async function prepareRun(
   };
   const bodyMap = await loadBodyMap(deps.db, source.id);
   // A replay parses saved payloads only, so it downloads nothing.
-  const documents = createDocumentCache({
-    store: deps.documents,
+  const documents = createDocumentChecker({
     fetch: replay ? null : ctx.fetch,
     log: ctx.log,
   });

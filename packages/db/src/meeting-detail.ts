@@ -38,8 +38,6 @@ export interface ArtifactVersion {
   byteSize: number | null;
   contentHash: string | null;
   stage: MinutesStage | null;
-  /** Whether a copy is kept in the document cache. */
-  cached: boolean;
   /** The last link-health check of `sourceUrl`, if any. */
   link: VersionLink | null;
 }
