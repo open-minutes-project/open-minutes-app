@@ -2,7 +2,7 @@
  * Raw payloads: every response a plugin returns is kept untouched in R2, with
  * a row linking it to the run, so a fixed parser can re-run without fetching.
  */
-import { newTypeId, type Db } from "@pma/db";
+import { insertChunks, newTypeId, type Db } from "@pma/db";
 import { rawPayload, z, type RawPayload } from "@pma/source-sdk";
 
 import { byteLength, sha256Hex, type BlobStore } from "./blobs.ts";
@@ -59,8 +59,10 @@ export async function storeRaw(
       };
     }),
   );
-  if (rows.length > 0) {
-    await deps.db.insertInto("raw_payload").values(rows).execute();
+  // A listing can span many pages: D1 caps parameters per statement.
+  for (const batch of insertChunks(rows)) {
+    // oxlint-disable-next-line no-await-in-loop -- one statement per chunk, in order
+    await deps.db.insertInto("raw_payload").values(batch).execute();
   }
   return rows.map((r) => r.id);
 }

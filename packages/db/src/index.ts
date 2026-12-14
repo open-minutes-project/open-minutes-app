@@ -14,6 +14,7 @@ export * from "./coverage.ts";
 export * from "./coverage-assess.ts";
 export * from "./document-cache.ts";
 export * from "./email-log.ts";
+export * from "./limits.ts";
 export * from "./link-health.ts";
 export * from "./feeds.ts";
 export * from "./governments.ts";

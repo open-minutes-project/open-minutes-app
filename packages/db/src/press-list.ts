@@ -3,6 +3,7 @@
  * admin pages, and the coverage shown on meeting, body and person pages.
  */
 import type { Db } from "./index.ts";
+import { selectInChunks } from "./limits.ts";
 import {
   describePressTargets,
   pressTargetColumn,
@@ -20,23 +21,28 @@ import {
  */
 export async function listPressLinks(db: Db, itemIds: readonly string[]) {
   if (itemIds.length === 0) return [];
-  const rows = await db
-    .selectFrom("press_link as l")
-    .leftJoin("auth_user as u", "u.id", "l.added_by")
-    .select([
-      "l.id",
-      "l.press_item_id as itemId",
-      "l.meeting_id",
-      "l.agenda_item_id",
-      "l.body_id",
-      "l.person_id",
-      "u.email as addedBy",
-      "l.added_at as addedAt",
-    ])
-    .where("l.press_item_id", "in", itemIds)
-    .orderBy("l.added_at")
-    .orderBy("l.id")
-    .execute();
+  // Each item's links come from one run, so they stay oldest first.
+  const rows = await selectInChunks(
+    itemIds,
+    async (ids) =>
+      await db
+        .selectFrom("press_link as l")
+        .leftJoin("auth_user as u", "u.id", "l.added_by")
+        .select([
+          "l.id",
+          "l.press_item_id as itemId",
+          "l.meeting_id",
+          "l.agenda_item_id",
+          "l.body_id",
+          "l.person_id",
+          "u.email as addedBy",
+          "l.added_at as addedAt",
+        ])
+        .where("l.press_item_id", "in", ids)
+        .orderBy("l.added_at")
+        .orderBy("l.id")
+        .execute(),
+  );
   return rows.map((r) => ({
     id: r.id,
     itemId: r.itemId,
