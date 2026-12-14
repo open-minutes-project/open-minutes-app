@@ -16,6 +16,7 @@ import {
   type Statements,
 } from "./plan.ts";
 import { planVersion, type LatestVersion } from "./upsert-versions.ts";
+import { withYouTubeId } from "./youtube.ts";
 
 interface StoredArtifact {
   id: string;
@@ -172,10 +173,10 @@ async function planArtifact(
   const current = matchArtifact(plan, artifact, fields);
   const id = current?.id ?? newTypeId("artifact");
   plan.used.add(id);
-  const extras = mergeExtras(
-    current?.extras,
-    ctx.source.pluginId,
-    artifact.extras,
+  const extras = withYouTubeId(
+    mergeExtras(current?.extras, ctx.source.pluginId, artifact.extras),
+    artifact.type,
+    artifact.url,
   );
   if (current) {
     const set = changedFields(
