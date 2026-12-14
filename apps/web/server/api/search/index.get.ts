@@ -71,7 +71,7 @@ export default defineEventHandler(async (event) => {
       const transcript = r.artifactType === "transcript";
       return Object.assign(r, {
         path: transcript
-          ? `${meeting}#transcript`
+          ? `${meeting}?${new URLSearchParams({ find: params.query })}#transcript`
           : anchor
             ? `${meeting}#${anchor}`
             : meeting,

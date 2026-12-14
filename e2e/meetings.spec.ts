@@ -92,7 +92,37 @@ test("old transcript links and search hits open the meeting's transcript", async
   await page.goto("/search?q=seconded&type=transcript");
   const results = page.getByRole("list", { name: /results? for/u });
   await results.getByRole("link", { name: "Transcript", exact: true }).click();
-  await expect(page).toHaveURL(`${meetingPath}#transcript`);
+  await expect(page).toHaveURL(`${meetingPath}?find=seconded#transcript`);
+  await expect(page.getByTestId("transcript-matches")).toHaveText(
+    "1 paragraph mentions “seconded”.",
+  );
+});
+
+test("finding in the transcript shows only the paragraphs that match", async ({
+  page,
+}) => {
+  await page.goto(meetingPath);
+  const transcript = page.locator("#transcript");
+  await transcript.getByLabel("Find in the transcript").fill("motion carries");
+  await expect(page.getByTestId("transcript-matches")).toHaveText(
+    "1 paragraph mentions “motion carries”.",
+  );
+  await expect(transcript).not.toContainText("Would the clerk please call");
+  await transcript.getByRole("link", { name: /^Read in context/u }).click();
+  await expect(transcript).toContainText("Would the clerk please call");
+});
+
+test("finding works without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(meetingPath);
+  await page.getByLabel("Find in the transcript").fill("roll");
+  await page.getByRole("button", { name: "Find" }).click();
+  await expect(page).toHaveURL(`${meetingPath}?find=roll#transcript`);
+  await expect(page.getByTestId("transcript-matches")).toContainText(
+    "1 paragraph mentions “roll”.",
+  );
+  await context.close();
 });
 
 test.describe("in a British English browser", () => {
