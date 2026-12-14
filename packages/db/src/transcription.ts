@@ -9,77 +9,7 @@ import type { Db } from "./index.ts";
 import { completeJobRun, failJobRun } from "./job-runs.ts";
 import type { TranscriptionEngine, TranscriptionJobTable } from "./schema.ts";
 
-/** A recording with Archive audio and no captions anywhere. */
-export interface TranscriptionCandidate {
-  youtubeId: string;
-  archiveItem: string;
-  audioFile: string;
-}
-
-/** Days before a failed job is tried again. */
-const RETRY_FAILED_DAYS = 7;
-
-/**
- * Lists recordings to transcribe: the Archive has their audio but no
- * captions, some meeting with that video has no transcript of it, and no job
- * has run for them (or the last one failed a while ago). Newest meetings
- * first, so new recordings go before the backfill.
- * @param db The database.
- * @param options When it is, and how many to return.
- * @param options.now The current time.
- * @param options.limit The most to return.
- * @returns The recordings.
- */
-export async function listTranscriptionCandidates(
-  db: Db,
-  options: { now: Date; limit: number },
-): Promise<TranscriptionCandidate[]> {
-  const retryBefore = new Date(
-    options.now.getTime() - RETRY_FAILED_DAYS * 86_400_000,
-  ).toISOString();
-  const videoId = sql<string>`json_extract(a.extras, '$.youtubeId')`;
-  return await db
-    .selectFrom("caption_check as c")
-    .innerJoin("artifact as a", (join) =>
-      join.on(videoId, "=", sql.ref("c.youtube_id")),
-    )
-    .innerJoin("meeting as m", "m.id", "a.meeting_id")
-    .leftJoin("transcription_job as j", "j.youtube_id", "c.youtube_id")
-    .select([
-      "c.youtube_id as youtubeId",
-      "c.archive_item as archiveItem",
-      "c.audio_file as audioFile",
-    ])
-    .select(({ fn }) => fn.max("m.start_at").as("latest"))
-    .where("a.type", "=", "video")
-    .where("c.outcome", "=", "no_captions")
-    .where("c.archive_item", "is not", null)
-    .where("c.audio_file", "is not", null)
-    .where((eb) =>
-      eb.or([
-        eb("j.youtube_id", "is", null),
-        eb.and([
-          eb("j.status", "=", "failed"),
-          eb("j.finished_at", "<", retryBefore),
-        ]),
-      ]),
-    )
-    .where(({ not, exists, selectFrom }) =>
-      not(
-        exists(
-          selectFrom("artifact as t")
-            .select("t.id")
-            .whereRef("t.meeting_id", "=", "a.meeting_id")
-            .where("t.type", "=", "transcript"),
-        ),
-      ),
-    )
-    .groupBy("c.youtube_id")
-    .orderBy("latest", "desc")
-    .limit(options.limit)
-    .$narrowType<{ archiveItem: string; audioFile: string }>()
-    .execute();
-}
+export * from "./transcription-candidates.ts";
 
 /** Audio seconds sent to Workers AI so far. */
 export interface TranscriptionUsage {

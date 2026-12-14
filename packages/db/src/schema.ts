@@ -7,6 +7,7 @@ import type { Generated } from "kysely";
 import type {
   AuditEventTable,
   AuthAccountTable,
+  AuthDeviceCodeTable,
   AuthRateLimitTable,
   AuthSessionTable,
   AuthTwoFactorTable,
@@ -232,6 +233,7 @@ export interface Database {
   auth_session: AuthSessionTable;
   auth_two_factor: AuthTwoFactorTable;
   auth_account: AuthAccountTable;
+  auth_device_code: AuthDeviceCodeTable;
   auth_verification: AuthVerificationTable;
   auth_rate_limit: AuthRateLimitTable;
   body: BodyTable;
