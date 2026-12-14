@@ -52,7 +52,7 @@ importers:
         version: link:../../packages/plugins
       '@pma/source-sdk':
         specifier: workspace:*
-        version: link:../../packages/source-sdk
+        version: link:../../plugins/source-sdk
       kysely:
         specifier: ^0.29.9
         version: 0.29.9
@@ -192,7 +192,7 @@ importers:
         version: link:../../plugins/source-example
       '@pma/source-sdk':
         specifier: workspace:*
-        version: link:../source-sdk
+        version: link:../../plugins/source-sdk
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261210.1
@@ -201,24 +201,11 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
-  packages/source-sdk:
-    dependencies:
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-
   plugins/source-boardbook:
     dependencies:
       '@pma/source-sdk':
         specifier: workspace:*
-        version: link:../../packages/source-sdk
+        version: link:../source-sdk
       node-html-parser:
         specifier: ^9.0.18
         version: 9.0.18
@@ -234,7 +221,7 @@ importers:
     dependencies:
       '@pma/source-sdk':
         specifier: workspace:*
-        version: link:../../packages/source-sdk
+        version: link:../source-sdk
       node-html-parser:
         specifier: ^9.0.18
         version: 9.0.18
@@ -250,7 +237,7 @@ importers:
     dependencies:
       '@pma/source-sdk':
         specifier: workspace:*
-        version: link:../../packages/source-sdk
+        version: link:../source-sdk
       domhandler:
         specifier: ^6.0.1
         version: 6.0.1
@@ -269,7 +256,20 @@ importers:
     dependencies:
       '@pma/source-sdk':
         specifier: workspace:*
-        version: link:../../packages/source-sdk
+        version: link:../source-sdk
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  plugins/source-sdk:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -297,7 +297,7 @@ importers:
         version: link:../../plugins/source-example
       '@pma/source-sdk':
         specifier: workspace:*
-        version: link:../../packages/source-sdk
+        version: link:../../plugins/source-sdk
       kysely:
         specifier: ^0.29.9
         version: 0.29.9

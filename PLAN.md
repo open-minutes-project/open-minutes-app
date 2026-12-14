@@ -129,12 +129,12 @@ Source (plugin + config) → ImportRun (status, counts, errors, plugin version)
 ## Source Plugins
 
 Each data source is a plugin, so outside contributors can add sources without
-changing the app. How to write one is in
-[packages/source-sdk/README.md](packages/source-sdk/README.md).
+changing the app. How to write one is in `source-sdk/README.md` in the public
+[plugins repository](https://github.com/open-minutes-project/plugins).
 
-- **Packages**: `packages/source-sdk` defines the interface; each plugin is its
-  own package (e.g. `plugins/source-boarddocs`, or
-  `plugins/source-<jurisdiction>` for a custom site).
+- **Packages**: the plugins repository, checked out at `plugins/` at a pinned
+  commit, holds `source-sdk` (the interface) and one package per plugin (e.g.
+  `source-boarddocs`, or `source-<jurisdiction>` for a custom site).
 - **Interface**: `id`, `version`, `configSchema` (validates per-source
   settings), `listMeetings(range)`, `getMeeting(ref)`, and `detect` and
   `listBodies` so a government can be set up from the admin pages. Plugins
@@ -193,8 +193,8 @@ recordings are linked, and only transcript text is kept.
 
 ## Implementation
 
-- Repo: Mise + PNPM monorepo (`apps/web`, `workers/ingest`, `packages/db`,
-  `packages/source-sdk`, `plugins/source-*`)
+- Repo: Mise + PNPM monorepo (`apps/web`, `workers/ingest`, `packages/db`, plus
+  `plugins/`, the plugins repository: `source-sdk`, `source-*`)
 - Full-stack app: Nuxt
 - Deployment: Cloudflare Workers with static assets, not Pages
   - Cloudflare recommends Workers for new full-stack apps; new features land
