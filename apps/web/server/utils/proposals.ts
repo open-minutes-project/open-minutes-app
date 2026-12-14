@@ -13,6 +13,15 @@ import type { H3Event } from "h3";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Kinds that share the suggestion limits; reports have their own. */
+const SUGGESTION_KINDS: ProposalKind[] = [
+  "meeting",
+  "press",
+  "record",
+  "channel",
+  "place",
+];
+
 /** Limits per person (ADR 0012). Admins' own edits aren't limited. */
 export const LIMITS = {
   proposalsPerDay: 50,
@@ -27,14 +36,14 @@ export const LIMITS = {
  * @param kind What they're proposing.
  * @returns Nothing; throws 429 past a limit.
  */
-async function checkLimits(
+export async function checkLimits(
   event: H3Event,
   user: SessionUser,
   kind: ProposalKind,
 ): Promise<void> {
   const since = new Date(Date.now() - DAY_MS).toISOString();
   const kinds: ProposalKind[] =
-    kind === "report" ? ["report"] : ["meeting", "press"];
+    kind === "report" ? ["report"] : SUGGESTION_KINDS;
   const counts = await countProposals(useDb(event), user.id, since, kinds);
   const perDay =
     kind === "report" ? LIMITS.reportsPerDay : LIMITS.proposalsPerDay;

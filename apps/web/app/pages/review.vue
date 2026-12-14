@@ -109,6 +109,12 @@ function show(field: string, value: unknown, timeZone: string | null): string {
       </dd>
     </dl>
 
+    <ProposalAddition
+      v-else-if="['record', 'channel', 'place'].includes(p.kind)"
+      :kind="p.kind"
+      :changes="p.changes"
+    />
+
     <p v-if="p.kind !== 'press'">
       <strong>{{ p.kind === "report" ? "Report" : "Why" }}:</strong>
       {{ p.reason }}

@@ -31,7 +31,7 @@ export interface TargetSummary {
 /**
  * Names the record a proposal is about and gives its page.
  * @param event The current request.
- * @param targetId A meeting or body TypeID.
+ * @param targetId A meeting, body or place TypeID.
  * @returns Its label and path; undefined when it's gone.
  */
 export async function describeProposalTarget(
@@ -61,6 +61,20 @@ export async function describeProposalTarget(
         start_at: row.start_at,
         location: row.location,
       },
+    };
+  }
+  if (parseTypeId(targetId, "jurisdiction")) {
+    const row = await db
+      .selectFrom("jurisdiction")
+      .select(["id", "name"])
+      .where("id", "=", targetId)
+      .executeTakeFirst();
+    if (!row) return undefined;
+    return {
+      label: row.name,
+      path: jurisdictionPath(row),
+      timeZone: null,
+      current: {},
     };
   }
   if (parseTypeId(targetId, "body")) {
@@ -127,7 +141,8 @@ async function emailDecision(
 
 /**
  * Builds the statements that apply an approved proposal: a meeting change as
- * the proposer's, locked against imports; a news article added in their name.
+ * the proposer's, locked against imports; a news article, record link or
+ * recording channel added in their name.
  * @param event The current request.
  * @param proposal The proposal.
  * @param actor The admin approving it.
@@ -141,6 +156,9 @@ async function buildApproval(
   now: string,
 ): Promise<CompiledQuery[] | undefined> {
   const db = useDb(event);
+  if (["record", "channel", "place"].includes(proposal.kind)) {
+    return buildAdditionApproval(event, proposal, actor, now);
+  }
   if (proposal.kind === "meeting") {
     return buildMeetingEdit(
       db,

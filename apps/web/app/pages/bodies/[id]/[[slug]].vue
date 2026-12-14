@@ -337,7 +337,7 @@ function nameSpan(name: {
     <p v-else>No legal basis has been recorded for this body yet.</p>
 
     <PressCoverage :about="body.id" />
-    <ContributeLinks :about="body.id" />
+    <ContributeLinks :about="body.id" kind="body" />
   </template>
 </template>
 
