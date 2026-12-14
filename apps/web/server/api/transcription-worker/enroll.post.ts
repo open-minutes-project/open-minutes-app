@@ -23,7 +23,10 @@ export default defineEventHandler(async (event) => {
       throw createError({
         statusCode: error.statusCode,
         statusMessage: error.message,
-        data: { error: error.code },
+        data:
+          error.statusCode === 422
+            ? { error: error.code, issues: [error.message] }
+            : { error: error.code },
       });
     }
     throw error;
