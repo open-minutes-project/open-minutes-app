@@ -7,9 +7,9 @@ import type { PluginServiceRpc } from "@pma/plugins";
  * `workers/ingest/src/index.ts`.
  */
 export type IngestMessage =
-  | { sourceId: string; trigger: "manual" }
-  | { kind: "hourly" }
-  | { kind: "captions" };
+  | { sourceId: string; trigger: "manual"; jobRunId: string }
+  | { kind: "hourly"; jobRunId: string }
+  | { kind: "captions"; jobRunId: string };
 
 /** Bindings declared in `wrangler.jsonc`, plus Worker secrets. */
 export interface CloudflareEnv {

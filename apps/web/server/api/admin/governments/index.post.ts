@@ -1,6 +1,13 @@
-import { buildAddGovernment } from "@pma/db";
+import { buildAddGovernment, jobDedupKeyForImport, type Actor } from "@pma/db";
 import { ocdDivisionId, states } from "@pma/legal";
+import type { H3Event } from "h3";
 import { z } from "zod";
+
+import {
+  enqueueManualJobs,
+  jobQueueBindings,
+  throwJobEnqueueError,
+} from "../../../utils/job-queue";
 
 const kinds = [
   "state",
@@ -52,6 +59,46 @@ const governmentForm = z.strictObject({
 });
 
 /**
+ * Queues the first import for a newly created source and job run.
+ * @param event The current request.
+ * @param admin The admin who added the government.
+ * @param sourceId The new source.
+ * @returns Nothing.
+ */
+async function queueFirstImport(
+  event: H3Event,
+  admin: Actor,
+  sourceId: string,
+): Promise<void> {
+  const { d1, queue } = jobQueueBindings(event);
+  try {
+    await enqueueManualJobs({
+      d1,
+      db: useDb(event),
+      queue,
+      admin,
+      jobs: [
+        {
+          kind: "import",
+          targetId: sourceId,
+          dedupKey: jobDedupKeyForImport(sourceId),
+          message: (jobRunId) => ({
+            sourceId,
+            trigger: "manual",
+            jobRunId,
+          }),
+        },
+      ],
+    });
+  } catch (error) {
+    throwJobEnqueueError(
+      error,
+      "The government was added, but its first import couldn't be queued",
+    );
+  }
+}
+
+/**
  * Adds a government, its bodies and the source that imports them, all at
  * once, then queues the source's first import.
  * @param event The current request.
@@ -62,7 +109,7 @@ export default defineEventHandler(
     event,
   ): Promise<{ jurisdictionId: string; sourceId: string | null }> => {
     // Set by server/middleware/admin.ts; checked again in case it's bypassed.
-    if (!event.context.admin) await requireAdmin(event);
+    const admin = event.context.admin ?? (await requireAdmin(event));
     const parsed = governmentForm.safeParse(await readBody(event));
     if (!parsed.success) {
       throw createError({
@@ -95,10 +142,7 @@ export default defineEventHandler(
     );
     await runBatch(event, plan.statements);
     if (plan.sourceId) {
-      await event.context.cloudflare?.env.IMPORT_QUEUE?.send({
-        sourceId: plan.sourceId,
-        trigger: "manual",
-      });
+      await queueFirstImport(event, actorOf(admin), plan.sourceId);
     }
     setResponseStatus(event, 201);
     return { jurisdictionId: plan.jurisdictionId, sourceId: plan.sourceId };

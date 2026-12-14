@@ -1,50 +1,116 @@
-import type { IngestMessage } from "../../../env";
+import {
+  jobDedupKeyForImport,
+  LINK_CHECK_DEDUP_KEY,
+  TRANSCRIPT_SCAN_DEDUP_KEY,
+} from "@pma/db";
+import type { H3Event } from "h3";
 
-/** Scheduled jobs an admin can run now, and the queue messages that run them. */
-const JOBS = {
-  /** Link checks, archive.org lookups and saves (hourly at :30). */
-  links: [{ kind: "hourly" }],
-  /** Caption lookup and Whisper scheduling (after each round of imports). */
-  transcripts: [{ kind: "captions" }],
-} as const;
+import {
+  enqueueManualJobs,
+  jobQueueBindings,
+  throwJobEnqueueError,
+  type ManualJobSpec,
+} from "../../../utils/job-queue";
+
+type AdminJob = "imports" | "links" | "transcripts";
 
 /**
- * Queues one of the ingest Worker's scheduled jobs to run now, or an import
- * of every enabled source (`imports`). Its outcome shows in the Worker's logs
- * and, for imports, in each source's runs.
- * @param event The current request; `job` is `links`, `transcripts` or
- *   `imports`.
- * @returns What was queued.
+ * Whether a route parameter names an admin job.
+ * @param job The route parameter.
+ * @returns True for a supported job.
+ */
+function isAdminJob(job: string): job is AdminJob {
+  return job === "imports" || job === "links" || job === "transcripts";
+}
+
+/**
+ * Builds the jobs an admin action should queue.
+ * @param event The current request.
+ * @param job The selected action.
+ * @returns The jobs to create.
+ */
+async function jobsForAction(
+  event: H3Event,
+  job: AdminJob,
+): Promise<ManualJobSpec[]> {
+  if (job === "links") {
+    return [
+      {
+        kind: "link_check",
+        dedupKey: LINK_CHECK_DEDUP_KEY,
+        message: (jobRunId) => ({ kind: "hourly", jobRunId }),
+      },
+    ];
+  }
+  if (job === "transcripts") {
+    return [
+      {
+        kind: "transcript_scan",
+        dedupKey: TRANSCRIPT_SCAN_DEDUP_KEY,
+        message: (jobRunId) => ({ kind: "captions", jobRunId }),
+      },
+    ];
+  }
+  const sources = await useDb(event)
+    .selectFrom("source")
+    .select("id")
+    .where("enabled", "=", 1)
+    .execute();
+  return sources.map((source) => ({
+    kind: "import",
+    targetId: source.id,
+    dedupKey: jobDedupKeyForImport(source.id),
+    message: (jobRunId) => ({
+      sourceId: source.id,
+      trigger: "manual",
+      jobRunId,
+    }),
+  }));
+}
+
+/**
+ * Queues a scheduled job to run now, or an import of every enabled source.
+ * @param event The current request; job is links, transcripts or imports.
+ * @returns What was queued and the created run IDs.
  */
 export default defineEventHandler(
-  async (event): Promise<{ job: string; queued: number }> => {
-    // Set by server/middleware/admin.ts; checked again in case it's bypassed.
-    if (!event.context.admin) await requireAdmin(event);
+  async (
+    event,
+  ): Promise<{
+    job: string;
+    queued: number;
+    runIds: string[];
+    skipped: number;
+  }> => {
+    const admin = event.context.admin ?? (await requireAdmin(event));
     const job = getRouterParam(event, "job") ?? "";
-    const queue = event.context.cloudflare?.env.IMPORT_QUEUE;
-    if (!queue) {
-      throw createError({
-        statusCode: 500,
-        statusMessage: "Queue binding `IMPORT_QUEUE` is missing",
-      });
-    }
-    let messages: IngestMessage[];
-    if (job === "imports") {
-      const sources = await useDb(event)
-        .selectFrom("source")
-        .select("id")
-        .where("enabled", "=", 1)
-        .execute();
-      messages = sources.map((s) => ({ sourceId: s.id, trigger: "manual" }));
-    } else if (job === "links" || job === "transcripts") {
-      messages = [...JOBS[job]];
-    } else {
+    if (!isAdminJob(job)) {
       throw createError({ statusCode: 404, statusMessage: "No such job" });
     }
-    if (messages.length > 0) {
-      await queue.sendBatch(messages.map((body) => ({ body })));
+    const { d1, queue } = jobQueueBindings(event);
+    try {
+      const result = await enqueueManualJobs({
+        d1,
+        db: useDb(event),
+        queue,
+        admin: actorOf(admin),
+        jobs: await jobsForAction(event, job),
+      });
+      if (result.runIds.length === 0 && result.duplicateKeys.length > 0) {
+        throw createError({
+          statusCode: 409,
+          statusMessage: "That job is already queued or running",
+        });
+      }
+      setResponseStatus(event, 202);
+      return {
+        job,
+        queued: result.runIds.length,
+        runIds: result.runIds,
+        skipped: result.duplicateKeys.length,
+      };
+    } catch (error) {
+      throwJobEnqueueError(error, "Couldn't queue the job");
     }
-    setResponseStatus(event, 202);
-    return { job, queued: messages.length };
   },
 );

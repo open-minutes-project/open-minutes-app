@@ -4,7 +4,6 @@
  * A meeting that fails validation or storage is skipped and recorded on the
  * run; it never leaves partial records behind.
  */
-import { newTypeId, type ImportTrigger } from "@pma/db";
 import {
   createReplayFetch,
   parseGetMeetingResult,
@@ -12,7 +11,6 @@ import {
   responsesFromRaw,
   type DateRange,
   type PluginFetch,
-  type SourcePlugin,
 } from "@pma/source-sdk";
 
 import type { LogLine } from "./context.ts";
@@ -23,29 +21,20 @@ import {
   emptySummary,
   finishRun,
   runStatus,
-  sourceRange,
-  startRun,
   type ImportSummary,
 } from "./run-record.ts";
 import {
+  beginImport,
   prepareRun,
-  resolvePlugin,
   type ImportDeps,
+  type ImportRequest,
   type RunState,
 } from "./run-state.ts";
 import { SkipMeeting } from "./skip.ts";
 import { planMeeting } from "./upsert.ts";
 
 export type { ImportSummary } from "./run-record.ts";
-export type { ImportDeps } from "./run-state.ts";
-
-/** One import to run. */
-export interface ImportRequest {
-  sourceId: string;
-  trigger: ImportTrigger;
-  /** Dates to list; defaults to the source's lookback and lookahead. */
-  range?: DateRange;
-}
+export type { ImportDeps, ImportRequest } from "./run-state.ts";
 
 /**
  * Describes an error for the run's error list.
@@ -164,25 +153,6 @@ function completeSummary(
 }
 
 /**
- * Finds a source's plugin, keeping a failure to record on the run.
- * @param deps What the pipeline runs against.
- * @param pluginId The source's plugin.
- * @param replay Whether this is a replay.
- * @returns The plugin, or why there's none.
- */
-async function tryResolve(
-  deps: ImportDeps,
-  pluginId: string,
-  replay: boolean,
-): Promise<{ plugin?: SourcePlugin<unknown>; resolveError?: unknown }> {
-  try {
-    return { plugin: await resolvePlugin(deps, pluginId, replay) };
-  } catch (error) {
-    return { resolveError: error };
-  }
-}
-
-/**
  * Runs an import for one source and records it.
  * @param deps What the pipeline runs against.
  * @param request The source and why it's running.
@@ -200,21 +170,13 @@ export async function runImport(
     .selectAll()
     .where("id", "=", request.sourceId)
     .executeTakeFirstOrThrow();
-  const range = request.range ?? sourceRange(source, now());
-  const runId = newTypeId("import_run");
-  const { plugin, resolveError } = await tryResolve(
+  const { range, runId, plugin, resolveError } = await beginImport(
     deps,
-    source.plugin_id,
-    replay !== undefined,
+    source,
+    request,
+    replay,
+    now,
   );
-  await startRun(deps.db, source, {
-    pluginVersion: plugin?.version ?? "missing",
-    id: runId,
-    trigger: request.trigger,
-    replayOf: replay?.runId ?? null,
-    range,
-    startedAt: now().toISOString(),
-  });
   const summary = emptySummary(runId);
   const log: LogLine[] = [];
   let listed = false;
@@ -235,7 +197,14 @@ export async function runImport(
     summary.errors.push({ message: message(error) });
   }
   completeSummary(summary, state, listed);
-  await finishRun(deps.db, source.id, summary, log, now().toISOString());
+  await finishRun(
+    deps.db,
+    source.id,
+    summary,
+    log,
+    now().toISOString(),
+    request.jobRunId,
+  );
   return summary;
 }
 

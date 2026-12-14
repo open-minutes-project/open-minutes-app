@@ -7,6 +7,7 @@ import type { DateRange } from "@pma/source-sdk";
 import type { Selectable } from "kysely";
 
 import type { LogLine } from "./context.ts";
+import { finishImportJobRun } from "./import-job.ts";
 
 /** How an import went. */
 export interface ImportSummary {
@@ -196,6 +197,7 @@ export async function loadBodyMap(
  * @param summary The outcome.
  * @param log The plugin's log lines.
  * @param finishedAt When it ended.
+ * @param jobRunId Its durable job run, when queued by the app.
  */
 export async function finishRun(
   db: Db,
@@ -203,6 +205,7 @@ export async function finishRun(
   summary: ImportSummary,
   log: LogLine[],
   finishedAt: string,
+  jobRunId?: string,
 ): Promise<void> {
   await db
     .updateTable("import_run")
@@ -230,5 +233,8 @@ export async function finishRun(
       })
       .where("id", "=", sourceId)
       .execute();
+  }
+  if (jobRunId) {
+    await finishImportJobRun(db, jobRunId, summary, finishedAt);
   }
 }

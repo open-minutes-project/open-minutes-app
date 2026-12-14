@@ -27,6 +27,7 @@ export type TypeIdPrefix =
   | "email_send"
   | "email_subscription"
   | "import_run"
+  | "job_run"
   | "raw_payload"
   | "press_item"
   | "press_link"
