@@ -20,3 +20,47 @@ test("pages name openminutesproject.org as canonical", async ({ page }) => {
   );
   await expect(page).toHaveTitle(/Open Minutes Project$/u);
 });
+
+test("pages link the site icons and manifest, and each one loads", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    "#ffd52e",
+  );
+  const links = await page
+    .locator(
+      'link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]',
+    )
+    .evaluateAll((elements) =>
+      elements.map((link) => link.getAttribute("href")),
+    );
+  expect(links).toEqual([
+    "/favicon.ico",
+    "/favicon.svg",
+    "/apple-touch-icon.png",
+    "/site.webmanifest",
+  ]);
+  const responses = await Promise.all(
+    links.map((href) => request.get(href ?? "")),
+  );
+  expect(responses.map((response) => response.status())).toEqual(
+    links.map(() => 200),
+  );
+  const manifest = (await (await request.get("/site.webmanifest")).json()) as {
+    icons: { src: string; purpose?: string }[];
+  };
+  expect(manifest.icons.map((icon) => icon.purpose ?? "any")).toEqual([
+    "any",
+    "any",
+    "maskable",
+  ]);
+  const icons = await Promise.all(
+    manifest.icons.map((icon) => request.get(icon.src)),
+  );
+  expect(icons.map((icon) => icon.headers()["content-type"])).toEqual(
+    manifest.icons.map(() => "image/png"),
+  );
+});
