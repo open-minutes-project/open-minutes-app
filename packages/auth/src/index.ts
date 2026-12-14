@@ -1,8 +1,11 @@
 import type { Db } from "@pma/db";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
-import { magicLink, twoFactor } from "better-auth/plugins";
+import { bearer, magicLink, twoFactor } from "better-auth/plugins";
 
+import { transcriptionWorkerDeviceAuthorization } from "./device-authorization.ts";
 import { can } from "./roles.ts";
+
+export { TRANSCRIPTION_WORKER_CLIENT_ID } from "./device-authorization.ts";
 
 export * from "./roles.ts";
 export { APIError } from "better-auth/api";
@@ -219,7 +222,12 @@ export function authOptions(config: AuthConfig) {
       // API. Everyone else signs in with an emailed link.
       disableSignUp: true,
     },
-    plugins: [signInLinks(config), adminSecondFactor()],
+    plugins: [
+      signInLinks(config),
+      adminSecondFactor(),
+      transcriptionWorkerDeviceAuthorization(),
+      bearer(),
+    ],
     databaseHooks: refuseSuspended(config.db),
     advanced: {
       // Cloudflare sets this to the visitor's IP; used for rate limiting.
