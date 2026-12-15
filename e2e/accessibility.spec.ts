@@ -9,6 +9,11 @@ const pages = [
   { name: "home", path: "/" },
   { name: "design system", path: "/design-system" },
   { name: "jurisdiction list", path: "/jurisdictions" },
+  { name: "body directory", path: "/bodies" },
+  {
+    name: "body directory filtered",
+    path: "/bodies?q=ZZ+E2E&dissolved=1&page=2",
+  },
   {
     name: "jurisdiction",
     path: "/jurisdictions/jurisdiction_01m9nvzyrmf25txmqrqmgdywqe/clackamas-county",
@@ -16,6 +21,10 @@ const pages = [
   {
     name: "body",
     path: "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
+  },
+  {
+    name: "sole-body place body",
+    path: "/bodies/body_01m9nvzyrnf25txmvrys5agerp/school-board",
   },
   {
     name: "body coverage",

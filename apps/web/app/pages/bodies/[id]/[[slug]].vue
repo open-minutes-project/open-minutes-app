@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { bodyDisplay } from "~/utils/body-display";
+
 const locale = useLocale();
 const route = useRoute();
 
@@ -31,13 +33,18 @@ if (route.path !== body.value.path) {
   await navigateTo(body.value.path, { redirectCode: 301, replace: true });
 }
 
+const display = computed(() =>
+  body.value ? bodyDisplay(body.value) : { name: "Body", caption: "" },
+);
+const displayName = computed(() => display.value.name);
+
 useHead({
-  title: () => body.value?.name ?? "Body",
+  title: () => displayName.value,
   link: () => [
     {
       rel: "alternate",
       type: "application/rss+xml",
-      title: `${body.value?.name}: new meetings and records`,
+      title: `${displayName.value}: new meetings and records`,
       href: body.value?.feeds.news,
     },
   ],
@@ -46,10 +53,11 @@ useHead({
 const { siteUrl } = useRuntimeConfig().public;
 const description = computed(() => {
   const b = body.value!;
-  return (
-    b.description ??
-    `Meetings of the ${b.name}, ${b.jurisdiction.name}: agendas, minutes, recordings and transcripts.`
-  );
+  if (b.description) return b.description;
+  const subject = b.isSoleBody
+    ? `${b.name} for ${b.jurisdiction.name}`
+    : `${b.name}, ${b.jurisdiction.name}`;
+  return `Meetings of the ${subject}: agendas, minutes, recordings and transcripts.`;
 });
 useSeoMeta({ description, ogDescription: description });
 useStructuredData(() => {
@@ -192,12 +200,11 @@ function nameSpan(name: {
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Places', to: '/jurisdictions' },
-        { label: body.jurisdiction.name, to: body.jurisdiction.path },
-        { label: body.name },
+        { label: 'Bodies', to: '/bodies' },
+        { label: displayName },
       ]"
     />
-    <PageHeading :title="body.name" :caption="body.jurisdiction.name">
+    <PageHeading :title="displayName" :caption="display.caption">
       <p v-if="body.description">{{ body.description }}</p>
     </PageHeading>
 
@@ -284,7 +291,7 @@ function nameSpan(name: {
       </p>
     </template>
 
-    <h2>Follow {{ body.name }}</h2>
+    <h2>Follow {{ displayName }}</h2>
     <ul class="feeds">
       <li>
         <a :href="calendarSubscribeUrl">Subscribe to its meeting calendar</a>
@@ -298,7 +305,7 @@ function nameSpan(name: {
       </li>
     </ul>
     <h3 id="email-updates">Email updates</h3>
-    <SubscribeForm :body-id="body.id" :body-name="body.name" />
+    <SubscribeForm :body-id="body.id" :body-name="displayName" />
 
     <template v-if="body.subcommittees.length">
       <h2>Subcommittees</h2>

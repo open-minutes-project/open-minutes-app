@@ -107,8 +107,7 @@ function dueText(days: number | null): string {
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Places', to: '/jurisdictions' },
-        { label: body.jurisdiction.name, to: body.jurisdiction.path },
+        { label: 'Bodies', to: '/bodies' },
         { label: body.name, to: body.path },
         { label: 'Missing records' },
       ]"

@@ -49,5 +49,104 @@ test("pages outside any place have no filters in the search bar", async ({
   await expect(search.getByRole("checkbox")).toHaveCount(0);
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveText(["Places", "Search", "Sign in"]);
+  ).toHaveText(["Bodies", "Search", "Sign in"]);
+});
+
+test("the body directory form submits without JavaScript", async ({ page }) => {
+  await page.goto("/bodies");
+  await page.getByLabel("Name or place").fill("ZZ E2E");
+  await page
+    .getByRole("checkbox", { name: "Include dissolved bodies" })
+    .check();
+  await page.getByRole("button", { name: "Show", exact: true }).click();
+
+  const url = new URL(page.url());
+  expect(url.pathname).toBe("/bodies");
+  expect(url.searchParams.get("q")).toBe("ZZ E2E");
+  expect(url.searchParams.get("dissolved")).toBe("1");
+  await expect(page.getByRole("status")).toContainText(
+    "Showing 25 of 28 bodies.",
+  );
+  const table = page.getByRole("table", { name: "Matching public bodies" });
+  await expect(table.getByRole("rowheader")).toHaveCount(25);
+  const pager = page.getByRole("navigation", { name: "Body directory pages" });
+  await expect(pager).toContainText("Page 1 of 2");
+  await expect(pager.getByText("Previous page")).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  await expect(pager.getByRole("link", { name: "Next page" })).toBeVisible();
+});
+
+test("body directory pagination keeps filters and Clear filters resets them", async ({
+  page,
+}) => {
+  await page.goto("/bodies?q=ZZ+E2E&dissolved=1");
+  await page.getByRole("link", { name: "Next page" }).click();
+
+  const url = new URL(page.url());
+  expect(url.searchParams.get("q")).toBe("ZZ E2E");
+  expect(url.searchParams.get("dissolved")).toBe("1");
+  expect(url.searchParams.get("page")).toBe("2");
+  await expect(page.getByRole("status")).toContainText(
+    "Showing 3 of 28 bodies.",
+  );
+  const table = page.getByRole("table", { name: "Matching public bodies" });
+  await expect(table.getByRole("rowheader")).toHaveText([
+    "ZZ E2E Directory Board 26",
+    "ZZ E2E Former Board 01 Dissolved",
+    "ZZ E2E Former Board 02 Dissolved",
+  ]);
+  const pager = page.getByRole("navigation", { name: "Body directory pages" });
+  await expect(pager).toContainText("Page 2 of 2");
+  await expect(pager.getByText("Next page")).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+
+  await page.getByRole("link", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(/\/bodies$/u);
+  await expect(page.getByLabel("Name or place")).toHaveValue("");
+  await expect(
+    page.getByRole("checkbox", { name: "Include dissolved bodies" }),
+  ).not.toBeChecked();
+  await expect(page.getByRole("status")).toContainText(
+    "Showing 25 of 36 bodies.",
+  );
+});
+
+test("a page past the last body result returns to the last valid page with filters", async ({
+  page,
+}) => {
+  await page.goto("/bodies?q=ZZ+E2E&dissolved=1&page=50");
+
+  await expect(page.getByRole("status")).toContainText(
+    "Showing 0 of 28 bodies.",
+  );
+  await expect(
+    page.getByText("Page 50 is past the last page of results."),
+  ).toBeVisible();
+  await expect(page.getByText("This search has 2 pages.")).toBeVisible();
+  await expect(page.getByText(/No bodies match/u)).toHaveCount(0);
+
+  const pager = page.getByRole("navigation", { name: "Body directory pages" });
+  await expect(pager).toContainText("Page 50 is past the last page (2).");
+  await pager.getByRole("link", { name: "Previous page" }).click();
+
+  const url = new URL(page.url());
+  expect(url.searchParams.get("q")).toBe("ZZ E2E");
+  expect(url.searchParams.get("dissolved")).toBe("1");
+  expect(url.searchParams.get("page")).toBe("2");
+  await expect(page.getByRole("status")).toContainText(
+    "Showing 3 of 28 bodies.",
+  );
+  await expect(
+    page
+      .getByRole("table", { name: "Matching public bodies" })
+      .getByRole("rowheader"),
+  ).toHaveText([
+    "ZZ E2E Directory Board 26",
+    "ZZ E2E Former Board 01 Dissolved",
+    "ZZ E2E Former Board 02 Dissolved",
+  ]);
 });

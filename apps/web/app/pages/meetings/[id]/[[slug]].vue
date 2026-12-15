@@ -201,16 +201,8 @@ onMounted(() => {
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Places', to: '/jurisdictions' },
-        ...(convening
-          ? [
-              {
-                label: convening.jurisdiction.name,
-                to: convening.jurisdiction.path,
-              },
-              { label: convening.name, to: convening.path },
-            ]
-          : []),
+        { label: 'Bodies', to: '/bodies' },
+        ...(convening ? [{ label: convening.name, to: convening.path }] : []),
         { label: date },
       ]"
     />

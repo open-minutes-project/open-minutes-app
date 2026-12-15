@@ -17,6 +17,21 @@ test("a body page lists its meetings and links to them", async ({ page }) => {
   await expect(page).toHaveURL(meetingPath);
 });
 
+test("a meeting breadcrumb leads through Bodies and its convening body", async ({
+  page,
+}) => {
+  await page.goto(meetingPath);
+  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(crumbs.getByRole("link")).toHaveText([
+    "Home",
+    "Bodies",
+    "Board of County Commissioners",
+  ]);
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText(
+    "December 3, 2026",
+  );
+});
+
 test("a meeting page shows its time, bodies, records and agenda", async ({
   page,
 }) => {
