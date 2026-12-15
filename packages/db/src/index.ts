@@ -14,6 +14,7 @@ export * from "./audit.ts";
 export * from "./body-detail.ts";
 export * from "./body-edits.ts";
 export * from "./body-parents.ts";
+export * from "./body-sole.ts";
 export * from "./contributed-records.ts";
 export * from "./coverage.ts";
 export * from "./coverage-assess.ts";

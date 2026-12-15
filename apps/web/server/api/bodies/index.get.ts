@@ -1,39 +1,50 @@
-import { listBodyDirectory } from "@pma/db";
+import {
+  listBodyDirectory,
+  type BodyDirectoryPage,
+  type BodyDirectoryRow,
+} from "@pma/db";
 
-/**
- * Reads one query parameter as trimmed text.
- * @param value The raw value; repeated parameters arrive as an array.
- * @returns The first value, or `undefined` when missing or blank.
- */
-function text(value: unknown): string | undefined {
-  const first: unknown = Array.isArray(value) ? value[0] : value;
-  if (typeof first !== "string") return undefined;
-  return first.trim() || undefined;
+import { parseBodyDirectoryQuery } from "../../../shared/utils/body-directory-query.ts";
+
+interface BodyDirectoryApiRow extends Omit<
+  BodyDirectoryRow,
+  "jurisdiction" | "parent"
+> {
+  path: string;
+  jurisdiction: BodyDirectoryRow["jurisdiction"] & { path: string };
+  parent: (NonNullable<BodyDirectoryRow["parent"]> & { path: string }) | null;
+}
+
+interface BodyDirectoryApiPage extends Omit<BodyDirectoryPage, "rows"> {
+  rows: BodyDirectoryApiRow[];
 }
 
 /**
- * Reads whether the dissolved-bodies checkbox was selected.
- * @param value The raw query value.
- * @returns True for common selected values.
+ * Adds canonical page paths without changing the database result.
+ * @param row One directory row from the database.
+ * @returns A fresh API row with links for the body, place and parent.
  */
-function checkbox(value: unknown): boolean {
-  const selected = text(value)?.toLowerCase();
-  return (
-    selected === "1" ||
-    selected === "true" ||
-    selected === "on" ||
-    selected === "yes"
-  );
-}
-
-/**
- * Reads a positive 1-based page number.
- * @param value The raw query value.
- * @returns The page number, or 1 when missing or invalid.
- */
-function pageNumber(value: unknown): number {
-  const raw = Number(text(value) ?? 1);
-  return Number.isFinite(raw) ? Math.max(1, Math.trunc(raw)) : 1;
+function toApiRow(row: BodyDirectoryRow): BodyDirectoryApiRow {
+  return {
+    id: row.id,
+    name: row.name,
+    classification: row.classification,
+    dissolutionDate: row.dissolutionDate,
+    isSoleBody: row.isSoleBody,
+    path: bodyPath(row),
+    jurisdiction: {
+      id: row.jurisdiction.id,
+      name: row.jurisdiction.name,
+      path: jurisdictionPath(row.jurisdiction),
+    },
+    parent: row.parent
+      ? {
+          id: row.parent.id,
+          name: row.parent.name,
+          path: bodyPath(row.parent),
+        }
+      : null,
+  };
 }
 
 /**
@@ -44,24 +55,12 @@ function pageNumber(value: unknown): number {
  * @returns Matching rows with canonical paths, plus the total and page.
  */
 export default defineEventHandler(async (event) => {
-  const query = getQuery(event);
-  const found = await listBodyDirectory(useDb(event), {
-    query: (text(query.q) ?? "").slice(0, 200),
-    includeDissolved: checkbox(query.dissolved),
-    page: pageNumber(query.page),
-  });
+  const query = parseBodyDirectoryQuery(getQuery(event));
+  const found = await listBodyDirectory(useDb(event), query);
   return {
-    ...found,
-    rows: found.rows.map((row) =>
-      Object.assign(row, {
-        path: bodyPath(row),
-        jurisdiction: Object.assign(row.jurisdiction, {
-          path: jurisdictionPath(row.jurisdiction),
-        }),
-        parent: row.parent
-          ? Object.assign(row.parent, { path: bodyPath(row.parent) })
-          : null,
-      }),
-    ),
-  };
+    total: found.total,
+    page: found.page,
+    pageSize: found.pageSize,
+    rows: found.rows.map(toApiRow),
+  } satisfies BodyDirectoryApiPage;
 });

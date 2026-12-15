@@ -1,6 +1,7 @@
 /** Bounded read helper for the public body directory. */
 import { sql } from "kysely";
 
+import { activeBodyCountInPlace, isSoleActiveBody } from "./body-sole.ts";
 import type { Db } from "./index.ts";
 import type { BodyClassification } from "./schema.ts";
 
@@ -93,8 +94,7 @@ function toBodyDirectoryRow(row: BodyDirectoryQueryRow): BodyDirectoryRow {
     name: row.name,
     classification: row.classification,
     dissolutionDate: row.dissolutionDate,
-    isSoleBody:
-      row.dissolutionDate === null && Number(row.activeBodyCount) === 1,
+    isSoleBody: isSoleActiveBody(row.dissolutionDate, row.activeBodyCount),
     jurisdiction: {
       id: row.jurisdictionId,
       name: row.jurisdictionName,
@@ -132,12 +132,7 @@ export async function listBodyDirectory(
         "b.dissolution_date as dissolutionDate",
         "j.id as jurisdictionId",
         "j.name as jurisdictionName",
-        sql<number>`(
-          SELECT COUNT(*)
-          FROM body AS active_body
-          WHERE active_body.jurisdiction_id = b.jurisdiction_id
-            AND active_body.dissolution_date IS NULL
-        )`.as("activeBodyCount"),
+        activeBodyCountInPlace().as("activeBodyCount"),
         "p.id as parentId",
         "p.name as parentName",
       ])

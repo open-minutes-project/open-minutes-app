@@ -114,3 +114,39 @@ test("body directory pagination keeps filters and Clear filters resets them", as
     "Showing 25 of 36 bodies.",
   );
 });
+
+test("a page past the last body result returns to the last valid page with filters", async ({
+  page,
+}) => {
+  await page.goto("/bodies?q=ZZ+E2E&dissolved=1&page=50");
+
+  await expect(page.getByRole("status")).toContainText(
+    "Showing 0 of 28 bodies.",
+  );
+  await expect(
+    page.getByText("Page 50 is past the last page of results."),
+  ).toBeVisible();
+  await expect(page.getByText("This search has 2 pages.")).toBeVisible();
+  await expect(page.getByText(/No bodies match/u)).toHaveCount(0);
+
+  const pager = page.getByRole("navigation", { name: "Body directory pages" });
+  await expect(pager).toContainText("Page 50 is past the last page (2).");
+  await pager.getByRole("link", { name: "Previous page" }).click();
+
+  const url = new URL(page.url());
+  expect(url.searchParams.get("q")).toBe("ZZ E2E");
+  expect(url.searchParams.get("dissolved")).toBe("1");
+  expect(url.searchParams.get("page")).toBe("2");
+  await expect(page.getByRole("status")).toContainText(
+    "Showing 3 of 28 bodies.",
+  );
+  await expect(
+    page
+      .getByRole("table", { name: "Matching public bodies" })
+      .getByRole("rowheader"),
+  ).toHaveText([
+    "ZZ E2E Directory Board 26",
+    "ZZ E2E Former Board 01 Dissolved",
+    "ZZ E2E Former Board 02 Dissolved",
+  ]);
+});

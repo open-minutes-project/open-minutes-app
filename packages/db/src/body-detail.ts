@@ -3,8 +3,8 @@
  * subcommittees, other names, lifecycle links and legal basis.
  */
 import { profileFor } from "@pma/legal";
-import { sql } from "kysely";
 
+import { activeBodyCountInPlace, isSoleActiveBody } from "./body-sole.ts";
 import type { Db } from "./index.ts";
 import type {
   BodyClassification,
@@ -111,12 +111,7 @@ async function loadBodyRow(db: Db, id: string) {
       "j.name as jurisdictionName",
       "j.division_id as divisionId",
       "j.time_zone as timeZone",
-      sql<number>`(
-        SELECT COUNT(*)
-        FROM body AS active_body
-        WHERE active_body.jurisdiction_id = b.jurisdiction_id
-          AND active_body.dissolution_date IS NULL
-      )`.as("activeBodyCount"),
+      activeBodyCountInPlace().as("activeBodyCount"),
       "p.id as parentId",
       "p.name as parentName",
     ])
@@ -265,7 +260,7 @@ export async function getBody(
     loadLegalBasis(db, id),
   ]);
   return Object.assign(body, {
-    isSoleBody: body.dissolutionDate === null && Number(activeBodyCount) === 1,
+    isSoleBody: isSoleActiveBody(body.dissolutionDate, activeBodyCount),
     jurisdiction: { id: jurisdictionId, name: jurisdictionName },
     parent: parentId && parentName ? { id: parentId, name: parentName } : null,
     subcommittees,

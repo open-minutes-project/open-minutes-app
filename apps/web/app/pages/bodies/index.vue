@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { bodyDisplay } from "~/utils/body-display";
+
+import { parseBodyDirectoryQuery } from "../../../shared/utils/body-directory-query.ts";
+
 type DirectoryRow = {
   id: string;
   name: string;
@@ -19,30 +23,13 @@ interface DirectoryPage {
 
 const route = useRoute();
 
-/**
- * Reads one query parameter as one string.
- * @param name The parameter name.
- * @returns Its first value, or an empty string.
- */
-function param(name: string): string {
-  const value = route.query[name];
-  const first = Array.isArray(value) ? value[0] : value;
-  return typeof first === "string" ? first.trim() : "";
-}
-
-const q = computed(() => param("q").slice(0, 200));
-const includeDissolved = computed(() => {
-  const value = param("dissolved").toLowerCase();
-  return value === "1" || value === "true" || value === "on" || value === "yes";
-});
-const page = computed(() => {
-  const raw = Number(param("page") || 1);
-  return Number.isFinite(raw) ? Math.max(1, Math.trunc(raw)) : 1;
-});
+const filters = computed(() => parseBodyDirectoryQuery(route.query));
+const q = computed(() => filters.value.query);
+const includeDissolved = computed(() => filters.value.includeDissolved);
 const query = computed(() => ({
-  ...(q.value ? { q: q.value } : {}),
-  ...(includeDissolved.value ? { dissolved: "1" } : {}),
-  ...(page.value > 1 ? { page: String(page.value) } : {}),
+  ...(filters.value.query ? { q: filters.value.query } : {}),
+  ...(filters.value.includeDissolved ? { dissolved: "1" } : {}),
+  ...(filters.value.page > 1 ? { page: String(filters.value.page) } : {}),
 }));
 
 const { data: directory } = await useFetch<DirectoryPage>("/api/bodies", {
@@ -65,10 +52,15 @@ const columns = [
 
 const filtered = computed(() => Boolean(q.value || includeDissolved.value));
 const pageCount = computed(() =>
-  Math.max(1, Math.ceil(directory.value.total / directory.value.pageSize)),
+  directory.value.total > 0
+    ? Math.ceil(directory.value.total / directory.value.pageSize)
+    : 0,
 );
 const pastLastPage = computed(
-  () => directory.value.total > 0 && directory.value.page > pageCount.value,
+  () => pageCount.value > 0 && directory.value.page > pageCount.value,
+);
+const previousPage = computed(() =>
+  pastLastPage.value ? pageCount.value : directory.value.page - 1,
 );
 
 /**
@@ -141,9 +133,7 @@ function pageLink(target: number) {
     row-header="name"
   >
     <template #cell-name="{ row }">
-      <NuxtLink :to="row.path">{{
-        row.isSoleBody ? row.jurisdiction.name : row.name
-      }}</NuxtLink>
+      <NuxtLink :to="row.path">{{ bodyDisplay(row).name }}</NuxtLink>
       <span v-if="row.isSoleBody" class="text-muted directory__official-name">{{
         row.name
       }}</span>
@@ -165,6 +155,11 @@ function pageLink(target: number) {
       }}</NuxtLink>
     </template>
   </DataTable>
+  <p v-else-if="pastLastPage" class="empty-state">
+    Page {{ directory.page }} is past the last page of results. This search has
+    {{ pageCount }} {{ pageCount === 1 ? "page" : "pages" }}. Use Previous page
+    to return to {{ pageCount === 1 ? "page 1" : `page ${pageCount}` }}.
+  </p>
   <p v-else class="empty-state">
     No bodies match. Try fewer or different words, check the spelling, or
     include dissolved bodies if you are looking for an older body.
@@ -175,10 +170,7 @@ function pageLink(target: number) {
     class="pager"
     aria-label="Body directory pages"
   >
-    <NuxtLink
-      v-if="directory.page > 1"
-      :to="pageLink(directory.page - 1)"
-      rel="prev"
+    <NuxtLink v-if="previousPage >= 1" :to="pageLink(previousPage)" rel="prev"
       >Previous page</NuxtLink
     >
     <span v-else class="pager__disabled" aria-disabled="true"
@@ -209,24 +201,7 @@ function pageLink(target: number) {
 
 <style scoped>
 .finder {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: flex-end;
-  margin-bottom: var(--space-3);
-}
-
-.finder__field {
-  display: flex;
-  flex: 1 1 18rem;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-weight: 700;
-}
-
-.finder__field input {
-  width: 100%;
-  font-weight: 400;
+  --finder-field-basis: 18rem;
 }
 
 .finder__check {

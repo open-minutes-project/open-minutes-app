@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { bodyDisplay } from "~/utils/body-display";
+
 const locale = useLocale();
 const route = useRoute();
 
@@ -31,11 +33,10 @@ if (route.path !== body.value.path) {
   await navigateTo(body.value.path, { redirectCode: 301, replace: true });
 }
 
-const displayName = computed(() => {
-  const b = body.value;
-  if (!b) return "Body";
-  return b.isSoleBody ? b.jurisdiction.name : b.name;
-});
+const display = computed(() =>
+  body.value ? bodyDisplay(body.value) : { name: "Body", caption: "" },
+);
+const displayName = computed(() => display.value.name);
 
 useHead({
   title: () => displayName.value,
@@ -203,10 +204,7 @@ function nameSpan(name: {
         { label: displayName },
       ]"
     />
-    <PageHeading
-      :title="displayName"
-      :caption="body.isSoleBody ? body.name : body.jurisdiction.name"
-    >
+    <PageHeading :title="displayName" :caption="display.caption">
       <p v-if="body.description">{{ body.description }}</p>
     </PageHeading>
 

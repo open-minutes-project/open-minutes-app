@@ -379,6 +379,28 @@ a:focus-visible {
   accent-color: var(--color-ink);
 }
 
+/* Directory filter forms: fields grow, then wrap above their actions. */
+.finder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.finder__field {
+  display: flex;
+  flex: 1 1 var(--finder-field-basis, 14rem);
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 700;
+}
+
+.finder__field :where(select, input) {
+  width: 100%;
+  font-weight: 400;
+}
+
 /* A card groups related information. It never stands in for content. */
 .card {
   margin-bottom: var(--space-4);
