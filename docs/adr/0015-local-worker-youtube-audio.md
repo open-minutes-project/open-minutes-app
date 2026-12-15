@@ -22,10 +22,10 @@ rule that the app keeps transcript text and no copy of the recording.
   after an updated worker returns its transcript. Results keep the model and
   source URL, and existing Archive transcripts keep their Archive provenance.
 - The Mac worker uses `yt-dlp` for one validated 11-character public video ID,
-  with playlist handling disabled and no shell. It refuses playlists, private or
-  members-only videos, and other content YouTube will not serve publicly. It
-  uses no cookies or account credentials and does not retry a refused item
-  through another URL.
+  with playlist handling disabled, local `yt-dlp` configuration ignored, and no
+  shell. It refuses playlists, private or members-only videos, and other content
+  YouTube will not serve publicly. It uses no cookies or account credentials and
+  does not retry a refused item through another URL.
 - Audio, partial downloads, and converted chunks stay in the job's temporary
   directory. The raw media is deleted after chunking and the whole directory is
   removed after success or failure. Workers keep processing one job at a time.
@@ -42,5 +42,8 @@ rule that the app keeps transcript text and no copy of the recording.
   risk on the admin's own computer. The narrow public-video path and absent
   authentication limit this worker to records already published for public
   viewing; it is not permission to archive or redistribute the media.
-- Existing deployments need no coordinated migration: old workers continue
-  claiming Archive jobs while updated workers negotiate the new capability.
+- Existing workers continue claiming Archive jobs while updated workers
+  negotiate the new capability. A live deployment applies the migration, then
+  deploys the new web API before the updated ingest Worker so the previous API
+  never claims a YouTube job. The first deployment still creates ingest first
+  because the web app binds its service.

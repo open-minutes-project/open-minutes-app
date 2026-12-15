@@ -7,7 +7,7 @@ import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
 import { completeJobRun, failJobRun } from "./job-runs.ts";
-import type { TranscriptionEngine, TranscriptionJobTable } from "./schema.ts";
+import type { TranscriptionEngine } from "./schema.ts";
 
 export * from "./transcription-candidates.ts";
 
@@ -17,6 +17,20 @@ export interface TranscriptionUsage {
   daySeconds: number;
   /** Since the first of the month, UTC. */
   monthSeconds: number;
+}
+
+/** An Archive audio job for a cloud transcription engine. */
+export interface StartTranscriptionJob {
+  youtube_id: string;
+  workflow_id: string;
+  archive_item: string;
+  audio_file: string;
+  audio_seconds: number;
+  started_at: string;
+  engine?: Exclude<TranscriptionEngine, "worker">;
+  model?: string | null;
+  /** The targeted transcription job run this recording fulfills. */
+  jobRunId?: string | null;
 }
 
 /**
@@ -60,20 +74,7 @@ export async function getTranscriptionUsage(
  */
 export async function startTranscriptionJob(
   db: Db,
-  job: Pick<
-    TranscriptionJobTable,
-    | "youtube_id"
-    | "workflow_id"
-    | "archive_item"
-    | "audio_file"
-    | "audio_seconds"
-    | "started_at"
-  > & {
-    engine?: TranscriptionEngine;
-    model?: string | null;
-    /** The targeted transcription job run this recording fulfills. */
-    jobRunId?: string | null;
-  },
+  job: StartTranscriptionJob,
 ): Promise<void> {
   const { jobRunId, ...jobFields } = job;
   const row = {

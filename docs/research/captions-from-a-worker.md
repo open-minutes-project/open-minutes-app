@@ -145,10 +145,10 @@ operator-controlled exception. When the local `worker` engine is selected and a
 public YouTube recording has no Archive MP3, an updated worker may fetch that
 one video with `yt-dlp` from the Mac's own network connection. The Archive
 remains preferred whenever it has an MP3. The worker accepts only a canonical
-single-video URL, disables playlist handling, supplies no cookies or account
-credentials, and refuses playlists and private or members-only content.
-Temporary audio and partial downloads are discarded after the job; only
-transcript text is stored.
+single-video URL, disables playlist handling, ignores local `yt-dlp`
+configuration, supplies no cookies or account credentials, and refuses playlists
+and private or members-only content. Temporary audio and partial downloads are
+discarded after the job; only transcript text is stored.
 
 This accepts the practical risk that `yt-dlp` and YouTube's delivery can change,
 and the terms concern documented above remains a reason not to move the same

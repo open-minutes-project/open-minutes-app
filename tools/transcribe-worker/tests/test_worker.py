@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from yt_dlp.options import parseOpts
 
 from omp_transcribe.site import LostJob, SiteClient, SiteError, WorkerIdentity, WorkerRevoked
 from omp_transcribe.worker import Engine, run_worker, words_to_lines
@@ -280,11 +281,13 @@ def test_fetch_youtube_uses_only_one_canonical_public_video(
     assert source.read_bytes() == b"audio"
     command, options = calls[0]
     assert command[:3] == [sys.executable, "-m", "yt_dlp"]
+    assert "--ignore-config" in command
     assert "--no-playlist" in command
-    assert "--fail" in command
+    assert "--fail" not in command
     assert "--no-progress" in command
     assert command[-1] == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
     assert options.get("shell") is None
+    parseOpts(command[3:-1])
 
     for value in (
         "not-an-id",

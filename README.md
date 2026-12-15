@@ -102,14 +102,17 @@ Pushes to `main` deploy from GitHub Actions. The deploy job needs:
 Without `CLOUDFLARE_ACCOUNT_ID` (in a fork, say), the deploy job is skipped.
 When it runs, `scripts/deploy.ts` finds the `public-meetings` D1 database
 (creating it on the first deploy), applies pending migrations to it, creates the
-ingest Worker's R2 bucket and queue if they're missing, and deploys the ingest
-Worker and then the web app. On the first deploy it also generates the Worker
-secret `BETTER_AUTH_SECRET`, which signs session cookies; nobody needs to set or
-see it. The site is served at <https://openminutesproject.org> (a Workers Custom
-Domain declared in `apps/web/wrangler.jsonc`; plain HTTP and `www.` redirect
-there, and responses send HSTS), and still at
-`public-meetings.<account-subdomain>.workers.dev`. Pages and feeds name
-`openminutesproject.org` as canonical (`siteUrl` in `apps/web/nuxt.config.ts`).
+ingest Worker's R2 bucket and queue if they're missing, and deploys both
+Workers. On an existing deployment the web app goes first, so its API already
+understands every job the updated ingest Worker can queue. On the first deploy
+the ingest Worker goes first so the web app's service binding resolves. The
+first deploy also generates the Worker secret `BETTER_AUTH_SECRET`, which signs
+session cookies; nobody needs to set or see it. The site is served at
+<https://openminutesproject.org> (a Workers Custom Domain declared in
+`apps/web/wrangler.jsonc`; plain HTTP and `www.` redirect there, and responses
+send HSTS), and still at `public-meetings.<account-subdomain>.workers.dev`.
+Pages and feeds name `openminutesproject.org` as canonical (`siteUrl` in
+`apps/web/nuxt.config.ts`).
 
 Imports run from the ingest Worker on the cron in
 `workers/ingest/wrangler.jsonc` for each enabled source. An admin can start one

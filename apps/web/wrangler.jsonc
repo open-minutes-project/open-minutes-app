@@ -34,7 +34,8 @@
   // Cached copies of artifacts' documents, written by the ingest
   // Worker, which creates the bucket on deploy.
   // The ingest Worker's PluginService, for the admin plugin editor: it runs
-  // plugin code in sandboxes. scripts/deploy.ts deploys ingest first.
+  // plugin code in sandboxes. scripts/deploy.ts deploys ingest before the first
+  // web release; later releases deploy web first so its API understands new jobs.
   "services": [
     {
       "binding": "INGEST",

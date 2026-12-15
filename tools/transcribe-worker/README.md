@@ -146,10 +146,10 @@ older Archive-only response shape.
 
 For a YouTube job, the worker accepts only the canonical single-video URL the
 site constructs from an 11-character ID. It runs `yt-dlp` without a shell and
-with playlist handling disabled. Playlists, private videos, members-only videos,
-and content YouTube otherwise refuses fail the job with a concise error and are
-reported to the site. The worker supplies no cookies or account credentials and
-does not try another URL.
+with playlist handling disabled and local `yt-dlp` configuration ignored.
+Playlists, private videos, members-only videos, and content YouTube otherwise
+refuses fail the job with a concise error and are reported to the site. The
+worker supplies no cookies or account credentials and does not try another URL.
 
 The job's media, partial downloads, and converted chunks live in a private
 temporary directory. The worker deletes the source after splitting it and
