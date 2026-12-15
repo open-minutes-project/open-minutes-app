@@ -19,14 +19,16 @@ WHERE requested_by = (
     'meeting_01m9v650qyets935qkefhdyvdf',
     'meeting_01m9v650r0fjrvprh1e5hf515k',
     'meeting_01m9v650r0fwr88dhb0fvs70rg',
-    'meeting_01m9v650r0fhk8k8pdtpw9xzmw'
+    'meeting_01m9v650r0fhk8k8pdtpw9xzmw',
+    'meeting_01m9v650r0fhq8k8pdtpw9xzmw'
   );
 DELETE FROM meeting_body
 WHERE meeting_id IN (
   'meeting_01m9v650qyets935qkefhdyvdf',
   'meeting_01m9v650r0fjrvprh1e5hf515k',
   'meeting_01m9v650r0fwr88dhb0fvs70rg',
-  'meeting_01m9v650r0fhk8k8pdtpw9xzmw'
+  'meeting_01m9v650r0fhk8k8pdtpw9xzmw',
+  'meeting_01m9v650r0fhq8k8pdtpw9xzmw'
 );
 -- Review-queue specs assert on the reports and suggestions they just made, so
 -- drop unfinished work left by an earlier local e2e run. Audit rows are
@@ -46,25 +48,29 @@ INSERT OR IGNORE INTO meeting (
   ('meeting_01m9v650qyets935qkefhdyvdf', 'E2E Transcription Available', 'held', '2026-12-09T18:00:00Z', 'America/Los_Angeles', 'City Hall'),
   ('meeting_01m9v650r0fjrvprh1e5hf515k', 'E2E Transcription Retry', 'held', '2026-12-08T18:00:00Z', 'America/Los_Angeles', 'City Hall'),
   ('meeting_01m9v650r0fwr88dhb0fvs70rg', 'E2E Transcription Active', 'held', '2026-12-07T18:00:00Z', 'America/Los_Angeles', 'City Hall'),
-  ('meeting_01m9v650r0fhk8k8pdtpw9xzmw', 'E2E No Recording', 'held', '2026-12-06T18:00:00Z', 'America/Los_Angeles', 'City Hall');
+  ('meeting_01m9v650r0fhk8k8pdtpw9xzmw', 'E2E No Recording', 'held', '2026-12-06T18:00:00Z', 'America/Los_Angeles', 'City Hall'),
+  ('meeting_01m9v650r0fhq8k8pdtpw9xzmw', 'E2E Transcription YouTube', 'held', '2026-12-05T18:00:00Z', 'America/Los_Angeles', 'City Hall');
 
 INSERT OR IGNORE INTO artifact (id, meeting_id, type, title, extras) VALUES
   ('artifact_01m9v650r0fjyad1wtefavdx7y', 'meeting_01m9v650qyets935qkefhdyvdf', 'video', 'Video', '{"youtubeId":"e2eAvailable"}'),
   ('artifact_01m9v650r0ekbr3995675swegh', 'meeting_01m9v650r0fjrvprh1e5hf515k', 'video', 'Video', '{"youtubeId":"e2eRetry"}'),
-  ('artifact_01m9v650r0f34rwj3vy54gh3mr', 'meeting_01m9v650r0fwr88dhb0fvs70rg', 'video', 'Video', '{"youtubeId":"e2eActive"}');
+  ('artifact_01m9v650r0f34rwj3vy54gh3mr', 'meeting_01m9v650r0fwr88dhb0fvs70rg', 'video', 'Video', '{"youtubeId":"e2eActive"}'),
+  ('artifact_01m9v650r0f85k8pdtpw9xzmqa', 'meeting_01m9v650r0fhq8k8pdtpw9xzmw', 'video', 'Video', '{"youtubeId":"e2eFallback"}');
 
 INSERT OR IGNORE INTO artifact_version (
   id, artifact_id, source_url, retrieved_at, media_type
 ) VALUES
   ('artifact_version_01m9v65kaje2qa2df9msrjha9g', 'artifact_01m9v650r0fjyad1wtefavdx7y', 'https://youtu.be/e2eAvailable', '2026-12-09T20:00:00Z', 'video/youtube'),
   ('artifact_version_01m9v65kamfb7b700q4mtp1ywr', 'artifact_01m9v650r0ekbr3995675swegh', 'https://youtu.be/e2eRetry', '2026-12-08T20:00:00Z', 'video/youtube'),
-  ('artifact_version_01m9v65kamex1t211qe93978ta', 'artifact_01m9v650r0f34rwj3vy54gh3mr', 'https://youtu.be/e2eActive', '2026-12-07T20:00:00Z', 'video/youtube');
+  ('artifact_version_01m9v65kamex1t211qe93978ta', 'artifact_01m9v650r0f34rwj3vy54gh3mr', 'https://youtu.be/e2eActive', '2026-12-07T20:00:00Z', 'video/youtube'),
+  ('artifact_version_01m9v65kanbq8k8pdtpw9xzmqa', 'artifact_01m9v650r0f85k8pdtpw9xzmqa', 'https://youtu.be/e2eFallback', '2026-12-05T20:00:00Z', 'video/youtube');
 
 INSERT OR IGNORE INTO caption_check (
   youtube_id, checked_at, outcome, archive_item, audio_file
 ) VALUES
   ('e2eRetry', '2026-12-13T12:00:00Z', 'not_archived', NULL, NULL),
-  ('e2eActive', '2026-12-13T12:00:00Z', 'no_captions', 'e2e-item', 'e2e.mp3');
+  ('e2eActive', '2026-12-13T12:00:00Z', 'no_captions', 'e2e-item', 'e2e.mp3'),
+  ('e2eFallback', '2026-12-13T12:00:00Z', 'not_archived', NULL, NULL);
 
 -- A real queued job for an enrolled worker to claim, and device codes for
 -- error states the browser cannot otherwise create quickly.

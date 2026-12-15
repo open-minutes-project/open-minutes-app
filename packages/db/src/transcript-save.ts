@@ -168,18 +168,27 @@ export function toWebVtt(segments: TranscriptSegment[]): string {
   return `WEBVTT\n\n${cues.join("\n\n")}\n`;
 }
 
-/** A finished speech-to-text job, ready to save. */
-export interface MachineTranscript {
+/** The parts of a finished speech-to-text job shared by every audio source. */
+export interface MachineTranscriptBase {
   youtubeId: string;
-  /** The Archive item and MP3 it was made from. */
-  archiveItem: string;
-  audioFile: string;
   engine: TranscriptionEngine;
   model: string;
   segments: TranscriptSegment[];
   /** The targeted transcription job run, when one requested it. */
   jobRunId?: string | null;
 }
+
+/** A finished speech-to-text job, ready to save. */
+export type MachineTranscript = MachineTranscriptBase &
+  (
+    | {
+        audioSource: "archive";
+        /** The Archive item and MP3 it was made from. */
+        archiveItem: string;
+        audioFile: string;
+      }
+    | { audioSource: "youtube" }
+  );
 
 /**
  * The Internet Archive's URL for a file in an item.
@@ -189,6 +198,15 @@ export interface MachineTranscript {
  */
 export function archiveDownloadUrl(item: string, file: string): string {
   return `https://archive.org/download/${encodeURIComponent(item)}/${encodeURIComponent(file)}`;
+}
+
+/**
+ * The canonical public YouTube URL for a video.
+ * @param youtubeId The video ID.
+ * @returns Its watch URL, without playlist or time parameters.
+ */
+export function youtubeWatchUrl(youtubeId: string): string {
+  return `https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}`;
 }
 
 /**
@@ -214,16 +232,21 @@ export async function saveMachineTranscript(
   }
   const videos = await listVideosOf(deps.db, result.youtubeId);
   for (const video of videos) {
+    const fromArchive = result.audioSource === "archive";
     // oxlint-disable-next-line no-await-in-loop -- a handful of meetings at most
     await storeTranscript(deps, video, {
       title: "Speech recognition",
       origin: "machine",
       extras: {
-        archiveItem: result.archiveItem,
+        ...(fromArchive
+          ? { archiveItem: result.archiveItem }
+          : { audioSource: "youtube" }),
         via: result.engine,
         model: result.model,
       },
-      sourceUrl: archiveDownloadUrl(result.archiveItem, result.audioFile),
+      sourceUrl: fromArchive
+        ? archiveDownloadUrl(result.archiveItem, result.audioFile)
+        : youtubeWatchUrl(result.youtubeId),
       text: toWebVtt(segments),
       mediaType: "text/vtt",
       segments,

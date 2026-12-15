@@ -198,6 +198,7 @@ describe("worker results", () => {
       { db, now: () => now },
       {
         youtubeId,
+        audioSource: "archive",
         archiveItem: item,
         audioFile: mp3,
         engine: "worker",

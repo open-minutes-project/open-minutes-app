@@ -2,11 +2,12 @@
 
 The `omp-transcribe` command turns an Apple Silicon Mac into a transcription
 worker for the site. It authorizes the computer through your browser, installs a
-background LaunchAgent, asks the site for jobs over HTTPS, downloads each
+background LaunchAgent, asks the site for jobs over HTTPS, prefers each
 recording's audio from the Internet Archive, transcribes it locally with
 [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)
 through [mlx-audio](https://github.com/Blaizzy/mlx-audio), and posts the text
-back. It keeps no audio after a job and opens no ports.
+back. When the Archive has no MP3, it can fetch one public YouTube recording
+with `yt-dlp`; it keeps no audio after a job and opens no ports.
 
 ## What you need
 
@@ -18,8 +19,8 @@ back. It keeps no audio after a job and opens no ports.
   brew install uv ffmpeg
   ```
 
-`uv` installs Python and `mlx-audio` in a stable per-user environment. `ffmpeg`
-splits recordings into 10-minute pieces.
+`uv` installs Python, `mlx-audio`, and `yt-dlp` in a stable per-user
+environment. `ffmpeg` splits recordings into 10-minute pieces.
 
 ## Set it up
 
@@ -92,6 +93,20 @@ worker="$HOME/Library/Application Support/OpenMinutes/transcribe-worker/venv/bin
 Rerun the setup command above to authorize, update, or restart the background
 worker.
 
+To update an installed worker that is already running, pull the latest changes
+from this repository and rerun setup from the checkout:
+
+```sh
+git pull
+uv run --project tools/transcribe-worker omp-transcribe setup
+```
+
+Setup reuses the valid Keychain credential without another browser approval,
+rebuilds the stable environment with `yt-dlp`, and restarts the LaunchAgent.
+Stopping a worker partway through a job returns that job to the queue through
+the lease rules. If you installed with a non-default `--model`, pass the same
+option again so setup keeps it. No separate update command is needed.
+
 `run` supports the existing tuning options: `--once`, `--chunk-minutes`,
 `--idle-minutes`, `--model` (including `test-echo`), and `--site`. It reads the
 credential from the Keychain and never prompts when launchd starts it. A job
@@ -119,3 +134,25 @@ the worker in the admin takes effect on its next request.
 | `POST /api/transcription-worker/jobs/:id/fail`      | `{ error }`. Requeues the job; after three tries it's marked failed. |
 
 A job whose lease runs out goes back to the queue for any worker.
+
+## Archive and YouTube audio
+
+The site prefers an Internet Archive MP3 for every job. If the Archive has no
+MP3 and an admin selected the transcription-worker engine, a new or manually
+requested job may name one public YouTube video instead. The worker sends its
+audio-source capabilities when asking for work. Older workers that omit them
+continue to receive Archive jobs only, and an updated worker still accepts the
+older Archive-only response shape.
+
+For a YouTube job, the worker accepts only the canonical single-video URL the
+site constructs from an 11-character ID. It runs `yt-dlp` without a shell and
+with playlist handling disabled and local `yt-dlp` configuration ignored.
+Playlists, private videos, members-only videos, and content YouTube otherwise
+refuses fail the job with a concise error and are reported to the site. The
+worker supplies no cookies or account credentials and does not try another URL.
+
+The job's media, partial downloads, and converted chunks live in a private
+temporary directory. The worker deletes the source after splitting it and
+removes the whole directory after success or any failure. Jobs still run one at
+a time, and the result keeps the model name while the site records the source
+URL.

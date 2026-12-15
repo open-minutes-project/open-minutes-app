@@ -14,9 +14,9 @@ import {
   listTranscriptionCandidates,
   queueTranscriptionJob,
   startTranscriptionJob,
+  type ArchiveTranscriptionCandidate,
   type Db,
   type TranscriptionLimits,
-  type TranscriptionCandidate,
 } from "@pma/db";
 import type { PluginFetch } from "@pma/source-sdk";
 
@@ -53,7 +53,7 @@ export interface ScheduleSummary {
  */
 async function recordUnreadable(
   db: Db,
-  candidate: TranscriptionCandidate,
+  candidate: ArchiveTranscriptionCandidate,
   now: Date,
 ): Promise<void> {
   await startTranscriptionJob(db, {
@@ -73,8 +73,31 @@ async function recordUnreadable(
 /** Most worker jobs waiting at once, so a long-offline worker's queue stays short. */
 const WORKER_BACKLOG = 20;
 
-/** A recording whose audio length is known, ready to start. */
-type Ready = TranscriptionCandidate & { bytes: number; seconds: number };
+/** An Archive recording whose audio length is known, ready to start. */
+type Ready = ArchiveTranscriptionCandidate & { bytes: number; seconds: number };
+
+/**
+ * Reads an Archive recording's audio length, recording it as failed when the
+ * metadata is unusable.
+ * @param deps What it runs against.
+ * @param candidate The recording.
+ * @param now The current time.
+ * @returns The ready recording, or null after recording an unreadable one.
+ */
+async function readReadyArchive(
+  deps: ScheduleDeps,
+  candidate: ArchiveTranscriptionCandidate,
+  now: Date,
+): Promise<Ready | null> {
+  const info = await readAudioInfo(
+    deps.fetch,
+    candidate.archiveItem,
+    candidate.audioFile,
+  );
+  if (info) return { ...candidate, ...info };
+  await recordUnreadable(deps.db, candidate, now);
+  return null;
+}
 
 /**
  * Reads each recording's audio length, recording the unreadable ones as
@@ -86,22 +109,13 @@ type Ready = TranscriptionCandidate & { bytes: number; seconds: number };
  */
 async function* withAudioInfo(
   deps: ScheduleDeps,
-  due: TranscriptionCandidate[],
+  due: ArchiveTranscriptionCandidate[],
   now: Date,
 ): AsyncGenerator<Ready> {
   for (const candidate of due) {
     // oxlint-disable-next-line no-await-in-loop -- one at a time, to stay polite to the Archive
-    const info = await readAudioInfo(
-      deps.fetch,
-      candidate.archiveItem,
-      candidate.audioFile,
-    );
-    if (info) {
-      yield { ...candidate, ...info };
-    } else {
-      // oxlint-disable-next-line no-await-in-loop -- see above
-      await recordUnreadable(deps.db, candidate, now);
-    }
+    const ready = await readReadyArchive(deps, candidate, now);
+    if (ready) yield ready;
   }
 }
 
@@ -123,12 +137,27 @@ async function queueForWorkers(
     now,
     limit: room,
     includeCaptions: true,
+    includeYouTube: true,
   });
   const started: string[] = [];
-  for await (const r of withAudioInfo(deps, due, now)) {
-    const recording = { ...r, audioSeconds: r.seconds };
-    await queueTranscriptionJob(deps.db, recording, "worker", now);
-    started.push(r.youtubeId);
+  for (const candidate of due) {
+    if (candidate.audioSource === "youtube") {
+      // oxlint-disable-next-line no-await-in-loop -- one at a time
+      await queueTranscriptionJob(deps.db, candidate, "worker", now);
+      started.push(candidate.youtubeId);
+      continue;
+    }
+    // oxlint-disable-next-line no-await-in-loop -- one at a time, to stay polite to the Archive
+    const ready = await readReadyArchive(deps, candidate, now);
+    if (!ready) continue;
+    // oxlint-disable-next-line no-await-in-loop -- see above
+    await queueTranscriptionJob(
+      deps.db,
+      { ...candidate, audioSeconds: ready.seconds },
+      "worker",
+      now,
+    );
+    started.push(candidate.youtubeId);
   }
   return { started, paused: null };
 }

@@ -24,6 +24,7 @@ from omp_transcribe.site import LostJob, SiteClient, SiteError, WorkerRevoked
 PAUSE_SECONDS = 1.2
 MAX_LINE_WORDS = 40
 SENTENCE_END = re.compile(r"[.?!][\"')\]]?$")
+YOUTUBE_VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
 def log(message: str, *, stream: TextIO | None = None) -> None:
@@ -36,6 +37,53 @@ def download(url: str, path: Path) -> None:
     request = urllib.request.Request(url, headers={"user-agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=300) as response, path.open("wb") as out:
         shutil.copyfileobj(response, out, 1024 * 1024)
+
+
+def youtube_watch_url(video_id: str) -> str:
+    """Returns the canonical URL for one valid public-video identifier."""
+    if not YOUTUBE_VIDEO_ID.fullmatch(video_id):
+        raise ValueError("The claimed job has an invalid YouTube video ID")
+    return f"https://www.youtube.com/watch?v={video_id}"
+
+
+def fetch_youtube(video_id: str, folder: Path) -> Path:
+    """Fetches one public YouTube video's audio into a job's temporary directory."""
+    url = youtube_watch_url(video_id)
+    template = folder / "youtube.%(ext)s"
+    command = [
+        sys.executable,
+        "-m",
+        "yt_dlp",
+        "--ignore-config",
+        "--no-playlist",
+        "--no-progress",
+        "--format",
+        "bestaudio/best",
+        "--output",
+        str(template),
+        url,
+    ]
+    try:
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as error:
+        raise RuntimeError(f"Couldn't start yt-dlp: {error}") from error
+    if result.returncode != 0:
+        lines = (result.stderr or result.stdout or "").strip().splitlines()
+        detail = lines[-1].removeprefix("ERROR: ").strip() if lines else ""
+        raise RuntimeError(detail or "yt-dlp refused the video")
+    media = [
+        path
+        for path in folder.glob("youtube.*")
+        if path.is_file() and not path.name.endswith((".part", ".ytdl"))
+    ]
+    if len(media) != 1:
+        raise RuntimeError("yt-dlp did not produce one audio file")
+    return media[0]
 
 
 def split_audio(source: Path, folder: Path, chunk_seconds: int) -> list[tuple[Path, float]]:
@@ -170,15 +218,30 @@ def run_job(
 ) -> None:
     """Downloads, transcribes, heartbeats, and saves one claimed job."""
     job_id = str(job["id"])
-    log_fn(
-        f"Job {job_id}: {float(job['audioSeconds']) / 3600:.1f} h of audio from {job['audioUrl']}"
-    )
+    source = job.get("audioSource", "archive")
+    if source == "archive":
+        audio_url = job.get("audioUrl")
+        if not isinstance(audio_url, str) or not audio_url:
+            raise ValueError("The claimed Archive job has no audio URL")
+        log_fn(
+            f"Job {job_id}: {float(job['audioSeconds']) / 3600:.1f} h of audio from {audio_url}"
+        )
+    elif source == "youtube":
+        canonical = youtube_watch_url(job_id)
+        if job.get("sourceUrl") != canonical:
+            raise ValueError("The claimed YouTube source URL is not canonical")
+        log_fn(f"Job {job_id}: public YouTube video {job_id}")
+    else:
+        raise ValueError("The claimed job has an unsupported audio source")
     with tempfile.TemporaryDirectory(prefix="omp-transcribe-") as tmp:
         folder = Path(tmp)
-        source = folder / "audio"
-        download(str(job["audioUrl"]), source)
-        chunks = split_audio(source, folder, chunk_seconds)
-        source.unlink()
+        if source == "youtube":
+            media = fetch_youtube(job_id, folder)
+        else:
+            media = folder / "audio"
+            download(str(job["audioUrl"]), media)
+        chunks = split_audio(media, folder, chunk_seconds)
+        media.unlink()
         lines: list[dict[str, Any]] = []
         for index, (path, offset) in enumerate(chunks, 1):
             started = time.monotonic()

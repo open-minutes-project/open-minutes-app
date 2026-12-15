@@ -109,7 +109,11 @@ class SiteClient:
 
     def claim(self) -> dict[str, Any] | None:
         """Takes the oldest waiting job, or returns None when none is waiting."""
-        status, job = self._request("POST", "/jobs/claim", {})
+        status, job = self._request(
+            "POST",
+            "/jobs/claim",
+            {"capabilities": {"audioSources": ["archive", "youtube"]}},
+        )
         if status == 204:
             return None
         if not isinstance(job, dict):

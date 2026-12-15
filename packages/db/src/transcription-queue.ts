@@ -12,13 +12,25 @@ export const WORKER_LEASE_MS = 60 * 60 * 1000;
 /** Claims before a worker job is given up on. */
 export const WORKER_MAX_ATTEMPTS = 3;
 
-/** A recording to put in the queue. */
-export interface QueuedRecording {
+/** An Archive-backed recording to put in the queue. */
+export interface ArchiveQueuedRecording {
   youtubeId: string;
+  audioSource: "archive";
   archiveItem: string;
   audioFile: string;
   audioSeconds: number;
 }
+
+/** A public YouTube recording a worker will fetch itself. */
+export interface YouTubeQueuedRecording {
+  youtubeId: string;
+  audioSource: "youtube";
+  /** Unknown until a worker fetches it; stored as zero. */
+  audioSeconds?: number;
+}
+
+/** A recording to put in the queue. */
+export type QueuedRecording = ArchiveQueuedRecording | YouTubeQueuedRecording;
 
 /**
  * Puts a recording in the queue for an engine, replacing any earlier job.
@@ -36,15 +48,21 @@ export async function queueTranscriptionJob(
   now: Date,
   jobRunId: string | null = null,
 ): Promise<void> {
+  if (recording.audioSource === "youtube" && engine !== "worker") {
+    throw new Error("Only transcription workers may fetch YouTube audio");
+  }
   const row = {
     youtube_id: recording.youtubeId,
     workflow_id: "",
     status: "queued" as const,
     engine,
+    audio_source: recording.audioSource,
     model: null,
-    archive_item: recording.archiveItem,
-    audio_file: recording.audioFile,
-    audio_seconds: Math.ceil(recording.audioSeconds),
+    archive_item:
+      recording.audioSource === "archive" ? recording.archiveItem : null,
+    audio_file:
+      recording.audioSource === "archive" ? recording.audioFile : null,
+    audio_seconds: Math.ceil(recording.audioSeconds ?? 0),
     started_at: now.toISOString(),
     finished_at: null,
     error: null,
@@ -71,8 +89,8 @@ export async function listQueuedJobs(
   db: Db,
   engine: TranscriptionEngine,
   limit: number,
-): Promise<QueuedRecording[]> {
-  return await db
+): Promise<ArchiveQueuedRecording[]> {
+  const rows = await db
     .selectFrom("transcription_job")
     .select([
       "youtube_id as youtubeId",
@@ -82,9 +100,17 @@ export async function listQueuedJobs(
     ])
     .where("engine", "=", engine)
     .where("status", "=", "queued")
+    .where("audio_source", "=", "archive")
     .orderBy("started_at")
     .limit(limit)
     .execute();
+  return rows.map((row) => ({
+    youtubeId: row.youtubeId,
+    audioSource: "archive" as const,
+    archiveItem: row.archiveItem ?? "",
+    audioFile: row.audioFile ?? "",
+    audioSeconds: row.audioSeconds,
+  }));
 }
 
 /**
@@ -102,87 +128,10 @@ export async function countWorkerBacklog(db: Db): Promise<number> {
   return Number(row.n);
 }
 
-/**
- * Selects the oldest worker job that's waiting, or whose lease ran out.
- * @param db The database.
- * @param iso The current time.
- * @returns The subquery.
- */
-function nextWorkerJob(db: Db, iso: string) {
-  return db
-    .selectFrom("transcription_job")
-    .select("youtube_id")
-    .where("engine", "=", "worker")
-    .where((eb) =>
-      eb.or([
-        eb("status", "=", "queued"),
-        eb.and([eb("status", "=", "running"), eb("lease_until", "<", iso)]),
-      ]),
-    )
-    .orderBy("started_at")
-    .limit(1);
-}
-
-/** A job a worker has claimed. */
-export interface ClaimedJob {
-  youtubeId: string;
-  archiveItem: string;
-  audioFile: string;
-  audioSeconds: number;
-  leaseUntil: string;
-}
-
-/**
- * Hands the oldest waiting worker job to a worker, or one whose last
- * worker's lease ran out.
- * @param db The database.
- * @param workerId The worker.
- * @param now The current time.
- * @returns The job, or undefined if none is waiting.
- */
-export async function claimWorkerJob(
-  db: Db,
-  workerId: string,
-  now: Date,
-): Promise<ClaimedJob | undefined> {
-  const iso = now.toISOString();
-  const leaseUntil = new Date(now.getTime() + WORKER_LEASE_MS).toISOString();
-  // One statement picks and claims, so two workers never get the same job.
-  const row = await db
-    .updateTable("transcription_job")
-    .set((eb) => ({
-      status: "running",
-      worker_id: workerId,
-      lease_until: leaseUntil,
-      attempts: eb("attempts", "+", 1),
-    }))
-    .where("youtube_id", "=", nextWorkerJob(db, iso))
-    .returning([
-      "youtube_id as youtubeId",
-      "archive_item as archiveItem",
-      "audio_file as audioFile",
-      "audio_seconds as audioSeconds",
-      "attempts",
-    ])
-    .executeTakeFirst();
-  if (!row) return undefined;
-  if (row.attempts > WORKER_MAX_ATTEMPTS) {
-    await failTranscriptionJob(
-      db,
-      row.youtubeId,
-      "Workers gave up on it too often",
-      now,
-    );
-    return await claimWorkerJob(db, workerId, now);
-  }
-  return {
-    youtubeId: row.youtubeId,
-    archiveItem: row.archiveItem,
-    audioFile: row.audioFile,
-    audioSeconds: row.audioSeconds,
-    leaseUntil,
-  };
-}
+/** The audio a worker needs to fetch a job. */
+export type TranscriptionJobAudio =
+  | { audioSource: "archive"; archiveItem: string; audioFile: string }
+  | { audioSource: "youtube"; archiveItem: null; audioFile: null };
 
 /**
  * Whether a worker still holds a job.
@@ -195,14 +144,27 @@ export async function getHeldJob(
   db: Db,
   youtubeId: string,
   workerId: string,
-): Promise<{ archiveItem: string; audioFile: string } | undefined> {
-  return await db
+): Promise<TranscriptionJobAudio | undefined> {
+  const row = await db
     .selectFrom("transcription_job")
-    .select(["archive_item as archiveItem", "audio_file as audioFile"])
+    .select([
+      "audio_source as audioSource",
+      "archive_item as archiveItem",
+      "audio_file as audioFile",
+    ])
     .where("youtube_id", "=", youtubeId)
     .where("worker_id", "=", workerId)
     .where("status", "=", "running")
     .executeTakeFirst();
+  if (!row) return undefined;
+  if (row.audioSource === "archive") {
+    return {
+      audioSource: "archive",
+      archiveItem: row.archiveItem ?? "",
+      audioFile: row.audioFile ?? "",
+    };
+  }
+  return { audioSource: "youtube", archiveItem: null, audioFile: null };
 }
 
 /**

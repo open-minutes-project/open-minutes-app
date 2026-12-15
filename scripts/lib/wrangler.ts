@@ -33,6 +33,18 @@ export const ingestDir = join(
  */
 export const deployConfig = "wrangler.deploy.json";
 
+/** The two Workers deployed together. */
+export type DeploymentTarget = "ingest" | "web";
+
+/**
+ * Orders deployments so an old API never sees jobs it cannot understand.
+ * @param ingestExists Whether the ingest Worker is already deployed.
+ * @returns The Worker directories in deployment order.
+ */
+export function deploymentOrder(ingestExists: boolean): DeploymentTarget[] {
+  return ingestExists ? ["web", "ingest"] : ["ingest", "web"];
+}
+
 /**
  * Runs wrangler, from `apps/web` unless `cwd` says otherwise.
  * @param args Arguments for wrangler.
@@ -44,19 +56,32 @@ export function wrangler(
   args: string[],
   options: { capture?: boolean; input?: string; cwd?: string } = {},
 ): string {
-  const output = execFileSync("pnpm", ["exec", "wrangler", ...args], {
-    cwd: options.cwd ?? webDir,
-    encoding: "utf8",
-    // Keeps wrangler's banner out of captured `--json` output.
-    env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
-    ...(options.input === undefined ? {} : { input: options.input }),
-    stdio: [
-      options.input === undefined ? "ignore" : "pipe",
-      options.capture ? "pipe" : "inherit",
-      "inherit",
-    ],
-  });
-  return output ?? "";
+  try {
+    const output = execFileSync("pnpm", ["exec", "wrangler", ...args], {
+      cwd: options.cwd ?? webDir,
+      encoding: "utf8",
+      // Keeps wrangler's banner out of captured `--json` output.
+      env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
+      ...(options.input === undefined ? {} : { input: options.input }),
+      stdio: [
+        options.input === undefined ? "ignore" : "pipe",
+        options.capture ? "pipe" : "inherit",
+        options.capture ? "pipe" : "inherit",
+      ],
+    });
+    return output ?? "";
+  } catch (error) {
+    if (
+      options.capture &&
+      error &&
+      typeof error === "object" &&
+      "stderr" in error
+    ) {
+      const stderr = String(error.stderr).trim();
+      if (stderr) throw new Error(stderr, { cause: error });
+    }
+    throw error;
+  }
 }
 
 /**
@@ -115,6 +140,28 @@ function exists(args: string[]): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Checks whether a Worker described by a local config already exists.
+ * @param dir The Worker's directory.
+ * @returns Whether the account has that Worker.
+ */
+export function workerExists(dir: string): boolean {
+  const name = readConfig(dir).name;
+  if (typeof name !== "string") {
+    throw new TypeError(`No Worker name in ${join(dir, "wrangler.jsonc")}`);
+  }
+  try {
+    wrangler(["deployments", "list", "--name", name], { capture: true });
+    return true;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/\b10007\b|script.*not found|does not exist/iu.test(message)) {
+      return false;
+    }
+    throw error;
   }
 }
 

@@ -99,6 +99,10 @@ beforeEach(async () => {
   await db.deleteFrom("transcription_job").execute();
   await db.deleteFrom("job_run").execute();
   await db.deleteFrom("caption_check").execute();
+  await db
+    .deleteFrom("app_meta")
+    .where("key", "=", "transcription_engine")
+    .execute();
 });
 
 afterAll(async () => {
@@ -203,8 +207,9 @@ test("blocks an active request and allows a retry after an unavailable failure",
   expect(await getMeetingTranscriptionState(db, meetingId)).toMatchObject({
     eligible: false,
     latestRequest: null,
+    plannedAudioSource: null,
     unavailableReason:
-      "No Internet Archive copy of this recording was found, so its captions and audio can't be checked.",
+      "No Internet Archive copy of this recording was found. Choose a transcription worker to fetch its public YouTube audio directly.",
   });
   const runId = await createJobRun(testDb.d1, {
     kind: "transcription",
@@ -234,5 +239,51 @@ test("blocks an active request and allows a retry after an unavailable failure",
     eligible: true,
     unavailableReason: null,
     latestRequest: { id: runId, status: "failed", error: "No audio" },
+  });
+});
+
+test("offers a worker transcription directly from YouTube when the Archive has no audio", async () => {
+  await addVideo("dQw4w9WgXcQ");
+  await db
+    .insertInto("caption_check")
+    .values({
+      youtube_id: "dQw4w9WgXcQ",
+      checked_at: now,
+      outcome: "not_archived",
+      archive_item: null,
+      audio_file: null,
+    })
+    .execute();
+  await setTranscriptionEngine(db, "worker");
+
+  expect(await getMeetingTranscriptionState(db, meetingId)).toMatchObject({
+    eligible: true,
+    unavailableReason: null,
+    plannedAudioSource: "youtube",
+  });
+});
+
+test("still blocks a duplicate active YouTube worker job", async () => {
+  await addVideo("dQw4w9WgXcQ");
+  await setTranscriptionEngine(db, "worker");
+  await db
+    .insertInto("transcription_job")
+    .values({
+      youtube_id: "dQw4w9WgXcQ",
+      workflow_id: "",
+      status: "queued",
+      engine: "worker",
+      audio_source: "youtube",
+      archive_item: null,
+      audio_file: null,
+      audio_seconds: 0,
+      started_at: now,
+    })
+    .execute();
+
+  expect(await getMeetingTranscriptionState(db, meetingId)).toMatchObject({
+    eligible: false,
+    unavailableReason:
+      "This recording is already being transcribed or waiting for a transcription worker.",
   });
 });

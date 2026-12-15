@@ -173,19 +173,27 @@ changing the app. How to write one is in `source-sdk/README.md` in the public
 
 ### Transcripts
 
-Workers can't run yt-dlp, YouTube often blocks datacenter IPs, and downloading
-may break YouTube's terms. In order:
+Cloudflare Workers can't run yt-dlp, YouTube often blocks datacenter IPs, and
+downloading may break YouTube's terms. An admin-enrolled Mac transcription
+worker is a deliberate local exception (ADR 0015). In order:
 
 1. Existing captions (YouTube auto-captions, platform-provided captions)
-2. The body's own media host, which often exposes media files
-3. Workers AI Whisper on audio the app is allowed to fetch, chunked for long
+2. The Internet Archive's MP3, when it has one
+3. For a public YouTube recording with no Archive MP3 and the local worker
+   engine selected, one video fetched directly by an updated worker
+4. The body's own media host, which often exposes media files
+5. Workers AI Whisper on audio the app is allowed to fetch, chunked for long
    meetings, within the monthly budget
 
 [captions-from-a-worker.md](docs/research/captions-from-a-worker.md) settled the
 routes: YouTube's API can't fetch another channel's captions and its other
 endpoints break its terms, so captions come from the Internet Archive mirror
 (Clackamas), DistrictView (NCSD backfill) and Zoom (Happy Valley), and Whisper
-runs on Archive or body-hosted audio, never YouTube's.
+runs on Archive or body-hosted audio. The later
+[ADR 0015](docs/adr/0015-local-worker-youtube-audio.md) expands only the local
+Mac worker policy: it prefers Archive audio, fetches at most one public YouTube
+video with `yt-dlp` when no MP3 exists, refuses playlists and private or
+members-only content, and keeps no media.
 
 Label transcripts as machine-generated and keep them distinct from official
 records. Store timestamps. Allow corrections later. Never store video anywhere:

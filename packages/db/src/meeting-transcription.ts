@@ -11,7 +11,10 @@ import {
   type MeetingTranscriptionRecording,
   type MeetingTranscriptionTarget,
 } from "./meeting-transcription-target.ts";
-import type { TranscriptionEngine } from "./schema.ts";
+import type {
+  TranscriptionAudioSource,
+  TranscriptionEngine,
+} from "./schema.ts";
 import { getTranscriptionEngine } from "./transcription-admin.ts";
 
 export * from "./meeting-transcription-target.ts";
@@ -22,28 +25,52 @@ export interface MeetingTranscriptionState extends MeetingTranscriptionTarget {
   latestRequest: JobRun | null;
   eligible: boolean;
   unavailableReason: string | null;
+  /** The source a new worker job will use when the Archive checks are known. */
+  plannedAudioSource: TranscriptionAudioSource | null;
 }
 
 /**
  * Whether a recording's last known Archive check left usable audio.
  * @param recording The meeting's video recording state.
+ * @param engine The engine new jobs will use.
  * @returns The reason it can't be attempted, or null if it can.
  */
 function audioUnavailableReason(
   recording: MeetingTranscriptionRecording,
+  engine: TranscriptionEngine,
 ): string | null {
+  if (engine === "worker") return null;
   const check = recording.captionCheck;
   if (!check) return null;
   if (check.outcome === "not_archived") {
-    return "No Internet Archive copy of this recording was found, so its captions and audio can't be checked.";
+    return "No Internet Archive copy of this recording was found. Choose a transcription worker to fetch its public YouTube audio directly.";
   }
   if (
     check.outcome === "no_captions" &&
     (!check.archiveItem || !check.audioFile)
   ) {
-    return "The Internet Archive has this recording, but no usable audio file was found for transcription.";
+    return "The Internet Archive has this recording, but no usable audio file was found. Choose a transcription worker to fetch its public YouTube audio directly.";
   }
   return null;
+}
+
+/**
+ * Names the audio source a known successful Archive check leaves for a new
+ * transcription. An unchecked or failed lookup may still find Archive audio.
+ * @param recording The meeting's video recording state.
+ * @param engine The engine new jobs will use.
+ * @returns The planned source, or null while it is unknown.
+ */
+function plannedAudioSource(
+  recording: MeetingTranscriptionRecording | null,
+  engine: TranscriptionEngine,
+): TranscriptionAudioSource | null {
+  const check = recording?.captionCheck;
+  if (!check || check.outcome === "failed") return null;
+  if (engine === "worker" && (!check.archiveItem || !check.audioFile)) {
+    return "youtube";
+  }
+  return "archive";
 }
 
 /**
@@ -79,7 +106,7 @@ function requestBlockedReason(
   ) {
     return null;
   }
-  return audioUnavailableReason(target.recording);
+  return audioUnavailableReason(target.recording, engine);
 }
 
 /**
@@ -117,5 +144,9 @@ export async function getMeetingTranscriptionState(
     latestRequest,
     eligible: unavailableReason === null,
     unavailableReason,
+    plannedAudioSource:
+      unavailableReason === null
+        ? plannedAudioSource(target.recording, engine)
+        : null,
   };
 }

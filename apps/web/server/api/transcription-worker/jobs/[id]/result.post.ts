@@ -51,8 +51,13 @@ export default defineEventHandler(
       { db },
       {
         youtubeId: id,
-        archiveItem: job.archiveItem,
-        audioFile: job.audioFile,
+        ...(job.audioSource === "archive"
+          ? {
+              audioSource: job.audioSource,
+              archiveItem: job.archiveItem,
+              audioFile: job.audioFile,
+            }
+          : { audioSource: job.audioSource }),
         engine: "worker",
         model: parsed.data.model,
         segments: parsed.data.segments,

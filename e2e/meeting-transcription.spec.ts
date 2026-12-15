@@ -11,6 +11,8 @@ const activeMeeting =
   "/meetings/meeting_01m9v650r0fwr88dhb0fvs70rg/e2e-transcription-active-2026-12-07";
 const noRecordingMeeting =
   "/meetings/meeting_01m9v650r0fhk8k8pdtpw9xzmw/e2e-no-recording-2026-12-06";
+const youtubeFallbackMeeting =
+  "/meetings/meeting_01m9v650r0fhq8k8pdtpw9xzmw/e2e-transcription-youtube-2026-12-05";
 const existingTranscriptMeeting =
   "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03";
 const availableApi =
@@ -62,6 +64,12 @@ test("an admin sees each meeting's transcript state", async ({ page }) => {
   );
   await expect(page.getByTestId("request-transcription")).toHaveCount(0);
 
+  await page.goto(youtubeFallbackMeeting);
+  await expect(page.getByTestId("transcription-unavailable")).toContainText(
+    "Choose a transcription worker",
+  );
+  await expect(page.getByTestId("request-transcription")).toHaveCount(0);
+
   await page.goto(existingTranscriptMeeting);
   await expect(page.getByTestId("transcript-exists")).toBeVisible();
   await expect(page.getByTestId("request-transcription")).toHaveCount(0);
@@ -109,6 +117,41 @@ test("an admin can retry a failed transcription", async ({ browser }) => {
     "Queued",
   );
   await expect(page.getByTestId("request-transcription")).toHaveCount(0);
+});
+
+test("an admin requests an unarchived YouTube recording from the worker engine", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const page = await openAdminPage(browser, adminState);
+  await page.request.put("/api/admin/transcription/engine", {
+    data: { engine: "worker" },
+  });
+  try {
+    await page.goto(youtubeFallbackMeeting);
+    await expect(page.getByTestId("request-transcription")).toHaveText(
+      "Transcribe recording",
+    );
+    await expect(
+      page.getByTestId("transcription-youtube-source"),
+    ).toContainText("public YouTube audio");
+    await page.getByTestId("request-transcription").click();
+    await expect(
+      page.getByTestId("latest-transcription-request"),
+    ).toContainText("Queued");
+    await expect(page.getByTestId("request-transcription")).toHaveCount(0);
+    expect(
+      (
+        await page.request.post(
+          "/api/admin/meetings/meeting_01m9v650r0fhq8k8pdtpw9xzmw/transcription",
+        )
+      ).status(),
+    ).toBe(409);
+  } finally {
+    await page.request.put("/api/admin/transcription/engine", {
+      data: { engine: "workers-ai" },
+    });
+  }
 });
 
 test("the meeting Admin controls meet WCAG 2.2 AA in both themes", async ({

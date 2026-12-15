@@ -6,7 +6,11 @@ import { sql } from "kysely";
 
 import { getMeta, type Db } from "./index.ts";
 import { setMeta } from "./notices.ts";
-import type { TranscriptionEngine, TranscriptionJobStatus } from "./schema.ts";
+import type {
+  TranscriptionAudioSource,
+  TranscriptionEngine,
+  TranscriptionJobStatus,
+} from "./schema.ts";
 
 /** Every engine, in the order the admin page lists them. */
 export const TRANSCRIPTION_ENGINES: readonly TranscriptionEngine[] = [
@@ -67,7 +71,7 @@ export async function requeueForEngine(
   engine: TranscriptionEngine,
   now: Date,
 ): Promise<number> {
-  const result = await db
+  const waiting = db
     .updateTable("transcription_job")
     .set({
       status: "queued",
@@ -82,15 +86,28 @@ export async function requeueForEngine(
       job_run_id: null,
     })
     .where("engine", "!=", engine)
-    .where("status", "in", ["queued", "done", "failed"])
-    .where("audio_seconds", ">", 0)
-    .executeTakeFirst();
+    .where("status", "in", ["queued", "done", "failed"]);
+  const result =
+    engine === "worker"
+      ? await waiting
+          .where((eb) =>
+            eb.or([
+              eb("audio_source", "=", "youtube"),
+              eb("audio_seconds", ">", 0),
+            ]),
+          )
+          .executeTakeFirst()
+      : await waiting
+          .where("audio_source", "=", "archive")
+          .where("audio_seconds", ">", 0)
+          .executeTakeFirst();
   return Number(result.numUpdatedRows);
 }
 
 /** One job, as the admin page lists it. */
 export interface TranscriptionJobRow {
   youtubeId: string;
+  audioSource: TranscriptionAudioSource;
   status: TranscriptionJobStatus;
   engine: TranscriptionEngine;
   model: string | null;
@@ -135,6 +152,7 @@ export async function getTranscriptionOverview(
     .leftJoin("transcription_worker as w", "w.id", "j.worker_id")
     .select([
       "j.youtube_id as youtubeId",
+      "j.audio_source as audioSource",
       "j.status",
       "j.engine",
       "j.model",

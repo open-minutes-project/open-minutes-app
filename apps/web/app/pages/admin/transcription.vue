@@ -24,7 +24,7 @@ const engines = [
     id: "worker",
     label: "A transcription worker, such as your own Mac",
     about:
-      "Jobs wait in a queue until a worker below asks for them. Nothing runs while no worker is on.",
+      "Jobs wait in a queue until a worker below asks for them. It prefers Internet Archive MP3s and can fetch a public YouTube recording directly when no MP3 exists. Update installed workers by rerunning setup.",
   },
 ] as const;
 
@@ -38,6 +38,7 @@ const message = ref("");
 const columns = [
   { key: "youtubeId", label: "Recording" },
   { key: "status", label: "Status" },
+  { key: "audioSource", label: "Audio" },
   { key: "engine", label: "Engine" },
   { key: "model", label: "Model" },
   { key: "when", label: "Last change" },
@@ -102,10 +103,11 @@ async function revoke(workerId: string): Promise<void> {
   />
   <PageHeading title="Transcription">
     <p>
-      Recordings are transcribed from their Internet Archive audio, including
-      recordings that already have captions. Choose what does it. Each
-      transcript records the model that made it, and redoing one adds a new
-      version, so the old text is kept.
+      Recordings are transcribed from their Internet Archive audio when there is
+      an MP3. An updated transcription worker can also fetch a public YouTube
+      recording directly when the Archive has no audio. Choose what does it.
+      Each transcript records the model and source URL, and redoing one adds a
+      new version, so the old text is kept.
     </p>
   </PageHeading>
   <p role="status" data-testid="transcription-status">{{ message }}</p>
@@ -141,7 +143,8 @@ async function revoke(workerId: string): Promise<void> {
   <h2>Transcription workers</h2>
   <p>
     A worker is a computer that asks this site for jobs, downloads the audio
-    from the Internet Archive, transcribes it, and sends back the text. It only
+    from the Internet Archive or, when no MP3 exists, from one public YouTube
+    video, transcribes it, and sends back the text. It keeps no media. It only
     makes outgoing requests, so it needs no open ports. On an Apple Silicon Mac
     with <code>uv</code> and <code>ffmpeg</code> installed, run this command
     from a checkout of this repository:
@@ -154,6 +157,12 @@ async function revoke(workerId: string): Promise<void> {
     the code shown by the command. It stores the worker credential in macOS
     Keychain and installs a background agent that starts when you log in. No
     script download, PLIST edit, file copy, or token copy is needed.
+  </p>
+  <p>
+    Already installed a worker? Pull the latest changes from this repository and
+    rerun the same setup command. It reuses the valid credential, installs the
+    YouTube audio support, and restarts the background worker. Pass the same
+    <code>--model</code> option if you chose a custom model.
   </p>
   <p>
     Use the same command with <code>status</code>, <code>logs --follow</code>,
@@ -220,6 +229,9 @@ async function revoke(workerId: string): Promise<void> {
     <template #cell-engine="{ row }">
       {{ engineLabels[row.engine]
       }}<template v-if="row.workerName"> ({{ row.workerName }})</template>
+    </template>
+    <template #cell-audioSource="{ row }">
+      {{ row.audioSource === "youtube" ? "YouTube" : "Internet Archive" }}
     </template>
     <template #cell-model="{ row }">{{ row.model ?? "" }}</template>
     <template #cell-when="{ row }">

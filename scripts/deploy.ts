@@ -11,7 +11,10 @@
  * 4. Creates the R2 buckets and queue the ingest Worker uses, if missing. This
  *    needs the token's "Workers R2 Storage: Edit" and "Queues: Edit"; if it
  *    fails, nothing new is deployed.
- * 5. Deploys the ingest Worker, then the web app. If the web Worker has no
+ * 5. Deploys the Workers in an order safe for a live upgrade: on an existing
+ *    deployment the new web API goes first, so the previous API never sees a
+ *    new audio-source job; on the first deploy ingest goes first because the
+ *    web app binds its service. If the web Worker has no
  *    `BETTER_AUTH_SECRET` yet (the first deploy), generates one and uploads
  *    it with the deploy. It is never printed or stored anywhere else;
  *    replacing it signs everyone out. If it has no Turnstile keys yet, finds
@@ -27,11 +30,13 @@ import { join } from "node:path";
 
 import { ensureTurnstile } from "./lib/turnstile.ts";
 import {
+  deploymentOrder,
   deployConfig,
   ensureResources,
   ingestDir,
   webHostnames,
   wrangler,
+  workerExists,
   writeDeployConfig,
 } from "./lib/wrangler.ts";
 
@@ -72,31 +77,44 @@ for (const db of databases) {
 
 ensureResources(ingestDir);
 writeDeployConfig(false, ingestDir);
-wrangler(["deploy", "--config", deployConfig], { cwd: ingestDir });
 
-const deployArgs = ["deploy", "--config", deployConfig];
-const secretsDir = mkdtempSync(join(tmpdir(), "deploy-secrets-"));
-try {
-  const existing = secretNames();
-  const secrets: Record<string, string> = {};
-  if (!existing.includes(AUTH_SECRET)) {
-    console.log(`Generating ${AUTH_SECRET} for the first deploy…`);
-    secrets[AUTH_SECRET] = randomBytes(32).toString("base64");
-  }
-  if (!existing.includes(TURNSTILE_SECRET)) {
-    const keys = await ensureTurnstile(webHostnames());
-    if (keys) {
-      secrets.TURNSTILE_SITE_KEY = keys.siteKey;
-      secrets[TURNSTILE_SECRET] = keys.secretKey;
+/**
+ * Deploys the web app with its required secrets.
+ * @returns Nothing.
+ */
+async function deployWeb(): Promise<void> {
+  const deployArgs = ["deploy", "--config", deployConfig];
+  const secretsDir = mkdtempSync(join(tmpdir(), "deploy-secrets-"));
+  try {
+    const existing = secretNames();
+    const secrets: Record<string, string> = {};
+    if (!existing.includes(AUTH_SECRET)) {
+      console.log(`Generating ${AUTH_SECRET} for the first deploy…`);
+      secrets[AUTH_SECRET] = randomBytes(32).toString("base64");
     }
+    if (!existing.includes(TURNSTILE_SECRET)) {
+      const keys = await ensureTurnstile(webHostnames());
+      if (keys) {
+        secrets.TURNSTILE_SITE_KEY = keys.siteKey;
+        secrets[TURNSTILE_SECRET] = keys.secretKey;
+      }
+    }
+    if (Object.keys(secrets).length > 0) {
+      const file = join(secretsDir, "secrets.json");
+      writeFileSync(file, JSON.stringify(secrets), { mode: 0o600 });
+      // Additive: secrets already on the Worker are kept.
+      deployArgs.push("--secrets-file", file);
+    }
+    wrangler(deployArgs);
+  } finally {
+    rmSync(secretsDir, { recursive: true, force: true });
   }
-  if (Object.keys(secrets).length > 0) {
-    const file = join(secretsDir, "secrets.json");
-    writeFileSync(file, JSON.stringify(secrets), { mode: 0o600 });
-    // Additive: secrets already on the Worker are kept.
-    deployArgs.push("--secrets-file", file);
-  }
-  wrangler(deployArgs);
-} finally {
-  rmSync(secretsDir, { recursive: true, force: true });
+}
+
+if (deploymentOrder(workerExists(ingestDir))[0] === "web") {
+  await deployWeb();
+  wrangler(["deploy", "--config", deployConfig], { cwd: ingestDir });
+} else {
+  wrangler(["deploy", "--config", deployConfig], { cwd: ingestDir });
+  await deployWeb();
 }

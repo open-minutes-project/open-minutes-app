@@ -58,6 +58,7 @@ export * from "./title-rules.ts";
 export * from "./transcription.ts";
 export * from "./transcription-admin.ts";
 export * from "./transcription-budget.ts";
+export * from "./transcription-claim.ts";
 export * from "./transcription-failure.ts";
 export * from "./transcription-queue.ts";
 export * from "./transcription-workers.ts";

@@ -133,6 +133,30 @@ on the Archive MP3 for meetings that still have none. For NCSD, import
 DistrictView's transcripts as a backfill and leave newer meetings without a
 transcript until one of the asks above is answered.
 
+## Update: local Mac worker exception
+
+Checked 2026-12-14 for issue #130. The cloud Worker decision above stands:
+Cloudflare Workers still do not fetch YouTube captions, call undocumented
+endpoints, or run yt-dlp. The automatic pipeline still prefers an Archive MP3
+and does not treat a YouTube page as audio a cloud Worker may download.
+
+An admin-enrolled Mac transcription worker is now a deliberate
+operator-controlled exception. When the local `worker` engine is selected and a
+public YouTube recording has no Archive MP3, an updated worker may fetch that
+one video with `yt-dlp` from the Mac's own network connection. The Archive
+remains preferred whenever it has an MP3. The worker accepts only a canonical
+single-video URL, disables playlist handling, ignores local `yt-dlp`
+configuration, supplies no cookies or account credentials, and refuses playlists
+and private or members-only content. Temporary audio and partial downloads are
+discarded after the job; only transcript text is stored.
+
+This accepts the practical risk that `yt-dlp` and YouTube's delivery can change,
+and the terms concern documented above remains a reason not to move the same
+fetching into the cloud pipeline. Each admin chooses whether to run a worker on
+their own computer. [ADR 0015](../adr/0015-local-worker-youtube-audio.md)
+records the decision, Archive preference, capability negotiation for older
+workers, and cleanup requirements.
+
 ## Open questions
 
 - Do the county's business meeting videos since 2023 have captions on YouTube

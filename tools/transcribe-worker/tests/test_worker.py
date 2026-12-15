@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import json
 import subprocess
+import sys
 import urllib.request
 from pathlib import Path
 from typing import Any
 
 import pytest
+from yt_dlp.options import parseOpts
 
 from omp_transcribe.site import LostJob, SiteClient, SiteError, WorkerIdentity, WorkerRevoked
 from omp_transcribe.worker import Engine, run_worker, words_to_lines
@@ -42,6 +45,15 @@ def test_site_client_uses_bearer_token_for_status_jobs_and_errors(
     assert all(request.get_header("Authorization") == "Bearer omtw_secret-token" for request in seen)
     assert seen[0].get_method() == "GET"
     assert seen[0].full_url == "https://openminutesproject.org/api/transcription-worker/status"
+    claim_bodies = [
+        json.loads(request.data)
+        for request in seen
+        if request.get_method() == "POST" and request.full_url.endswith("/jobs/claim")
+    ]
+    assert claim_bodies == [
+        {"capabilities": {"audioSources": ["archive", "youtube"]}},
+        {"capabilities": {"audioSources": ["archive", "youtube"]}},
+    ]
 
     def unauthorized(_request: urllib.request.Request, timeout: int) -> FakeResponse:
         raise http_error(401, "unauthorized", "revoked", "https://openminutesproject.org/api/transcription-worker/status")
@@ -144,6 +156,153 @@ def test_run_worker_runs_a_job_in_a_temporary_directory_and_keeps_awake(
     assert site.failures == []
     assert awake.terminated is True
     assert temp_paths and not temp_paths[0].exists() and not temp_paths[0].parent.exists()
+
+
+def test_run_worker_fetches_a_public_youtube_job_and_removes_its_media(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from omp_transcribe import worker as worker_module
+
+    temp_paths: list[Path] = []
+    fetched: list[tuple[str, Path]] = []
+
+    def fake_fetch(video_id: str, folder: Path) -> Path:
+        source = folder / "youtube.webm"
+        source.write_bytes(b"audio")
+        temp_paths.append(source)
+        fetched.append((video_id, folder))
+        return source
+
+    def fake_split(source: Path, folder: Path, _seconds: int) -> list[tuple[Path, float]]:
+        assert source.read_bytes() == b"audio"
+        chunk = folder / "chunk-0001.wav"
+        chunk.write_bytes(b"wav")
+        return [(chunk, 0.0)]
+
+    monkeypatch.setattr(worker_module, "fetch_youtube", fake_fetch)
+    monkeypatch.setattr(worker_module, "split_audio", fake_split)
+    monkeypatch.setattr(
+        worker_module,
+        "download",
+        lambda *_args: pytest.fail("YouTube jobs must not use the Archive downloader"),
+    )
+    site = FakeSite()
+    site.claims = [
+        {
+            "id": "dQw4w9WgXcQ",
+            "audioSource": "youtube",
+            "sourceUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "audioSeconds": 0,
+            "language": "en",
+        }
+    ]
+    logs: list[str] = []
+    code = run_worker(
+        site,  # type: ignore[arg-type]
+        Engine("test-echo"),
+        once=True,
+        log_fn=logs.append,
+    )
+
+    assert code == 0
+    assert [video_id for video_id, _ in fetched] == ["dQw4w9WgXcQ"]
+    assert site.results == [
+        (
+            "dQw4w9WgXcQ",
+            "test-echo",
+            [{"start": 0, "text": "Test transcript of chunk-0001.wav."}],
+        )
+    ]
+    assert temp_paths and not temp_paths[0].exists() and not temp_paths[0].parent.exists()
+    assert any("YouTube" in line and "0.0 h" not in line for line in logs)
+
+
+def test_run_worker_rejects_a_non_canonical_youtube_source_and_cleans_up(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from omp_transcribe import worker as worker_module
+
+    temp_paths: list[Path] = []
+
+    def fake_fetch(_video_id: str, folder: Path) -> Path:
+        partial = folder / "youtube.webm.part"
+        partial.write_bytes(b"partial")
+        temp_paths.append(partial)
+        raise RuntimeError("ERROR: Private video")
+
+    monkeypatch.setattr(worker_module, "fetch_youtube", fake_fetch)
+    site = FakeSite()
+    site.claims = [
+        {
+            "id": "dQw4w9WgXcQ",
+            "audioSource": "youtube",
+            "sourceUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123",
+            "audioSeconds": 0,
+        }
+    ]
+    run_worker(site, Engine("test-echo"), once=True, log_fn=lambda _line: None)  # type: ignore[arg-type]
+
+    assert site.failures == [
+        ("dQw4w9WgXcQ", "ValueError: The claimed YouTube source URL is not canonical")
+    ]
+
+    site.claims = [
+        {
+            "id": "dQw4w9WgXcQ",
+            "audioSource": "youtube",
+            "sourceUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "audioSeconds": 0,
+        }
+    ]
+    run_worker(site, Engine("test-echo"), once=True, log_fn=lambda _line: None)  # type: ignore[arg-type]
+    assert site.failures[-1] == (
+        "dQw4w9WgXcQ",
+        "RuntimeError: ERROR: Private video",
+    )
+    assert temp_paths and not temp_paths[0].exists() and not temp_paths[0].parent.exists()
+
+
+def test_fetch_youtube_uses_only_one_canonical_public_video(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    from omp_transcribe.worker import fetch_youtube
+
+    calls: list[tuple[list[str], dict[str, object]]] = []
+
+    def fake_run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append((command, _kwargs))
+        output = Path(command[command.index("--output") + 1].replace("%(ext)s", "webm"))
+        output.write_bytes(b"audio")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    source = fetch_youtube("dQw4w9WgXcQ", tmp_path)
+    assert source.read_bytes() == b"audio"
+    command, options = calls[0]
+    assert command[:3] == [sys.executable, "-m", "yt_dlp"]
+    assert "--ignore-config" in command
+    assert "--no-playlist" in command
+    assert "--fail" not in command
+    assert "--no-progress" in command
+    assert command[-1] == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    assert options.get("shell") is None
+    parseOpts(command[3:-1])
+
+    for value in (
+        "not-an-id",
+        "dQw4w9WgXcQ&list=PL123",
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    ):
+        with pytest.raises(ValueError):
+            fetch_youtube(value, tmp_path)
+
+    def members_only(_command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess([], 1, "", "ERROR: Members-only content")
+
+    monkeypatch.setattr(subprocess, "run", members_only)
+    with pytest.raises(RuntimeError, match="Members-only"):
+        fetch_youtube("dQw4w9WgXcQ", tmp_path)
 
 
 def test_revoked_worker_logs_clearly_and_exits_cleanly() -> None:

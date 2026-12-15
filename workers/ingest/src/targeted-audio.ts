@@ -7,6 +7,7 @@ import { readAudioInfo } from "./whisper.ts";
 
 /** Checked Archive audio and its length, ready for an engine. */
 export interface TargetAudio {
+  audioSource: "archive";
   archiveItem: string;
   audioFile: string;
   bytes: number;
@@ -76,6 +77,7 @@ export async function readTargetAudio(
     return {
       ok: true,
       audio: {
+        audioSource: "archive",
         archiveItem: check.archive_item,
         audioFile: check.audio_file,
         ...info,

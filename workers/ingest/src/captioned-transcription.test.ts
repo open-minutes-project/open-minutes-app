@@ -98,6 +98,7 @@ async function saveWorkerTranscript(): ReturnType<
     { db, now: () => now },
     {
       youtubeId,
+      audioSource: "archive",
       archiveItem: item,
       audioFile: mp3,
       engine: "worker",

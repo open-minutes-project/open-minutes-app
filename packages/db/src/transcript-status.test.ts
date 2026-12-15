@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
   newTypeId,
   search,
+  setTranscriptionEngine,
   transcriptStatus,
   type Db,
   type TranscriptOrigin,
@@ -167,9 +168,36 @@ describe("transcriptStatus with a recording", () => {
     await addCaptionCheck("status-gone", null);
     expect(await statusOf(archived)).toBe("unavailable");
 
+    await setTranscriptionEngine(db, "worker");
+    expect(await statusOf(archived)).toBe("waiting");
+
     const elsewhere = await addMeeting();
     await addArtifact(elsewhere, "video");
     expect(await statusOf(elsewhere)).toBe("unavailable");
+    await setTranscriptionEngine(db, "workers-ai");
+  });
+});
+
+describe("transcriptStatus for queued worker jobs", () => {
+  test("keeps a queued YouTube job waiting for its worker", async () => {
+    const id = await addMeeting();
+    await addArtifact(id, "video", { youtubeId: "dQw4w9WgXcQ" });
+    await addCaptionCheck("dQw4w9WgXcQ", null);
+    await db
+      .insertInto("transcription_job")
+      .values({
+        youtube_id: "dQw4w9WgXcQ",
+        workflow_id: "",
+        status: "queued",
+        engine: "worker",
+        audio_source: "youtube",
+        archive_item: null,
+        audio_file: null,
+        audio_seconds: 0,
+        started_at: now,
+      })
+      .execute();
+    expect(await statusOf(id)).toBe("waiting");
   });
 });
 

@@ -1,13 +1,28 @@
 import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
+import type { TranscriptionAudioSource } from "./schema.ts";
 
 /** A recording with Archive audio that may need speech-to-text. */
-export interface TranscriptionCandidate {
+export interface ArchiveTranscriptionCandidate {
   youtubeId: string;
+  audioSource: "archive";
   archiveItem: string;
   audioFile: string;
 }
+
+/** A recording a worker must fetch directly from public YouTube. */
+export interface YouTubeTranscriptionCandidate {
+  youtubeId: string;
+  audioSource: "youtube";
+  archiveItem: null;
+  audioFile: null;
+}
+
+/** A recording that may need speech-to-text. */
+export type TranscriptionCandidate =
+  | ArchiveTranscriptionCandidate
+  | YouTubeTranscriptionCandidate;
 
 /** Days before a failed job is tried again. */
 const RETRY_FAILED_DAYS = 7;
@@ -51,6 +66,7 @@ function noBlockingTranscript(includeCaptions: boolean) {
  * @param options.retryBefore Failed jobs older than this may run again.
  * @param options.limit The most recordings to return.
  * @param options.includeCaptions Whether captioned recordings qualify.
+ * @param options.includeYouTube Whether recordings without Archive audio qualify.
  * @returns The query, ready to execute.
  */
 function candidateQuery(
@@ -59,10 +75,16 @@ function candidateQuery(
     retryBefore: string;
     limit: number;
     includeCaptions: boolean;
+    includeYouTube: boolean;
   },
 ) {
   const videoId = sql<string>`json_extract(a.extras, '$.youtubeId')`;
-  return db
+  const outcomes = options.includeYouTube
+    ? (["no_captions", "captions", "not_archived"] as const)
+    : options.includeCaptions
+      ? (["no_captions", "captions"] as const)
+      : (["no_captions"] as const);
+  let query = db
     .selectFrom("caption_check as c")
     .innerJoin("artifact as a", (join) =>
       join.on(videoId, "=", sql.ref("c.youtube_id")),
@@ -71,24 +93,27 @@ function candidateQuery(
     .leftJoin("transcription_job as j", "j.youtube_id", "c.youtube_id")
     .select([
       "c.youtube_id as youtubeId",
+      sql<TranscriptionAudioSource>`CASE
+        WHEN c.archive_item IS NOT NULL AND c.audio_file IS NOT NULL THEN 'archive'
+        ELSE 'youtube'
+      END`.as("audioSource"),
       "c.archive_item as archiveItem",
       "c.audio_file as audioFile",
     ])
     .select(({ fn }) => fn.max("m.start_at").as("latest"))
     .where("a.type", "=", "video")
-    .where((eb) =>
-      options.includeCaptions
-        ? eb("c.outcome", "in", ["no_captions", "captions"])
-        : eb("c.outcome", "=", "no_captions"),
-    )
-    .where("c.archive_item", "is not", null)
-    .where("c.audio_file", "is not", null)
+    .where("c.outcome", "in", outcomes)
     .where(jobEligible(options.retryBefore))
-    .where(noBlockingTranscript(options.includeCaptions))
+    .where(noBlockingTranscript(options.includeCaptions));
+  if (!options.includeYouTube) {
+    query = query
+      .where("c.archive_item", "is not", null)
+      .where("c.audio_file", "is not", null);
+  }
+  return query
     .groupBy("c.youtube_id")
     .orderBy("latest", "desc")
-    .limit(options.limit)
-    .$narrowType<{ archiveItem: string; audioFile: string }>();
+    .limit(options.limit);
 }
 
 /**
@@ -103,6 +128,8 @@ function candidateQuery(
  * @param options.limit The most to return.
  * @param options.includeCaptions Whether automatic captions should still leave
  *   the recording eligible for speech-to-text.
+ * @param options.includeYouTube Whether recordings without Archive audio may
+ *   use public YouTube audio. Only transcription-worker jobs may do this.
  * @returns The recordings.
  */
 export async function listTranscriptionCandidates(
@@ -111,14 +138,49 @@ export async function listTranscriptionCandidates(
     now: Date;
     limit: number;
     includeCaptions?: boolean;
+    includeYouTube: true;
+  },
+): Promise<TranscriptionCandidate[]>;
+export async function listTranscriptionCandidates(
+  db: Db,
+  options: {
+    now: Date;
+    limit: number;
+    includeCaptions?: boolean;
+    includeYouTube?: false;
+  },
+): Promise<ArchiveTranscriptionCandidate[]>;
+export async function listTranscriptionCandidates(
+  db: Db,
+  options: {
+    now: Date;
+    limit: number;
+    includeCaptions?: boolean;
+    includeYouTube?: boolean;
   },
 ): Promise<TranscriptionCandidate[]> {
   const retryBefore = new Date(
     options.now.getTime() - RETRY_FAILED_DAYS * 86_400_000,
   ).toISOString();
-  return await candidateQuery(db, {
+  const rows = await candidateQuery(db, {
     retryBefore,
     limit: options.limit,
     includeCaptions: Boolean(options.includeCaptions),
+    includeYouTube: Boolean(options.includeYouTube),
   }).execute();
+  return rows.map((row) =>
+    row.audioSource === "archive"
+      ? {
+          youtubeId: row.youtubeId,
+          audioSource: "archive" as const,
+          archiveItem: row.archiveItem ?? "",
+          audioFile: row.audioFile ?? "",
+        }
+      : {
+          youtubeId: row.youtubeId,
+          audioSource: "youtube" as const,
+          archiveItem: null,
+          audioFile: null,
+        },
+  );
 }
