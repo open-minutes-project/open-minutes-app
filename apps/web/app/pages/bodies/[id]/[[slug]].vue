@@ -192,8 +192,7 @@ function nameSpan(name: {
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Places', to: '/jurisdictions' },
-        { label: body.jurisdiction.name, to: body.jurisdiction.path },
+        { label: 'Bodies', to: '/bodies' },
         { label: body.name },
       ]"
     />

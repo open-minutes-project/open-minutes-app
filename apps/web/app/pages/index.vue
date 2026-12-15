@@ -27,9 +27,9 @@ const examples = [
 
 const tasks = [
   {
-    to: "/jurisdictions",
-    title: "Browse places",
-    text: "Cities, counties and districts, the boards that govern them, and every meeting found for each.",
+    to: "/bodies",
+    title: "Browse public bodies",
+    text: "City councils, county boards, school boards and commissions, with the meetings and records found for each.",
   },
   {
     to: "/search",

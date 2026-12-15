@@ -6,6 +6,8 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 const pages = [
   "/",
+  "/bodies",
+  "/bodies?q=ZZ+E2E&dissolved=1&page=2",
   "/jurisdictions",
   "/jurisdictions/jurisdiction_01m9nvzyrmf25txmqrqmgdywqe/clackamas-county",
   "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
@@ -44,15 +46,24 @@ test("tables become one card per row, each cell labelled", async ({ page }) => {
   expect(label).toBe('"Type"');
 });
 
+test("the body directory uses cards on a phone", async ({ page }) => {
+  await page.goto("/bodies");
+  const table = page.getByRole("table", { name: "All public bodies" });
+  await expect(table.getByRole("columnheader").first()).not.toBeInViewport();
+  const label = await table
+    .getByRole("cell")
+    .first()
+    .evaluate((cell) => getComputedStyle(cell, "::before").content);
+  expect(label).toBe('"Type"');
+});
+
 test("breadcrumbs show one link back up", async ({ page }) => {
   await page.goto(
     "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
   );
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
   await expect(crumbs.getByRole("link")).toHaveCount(1);
-  await expect(crumbs.getByRole("link")).toHaveText(
-    "Housing Authority of Clackamas County",
-  );
+  await expect(crumbs.getByRole("link")).toHaveText("Bodies");
 });
 
 test("a meeting's sections stay in reach while reading", async ({ page }) => {

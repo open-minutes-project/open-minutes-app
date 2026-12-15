@@ -41,7 +41,13 @@ const sharedCookies = new Set([themeCookie]);
 const pageSections = new Set(["jurisdictions", "bodies", "meetings", "people"]);
 
 /** Single public pages. */
-const pagePaths = new Set(["/", "/jurisdictions", "/search", "/design-system"]);
+const pagePaths = new Set([
+  "/",
+  "/jurisdictions",
+  "/bodies",
+  "/search",
+  "/design-system",
+]);
 
 /** Files for crawlers. */
 const dataPaths = new Set(["/robots.txt", "/sitemap.xml"]);
