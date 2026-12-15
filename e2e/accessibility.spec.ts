@@ -23,6 +23,10 @@ const pages = [
     path: "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
   },
   {
+    name: "sole-body place body",
+    path: "/bodies/body_01m9nvzyrnf25txmvrys5agerp/school-board",
+  },
+  {
     name: "body coverage",
     path: "/bodies/body_01m9nvzyrnf25txmsjrdjbrec4/coverage",
   },

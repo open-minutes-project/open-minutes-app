@@ -64,11 +64,17 @@ test("the directory distinguishes similarly named bodies by type and place", asy
     page.getByRole("heading", { level: 1, name: "Public bodies" }),
   ).toBeVisible();
   const table = page.getByRole("table", { name: "Matching public bodies" });
-  await expect(table.getByRole("rowheader")).toHaveText([
+  await expect(table.getByRole("rowheader").getByRole("link")).toHaveText([
     "City Council",
     "Planning Commission",
-    "Urban Renewal Agency Board",
+    "Happy Valley Urban Renewal Agency",
   ]);
+  const renewal = table.getByRole("row", {
+    name: /Happy Valley Urban Renewal Agency/u,
+  });
+  await expect(renewal.getByRole("rowheader")).toContainText(
+    "Urban Renewal Agency Board",
+  );
 
   const city = table.getByRole("row", { name: /City Council/u });
   await expect(
@@ -112,6 +118,7 @@ test("the public body API returns one bounded page with canonical links", async 
     rows: {
       name: string;
       path: string;
+      isSoleBody: boolean;
       jurisdiction: { name: string; path: string };
     }[];
   };
@@ -121,6 +128,7 @@ test("the public body API returns one bounded page with canonical links", async 
     "Planning Commission",
     "Urban Renewal Agency Board",
   ]);
+  expect(body.rows.map((row) => row.isSoleBody)).toEqual([false, false, true]);
   expect(body.rows[0]).toMatchObject({
     path: "/bodies/body_01m9nvzyrnf25txmv53yycr8b6/city-council",
     jurisdiction: {

@@ -3,6 +3,7 @@
  * subcommittees, other names, lifecycle links and legal basis.
  */
 import { profileFor } from "@pma/legal";
+import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
 import type {
@@ -40,6 +41,8 @@ export interface BodyDetail {
   url: string | null;
   foundingDate: string | null;
   dissolutionDate: string | null;
+  /** Whether this is the only current body in its place. */
+  isSoleBody: boolean;
   jurisdiction: BodyRef;
   parent: BodyRef | null;
   subcommittees: BodyRef[];
@@ -108,6 +111,12 @@ async function loadBodyRow(db: Db, id: string) {
       "j.name as jurisdictionName",
       "j.division_id as divisionId",
       "j.time_zone as timeZone",
+      sql<number>`(
+        SELECT COUNT(*)
+        FROM body AS active_body
+        WHERE active_body.jurisdiction_id = b.jurisdiction_id
+          AND active_body.dissolution_date IS NULL
+      )`.as("activeBodyCount"),
       "p.id as parentId",
       "p.name as parentName",
     ])
@@ -231,6 +240,7 @@ export async function getBody(
     divisionId,
     parentId,
     parentName,
+    activeBodyCount,
     ...body
   } = row;
   const [subcommittees, otherNames, relations, legalBasis] = await Promise.all([
@@ -255,6 +265,7 @@ export async function getBody(
     loadLegalBasis(db, id),
   ]);
   return Object.assign(body, {
+    isSoleBody: body.dissolutionDate === null && Number(activeBodyCount) === 1,
     jurisdiction: { id: jurisdictionId, name: jurisdictionName },
     parent: parentId && parentName ? { id: parentId, name: parentName } : null,
     subcommittees,

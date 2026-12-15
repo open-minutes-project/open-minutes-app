@@ -11,6 +11,7 @@ const pages = [
   "/jurisdictions",
   "/jurisdictions/jurisdiction_01m9nvzyrmf25txmqrqmgdywqe/clackamas-county",
   "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
+  "/bodies/body_01m9nvzyrnf25txmvrys5agerp/school-board",
   "/bodies/body_01m9nvzyrnf25txmsjrdjbrec4/coverage",
   "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03",
   "/people/person_01m9nxjx1re7grhsn2rqs12h3f/craig-roberts",

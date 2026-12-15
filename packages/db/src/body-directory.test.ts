@@ -129,6 +129,7 @@ test("orders bodies by current name and returns only displayed fields", async ()
     name: "Alpha Board",
     classification: "board",
     dissolutionDate: null,
+    isSoleBody: false,
     jurisdiction: {
       id: expect.any(String),
       name: "Ordering Place",
@@ -139,6 +140,7 @@ test("orders bodies by current name and returns only displayed fields", async ()
     "classification",
     "dissolutionDate",
     "id",
+    "isSoleBody",
     "jurisdiction",
     "name",
     "parent",

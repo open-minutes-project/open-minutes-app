@@ -23,6 +23,8 @@ export interface BodyDirectoryRow {
   name: string;
   classification: BodyClassification;
   dissolutionDate: string | null;
+  /** Whether this is the only current body in its place. */
+  isSoleBody: boolean;
   jurisdiction: { id: string; name: string };
   parent: { id: string; name: string } | null;
 }
@@ -42,6 +44,7 @@ interface BodyDirectoryQueryRow {
   dissolutionDate: string | null;
   jurisdictionId: string;
   jurisdictionName: string;
+  activeBodyCount: number;
   parentId: string | null;
   parentName: string | null;
 }
@@ -90,6 +93,8 @@ function toBodyDirectoryRow(row: BodyDirectoryQueryRow): BodyDirectoryRow {
     name: row.name,
     classification: row.classification,
     dissolutionDate: row.dissolutionDate,
+    isSoleBody:
+      row.dissolutionDate === null && Number(row.activeBodyCount) === 1,
     jurisdiction: {
       id: row.jurisdictionId,
       name: row.jurisdictionName,
@@ -127,6 +132,12 @@ export async function listBodyDirectory(
         "b.dissolution_date as dissolutionDate",
         "j.id as jurisdictionId",
         "j.name as jurisdictionName",
+        sql<number>`(
+          SELECT COUNT(*)
+          FROM body AS active_body
+          WHERE active_body.jurisdiction_id = b.jurisdiction_id
+            AND active_body.dissolution_date IS NULL
+        )`.as("activeBodyCount"),
         "p.id as parentId",
         "p.name as parentName",
       ])

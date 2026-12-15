@@ -4,6 +4,7 @@ type DirectoryRow = {
   name: string;
   classification: string;
   dissolutionDate: string | null;
+  isSoleBody: boolean;
   path: string;
   jurisdiction: { id: string; name: string; path: string };
   parent: { id: string; name: string; path: string } | null;
@@ -140,7 +141,12 @@ function pageLink(target: number) {
     row-header="name"
   >
     <template #cell-name="{ row }">
-      <NuxtLink :to="row.path">{{ row.name }}</NuxtLink>
+      <NuxtLink :to="row.path">{{
+        row.isSoleBody ? row.jurisdiction.name : row.name
+      }}</NuxtLink>
+      <span v-if="row.isSoleBody" class="text-muted directory__official-name">{{
+        row.name
+      }}</span>
       <template v-if="row.dissolutionDate">
         {{ " " }}<AppTag>Dissolved</AppTag>
       </template>
@@ -246,6 +252,14 @@ function pageLink(target: number) {
 
 .directory__count {
   font-size: var(--text-sm);
+}
+
+.directory__official-name {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .empty-state {
