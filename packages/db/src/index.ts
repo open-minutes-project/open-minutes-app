@@ -6,6 +6,7 @@ import type { Database } from "./schema.ts";
 
 export type * from "./schema.ts";
 export * from "./bodies.ts";
+export * from "./body-directory.ts";
 export * from "./accounts.ts";
 export * from "./admin-jobs.ts";
 export * from "./artifacts.ts";
@@ -13,6 +14,7 @@ export * from "./audit.ts";
 export * from "./body-detail.ts";
 export * from "./body-edits.ts";
 export * from "./body-parents.ts";
+export * from "./body-sole.ts";
 export * from "./contributed-records.ts";
 export * from "./coverage.ts";
 export * from "./coverage-assess.ts";

@@ -57,6 +57,17 @@ test("a meeting page describes itself for search and link previews", async ({
   });
 });
 
+test("the public body directory has its own search description", async ({
+  page,
+}) => {
+  await page.goto("/bodies");
+  const description = await page
+    .locator('meta[name="description"]')
+    .getAttribute("content");
+  expect(description).toMatch(/Browse every public body/u);
+  expect(await page.title()).toBe("Public bodies | Open Minutes Project");
+});
+
 test("private pages ask not to be indexed", async ({ request }) => {
   const response = await request.get("/sign-in");
   expect(response.headers()["x-robots-tag"]).toBe("noindex");

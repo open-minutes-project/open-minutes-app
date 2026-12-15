@@ -57,6 +57,7 @@ const pages = [
   "/",
   "/search",
   "/jurisdictions",
+  "/bodies",
   "/jurisdictions/7/happy-valley",
   "/bodies/3/city-council",
   "/bodies/3/coverage",
@@ -67,6 +68,7 @@ const pages = [
 
 const data = [
   "/api/site",
+  "/api/bodies",
   "/api/meetings/9",
   "/api/bodies/3/meetings",
   "/api/search/bodies",

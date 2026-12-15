@@ -4,6 +4,7 @@
  */
 import { profileFor } from "@pma/legal";
 
+import { activeBodyCountInPlace, isSoleActiveBody } from "./body-sole.ts";
 import type { Db } from "./index.ts";
 import type {
   BodyClassification,
@@ -40,6 +41,8 @@ export interface BodyDetail {
   url: string | null;
   foundingDate: string | null;
   dissolutionDate: string | null;
+  /** Whether this is the only current body in its place. */
+  isSoleBody: boolean;
   jurisdiction: BodyRef;
   parent: BodyRef | null;
   subcommittees: BodyRef[];
@@ -108,6 +111,7 @@ async function loadBodyRow(db: Db, id: string) {
       "j.name as jurisdictionName",
       "j.division_id as divisionId",
       "j.time_zone as timeZone",
+      activeBodyCountInPlace().as("activeBodyCount"),
       "p.id as parentId",
       "p.name as parentName",
     ])
@@ -231,6 +235,7 @@ export async function getBody(
     divisionId,
     parentId,
     parentName,
+    activeBodyCount,
     ...body
   } = row;
   const [subcommittees, otherNames, relations, legalBasis] = await Promise.all([
@@ -255,6 +260,7 @@ export async function getBody(
     loadLegalBasis(db, id),
   ]);
   return Object.assign(body, {
+    isSoleBody: isSoleActiveBody(body.dissolutionDate, activeBodyCount),
     jurisdiction: { id: jurisdictionId, name: jurisdictionName },
     parent: parentId && parentName ? { id: parentId, name: parentName } : null,
     subcommittees,

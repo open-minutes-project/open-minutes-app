@@ -107,28 +107,6 @@ const filtered = computed(() => Boolean(find.value || kind.value));
 </template>
 
 <style scoped>
-.finder {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: flex-end;
-  margin-bottom: var(--space-3);
-}
-
-.finder__field {
-  display: flex;
-  flex: 1 1 14rem;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-weight: 700;
-}
-
-.finder__field select,
-.finder__field input {
-  width: 100%;
-  font-weight: 400;
-}
-
 .finder__count {
   font-size: var(--text-sm);
 }

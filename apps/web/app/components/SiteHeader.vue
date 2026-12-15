@@ -5,7 +5,7 @@ const route = useRoute();
 const { viewer, can } = useViewer();
 
 const links = computed(() => [
-  { label: "Places", to: "/jurisdictions", sections: ["/jurisdictions"] },
+  { label: "Bodies", to: "/bodies", sections: ["/bodies"] },
   { label: "Search", to: "/search", sections: ["/search"] },
   ...(can("review")
     ? [

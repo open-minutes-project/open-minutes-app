@@ -12,6 +12,21 @@ test("home page renders the site name read from D1", async ({ page }) => {
   );
 });
 
+test("the first browsing task opens the public body directory", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const tasks = page.locator(".tasks .task__link");
+  await expect(tasks).toHaveText([
+    "Browse public bodies",
+    "Search the records",
+  ]);
+  await expect(tasks.first()).toHaveAttribute("href", "/bodies");
+  await expect(page.getByRole("link", { name: "Browse places" })).toHaveCount(
+    0,
+  );
+});
+
 test("pages name openminutesproject.org as canonical", async ({ page }) => {
   await page.goto("/search");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
