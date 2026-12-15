@@ -193,15 +193,6 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   no_recording:
     "No recording of this meeting has been found, so there's no transcript yet.",
 };
-
-/**
- * Whether a transcript was made from audio rather than a caption file.
- * @param url Where it was retrieved from.
- * @returns True for an audio file.
- */
-function fromAudio(url: string): boolean {
-  return /\.(?:mp3|m4a|mp4|wav|ogg)$/u.test(new URL(url).pathname);
-}
 </script>
 
 <template>
@@ -282,7 +273,7 @@ function fromAudio(url: string): boolean {
           >, so expect mistakes. The minutes are the official record.
         </template>
         <a :href="t.sourceUrl" rel="external noopener">{{
-          fromAudio(t.sourceUrl)
+          isTranscriptAudioSource(t.sourceUrl)
             ? "Audio it was transcribed from"
             : "Caption file"
         }}</a

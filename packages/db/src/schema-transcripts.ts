@@ -1,6 +1,6 @@
 /**
- * Kysely table types for transcripts (migrations 0012, 0016, 0017 and 20261214080334). Part of `schema.ts`,
- * split for length.
+ * Kysely table types for transcripts (migrations 0012, 0016, 0017,
+ * 20261214080334 and 20261215004857). Part of `schema.ts`, split for length.
  */
 import type { Generated } from "kysely";
 
@@ -38,15 +38,19 @@ export type TranscriptionJobStatus = "queued" | "running" | "done" | "failed";
  */
 export type TranscriptionEngine = "workers-ai" | "cohere-api" | "worker";
 
-/** One recording sent for transcription (migrations 0016, 20261214080334). */
+/** Where a transcription worker downloads the audio for a job. */
+export type TranscriptionAudioSource = "archive" | "youtube";
+
+/** One recording sent for transcription. */
 export interface TranscriptionJobTable {
   youtube_id: string;
   workflow_id: string;
   status: TranscriptionJobStatus;
   engine: Generated<TranscriptionEngine>;
+  audio_source: Generated<TranscriptionAudioSource>;
   model: Generated<string | null>;
-  archive_item: string;
-  audio_file: string;
+  archive_item: string | null;
+  audio_file: string | null;
   audio_seconds: number;
   started_at: string;
   finished_at: string | null;

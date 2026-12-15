@@ -4,42 +4,35 @@
  * usable Archive audio and the chosen engine can run it.
  */
 import {
-  budgetStop,
   getMeetingTranscriptionTarget,
   getTranscriptionEngine,
-  getTranscriptionUsage,
-  queueTranscriptionJob,
   recordCaptionCheck,
-  startTranscriptionJob,
   transcriptBlocksSpeechToText,
   type CaptionCheckTable,
-  type Db,
   type MeetingTranscriptionRecording,
+  type MeetingTranscriptionTarget,
   type TranscriptionEngine,
-  type TranscriptionLimits,
 } from "@pma/db";
 import type { PluginFetch } from "@pma/source-sdk";
 
 import { checkRecording } from "./captions.ts";
-import { readTargetAudio, type TargetAudio } from "./targeted-audio.ts";
+import { readTargetAudio } from "./targeted-audio.ts";
+import {
+  startEngine,
+  type EngineAudio,
+  type TargetedEngineDeps,
+} from "./targeted-engines.ts";
 import {
   failed,
   type FailedOutcome,
   type TargetedTranscriptionOutcome,
 } from "./targeted-outcome.ts";
-import type { TranscribeParams } from "./whisper.ts";
 
 export type { TargetedTranscriptionOutcome } from "./targeted-outcome.ts";
 
 /** What targeted transcription runs against. */
-export interface TargetedTranscriptionDeps {
-  db: Db;
+export interface TargetedTranscriptionDeps extends TargetedEngineDeps {
   fetch: PluginFetch;
-  limits: TranscriptionLimits;
-  /** Whether Cohere's API key is set. */
-  cohereReady?: boolean;
-  /** Starts the transcription Workflow; returns its instance ID. */
-  start: (params: TranscribeParams) => Promise<string>;
   now?: () => Date;
 }
 
@@ -132,95 +125,88 @@ function existingJobOutcome(
   return null;
 }
 
+/** A meeting with a recording that can proceed to a fresh Archive check. */
+type ReadyTarget = MeetingTranscriptionTarget & {
+  recording: MeetingTranscriptionRecording;
+};
+
 /**
- * Starts a Workflow engine for one recording and records its running job.
- * @param deps The database and Workflow starter.
- * @param recording The meeting's video artifact.
- * @param audio The Archive audio details.
- * @param engine The Workflow engine.
- * @param jobRunId The durable job run carrying the request.
- * @param now The current time.
- * @returns The running outcome.
+ * Checks transcript and recording gates before doing any network work.
+ * @param target The loaded meeting target.
+ * @param engine The selected engine.
+ * @returns The runnable target, or the terminal reason it cannot run.
  */
-async function startWorkflow(
-  deps: TargetedTranscriptionDeps,
-  recording: MeetingTranscriptionRecording,
-  audio: TargetAudio,
-  engine: "workers-ai" | "cohere-api",
-  jobRunId: string,
-  now: Date,
-): Promise<TargetedTranscriptionOutcome> {
-  const params: TranscribeParams = {
-    youtubeId: recording.youtubeId,
-    archiveItem: audio.archiveItem,
-    audioFile: audio.audioFile,
-    bytes: audio.bytes,
-    seconds: audio.seconds,
-    engine,
-    jobRunId,
-  };
-  const workflowId = await deps.start(params);
-  await startTranscriptionJob(deps.db, {
-    youtube_id: recording.youtubeId,
-    workflow_id: workflowId,
-    archive_item: audio.archiveItem,
-    audio_file: audio.audioFile,
-    audio_seconds: Math.ceil(audio.seconds),
-    started_at: now.toISOString(),
-    engine,
-    jobRunId,
-  });
-  return { status: "running", summary: { outcome: "started", engine } };
+function readyTarget(
+  target: MeetingTranscriptionTarget,
+  engine: TranscriptionEngine,
+):
+  | { ok: true; target: ReadyTarget }
+  | { ok: false; outcome: TargetedTranscriptionOutcome } {
+  if (
+    target.existingTranscript &&
+    transcriptBlocksSpeechToText(target.existingTranscript, engine)
+  ) {
+    return {
+      ok: false,
+      outcome: {
+        status: "succeeded",
+        summary: {
+          outcome: "already_transcribed",
+          transcript: target.existingTranscript.origin,
+        },
+      },
+    };
+  }
+  if (!target.recording) {
+    return {
+      ok: false,
+      outcome: failed(
+        target.hasUnsupportedRecording
+          ? "This recording isn't hosted on YouTube, so the caption and transcription pipeline can't process it."
+          : "No recording of this meeting was found.",
+        "recording",
+      ),
+    };
+  }
+  return { ok: true, target: { ...target, recording: target.recording } };
 }
 
 /**
- * Starts or queues the chosen transcription engine for one recording.
- * @param deps The database, budget, engine and Workflow starter.
+ * Chooses and queues the worker's Archive or YouTube audio after a fresh check.
+ * @param deps The database, fetch and clock.
  * @param recording The meeting's video artifact.
- * @param audio The Archive audio details.
+ * @param check The fresh Archive lookup.
  * @param jobRunId The durable job run carrying the request.
  * @param now The current time.
- * @param engine The selected transcription engine.
- * @returns Whether an engine now owns the work, or a readable failure.
+ * @returns The queued outcome or a readable failure.
  */
-async function startEngine(
+async function workerOutcome(
   deps: TargetedTranscriptionDeps,
   recording: MeetingTranscriptionRecording,
-  audio: TargetAudio,
+  check: CaptionCheckTable,
   jobRunId: string,
   now: Date,
-  engine: TranscriptionEngine,
 ): Promise<TargetedTranscriptionOutcome> {
-  if (engine === "worker") {
-    const recordingJob = {
-      youtubeId: recording.youtubeId,
-      archiveItem: audio.archiveItem,
-      audioFile: audio.audioFile,
-      audioSeconds: audio.seconds,
-    };
-    await queueTranscriptionJob(deps.db, recordingJob, "worker", now, jobRunId);
-    return {
-      status: "running",
-      summary: { outcome: "queued_for_worker", engine },
-    };
+  if (check.outcome === "failed") {
+    return failed(
+      "Couldn't check whether the Internet Archive has this recording. Try again.",
+      "captions",
+    );
   }
-  if (engine === "cohere-api" && !deps.cohereReady) {
-    return failed("COHERE_API_KEY isn't set on the ingest Worker.", "engine", {
-      engine,
-    });
+  if (!check.archive_item || !check.audio_file) {
+    const youtube: EngineAudio = { audioSource: "youtube" };
+    return await startEngine(deps, recording, youtube, jobRunId, now, "worker");
   }
-  if (engine === "workers-ai") {
-    const used = await getTranscriptionUsage(deps.db, now);
-    const paused = budgetStop(used, deps.limits, audio.seconds);
-    if (paused) {
-      return {
-        status: "failed",
-        error: paused,
-        summary: { outcome: "budget_stopped", paused, engine },
-      };
-    }
-  }
-  return await startWorkflow(deps, recording, audio, engine, jobRunId, now);
+  const audio = await readTargetAudio(deps.fetch, check);
+  if (!audio.ok) return audio.failure;
+  return await startEngine(
+    deps,
+    recording,
+    audio.audio,
+    jobRunId,
+    now,
+    "worker",
+  );
 }
 
 /**
@@ -241,32 +227,17 @@ export async function runTargetedTranscription(
     getTranscriptionEngine(deps.db),
   ]);
   if (!target) return failed("The meeting no longer exists.", "meeting");
-  if (
-    target.existingTranscript &&
-    transcriptBlocksSpeechToText(target.existingTranscript, engine)
-  ) {
-    return {
-      status: "succeeded",
-      summary: {
-        outcome: "already_transcribed",
-        transcript: target.existingTranscript.origin,
-      },
-    };
-  }
-  if (!target.recording) {
-    return failed(
-      target.hasUnsupportedRecording
-        ? "This recording isn't hosted on YouTube, so the caption and transcription pipeline can't process it."
-        : "No recording of this meeting was found.",
-      "recording",
-    );
-  }
-  const recording = target.recording;
+  const ready = readyTarget(target, engine);
+  if (!ready.ok) return ready.outcome;
+  const recording = ready.target.recording;
   const existing = existingJobOutcome(recording, jobRunId);
   if (existing) return existing;
   const checked = await checkTargetCaptions(deps, recording, meetingId, now);
   if (!checked.ok) return checked.failure;
-  if (checked.check.outcome === "captions" && engine !== "worker") {
+  if (engine === "worker") {
+    return await workerOutcome(deps, recording, checked.check, jobRunId, now);
+  }
+  if (checked.check.outcome === "captions") {
     return {
       status: "succeeded",
       summary: {

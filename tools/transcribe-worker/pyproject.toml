@@ -8,7 +8,7 @@ version = "0.2.0"
 description = "Set up and run an Open Minutes transcription worker"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["typer>=0.20,<1"]
+dependencies = ["typer>=0.20,<1", "yt-dlp>=2025.1.26"]
 
 [project.scripts]
 omp-transcribe = "omp_transcribe.cli:app"

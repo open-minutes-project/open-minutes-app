@@ -85,6 +85,7 @@ export async function expectEnrolledWorkerPage(
   await expect(page.getByTestId("setup-command")).toHaveText(
     "uv run --project tools/transcribe-worker omp-transcribe setup",
   );
+  await expect(page.locator("main")).toContainText("public YouTube");
   await expect(page.getByRole("button", { name: "Add worker" })).toHaveCount(0);
   await expect(page.getByTestId("worker-token")).toHaveCount(0);
   const row = page
@@ -97,6 +98,49 @@ export async function expectEnrolledWorkerPage(
     initialEngine,
   );
   await expectAccessible(page);
+}
+
+/** A claimed job checked by the compatibility helper. */
+interface ClaimedWorkerJob {
+  id: string;
+  audioSource: string;
+  audioSeconds: number;
+  leaseUntil: string;
+}
+
+/**
+ * Exercises legacy, invalid and updated capability claims for one job.
+ * @param request The request context.
+ * @param headers The worker authorization header.
+ * @returns The Archive job claimed by the updated worker.
+ */
+async function claimCompatibleJob(
+  request: APIRequestContext,
+  headers: Record<string, string>,
+): Promise<ClaimedWorkerJob> {
+  const legacy = await request.post("/api/transcription-worker/jobs/claim", {
+    headers,
+  });
+  expect(legacy.status()).toBe(200);
+  expect((await legacy.json()) as { id: string }).toMatchObject({
+    id: "e2eWorker",
+  });
+  const released = await request.post(
+    "/api/transcription-worker/jobs/e2eWorker/fail",
+    { headers, data: { error: "E2E verifying the updated worker" } },
+  );
+  expect(released.status()).toBe(200);
+  const invalid = await request.post("/api/transcription-worker/jobs/claim", {
+    headers,
+    data: { capabilities: { audioSources: ["vimeo"] } },
+  });
+  expect(invalid.status()).toBe(400);
+  const claim = await request.post("/api/transcription-worker/jobs/claim", {
+    headers,
+    data: { capabilities: { audioSources: ["archive", "youtube"] } },
+  });
+  expect(claim.status()).toBe(200);
+  return (await claim.json()) as ClaimedWorkerJob;
 }
 
 /**
@@ -118,16 +162,9 @@ export async function claimAndRevokeWorker(
   );
 
   const headers = { authorization: `Bearer ${worker.token}` };
-  const claim = await request.post("/api/transcription-worker/jobs/claim", {
-    headers,
-  });
-  expect(claim.status()).toBe(200);
-  const job = (await claim.json()) as {
-    id: string;
-    audioSeconds: number;
-    leaseUntil: string;
-  };
+  const job = await claimCompatibleJob(request, headers);
   expect(job.id).toBe("e2eWorker");
+  expect(job.audioSource).toBe("archive");
   expect(job.audioSeconds).toBe(120);
   expect(job.leaseUntil).toBeTruthy();
   const heartbeat = await request.post(

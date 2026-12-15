@@ -172,6 +172,7 @@ export async function finishTranscription(
 ): Promise<number> {
   return await saveMachineTranscript(deps, {
     youtubeId: params.youtubeId,
+    audioSource: "archive",
     archiveItem: params.archiveItem,
     audioFile: params.audioFile,
     engine: params.engine ?? "workers-ai",

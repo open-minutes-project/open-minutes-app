@@ -1,0 +1,119 @@
+/** Capability-aware worker claims and Archive preference. */
+import { sql } from "kysely";
+
+import type { Db } from "./index.ts";
+import type { TranscriptionAudioSource } from "./schema.ts";
+import { failTranscriptionJob } from "./transcription-failure.ts";
+import {
+  WORKER_LEASE_MS,
+  WORKER_MAX_ATTEMPTS,
+  type TranscriptionJobAudio,
+} from "./transcription-queue.ts";
+
+/** A job a worker has claimed. */
+export type ClaimedJob = TranscriptionJobAudio & {
+  youtubeId: string;
+  audioSeconds: number;
+  leaseUntil: string;
+};
+
+/**
+ * Selects the preferred waiting worker job, or one whose lease ran out.
+ * @param db The database.
+ * @param iso The current time.
+ * @param supportedSources The audio sources this worker understands.
+ * @returns The claim subquery.
+ */
+function nextWorkerJob(
+  db: Db,
+  iso: string,
+  supportedSources: readonly TranscriptionAudioSource[],
+) {
+  return db
+    .selectFrom("transcription_job")
+    .select("youtube_id")
+    .where("engine", "=", "worker")
+    .where("audio_source", "in", supportedSources)
+    .where((eb) =>
+      eb.or([
+        eb("status", "=", "queued"),
+        eb.and([eb("status", "=", "running"), eb("lease_until", "<", iso)]),
+      ]),
+    )
+    .orderBy(sql`CASE audio_source WHEN 'archive' THEN 0 ELSE 1 END`)
+    .orderBy("started_at")
+    .limit(1);
+}
+
+/**
+ * Narrows the nullable Archive columns using the database source constraint.
+ * @param row The row returned by a claim or held-job query.
+ * @returns The audio fields for its source.
+ */
+function jobAudio(row: {
+  audioSource: TranscriptionAudioSource;
+  archiveItem: string | null;
+  audioFile: string | null;
+}): TranscriptionJobAudio {
+  return row.audioSource === "archive"
+    ? {
+        audioSource: "archive",
+        archiveItem: row.archiveItem ?? "",
+        audioFile: row.audioFile ?? "",
+      }
+    : { audioSource: "youtube", archiveItem: null, audioFile: null };
+}
+
+/**
+ * Hands the preferred waiting worker job to a worker. Archive audio comes
+ * before YouTube, regardless of age; unsupported sources are skipped.
+ * @param db The database.
+ * @param workerId The worker.
+ * @param now The current time.
+ * @param supportedSources The audio sources this worker understands.
+ * @returns The job, or undefined if none is waiting.
+ */
+export async function claimWorkerJob(
+  db: Db,
+  workerId: string,
+  now: Date,
+  supportedSources: readonly TranscriptionAudioSource[] = ["archive"],
+): Promise<ClaimedJob | undefined> {
+  const iso = now.toISOString();
+  const leaseUntil = new Date(now.getTime() + WORKER_LEASE_MS).toISOString();
+  // One statement picks and claims, so two workers never get the same job.
+  const row = await db
+    .updateTable("transcription_job")
+    .set((eb) => ({
+      status: "running",
+      worker_id: workerId,
+      lease_until: leaseUntil,
+      attempts: eb("attempts", "+", 1),
+    }))
+    .where("youtube_id", "=", nextWorkerJob(db, iso, supportedSources))
+    .returning([
+      "youtube_id as youtubeId",
+      "audio_source as audioSource",
+      "archive_item as archiveItem",
+      "audio_file as audioFile",
+      "audio_seconds as audioSeconds",
+      "attempts",
+    ])
+    .executeTakeFirst();
+  if (!row) return undefined;
+  if (row.attempts > WORKER_MAX_ATTEMPTS) {
+    await failTranscriptionJob(
+      db,
+      row.youtubeId,
+      "Workers gave up on it too often",
+      now,
+    );
+    return await claimWorkerJob(db, workerId, now, supportedSources);
+  }
+  return {
+    ...jobAudio(row),
+    youtubeId: row.youtubeId,
+    audioSeconds: row.audioSeconds,
+    leaseUntil,
+  };
+}

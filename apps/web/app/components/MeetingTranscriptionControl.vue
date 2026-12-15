@@ -49,6 +49,7 @@ interface MeetingTranscriptionState {
   } | null;
   eligible: boolean;
   unavailableReason: string | null;
+  plannedAudioSource: "archive" | "youtube" | null;
 }
 
 const props = defineProps<{ meetingId: string }>();
@@ -230,6 +231,21 @@ async function requestTranscription(): Promise<void> {
     >
       {{ requestLabel }}
     </button>
+
+    <p
+      v-if="
+        state.eligible &&
+        !state.existingTranscript &&
+        !active &&
+        state.plannedAudioSource === 'youtube'
+      "
+      class="text-muted"
+      data-testid="transcription-youtube-source"
+    >
+      The Internet Archive has no MP3 of this recording. A transcription worker
+      will fetch its public YouTube audio directly and discard the temporary
+      file after transcribing it.
+    </p>
 
     <p
       v-else-if="

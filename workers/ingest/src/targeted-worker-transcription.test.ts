@@ -72,12 +72,58 @@ it("queues a worker when captions already exist and a fresh lookup finds them", 
   expect(
     await fixture.db
       .selectFrom("transcription_job")
-      .select(["status", "engine", "job_run_id"])
+      .select(["status", "engine", "audio_source", "job_run_id"])
       .executeTakeFirstOrThrow(),
-  ).toEqual({ status: "queued", engine: "worker", job_run_id: jobRunId });
+  ).toEqual({
+    status: "queued",
+    engine: "worker",
+    audio_source: "archive",
+    job_run_id: jobRunId,
+  });
   expect(await getMeetingTranscripts(fixture.db, meetingId)).toMatchObject([
     { origin: "platform_captions" },
   ]);
+});
+
+it("queues the public YouTube recording when the worker engine has no Archive MP3", async () => {
+  await setTranscriptionEngine(fixture.db, "worker");
+  const jobRunId = await queuedTargetedJob(fixture.testDb.d1, meetingId);
+  const outcome = await executeTargetedTranscription(
+    fixture.db,
+    meetingId,
+    jobRunId,
+    targetedDeps(fixture.db, archiveAudio(false)),
+  );
+
+  expect(outcome).toMatchObject({
+    status: "running",
+    summary: { outcome: "queued_for_worker", engine: "worker" },
+  });
+  await expect(
+    fixture.db
+      .selectFrom("transcription_job")
+      .select([
+        "status",
+        "engine",
+        "audio_source",
+        "archive_item",
+        "audio_file",
+        "audio_seconds",
+        "job_run_id",
+      ])
+      .executeTakeFirstOrThrow(),
+  ).resolves.toEqual({
+    status: "queued",
+    engine: "worker",
+    audio_source: "youtube",
+    archive_item: null,
+    audio_file: null,
+    audio_seconds: 0,
+    job_run_id: jobRunId,
+  });
+  expect(await getJobRun(fixture.db, jobRunId)).toMatchObject({
+    status: "running",
+  });
 });
 
 it("queues a worker over the Archive's automatic captions", async () => {

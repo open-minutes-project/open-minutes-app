@@ -6,6 +6,7 @@ Ahrefs
 apos
 Aspose
 autoincrement
+bestaudio
 biglocalnews
 boardbook
 boarddocs
@@ -100,6 +101,7 @@ TZOFFSETFROM
 TZOFFSETTO
 UCDZICB
 uidx
+unarchived
 uncaptioned
 untick
 unticked
@@ -120,5 +122,6 @@ webcal
 WEBVTT
 workerd
 youtu
+ytdl
 ysdc
 YYYYMMDDHHMM

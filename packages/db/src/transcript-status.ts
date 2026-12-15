@@ -81,11 +81,23 @@ export function transcriptStatus(
       )
     ) THEN 'transcribing'
     WHEN EXISTS (
-      SELECT 1 FROM ${recordings} AND ${videoId} IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM caption_check AS ts_c
-        WHERE ts_c.youtube_id = ${videoId}
-          AND ts_c.outcome IN ('no_captions', 'not_archived')
-          AND ts_c.audio_file IS NULL
+      SELECT 1 FROM ${recordings} AND EXISTS (
+        SELECT 1 FROM transcription_job AS ts_j
+        WHERE ts_j.youtube_id = ${videoId} AND ts_j.status = 'queued'
+      )
+    ) THEN 'waiting'
+    WHEN EXISTS (
+      SELECT 1 FROM ${recordings} AND ${videoId} IS NOT NULL AND (
+        NOT EXISTS (
+          SELECT 1 FROM caption_check AS ts_c
+          WHERE ts_c.youtube_id = ${videoId}
+            AND ts_c.outcome IN ('no_captions', 'not_archived')
+            AND ts_c.audio_file IS NULL
+        )
+        OR EXISTS (
+          SELECT 1 FROM app_meta AS ts_e
+          WHERE ts_e.key = 'transcription_engine' AND ts_e.value = 'worker'
+        )
       )
     ) THEN 'waiting'
     WHEN EXISTS (SELECT 1 FROM ${recordings}) THEN 'unavailable'

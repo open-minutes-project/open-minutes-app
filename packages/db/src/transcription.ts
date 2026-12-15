@@ -78,6 +78,7 @@ export async function startTranscriptionJob(
   const { jobRunId, ...jobFields } = job;
   const row = {
     engine: "workers-ai" as const,
+    audio_source: "archive" as const,
     model: null,
     ...jobFields,
     job_run_id: jobRunId ?? null,
