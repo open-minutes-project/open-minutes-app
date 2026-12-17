@@ -19,6 +19,19 @@ export interface AgendaEntry {
   body: { name: string; path: string } | null;
   matter: { title: string } | null;
   documents: AgendaDocument[];
+  /**
+   * Where the item's discussion starts in a transcript, only when the source
+   * gave the time or a person verified it.
+   */
+  start?: {
+    /** A link that selects the transcript and lands on the paragraph. */
+    href: string;
+    /** The stored offset, such as "3:13:29". */
+    label: string;
+    artifactId: string;
+    /** The paragraph's element ID. */
+    anchor: string;
+  } | null;
   children: AgendaEntry[];
 }
 
@@ -37,6 +50,17 @@ defineProps<{ items: AgendaEntry[] }>();
         <template v-if="item.body">
           {{ " " }}<AppTag tone="blue">{{ item.body.name }}</AppTag>
         </template>
+      </p>
+      <p v-if="item.start" class="agenda-list__meta">
+        <a
+          :href="item.start.href"
+          class="agenda-list__start"
+          data-transcript-link
+          :data-artifact="item.start.artifactId"
+          :data-anchor="item.start.anchor"
+          >Read the transcript from {{ item.start.label
+          }}<span class="visually-hidden">, for {{ item.title }}</span></a
+        >
       </p>
       <p v-if="item.matter" class="agenda-list__meta">
         Topic: {{ item.matter.title }}
@@ -59,6 +83,10 @@ defineProps<{ items: AgendaEntry[] }>();
 </template>
 
 <style scoped>
+.agenda-list__start {
+  font-variant-numeric: tabular-nums;
+}
+
 /* The agenda's own numbers are shown, so the list draws none. */
 /* The top-level agenda is a card; each item is a row in it. */
 .agenda-list {

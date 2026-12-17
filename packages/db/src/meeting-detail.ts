@@ -31,6 +31,11 @@ export interface AgendaItem {
   /** The body acting on it in a joint session. */
   body: BodyRef | null;
   matter: { id: string; title: string } | null;
+  /**
+   * Where the item's discussion starts in one transcript, when a source
+   * published it or a person verified it. Never estimated.
+   */
+  transcriptStart: { artifactId: string; offset: number } | null;
 }
 
 export interface ArtifactVersion {
@@ -171,16 +176,31 @@ async function loadAgendaItems(db: Db, id: string): Promise<AgendaItem[]> {
       "b.name as bodyName",
       "t.id as matterId",
       "t.title as matterTitle",
+      "i.transcript_artifact_id as startArtifactId",
+      "i.transcript_start_ms as startMs",
     ])
     .where("i.meeting_id", "=", id)
     .orderBy("i.position")
     .execute();
-  return rows.map(({ bodyId, bodyName, matterId, matterTitle, ...item }) =>
-    Object.assign(item, {
-      body: bodyId && bodyName ? { id: bodyId, name: bodyName } : null,
-      matter:
-        matterId && matterTitle ? { id: matterId, title: matterTitle } : null,
-    }),
+  return rows.map(
+    ({
+      bodyId,
+      bodyName,
+      matterId,
+      matterTitle,
+      startArtifactId,
+      startMs,
+      ...item
+    }) =>
+      Object.assign(item, {
+        body: bodyId && bodyName ? { id: bodyId, name: bodyName } : null,
+        matter:
+          matterId && matterTitle ? { id: matterId, title: matterTitle } : null,
+        transcriptStart:
+          startArtifactId && startMs !== null
+            ? { artifactId: startArtifactId, offset: startMs }
+            : null,
+      }),
   );
 }
 

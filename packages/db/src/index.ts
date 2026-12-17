@@ -10,6 +10,7 @@ export * from "./body-directory.ts";
 export * from "./accounts.ts";
 export * from "./admin-jobs.ts";
 export * from "./artifacts.ts";
+export * from "./agenda-transcript-start.ts";
 export * from "./audit.ts";
 export * from "./body-detail.ts";
 export * from "./body-edits.ts";
