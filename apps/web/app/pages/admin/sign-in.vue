@@ -144,7 +144,7 @@ async function signIn(): Promise<void> {
 .sign-in__field label {
   display: block;
   margin-bottom: var(--space-1);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .sign-in__field input {

@@ -305,7 +305,7 @@ async function decide(kind: "approve" | "deny"): Promise<void> {
 
 .facts dt {
   color: var(--color-ink-muted);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .facts dd {
@@ -314,7 +314,7 @@ async function decide(kind: "approve" | "deny"): Promise<void> {
 
 .facts code {
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.04em;
 }
 
@@ -333,7 +333,7 @@ async function decide(kind: "approve" | "deny"): Promise<void> {
 
 .warning .warning__title {
   margin-bottom: var(--space-1);
-  font-weight: 800;
+  font-weight: var(--weight-strong);
 }
 
 .actions {
@@ -348,7 +348,7 @@ async function decide(kind: "approve" | "deny"): Promise<void> {
   border-left: 0.25rem solid var(--tag-red-fg);
   background: var(--tag-red-bg);
   color: var(--tag-red-fg);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 @media (max-width: 32rem) {

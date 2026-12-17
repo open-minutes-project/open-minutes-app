@@ -262,7 +262,7 @@ async function submit(): Promise<void> {
 .field label {
   display: block;
   margin-bottom: var(--space-1);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .field input:not([type="checkbox"]),
@@ -323,7 +323,7 @@ async function submit(): Promise<void> {
 
 .source-form__bodies legend {
   padding-inline: var(--space-1);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .source-form__problems,

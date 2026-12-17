@@ -259,19 +259,22 @@ function pageLink(page: number) {
 .search-page__filters {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: 1.25rem;
   border: var(--border-strong);
+  border-radius: var(--radius-lg);
 }
 
 .search-page__filters-title {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
 }
 
 .field label {
   display: block;
   margin-bottom: 0.25rem;
-  font-weight: 700;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
 }
 
 .field select,
@@ -283,13 +286,13 @@ function pageLink(page: number) {
   max-width: none;
   margin: 0;
   padding: 0;
-  border-top: var(--border-heavy);
+  border-top: 1px solid var(--color-border);
   list-style: none;
 }
 
 .result {
-  padding: var(--space-3) 0;
-  border-bottom: var(--border-strong);
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .result p {
@@ -297,9 +300,10 @@ function pageLink(page: number) {
 }
 
 .result__title {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-lg);
-  font-weight: 700;
+  margin: 0.375rem 0 0.25rem;
+  font-size: var(--text-base);
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
 }
 
 .result__meeting {

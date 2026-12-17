@@ -51,11 +51,12 @@ const invalid = computed(() => (props.error ? ("true" as const) : undefined));
 
 .form-field--error {
   padding-left: var(--space-2);
-  border-left: 4px solid var(--tag-red-fg);
+  border-left: 3px solid var(--tag-red-fg);
 }
 
 label {
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
 }
 
 .form-field__optional {
@@ -74,7 +75,7 @@ label {
 
 .form-field__error {
   color: var(--tag-red-fg);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .form-field :slotted(textarea) {

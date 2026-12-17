@@ -33,8 +33,8 @@ defineProps<{
   display: block;
   margin-bottom: 0.25rem;
   color: var(--color-ink-muted);
-  font-size: var(--text-base);
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
   letter-spacing: normal;
 }
 

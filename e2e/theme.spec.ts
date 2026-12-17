@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 const canvas = () =>
   getComputedStyle(document.body).getPropertyValue("background-color");
-const dark = "rgb(18, 18, 18)";
+const dark = "rgb(19, 20, 22)";
 const light = "rgb(255, 255, 255)";
 
 test("dark mode follows the device until a visitor picks one", async ({

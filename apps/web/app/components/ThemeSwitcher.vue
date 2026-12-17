@@ -76,43 +76,44 @@ function choose(event: SubmitEvent): void {
 .theme-switcher {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-1) 0.75rem;
   align-items: center;
 }
 
 .theme-switcher__label {
-  font-weight: 700;
+  font-weight: var(--weight-label);
 }
 
+/* A small segmented control: the current pick is a pale yellow segment. */
 .theme-switcher__options {
   display: inline-flex;
+  gap: 2px;
+  padding: 2px;
   border: var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--color-paper-muted);
 }
 
 .theme-switcher__option {
-  min-width: 4.5rem;
-  min-height: 2.5rem;
-  padding: 0.25rem var(--space-2);
+  min-width: 3.75rem;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.625rem;
   border: 0;
-  border-radius: 0;
-  background: var(--color-paper);
-  color: var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-muted);
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--weight-label);
   cursor: pointer;
 }
 
-.theme-switcher__option + .theme-switcher__option {
-  border-left: var(--border-strong);
-}
-
 .theme-switcher__option:hover {
-  background: var(--color-highlight-tint);
+  color: var(--color-ink);
 }
 
-/* The current pick is highlighted, like the current place. */
 .theme-switcher__option[aria-pressed="true"] {
-  background: var(--color-highlight);
-  color: var(--color-on-highlight);
+  background: var(--color-highlight-tint);
+  color: var(--color-on-highlight-tint);
+  font-weight: var(--weight-strong);
 }
 </style>

@@ -79,32 +79,36 @@ const tasks = [
 
 <style scoped>
 .hero {
-  margin-bottom: var(--space-6);
+  max-width: 42rem;
+  margin-bottom: var(--space-5);
+  padding-top: var(--space-2);
 }
 
 .hero__name {
   margin-bottom: var(--space-1);
-  font-weight: 700;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
 }
 
-/* The one place the type is allowed to shout. */
+/* The page's one large heading, still calm. */
 .hero__title {
-  max-width: 12ch;
-  margin-bottom: var(--space-3);
-  font-size: clamp(2.75rem, 7vw, 5rem);
-  line-height: 0.98;
-  letter-spacing: -0.045em;
+  margin-bottom: var(--space-2);
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .hero__lede {
-  max-width: 40em;
-  font-size: var(--text-lg);
-  line-height: 1.45;
+  max-width: 38em;
+  color: var(--color-ink-muted);
+  font-size: 1rem;
+  line-height: 1.6;
 }
 
 .section-title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-xl);
+  margin: 0 0 0.75rem;
+  font-size: var(--text-base);
 }
 
 .examples {
@@ -112,7 +116,7 @@ const tasks = [
   flex-wrap: wrap;
   gap: var(--space-1);
   max-width: none;
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
   padding: 0;
   list-style: none;
 }
@@ -121,23 +125,26 @@ const tasks = [
 .example:visited {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: 0 var(--space-2);
+  min-height: 2rem;
+  padding: 0 0.75rem;
   border: var(--border-strong);
+  border-radius: 999px;
+  background: var(--color-paper-muted);
   color: var(--color-ink);
-  font-weight: 700;
+  font-size: var(--text-sm);
   text-decoration: none;
 }
 
 .example:hover {
-  background: var(--color-highlight);
-  color: var(--color-on-highlight);
+  border-color: var(--color-highlight);
+  background: var(--color-highlight-tint);
+  color: var(--color-on-highlight-tint);
 }
 
 .tasks {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  gap: var(--space-3);
+  gap: var(--space-2);
   max-width: none;
   margin-bottom: var(--space-4);
   padding: 0;
@@ -146,13 +153,20 @@ const tasks = [
 
 .task {
   position: relative;
-  padding: var(--space-3);
-  border-top: var(--border-heavy);
+  padding: var(--space-2) 1.25rem;
+  border: var(--border-strong);
+  border-radius: var(--radius-lg);
 }
 
 .task__title {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-xl);
+  margin: 0 0 0.25rem;
+  font-size: var(--text-base);
+}
+
+.task__link,
+.task__link:visited {
+  color: var(--color-ink);
+  text-decoration: none;
 }
 
 /* The whole block is clickable; the link text stays the accessible name. */
@@ -160,14 +174,17 @@ const tasks = [
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: var(--radius-lg);
 }
 
 .task:hover {
-  background: var(--color-highlight-tint);
+  border-color: var(--color-control);
+  background: var(--color-paper-muted);
 }
 
 .task__text {
   margin: 0;
   color: var(--color-ink-muted);
+  font-size: var(--text-sm);
 }
 </style>

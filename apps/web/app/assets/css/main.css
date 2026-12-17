@@ -1,17 +1,16 @@
 /*
- * Design foundation: the Highlighter look. Black ink on white paper, one
- * highlighter yellow that marks what matters (the header, search matches,
- * the current place) and heavy Public Sans headings. Square corners and
- * solid black rules instead of shadows. Built on GOV.UK principles: plain
- * language, large readable type, underlined links, high-visibility focus and
- * big targets. Every text/background pair below meets WCAG 2.2 AA; the ratio
- * is noted where it isn't obvious.
+ * Design foundation: Quiet Highlighter. Ink on white, small calm type and
+ * hairline rules, with the highlighter yellow kept for the few things that
+ * matter: the site mark, search matches, the current tab and scope, and
+ * keyboard focus. Public Sans throughout, semi-bold rather than black.
+ * Built on GOV.UK principles: plain language, underlined links,
+ * high-visibility focus and comfortable targets. Every text/background pair
+ * below meets WCAG 2.2 AA; the ratio is noted where it isn't obvious, and
+ * input edges keep 3:1 against their background.
  *
  * Dark mode follows the device setting unless the visitor picks light or dark
- * in the footer. Each color token is light-dark(light, dark); in dark the
- * tokens flip to light ink on near-black, and the yellow band stays as it
- * is, a light island (`.on-highlight`) with its own tokens. Text on yellow always
- * uses `--color-on-highlight`, never `--color-ink`, so it stays dark.
+ * in the footer. Each color token is light-dark(light, dark). Text on the
+ * yellow itself always uses `--color-on-highlight`, so it stays dark.
  */
 
 @font-face {
@@ -35,71 +34,84 @@
 
   /* Color. Ink and surfaces first, then roles. */
   --color-ink: light-dark(
-    #111111,
-    #f2f2ef
-  ); /* 18.9:1 on paper, 13.9:1 on the highlight */
+    #1f2328,
+    #e8e9eb
+  ); /* 15.8:1 on paper; 14.6:1 on dark paper */
   --color-ink-muted: light-dark(
-    #474747,
-    #b9b9b4
-  ); /* 9.4:1 on paper, 6.9:1 on the highlight */
-  --color-canvas: light-dark(#ffffff, #121212); /* the page */
-  --color-paper: light-dark(#ffffff, #1b1b1b); /* cards, inputs */
+    #5b616b,
+    #a3a8b0
+  ); /* 6.3:1 on paper, 5.8:1 on the muted panel; 7.4:1 on dark paper */
+  --color-canvas: light-dark(#ffffff, #131416); /* the page */
+  --color-paper: light-dark(#ffffff, #1a1b1e); /* cards, inputs */
   --color-paper-muted: light-dark(
-    #f6f6f4,
-    #242424
-  ); /* table headers, quiet panels */
-  --color-border: light-dark(#c8c8c8, #4a4a4a); /* row dividers (decorative) */
-  --color-rule: light-dark(
-    #111111,
-    #d6d6d2
-  ); /* card edges, input and control edges */
-  --color-highlight: #ffd52e; /* the brand: header, matches, current place */
+    #f6f7f8,
+    #222428
+  ); /* table headers, quiet panels, the search field */
+  --color-border: light-dark(#eceef1, #2a2d32); /* row dividers (decorative) */
+  --color-rule: light-dark(#e1e4e8, #33363c); /* card and section edges */
+  --color-control: light-dark(
+    #8c919a,
+    #6e737b
+  ); /* input and control edges: 3.2:1 on paper, 3.6:1 on dark paper */
+  --color-highlight: #ffd52e; /* the brand: the mark, matches, the current tab */
   --color-highlight-tint: light-dark(
     #fff4c2,
     #3d3300
-  ); /* a highlighted row or panel */
-  --color-on-highlight: #111111; /* text on the highlight, in both modes */
-  --color-brand: var(--color-ink); /* actions are black */
+  ); /* a highlighted row, chip or panel */
+  --color-on-highlight: #1f2328; /* text on the highlight, in both modes */
+  --color-on-highlight-tint: light-dark(
+    #3d3300,
+    #fff4c2
+  ); /* text on the tint: 11.4:1 */
+  --color-brand: var(--color-ink); /* actions are ink */
   --color-brand-tint: var(--color-highlight-tint);
-  --color-hover: var(--color-highlight);
+  --color-hover: var(--color-paper-muted);
   --color-link: var(--color-ink);
   --color-link-hover: var(--color-ink);
-  --color-link-visited: light-dark(#4c2c92, #c9b8ff); /* 10.4:1 on paper */
+  --color-link-underline: light-dark(#b9bec6, #5d626a);
+  --color-link-visited: light-dark(#5a3a9e, #c9b8ff); /* 8.6:1 on paper */
   --color-focus: #ffd52e; /* focus fill */
-  --color-focus-text: #111111;
+  --color-focus-text: #1f2328;
   --color-button-hover: light-dark(
-    #333333,
-    #cfcfcb
-  ); /* 12.6:1 under paper text */
+    #3a4048,
+    #cfd2d6
+  ); /* 10.8:1 under paper text */
 
-  /* Tag tones: dark text on a pale tint, each 8:1 or better. */
-  --tag-blue-bg: light-dark(#d9e8f6, #13314f);
-  --tag-blue-fg: light-dark(#0b2a4a, #d9e8f6);
-  --tag-green-bg: light-dark(#dbf0e0, #143d20);
-  --tag-green-fg: light-dark(#154c21, #dbf0e0);
-  --tag-red-bg: light-dark(#f8dfe2, #4f1a1f);
-  --tag-red-fg: light-dark(#6f1a1a, #f8dfe2);
-  --tag-yellow-bg: #ffd52e;
-  --tag-yellow-fg: #111111;
-  --tag-gray-bg: light-dark(#e6e6e6, #333333);
-  --tag-gray-fg: light-dark(#2e2e2e, #e6e6e6);
+  /* Tag tones: dark text on a pale tint, each 7:1 or better. */
+  --tag-blue-bg: light-dark(#eaf2fb, #13314f);
+  --tag-blue-fg: light-dark(#0b3a66, #d9e8f6);
+  --tag-blue-dot: light-dark(#3b82c4, #7fb3e6);
+  --tag-green-bg: light-dark(#eaf6ed, #143d20);
+  --tag-green-fg: light-dark(#1b5a2b, #dbf0e0);
+  --tag-green-dot: light-dark(#3a9a55, #6cc485);
+  --tag-red-bg: light-dark(#fcecee, #4f1a1f);
+  --tag-red-fg: light-dark(#7a1f1f, #f8dfe2);
+  --tag-red-dot: light-dark(#d14343, #f08a8a);
+  --tag-yellow-bg: light-dark(#fff4d0, #3d3300);
+  --tag-yellow-fg: light-dark(#5e4300, #fff4c2);
+  --tag-yellow-dot: light-dark(#e0a400, #ffd52e);
+  --tag-gray-bg: light-dark(#f0f1f3, #2c2f34);
+  --tag-gray-fg: light-dark(#3f444c, #e0e2e5);
+  --tag-gray-dot: light-dark(#9aa0a8, #8a9099);
 
   /* Type. Public Sans, served from this site (no third-party requests). */
   --font-body:
     "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --text-xs: 0.8125rem; /* 13px, table headings and labels */
-  --text-sm: 0.9375rem; /* 15px, captions, metadata and tables */
-  --text-base: 1.0625rem; /* 17px, body text */
-  --text-lg: 1.3125rem;
-  --text-xl: 1.75rem;
-  --text-2xl: 2.75rem;
-  --weight-heading: 900;
-  --tracking-heading: -0.035em;
+  --text-xs: 0.75rem; /* 12px, table headings and labels */
+  --text-sm: 0.8125rem; /* 13px, captions, metadata and tables */
+  --text-base: 0.9375rem; /* 15px, body text */
+  --text-lg: 1.0625rem; /* 17px, section headings */
+  --text-xl: 1.25rem; /* 20px */
+  --text-2xl: 1.75rem; /* 28px, page titles */
+  --weight-heading: 650;
+  --weight-strong: 600; /* labels, names, emphasis */
+  --weight-label: 500; /* tags, table headings, quiet labels */
+  --tracking-heading: -0.012em;
   --leading-body: 1.55;
-  --leading-heading: 1.08;
-  --measure: 66ch;
+  --leading-heading: 1.2;
+  --measure: 70ch;
 
   /* Space: USWDS 1 unit = 8px. */
   --space-1: 0.5rem;
@@ -110,16 +122,17 @@
   --space-6: 3rem;
   --space-8: 4rem;
 
-  /* Shape: square corners; panels are outlined, never shadowed. */
-  --radius-lg: 0;
-  --radius: 0;
-  --radius-sm: 0;
-  --border-strong: 2px solid var(--color-rule);
-  --border-heavy: 3px solid var(--color-rule);
+  /* Shape: gently rounded, hairline edges, no shadows. */
+  --radius-lg: 0.5rem;
+  --radius: 0.375rem;
+  --radius-sm: 0.25rem;
+  --border-strong: 1px solid var(--color-rule);
+  --border-heavy: 1px solid var(--color-rule);
+  --border-control: 1px solid var(--color-control);
   --shadow-card: none;
 
-  --page-width: 78rem;
-  --page-gutter: clamp(1rem, 4vw, 2.5rem);
+  --page-width: 72rem;
+  --page-gutter: clamp(1rem, 4vw, 1.5rem);
 }
 
 /*
@@ -133,22 +146,6 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-}
-
-/* The yellow band keeps the light tokens in both modes. */
-.on-highlight {
-  --color-ink: #111111;
-  --color-ink-muted: #474747;
-  --color-paper: #ffffff;
-  --color-rule: #111111;
-  --color-highlight-tint: #fff4c2;
-  --color-link-visited: #4c2c92;
-  --color-button-hover: #333333;
-  /* Borders resolve --color-rule where declared, so they are restated here. */
-  --border-strong: 2px solid var(--color-rule);
-  --border-heavy: 3px solid var(--color-rule);
-
-  color-scheme: light;
 }
 
 *,
@@ -186,8 +183,8 @@ h2,
 h3,
 h4 {
   margin: 0 0 var(--space-2);
-  font-weight: 800;
-  line-height: 1.2;
+  font-weight: var(--weight-strong);
+  line-height: 1.3;
   text-wrap: balance;
 }
 
@@ -204,13 +201,12 @@ h1 {
 
 h2 {
   margin-top: var(--space-5);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
 }
 
 h3 {
   margin-top: var(--space-4);
-  font-size: var(--text-lg);
-  letter-spacing: -0.015em;
+  font-size: var(--text-base);
 }
 
 p,
@@ -226,61 +222,51 @@ code {
   font-size: 0.9em;
 }
 
-/* Links: black and underlined, so they never rely on color alone. */
+strong,
+b {
+  font-weight: var(--weight-strong);
+}
+
+/* Links: ink with a soft underline that darkens on hover. */
 a {
   color: var(--color-link);
-  text-decoration-thickness: max(2px, 0.125rem);
-  text-underline-offset: 0.18em;
+  text-decoration-color: var(--color-link-underline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
 a:visited {
   color: var(--color-link-visited);
 }
 
-/* Hover marks the link with the highlighter. */
 a:hover {
-  background-color: var(--color-highlight);
-  color: var(--color-on-highlight);
-  text-decoration-thickness: max(3px, 0.1875rem);
+  color: var(--color-link-hover);
+  text-decoration-color: currentcolor;
 }
 
 /* Search matches and other highlighted words. */
 mark {
   padding: 0 0.1em;
+  border-radius: 2px;
   background: var(--color-highlight);
   color: var(--color-on-highlight);
 }
 
-/*
- * Focus (GOV.UK pattern): a yellow fill with a black bar beneath. On the
- * yellow header, `.on-highlight` swaps the fill for white.
- */
+/* Focus (GOV.UK pattern): a yellow fill with an ink bar beneath. */
 a:focus-visible {
   outline: 3px solid transparent; /* shows in forced-colors mode */
   background-color: var(--color-focus);
   box-shadow:
     0 -2px var(--color-focus),
-    0 4px var(--color-focus-text);
+    0 3px var(--color-focus-text);
   color: var(--color-focus-text);
   text-decoration: none;
 }
 
-.on-highlight a:focus-visible {
-  background-color: var(--color-paper);
-  box-shadow:
-    0 -2px var(--color-paper),
-    0 4px var(--color-focus-text);
-}
-
 :where(button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid var(--color-focus-text);
+  outline: 2px solid var(--color-focus-text);
   outline-offset: 0;
-  box-shadow: 0 0 0 6px var(--color-focus);
-}
-
-.on-highlight
-  :where(button, input, select, textarea, summary, [tabindex]):focus-visible {
-  box-shadow: 0 0 0 6px var(--color-paper);
+  box-shadow: 0 0 0 5px var(--color-focus);
 }
 
 /* Hidden visually, still read by screen readers. */
@@ -305,25 +291,26 @@ a:focus-visible {
 }
 
 .lede {
-  font-size: var(--text-lg);
-  line-height: 1.4;
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+  line-height: 1.6;
 }
 
-/* Primary action: black fill, white text (18.9:1). */
+/* Primary action: ink fill, paper text (15.8:1). */
 .button {
   display: inline-flex;
   gap: 0.5rem;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-heavy);
-  border-radius: 0;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius);
   background: var(--color-ink);
   color: var(--color-paper);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
@@ -334,6 +321,7 @@ a:focus-visible {
 }
 
 .button:hover {
+  border-color: var(--color-button-hover);
   background: var(--color-button-hover);
   color: var(--color-paper);
 }
@@ -341,13 +329,15 @@ a:focus-visible {
 /* Secondary action: outlined, for actions beside a primary one. */
 .button--secondary,
 .button--secondary:visited {
+  border-color: var(--color-control);
   background: var(--color-paper);
   color: var(--color-ink);
 }
 
 .button--secondary:hover {
-  background: var(--color-highlight);
-  color: var(--color-on-highlight);
+  border-color: var(--color-ink-muted);
+  background: var(--color-paper-muted);
+  color: var(--color-ink);
 }
 
 .button:disabled {
@@ -356,26 +346,27 @@ a:focus-visible {
 }
 
 /*
- * Form controls: white and square, with a black edge. The shared focus ring
- * keeps them easy to find.
+ * Form controls: paper with a quiet gray edge (3:1) and soft corners. The
+ * shared focus ring keeps them easy to find.
  */
 :where(
   input:not([type="checkbox"], [type="radio"], [type="hidden"]),
   select,
   textarea
 ) {
-  min-height: 2.75rem;
-  padding: var(--space-1) 0.75rem;
-  border: var(--border-strong);
-  border-radius: 0;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.625rem;
+  border: var(--border-control);
+  border-radius: var(--radius);
   background: var(--color-paper);
   color: var(--color-ink);
   font: inherit;
+  font-size: var(--text-sm);
 }
 
 :where(input[type="checkbox"], input[type="radio"]) {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1rem;
+  height: 1rem;
   accent-color: var(--color-ink);
 }
 
@@ -393,20 +384,23 @@ a:focus-visible {
   flex: 1 1 var(--finder-field-basis, 14rem);
   flex-direction: column;
   gap: 0.25rem;
-  font-weight: 700;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
 }
 
 .finder__field :where(select, input) {
   width: 100%;
+  color: var(--color-ink);
   font-weight: 400;
 }
 
 /* A card groups related information. It never stands in for content. */
 .card {
   margin-bottom: var(--space-4);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: var(--border-strong);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   background: var(--color-paper);
 }
 
@@ -512,9 +506,11 @@ a:focus-visible {
 
 @media (max-width: 40rem) {
   :root {
-    --text-base: 1rem;
-    --text-lg: 1.1875rem;
-    --text-xl: 1.375rem;
-    --text-2xl: 2rem;
+    --text-2xl: 1.5rem;
+  }
+
+  /* 16px fields keep phones from zooming in on focus. */
+  :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    font-size: 1rem;
   }
 }

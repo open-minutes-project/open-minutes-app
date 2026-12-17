@@ -490,7 +490,8 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
 .meeting-transcript__versions label {
   display: block;
   margin-bottom: 0.25rem;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
 }
 
 .meeting-transcript__versions select {
@@ -506,7 +507,9 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
 .meeting-transcript__find label {
   display: block;
   margin-bottom: 0.25rem;
-  font-weight: 700;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
 }
 
 .meeting-transcript__find-row {
@@ -542,11 +545,27 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
 .meeting-transcript__marks ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
   font-variant-numeric: tabular-nums;
+}
+
+/* Jump marks are small quiet chips. */
+.meeting-transcript__marks li a,
+.meeting-transcript__marks li a:visited {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-paper-muted);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.meeting-transcript__marks li a:hover {
+  background: var(--color-highlight-tint);
+  color: var(--color-on-highlight-tint);
 }
 
 .meeting-transcript__context {
@@ -562,9 +581,10 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
 
 .meeting-transcript__passage {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-bottom: 1.25rem;
+  border-radius: var(--radius-sm);
   /* Clears the section bar that sticks to the top on phones. */
   scroll-margin-top: 4rem;
 }
@@ -579,12 +599,22 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
 
 .meeting-transcript__passage p {
   margin: 0;
-  font-size: var(--text-lg);
-  line-height: 1.6;
+  font-size: 1rem;
+  line-height: 1.7;
 }
 
-.meeting-transcript__time {
+/* Times are quiet until pointed at; still underlined links. */
+.meeting-transcript__time,
+.meeting-transcript__time:visited {
+  padding-top: 0.1875rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+  text-decoration-color: var(--color-border);
+}
+
+.meeting-transcript__time:hover {
+  color: var(--color-ink);
 }
 
 /* On phones the time sits above its paragraph, and the text is body size so
@@ -597,11 +627,11 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
 
   .meeting-transcript__passage p {
     font-size: var(--text-base);
-    line-height: 1.55;
+    line-height: 1.6;
   }
 
   .meeting-transcript__time {
-    font-size: var(--text-sm);
+    padding-top: 0;
   }
 }
 </style>
