@@ -197,14 +197,10 @@ export async function runImport(
     summary.errors.push({ message: message(error) });
   }
   completeSummary(summary, state, listed);
-  await finishRun(
-    deps.db,
-    source.id,
-    summary,
-    log,
-    now().toISOString(),
-    request.jobRunId,
-  );
+  await finishRun(deps.db, source.id, summary, log, now().toISOString(), {
+    jobRunId: request.jobRunId,
+    backfill: request.backfillId !== undefined,
+  });
   return summary;
 }
 

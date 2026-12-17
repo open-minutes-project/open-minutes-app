@@ -4,8 +4,10 @@
  */
 import { sql } from "kysely";
 
+import { listSourceBackfills, type BackfillSummary } from "./backfill-list.ts";
 import type { Db } from "./index.ts";
-import type { ImportStatus, ImportTrigger, SourceAlertKind } from "./schema.ts";
+import type { ImportStatus, SourceAlertKind } from "./schema.ts";
+import { listSourceRuns, type SourceRun } from "./source-runs.ts";
 import { parseTitleRules, type TitleRule } from "./title-rules.ts";
 import { parseTypeId } from "./typeid.ts";
 
@@ -48,6 +50,8 @@ async function recentFailureCounts(db: Db): Promise<Map<string, number>> {
         "position",
       ),
     ])
+    // A backfill's chunks aren't the source's routine health.
+    .where("backfill_id", "is", null)
     .as("ranked");
   const rows = await db
     .selectFrom(ranked)
@@ -125,25 +129,6 @@ export async function listSourceHealth(db: Db): Promise<SourceHealth[]> {
   return sources.toSorted((a, b) => Number(b.failing) - Number(a.failing));
 }
 
-/** One entry of a run's `errors`. */
-export interface RunError {
-  ref?: string;
-  message: string;
-}
-
-/** One import run, for a source's history. */
-export interface SourceRun extends SourceRunRef {
-  trigger: ImportTrigger;
-  pluginVersion: string;
-  finishedAt: string | null;
-  meetingsListed: number;
-  meetingsCreated: number;
-  meetingsUpdated: number;
-  meetingsFailed: number;
-  versionsAdded: number;
-  errors: RunError[];
-}
-
 /** A body identifier the plugin emits, mapped to a body in the app. */
 export interface SourceBodyMapping {
   scheme: string;
@@ -174,57 +159,30 @@ export interface SourceDetail {
   bodies: SourceBodyMapping[];
   titleRules: TitleRule[];
   runs: SourceRun[];
+  /** History imports, newest first. */
+  backfills: BackfillSummary[];
+  /** The source's earliest date: routine runs never list before it. */
+  earliestDate: string | null;
 }
 
 /**
- * Parses a run's stored `errors`, tolerating anything unexpected.
- * @param json The column's JSON.
- * @returns The errors.
- */
-function parseRunErrors(json: string): RunError[] {
-  try {
-    const value: unknown = JSON.parse(json);
-    return Array.isArray(value) ? (value as RunError[]) : [];
-  } catch {
-    return [{ message: json }];
-  }
-}
-
-/**
- * A source's latest runs, newest first.
+ * A source's body mappings.
  * @param db The database.
  * @param id The source.
- * @param limit How many runs.
- * @returns The runs.
+ * @returns The mappings, by scheme and value.
  */
-export async function listSourceRuns(
+async function listSourceBodies(
   db: Db,
   id: string,
-  limit = 25,
-): Promise<SourceRun[]> {
-  const rows = await db
-    .selectFrom("import_run")
-    .select([
-      "id",
-      "status",
-      "trigger",
-      "plugin_version as pluginVersion",
-      "started_at as startedAt",
-      "finished_at as finishedAt",
-      "meetings_listed as meetingsListed",
-      "meetings_created as meetingsCreated",
-      "meetings_updated as meetingsUpdated",
-      "meetings_failed as meetingsFailed",
-      "versions_added as versionsAdded",
-      "errors",
-    ])
-    .where("source_id", "=", id)
-    .orderBy("started_at", "desc")
-    .limit(limit)
+): Promise<SourceBodyMapping[]> {
+  return await db
+    .selectFrom("source_body as sb")
+    .innerJoin("body as b", "b.id", "sb.body_id")
+    .select(["sb.scheme", "sb.value", "b.id as bodyId", "b.name as bodyName"])
+    .where("sb.source_id", "=", id)
+    .orderBy("sb.scheme")
+    .orderBy("sb.value")
     .execute();
-  return rows.map((r) =>
-    Object.assign(r, { errors: parseRunErrors(r.errors) }),
-  );
 }
 
 /**
@@ -252,19 +210,13 @@ export async function getSourceDetail(
       "expects_meetings",
       "title_rules",
       "last_success_at as lastSuccessAt",
+      "earliest_date as earliestDate",
     ])
     .where("id", "=", id)
     .executeTakeFirst();
   if (!row) return undefined;
-  const [bodies, runs, openAlert] = await Promise.all([
-    db
-      .selectFrom("source_body as sb")
-      .innerJoin("body as b", "b.id", "sb.body_id")
-      .select(["sb.scheme", "sb.value", "b.id as bodyId", "b.name as bodyName"])
-      .where("sb.source_id", "=", id)
-      .orderBy("sb.scheme")
-      .orderBy("sb.value")
-      .execute(),
+  const [bodies, runs, openAlert, backfills] = await Promise.all([
+    listSourceBodies(db, id),
     listSourceRuns(db, id),
     db
       .selectFrom("source_alert")
@@ -272,6 +224,7 @@ export async function getSourceDetail(
       .where("source_id", "=", id)
       .where("resolved_at", "is", null)
       .executeTakeFirst(),
+    listSourceBackfills(db, id),
   ]);
   const { expects_meetings, title_rules, ...fields } = row;
   return Object.assign(fields, {
@@ -281,5 +234,6 @@ export async function getSourceDetail(
     openAlert: openAlert ?? null,
     bodies,
     runs,
+    backfills,
   });
 }

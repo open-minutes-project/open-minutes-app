@@ -1,4 +1,5 @@
 import type { SessionUser } from "@pma/auth";
+import type { BackfillChunkMessage } from "@pma/db";
 import type { PluginServiceRpc } from "@pma/plugins";
 
 /**
@@ -8,6 +9,7 @@ import type { PluginServiceRpc } from "@pma/plugins";
  */
 export type IngestMessage =
   | { sourceId: string; trigger: "manual"; jobRunId: string }
+  | BackfillChunkMessage
   | { kind: "hourly"; jobRunId: string }
   | { kind: "captions"; jobRunId: string }
   | { kind: "transcription"; meetingId: string; jobRunId: string };

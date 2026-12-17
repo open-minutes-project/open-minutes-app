@@ -86,18 +86,21 @@ same on every push.
   `listBodies` so `/admin/jurisdictions/new` can set up a place without code.
 - `workers/ingest`: import Worker. A cron queues one import per enabled
   `source`; the queue consumer runs it (`src/run.ts`): raw payloads go to R2,
-  plugin output is validated, and each meeting is written in one D1 batch. No
-  copies of documents or media are kept (ADR 0013): documents are downloaded
-  only to hash them (`src/documents.ts`, `src/upsert-versions.ts`), transcripts
-  are parsed into `transcript` rows, and pages link the publisher's file plus
-  the Wayback Machine's copy (`src/wayback.ts` looks snapshots up and asks for
-  saves). After each queued run, `src/alerts.ts` opens, retries or resolves the
-  source's failure alert and emails the admins. The same cron queues the
-  transcript work (`src/transcripts-run.ts`): the NCSD recordings backfill from
-  DistrictView (`src/districtview.ts`; its video list is committed in `data/`,
-  with `ncsd-channel-2026.json` for the streams between DistrictView's end and
-  the channel feed's reach, unmatched videos listed at `/admin/backfill`), a
-  caption lookup (`src/captions.ts`) that imports Internet Archive captions as
+  plugin output is validated, and each meeting is written in one D1 batch.
+  Routine runs list only the lookback and lookahead window; older history is a
+  backfill (`source_backfill`, `src/backfill-jobs.ts`): chunks of dates, newest
+  first, one import run each, saving its place after every chunk. No copies of
+  documents or media are kept (ADR 0013): documents are downloaded only to hash
+  them (`src/documents.ts`, `src/upsert-versions.ts`), transcripts are parsed
+  into `transcript` rows, and pages link the publisher's file plus the Wayback
+  Machine's copy (`src/wayback.ts` looks snapshots up and asks for saves). After
+  each queued run, `src/alerts.ts` opens, retries or resolves the source's
+  failure alert and emails the admins. The same cron queues the transcript work
+  (`src/transcripts-run.ts`): the NCSD recordings backfill from DistrictView
+  (`src/districtview.ts`; its video list is committed in `data/`, with
+  `ncsd-channel-2026.json` for the streams between DistrictView's end and the
+  channel feed's reach, unmatched videos listed at `/admin/backfill`), a caption
+  lookup (`src/captions.ts`) that imports Internet Archive captions as
   transcripts, then transcription jobs for recordings without any, with the
   engine an admin picks at `/admin/transcription` (`src/whisper-schedule.ts`):
   Workers AI Whisper within the minutes budget in `wrangler.jsonc`, or Cohere's

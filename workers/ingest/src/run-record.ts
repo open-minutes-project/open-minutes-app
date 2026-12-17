@@ -75,10 +75,11 @@ export function defaultRange(
 }
 
 /**
- * The dates a run lists. A source's first run starts at its `earliest_date`
- * (a backfill); later runs use the lookback and lookahead. Either way the
- * range stays within the source's `earliest_date` and `latest_date`, so two
- * sources for one body never overlap.
+ * The dates a routine run lists: the lookback and lookahead, kept within the
+ * source's `earliest_date` and `latest_date`, so two sources for one body
+ * never overlap. History before the window is a backfill's job
+ * (`source_backfill`), so a run that didn't succeed never turns the next one
+ * into a reading of the whole history.
  * @param source The source.
  * @param now The current time.
  * @returns The range, or undefined when nothing is left to list.
@@ -86,19 +87,14 @@ export function defaultRange(
 export function sourceRange(
   source: Pick<
     SourceRow,
-    | "lookback_days"
-    | "lookahead_days"
-    | "earliest_date"
-    | "latest_date"
-    | "last_success_run_id"
+    "lookback_days" | "lookahead_days" | "earliest_date" | "latest_date"
   >,
   now: Date,
 ): DateRange | undefined {
   const window = defaultRange(now, source.lookback_days, source.lookahead_days);
-  const backfill = source.last_success_run_id === null;
   const earliest = source.earliest_date;
   let { from, to } = window;
-  if (earliest !== null && (backfill || from < earliest)) from = earliest;
+  if (earliest !== null && from < earliest) from = earliest;
   if (source.latest_date !== null && to > source.latest_date) {
     to = source.latest_date;
   }
@@ -119,6 +115,7 @@ export type SourceRow = Selectable<Database["source"]>;
  * @param fields.pluginVersion The plugin's version, or "missing".
  * @param fields.range The dates it lists.
  * @param fields.startedAt When it started.
+ * @param fields.backfillId The backfill it's a chunk of, if any.
  */
 export async function startRun(
   db: Db,
@@ -130,6 +127,7 @@ export async function startRun(
     pluginVersion: string;
     range: DateRange | undefined;
     startedAt: string;
+    backfillId?: string | undefined;
   },
 ): Promise<void> {
   await db
@@ -144,8 +142,11 @@ export async function startRun(
       range_from: fields.range?.from ?? null,
       range_to: fields.range?.to ?? null,
       started_at: fields.startedAt,
+      backfill_id: fields.backfillId ?? null,
     })
     .execute();
+  // A backfill's chunks don't stand for the source's routine health.
+  if (fields.backfillId) return;
   await db
     .updateTable("source")
     .set({ last_run_id: fields.id })
@@ -197,7 +198,10 @@ export async function loadBodyMap(
  * @param summary The outcome.
  * @param log The plugin's log lines.
  * @param finishedAt When it ended.
- * @param jobRunId Its durable job run, when queued by the app.
+ * @param run How it was queued.
+ * @param run.jobRunId Its durable job run, when queued by the app.
+ * @param run.backfill Whether it's a backfill's chunk, which doesn't count as
+ *   the source's last success.
  */
 export async function finishRun(
   db: Db,
@@ -205,8 +209,9 @@ export async function finishRun(
   summary: ImportSummary,
   log: LogLine[],
   finishedAt: string,
-  jobRunId?: string,
+  run: { jobRunId?: string | undefined; backfill?: boolean } = {},
 ): Promise<void> {
+  const { jobRunId } = run;
   await db
     .updateTable("import_run")
     .set({
@@ -223,7 +228,7 @@ export async function finishRun(
     })
     .where("id", "=", summary.runId)
     .execute();
-  if (summary.status === "succeeded") {
+  if (summary.status === "succeeded" && !run.backfill) {
     await db
       .updateTable("source")
       .set({

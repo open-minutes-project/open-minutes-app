@@ -149,7 +149,11 @@ const triggerLabels: Record<string, string> = {
         {{ adminTime(row.startedAt) }}
       </template>
       <template #cell-trigger="{ row }">
-        {{ triggerLabels[row.trigger] ?? row.trigger }}
+        {{
+          row.backfillId
+            ? "Backfill"
+            : (triggerLabels[row.trigger] ?? row.trigger)
+        }}
       </template>
       <template #cell-status="{ row }">
         <ImportStatusTag :status="row.status" />
@@ -171,6 +175,13 @@ const triggerLabels: Record<string, string> = {
       </template>
     </DataTable>
     <p v-else>This source hasn't run yet.</p>
+
+    <SourceBackfills
+      :source-id="source.id"
+      :earliest-date="source.earliestDate"
+      :backfills="source.backfills"
+      @changed="() => refresh()"
+    />
 
     <h2>Settings</h2>
     <SourceForm

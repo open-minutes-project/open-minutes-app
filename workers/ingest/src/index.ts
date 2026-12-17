@@ -1,3 +1,4 @@
+import { queueIdleBackfills } from "./backfill-jobs.ts";
 /**
  * Ingest Worker. A Cron Trigger queues one message per enabled source, then
  * one caption lookup (captions.ts) that also starts Whisper jobs within the
@@ -60,6 +61,13 @@ export default {
   },
 
   async scheduled(controller, env): Promise<void> {
+    // Hourly and with the imports: starts new backfills and restarts any
+    // whose next chunk was never queued.
+    try {
+      await queueIdleBackfills(env);
+    } catch (error) {
+      console.error("Queueing backfills failed", error);
+    }
     if (controller.cron === LINK_CHECK_CRON) {
       await runScheduledLinkCheck(env);
       return;
