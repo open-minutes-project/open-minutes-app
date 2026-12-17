@@ -32,6 +32,24 @@ const date = computed(() =>
 );
 const isPast = computed(() => new Date(m.value.startAt) < new Date());
 
+/** The transcript being read, by artifact ID (`?transcript=`). */
+const selectedTranscript = ref(
+  typeof route.query.transcript === "string"
+    ? route.query.transcript
+    : undefined,
+);
+
+/** Minutes and a recording are expected once a meeting has happened. */
+const recordsExpected = computed(
+  () =>
+    m.value.status === "held" ||
+    (m.value.status === "scheduled" && isPast.value),
+);
+
+const agendaStatus = computed(() =>
+  agendaState(m.value.agendaItems.length, m.value.artifacts),
+);
+
 useHead({
   title: () =>
     `${m.value.title}, ${date.value}${convening.value ? `: ${convening.value.name}` : ""}`,
@@ -127,6 +145,49 @@ const records = computed(() =>
     }),
 );
 
+/**
+ * The link from an agenda item to where its discussion starts, when that's
+ * known and the transcript still reaches it.
+ * @param start The item's stored transcript and offset.
+ * @returns The link, or null.
+ */
+function startLink(
+  start: { artifactId: string; offset: number } | null,
+): AgendaEntry["start"] {
+  const found = agendaItemStart(start, m.value.transcripts);
+  if (!found) return null;
+  return {
+    href: passageHref(m.value.path, found.artifactId, found.passage),
+    label: formatOffset(found.offset),
+    artifactId: found.artifactId,
+    anchor: passageAnchor(found.artifactId, found.passage),
+  };
+}
+
+/**
+ * Follows an agenda item's transcript link in place: selects its transcript,
+ * then moves to the paragraph, so the page doesn't reload.
+ * @param event A click anywhere on the page.
+ */
+async function onClick(event: MouseEvent): Promise<void> {
+  if (event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = (event.target as Element | null)?.closest<HTMLAnchorElement>(
+    "a[data-transcript-link], a[data-reveal]",
+  );
+  if (!link) return;
+  if (link.dataset.reveal !== undefined) {
+    reveal(link.hash);
+    return;
+  }
+  event.preventDefault();
+  selectedTranscript.value = link.dataset.artifact;
+  await nextTick();
+  const url = new URL(link.href);
+  history.replaceState(history.state, "", url.pathname + url.search);
+  location.hash = link.dataset.anchor ?? "transcript";
+}
+
 /** Agenda items nested under their sections, with their documents. */
 const agenda = computed<AgendaEntry[]>(() => {
   const docs = Map.groupBy(
@@ -151,6 +212,7 @@ const agenda = computed<AgendaEntry[]>(() => {
           ? item.body
           : null,
       matter: item.matter,
+      start: startLink(item.transcriptStart),
       documents: (docs.get(item.id) ?? []).map((a) => ({
         id: a.id,
         label: a.title ?? artifactLabel(a.type),
@@ -190,6 +252,8 @@ onMounted(() => {
     }
   }
   reveal(location.hash);
+  document.addEventListener("click", onClick);
+  onBeforeUnmount(() => document.removeEventListener("click", onClick));
   const onHash = () => reveal(location.hash);
   window.addEventListener("hashchange", onHash);
   onBeforeUnmount(() => window.removeEventListener("hashchange", onHash));
@@ -257,6 +321,14 @@ onMounted(() => {
       <aside class="meeting-layout__side" aria-label="About this meeting">
         <DetailList :items="details" />
 
+        <MeetingOverview
+          :artifacts="meeting.artifacts"
+          :agenda-item-count="meeting.agendaItems.length"
+          :transcript-count="meeting.transcripts.length"
+          :transcript-status="meeting.transcript"
+          :expected="recordsExpected"
+        />
+
         <template v-if="meeting.bodies.length > 1">
           <h2>Meeting together</h2>
           <ul class="together">
@@ -292,13 +364,20 @@ onMounted(() => {
           <summary>
             <h2>Agenda</h2>
             <span class="meeting-section__count">{{
-              meeting.agendaItems.length === 1
-                ? "1 item"
-                : `${meeting.agendaItems.length} items`
+              agendaStatus.kind === "items"
+                ? agendaStateText(agendaStatus)
+                : agendaStatus.kind === "unextracted"
+                  ? "Items not extracted"
+                  : "None found yet"
             }}</span>
           </summary>
           <AgendaList v-if="agenda.length" :items="agenda" />
-          <p v-else>No agenda items have been recorded for this meeting.</p>
+          <p v-else data-testid="agenda-state">
+            {{ agendaStateText(agendaStatus) }}
+            <template v-if="agendaStatus.kind === 'unextracted'">
+              It's listed under Other records.
+            </template>
+          </p>
         </details>
 
         <details id="records" class="meeting-section">
@@ -334,12 +413,16 @@ onMounted(() => {
               </details>
             </li>
           </ul>
-          <p v-else>No agenda, minutes or recording has been found yet.</p>
+          <p v-else>
+            No agenda, minutes or recording has been found in the sources we
+            track yet.
+          </p>
         </details>
       </aside>
 
       <div class="meeting-layout__main">
         <MeetingTranscript
+          v-model:selected="selectedTranscript"
           :transcripts="meeting.transcripts"
           :time-zone="meeting.timeZone"
           :status="meeting.transcript"

@@ -79,6 +79,13 @@ export interface AgendaItemTable {
   title: string;
   description: string | null;
   extras: Generated<string>;
+  /**
+   * The transcript `transcript_start_ms` points into. Set only from a
+   * source's own timestamp or a verified annotation, never estimated.
+   */
+  transcript_artifact_id: Generated<string | null>;
+  /** Where the item's discussion starts in that transcript, in ms. */
+  transcript_start_ms: Generated<number | null>;
   /** The source that owns this record (ADR 0006); null if hand-entered. */
   source_id: Generated<string | null>;
   last_import_run_id: Generated<string | null>;

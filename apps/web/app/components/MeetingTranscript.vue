@@ -25,6 +25,12 @@ const props = defineProps<{
   find?: string;
 }>();
 
+/**
+ * The artifact ID of the transcript being read, kept in the `transcript`
+ * query parameter. Unknown or missing IDs fall back to the first transcript.
+ */
+const selected = defineModel<string | undefined>("selected");
+
 const locale = useLocale();
 
 /**
@@ -68,21 +74,93 @@ function segments(text: string): { text: string; match: boolean }[] {
   return runs;
 }
 
-/** Each transcript's paragraphs, keeping only matches while finding. */
-const shown = computed(() =>
-  props.transcripts.map((t) =>
-    words.value.length > 0
-      ? t.passages.filter((p) => {
-          const lower = p.text.toLocaleLowerCase(locale);
-          return words.value.every((w) => lower.includes(w));
-        })
-      : t.passages,
-  ),
+/** The transcript being read; only its paragraphs are shown. */
+const active = computed(() =>
+  pickTranscript(props.transcripts, selected.value),
+);
+const many = computed(() => props.transcripts.length > 1);
+
+/** The version picked in the selector, applied by its button. */
+const choice = ref(active.value?.artifactId ?? "");
+watch(
+  () => active.value?.artifactId,
+  (id) => {
+    choice.value = id ?? "";
+  },
 );
 
-const matches = computed(() =>
-  shown.value.reduce((sum, passages) => sum + passages.length, 0),
-);
+/**
+ * How each transcript is named in the selector: where its text came from,
+ * the model for a machine transcript, its title when that alone tells two
+ * apart, and when it was retrieved.
+ */
+const options = computed(() => {
+  const kinds = props.transcripts.map((t) => {
+    const origin = transcriptOriginLabels[t.origin] ?? "Transcript";
+    return t.model ? `${origin} (${transcriptModelLabel(t.model)})` : origin;
+  });
+  return props.transcripts.map((t, i) => {
+    const repeated = kinds.filter((k) => k === kinds[i]).length > 1;
+    const name = repeated
+      ? `${kinds[i]}, ${t.title ?? `recording ${i + 1}`}`
+      : kinds[i];
+    return {
+      id: t.artifactId,
+      label: `${name}, retrieved ${formatMeetingDate(t.retrievedAt, props.timeZone, locale)}`,
+    };
+  });
+});
+
+/** The active transcript's paragraphs, keeping only matches while finding. */
+const shown = computed(() => {
+  const passages = active.value?.passages ?? [];
+  if (words.value.length === 0) return passages;
+  return passages.filter((p) => {
+    const lower = p.text.toLocaleLowerCase(locale);
+    return words.value.every((w) => lower.includes(w));
+  });
+});
+
+const matches = computed(() => shown.value.length);
+
+/**
+ * The page's address for the active transcript, with any words being found.
+ * @param find Words to keep in the address.
+ * @returns A path and query, such as `/meetings/…?transcript=…&find=roll`.
+ */
+function addressFor(find: string): string {
+  const params = new URLSearchParams();
+  if (many.value && active.value) {
+    params.set("transcript", active.value.artifactId);
+  }
+  if (find) params.set("find", find);
+  const search = params.toString();
+  return search ? `${props.path}?${search}` : props.path;
+}
+
+/**
+ * Switches to the version picked in the selector, keeping the address.
+ * @returns Nothing.
+ */
+async function applyChoice(): Promise<void> {
+  selected.value = choice.value;
+  // The parent passes the choice back down before `active` follows it.
+  await nextTick();
+  history.replaceState(
+    history.state,
+    "",
+    `${addressFor(query.value.trim())}#transcript`,
+  );
+}
+
+/** Keeps the address in step with the words being found. */
+function keepFindInAddress(): void {
+  history.replaceState(
+    history.state,
+    "",
+    `${addressFor(query.value.trim())}#transcript`,
+  );
+}
 
 /**
  * Speaker labels written into each transcript's text, such as "Speaker 3
@@ -90,37 +168,31 @@ const matches = computed(() =>
  * colon counts only if it recurs, so a sentence with a colon isn't taken for
  * a speaker.
  */
-const speakers = computed(() =>
-  props.transcripts.map((t) => {
-    const counts = new Map<string, number>();
-    for (const p of t.passages) {
-      for (const m of p.text.matchAll(candidateLabel)) {
-        counts.set(m[1]!, (counts.get(m[1]!) ?? 0) + 1);
-      }
+const speakers = computed(() => {
+  const counts = new Map<string, number>();
+  for (const p of active.value?.passages ?? []) {
+    for (const m of p.text.matchAll(candidateLabel)) {
+      counts.set(m[1]!, (counts.get(m[1]!) ?? 0) + 1);
     }
-    const labels = [...counts]
-      .filter(([, n]) => n >= 3)
-      .map(([label]) => label)
-      .toSorted((x, y) => y.length - x.length)
-      .map((label) => label.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
-    return labels.length > 0
-      ? new RegExp(`(?:^|\\s)(${labels.join("|")}):\\s+`, "u")
-      : null;
-  }),
-);
+  }
+  const labels = [...counts]
+    .filter(([, n]) => n >= 3)
+    .map(([label]) => label)
+    .toSorted((x, y) => y.length - x.length)
+    .map((label) => label.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
+  return labels.length > 0
+    ? new RegExp(`(?:^|\\s)(${labels.join("|")}):\\s+`, "u")
+    : null;
+});
 
 /**
  * Splits a paragraph into turns at each speaker label, merging a speaker's
  * consecutive turns so the label shows only when the speaker changes.
  * @param text A paragraph.
- * @param index Which transcript it's from.
  * @returns Each turn's speaker (null before any label) and words.
  */
-function turns(
-  text: string,
-  index: number,
-): { speaker: string | null; text: string }[] {
-  const label = speakers.value[index];
+function turns(text: string): { speaker: string | null; text: string }[] {
+  const label = speakers.value;
   const parts = label ? text.split(new RegExp(label, "gu")) : [text];
   const out: { speaker: string | null; text: string }[] = [];
   if (parts[0]!.trim()) out.push({ speaker: null, text: parts[0]!.trim() });
@@ -171,9 +243,41 @@ async function showInContext(id: string): Promise<void> {
   const el = document.querySelector(`#${CSS.escape(id)}`);
   el?.scrollIntoView({ block: "start" });
   // Drops any `find` from the address, so a reload shows the full transcript.
-  history.replaceState(history.state, "", `${props.path}#${id}`);
+  history.replaceState(history.state, "", `${addressFor("")}#${id}`);
   el?.querySelector("a")?.focus({ preventScroll: true });
 }
+
+/**
+ * Follows a link to a paragraph of another version, or an older link that
+ * numbered transcripts by position, by selecting that transcript and
+ * scrolling to the paragraph.
+ */
+async function followHash(): Promise<void> {
+  const target = parsePassageAnchor(decodeURIComponent(location.hash.slice(1)));
+  if (!target) return;
+  const transcript =
+    "index" in target
+      ? props.transcripts[target.index]
+      : props.transcripts.find((t) => t.artifactId === target.artifactId);
+  if (!transcript) return;
+  const legacy = "index" in target;
+  if (transcript.artifactId === active.value?.artifactId && !legacy) return;
+  query.value = "";
+  selected.value = transcript.artifactId;
+  await nextTick();
+  const id = passageAnchor(transcript.artifactId, target.start);
+  history.replaceState(history.state, "", `${addressFor("")}#${id}`);
+  document
+    .querySelector(`#${CSS.escape(id)}`)
+    ?.scrollIntoView({ block: "start" });
+}
+
+onMounted(() => {
+  void followHash();
+  const onHash = () => void followHash();
+  window.addEventListener("hashchange", onHash);
+  onBeforeUnmount(() => window.removeEventListener("hashchange", onHash));
+});
 
 /** Why there's no transcript, in one sentence. */
 const missing = computed(
@@ -202,104 +306,133 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
     aria-labelledby="transcript-heading"
   >
     <h2 id="transcript-heading">Transcript</h2>
-    <p v-if="transcripts.length === 0" data-testid="no-transcript">
+    <p v-if="!active" data-testid="no-transcript">
       <TranscriptStatusTag :status="status" />{{ " " }}{{ missing }}
     </p>
-    <!-- With JavaScript this filters the paragraphs below as you type;
-         without it, the form reloads the page with the same filter. -->
-    <form
-      v-else
-      class="meeting-transcript__find"
-      role="search"
-      aria-label="Transcript"
-      :action="`${path}#transcript`"
-      method="get"
-      @submit.prevent
-    >
-      <label for="transcript-find">Find in the transcript</label>
-      <div class="meeting-transcript__find-row">
-        <input
-          id="transcript-find"
-          v-model="query"
-          type="search"
-          name="find"
-          autocomplete="off"
-          enterkeyhint="search"
-        />
-        <a
-          v-if="needle"
-          :href="`${path}#transcript`"
-          class="button button--secondary"
-          @click.prevent="query = ''"
-          >Clear</a
-        >
-        <button v-else type="submit" class="button button--secondary">
-          Find
-        </button>
-      </div>
-      <p
-        class="meeting-transcript__count"
-        role="status"
-        data-testid="transcript-matches"
+    <template v-else>
+      <!-- Picks the version to read. A plain GET form, so it works without
+           JavaScript and the choice stays in a shareable address. -->
+      <form
+        v-if="many"
+        class="meeting-transcript__versions"
+        :action="`${path}#transcript`"
+        method="get"
+        data-testid="transcript-versions"
+        @submit.prevent="void applyChoice()"
       >
-        <template v-if="needle">
-          {{
-            matches === 0
-              ? "No paragraphs mention"
-              : matches === 1
-                ? "1 paragraph mentions"
-                : `${matches} paragraphs mention`
-          }}
-          “{{ query.trim() }}”.
-        </template>
-      </p>
-    </form>
-    <div
-      v-for="(t, index) in transcripts"
-      :key="t.artifactId"
-      class="meeting-transcript__one"
-    >
-      <h3 v-if="transcripts.length > 1">
-        {{ t.title ?? `Recording ${index + 1}` }}
-      </h3>
-      <p class="meeting-transcript__about">
-        <AppTag :tone="t.origin === 'official' ? 'green' : 'yellow'">{{
-          transcriptOriginLabels[t.origin] ?? "Transcript"
+        <label for="transcript-version"
+          >This meeting has {{ transcripts.length }} transcripts. Read</label
+        >
+        <div class="meeting-transcript__find-row">
+          <select id="transcript-version" v-model="choice" name="transcript">
+            <option v-for="o in options" :key="o.id" :value="o.id">
+              {{ o.label }}
+            </option>
+          </select>
+          <input
+            v-if="needle"
+            type="hidden"
+            name="find"
+            :value="query.trim()"
+          />
+          <button type="submit" class="button button--secondary">Show</button>
+        </div>
+      </form>
+      <p class="meeting-transcript__about" data-testid="transcript-source">
+        <AppTag :tone="active.origin === 'official' ? 'green' : 'yellow'">{{
+          transcriptOriginLabels[active.origin] ?? "Transcript"
         }}</AppTag>
         {{ " " }}
-        <template v-if="t.origin !== 'official'">
-          Made by software<template v-if="t.model">
-            ({{ transcriptModelLabel(t.model) }})</template
+        <template v-if="active.origin !== 'official'">
+          Made by software<template v-if="active.model">
+            ({{ transcriptModelLabel(active.model) }})</template
           >, so expect mistakes. The minutes are the official record.
         </template>
-        <a :href="t.sourceUrl" rel="external noopener">{{
-          isTranscriptAudioSource(t.sourceUrl)
+        <a :href="active.sourceUrl" rel="external noopener">{{
+          isTranscriptAudioSource(active.sourceUrl)
             ? "Audio it was transcribed from"
             : "Caption file"
         }}</a
-        >, retrieved {{ formatMeetingDate(t.retrievedAt, timeZone, locale) }}.
+        >, retrieved
+        {{ formatMeetingDate(active.retrievedAt, timeZone, locale) }}.
       </p>
+      <!-- With JavaScript this filters the paragraphs below as you type;
+           without it, the form reloads the page with the same filter. -->
+      <form
+        class="meeting-transcript__find"
+        role="search"
+        aria-label="Transcript"
+        :action="`${path}#transcript`"
+        method="get"
+        @submit.prevent="keepFindInAddress"
+      >
+        <label for="transcript-find">Find in the transcript</label>
+        <div class="meeting-transcript__find-row">
+          <input
+            v-if="many"
+            type="hidden"
+            name="transcript"
+            :value="active.artifactId"
+          />
+          <input
+            id="transcript-find"
+            v-model="query"
+            type="search"
+            name="find"
+            autocomplete="off"
+            enterkeyhint="search"
+          />
+          <a
+            v-if="needle"
+            :href="`${addressFor('')}#transcript`"
+            class="button button--secondary"
+            @click.prevent="
+              query = '';
+              keepFindInAddress();
+            "
+            >Clear</a
+          >
+          <button v-else type="submit" class="button button--secondary">
+            Find
+          </button>
+        </div>
+        <p
+          class="meeting-transcript__count"
+          role="status"
+          data-testid="transcript-matches"
+        >
+          <template v-if="needle">
+            {{
+              matches === 0
+                ? "No paragraphs mention"
+                : matches === 1
+                  ? "1 paragraph mentions"
+                  : `${matches} paragraphs mention`
+            }}
+            “{{ query.trim() }}”<template v-if="many"> in this version</template
+            >.
+          </template>
+        </p>
+      </form>
       <nav
-        v-if="!needle && marks(t.passages).length"
+        v-if="!needle && marks(active.passages).length"
         class="meeting-transcript__marks"
-        :aria-label="
-          transcripts.length > 1
-            ? `Jump to a time in ${t.title ?? `recording ${index + 1}`}`
-            : 'Jump to a time'
-        "
+        aria-label="Jump to a time"
       >
         <span aria-hidden="true">Jump to</span>
         <ul>
-          <li v-for="mark in marks(t.passages)" :key="mark.start">
-            <a :href="`#t-${index}-${mark.start}`">{{ mark.label }}</a>
+          <li v-for="mark in marks(active.passages)" :key="mark.start">
+            <a :href="`#${passageAnchor(active.artifactId, mark.start)}`">{{
+              mark.label
+            }}</a>
           </li>
         </ul>
       </nav>
       <ol class="meeting-transcript__passages">
         <li
-          v-for="p in shown[index]"
-          :id="needle ? undefined : `t-${index}-${p.start}`"
-          :key="p.start"
+          v-for="p in shown"
+          :id="needle ? undefined : passageAnchor(active.artifactId, p.start)"
+          :key="`${active.artifactId}-${p.start}`"
           class="meeting-transcript__passage"
         >
           <a
@@ -312,13 +445,13 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
           >
           <a
             v-else
-            :href="`${path}#t-${index}-${p.start}`"
+            :href="passageHref(path, active.artifactId, p.start)"
             class="meeting-transcript__time"
             ><span class="visually-hidden">Link to </span
             >{{ formatOffset(p.start) }}</a
           >
           <div class="meeting-transcript__turns">
-            <p v-for="(turn, n) in turns(p.text, index)" :key="n">
+            <p v-for="(turn, n) in turns(p.text)" :key="n">
               <strong v-if="turn.speaker">{{ turn.speaker }}:</strong>
               {{ " " }}
               <HighlightedText v-if="needle" :segments="segments(turn.text)" />
@@ -326,9 +459,11 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
             </p>
             <p v-if="needle">
               <a
-                :href="`${path}#t-${index}-${p.start}`"
+                :href="passageHref(path, active.artifactId, p.start)"
                 class="meeting-transcript__context"
-                @click.prevent="showInContext(`t-${index}-${p.start}`)"
+                @click.prevent="
+                  showInContext(passageAnchor(active.artifactId, p.start))
+                "
                 >Read in context<span class="visually-hidden">
                   from {{ formatOffset(p.start) }}</span
                 ></a
@@ -337,7 +472,7 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
           </div>
         </li>
       </ol>
-    </div>
+    </template>
   </section>
 </template>
 
@@ -345,6 +480,22 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
 .meeting-transcript__about {
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
+}
+
+.meeting-transcript__versions {
+  max-width: 44rem;
+  margin-bottom: var(--space-2);
+}
+
+.meeting-transcript__versions label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+.meeting-transcript__versions select {
+  flex: 1;
+  min-width: 0;
 }
 
 .meeting-transcript__find {
