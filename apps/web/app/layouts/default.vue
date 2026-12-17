@@ -8,10 +8,10 @@
 </template>
 
 <style scoped>
-/* One white page under the highlighter band; no sidebar to outgrow. */
+/* One white page under the header; no sidebar to outgrow. */
 .site-main {
   flex: 1 0 auto;
-  padding-block: var(--space-5) var(--space-8);
+  padding-block: var(--space-4) var(--space-8);
 }
 
 @media (max-width: 40rem) {

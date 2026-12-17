@@ -207,14 +207,14 @@ function pageLink(target: number) {
 .finder__check {
   display: flex;
   align-items: center;
-  min-height: 2.75rem;
+  min-height: 2.25rem;
 }
 
 .finder__check label {
   display: inline-flex;
   gap: var(--space-1);
   align-items: center;
-  font-weight: 700;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
@@ -231,7 +231,8 @@ function pageLink(target: number) {
 
 .directory__official-name {
   display: block;
-  margin-top: var(--space-1);
+  margin-top: 0.125rem;
+  color: var(--color-ink-muted);
   font-size: var(--text-xs);
   font-weight: 400;
   line-height: 1.4;

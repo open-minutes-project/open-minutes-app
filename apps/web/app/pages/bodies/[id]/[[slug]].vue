@@ -396,23 +396,32 @@ function nameSpan(name: {
   list-style: none;
 }
 
-.years a {
+.years a,
+.years a:visited {
   display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 var(--space-2);
-  border: var(--border-strong);
-  font-weight: 700;
+  gap: 0.375rem;
+  align-items: baseline;
+  padding: 0.3125rem 0.625rem;
+  border-radius: var(--radius);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
   text-decoration: none;
 }
 
+.years a:hover {
+  background: var(--color-paper-muted);
+  color: var(--color-ink);
+}
+
+/* The year shown, marked like the current link in the header. */
 .years a[aria-current="page"] {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-highlight-tint);
+  color: var(--color-on-highlight-tint);
+  font-weight: var(--weight-strong);
 }
 
 .years__count {
+  font-size: var(--text-xs);
   font-weight: 400;
 }
 

@@ -20,9 +20,10 @@ same on every push.
 - UI: build pages from the shared components in `apps/web/app/components` (shown
   together at `/design-system`) and the tokens in `app/assets/css/main.css`. Use
   color tokens, never hex values, so dark mode (which follows the device
-  setting) works; text on the yellow highlight uses `--color-on-highlight`. Add
-  each new page to `e2e/accessibility.spec.ts` so axe checks it against WCAG 2.2
-  AA in light and dark mode.
+  setting) works; text on the yellow highlight uses `--color-on-highlight`, and
+  text on its pale tint `--color-on-highlight-tint`. Add each new page to
+  `e2e/accessibility.spec.ts` so axe checks it against WCAG 2.2 AA in light and
+  dark mode.
 - Rendering: every page is server-rendered on the Worker; nothing is prerendered
   and Nuxt's `swr`/`isr` rules aren't used, since pages depend on the visitor's
   locale, theme and sign-in. Anonymous visitors' public pages and read APIs are

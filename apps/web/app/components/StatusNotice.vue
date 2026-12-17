@@ -18,13 +18,14 @@ defineProps<{ title: string }>();
   margin-bottom: var(--space-4);
   padding: var(--space-2) var(--space-3);
   border: var(--border-strong);
-  border-left-width: 0.5rem;
+  border-left: 3px solid var(--color-highlight);
+  border-radius: var(--radius);
   background: var(--color-paper);
 }
 
 .status-notice__title {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .status-notice :slotted(p) {

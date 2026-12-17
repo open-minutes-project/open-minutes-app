@@ -55,7 +55,7 @@ const id = useId();
 }
 
 .subscribe-form label {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .hint {
@@ -67,7 +67,7 @@ const id = useId();
 .error {
   margin: 0;
   color: var(--tag-red-fg);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .row {

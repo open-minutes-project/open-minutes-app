@@ -61,7 +61,7 @@ const text = (key: string): string => String(props.changes[key] ?? "");
 }
 
 .addition dt {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .addition dd {

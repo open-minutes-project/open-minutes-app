@@ -126,7 +126,7 @@ const rows = computed<Row[]>(() => {
 <style scoped>
 .meeting-overview h2 {
   margin: var(--space-3) 0 var(--space-1);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
 }
 
 .meeting-overview dl {
@@ -144,7 +144,8 @@ const rows = computed<Row[]>(() => {
 }
 
 .meeting-overview dt {
-  font-weight: 700;
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-label);
 }
 
 .meeting-overview dd {

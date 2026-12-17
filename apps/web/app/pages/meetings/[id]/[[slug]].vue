@@ -475,7 +475,7 @@ onMounted(() => {
 
 .meeting-layout__side h2 {
   margin-top: var(--space-3);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
 }
 
 @media (min-width: 64rem) {
@@ -530,7 +530,7 @@ onMounted(() => {
   display: inline-block;
   padding: 0.625rem 0;
   font-size: var(--text-sm);
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 
@@ -569,18 +569,20 @@ onMounted(() => {
   scroll-margin-top: 3rem;
 }
 
+/* 2.5rem tall, so it's an easy target beside the links around it. */
 .meeting-section > summary {
   display: flex;
   gap: var(--space-1);
-  align-items: baseline;
-  padding: var(--space-1) 0;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.25rem 0;
   cursor: pointer;
 }
 
 .meeting-section > summary::before {
   content: "▸";
   width: 1ch;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
 }
 
 .meeting-section[open] > summary::before {
@@ -597,7 +599,7 @@ onMounted(() => {
 
 .meeting-section > summary h2 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
 }
 
 .meeting-section__count {
@@ -605,7 +607,9 @@ onMounted(() => {
   font-size: var(--text-sm);
 }
 
+/* Leaves room between the toggle and the first link (target spacing). */
 .records {
+  margin-top: var(--space-1);
   padding: 0;
   list-style: none;
 }

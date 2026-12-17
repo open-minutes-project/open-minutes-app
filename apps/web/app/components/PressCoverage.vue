@@ -129,6 +129,6 @@ const headingId = useId();
 }
 
 .press__headline {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 </style>

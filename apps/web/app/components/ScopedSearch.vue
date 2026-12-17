@@ -199,76 +199,105 @@ const placeholder = computed(() =>
 .scoped-search__bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.375rem;
   align-items: center;
-  min-height: 3.5rem;
-  padding: 0.3125rem 0.3125rem 0.3125rem 0.875rem;
-  border: var(--border-heavy);
+  min-height: 2.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  border: var(--border-control);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper-muted);
+}
+
+.scoped-search__bar:focus-within {
+  border-color: var(--color-ink-muted);
   background: var(--color-paper);
 }
 
 .scoped-search__icon {
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-ink-muted);
   fill: none;
   stroke: currentcolor;
   stroke-linecap: round;
-  stroke-width: 2.25;
+  stroke-width: 2;
 }
 
 .scoped-search__scope {
   display: contents;
 }
 
+/* A ticked filter is a pale yellow chip; unticked, a dashed outline. */
 .scoped-search__token {
   display: inline-flex;
-  gap: 0.5rem;
+  gap: 0.375rem;
   align-items: center;
-  min-height: 2.5rem;
-  padding: 0 0.75rem 0 0.5rem;
-  border: 2px solid var(--color-ink);
-  background: var(--color-ink);
-  color: var(--color-paper);
+  min-width: 0;
+  max-width: 100%;
+  min-height: 1.75rem;
+  padding: 0 0.5rem 0 0.375rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--color-highlight-tint);
+  color: var(--color-on-highlight-tint);
   font-size: var(--text-sm);
-  font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
 }
 
 .scoped-search__token input {
   flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
   margin: 0;
-  accent-color: var(--color-highlight);
+  accent-color: var(--color-ink);
 }
 
-/* Unticked: an outline only, so it reads as off. */
 .scoped-search__token:has(input:not(:checked)) {
+  border-color: var(--color-control);
   border-style: dashed;
-  background: var(--color-paper);
-  color: var(--color-ink);
-}
-
-.scoped-search__token:has(input:focus-visible) {
-  outline: 3px solid var(--color-focus-text);
-  box-shadow: 0 0 0 6px var(--color-focus);
-}
-
-.scoped-search__kind {
-  color: var(--color-highlight); /* 13.9:1 on black */
-  font-weight: 600;
-}
-
-.scoped-search__token:has(input:not(:checked)) .scoped-search__kind {
+  background: transparent;
   color: var(--color-ink-muted);
 }
 
-.scoped-search__input {
-  flex: 1 1 12rem;
+.scoped-search__token:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus-text);
+  box-shadow: 0 0 0 5px var(--color-focus);
+}
+
+.scoped-search__kind {
+  flex: none;
+}
+
+.scoped-search__label {
   min-width: 0;
-  min-height: 2.5rem;
+  max-width: 16rem;
+  overflow: hidden;
+  font-weight: var(--weight-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scoped-search__input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0 0.25rem;
   border: 0;
-  font-size: var(--text-base);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* The whole bar shows the field's focus ring. */
+.scoped-search__input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.scoped-search__bar:has(.scoped-search__input:focus-visible) {
+  outline: 2px solid var(--color-focus-text);
+  box-shadow: 0 0 0 5px var(--color-focus);
 }
 
 .scoped-search__input::placeholder {
@@ -278,20 +307,15 @@ const placeholder = computed(() =>
 
 .scoped-search__go {
   flex: none;
-  padding-inline: var(--space-3);
+  min-height: 2rem;
+  padding-inline: 0.75rem;
 }
 
 .scoped-search__hint {
   max-width: none;
-  margin: 0.5rem 0 0;
-  font-size: var(--text-sm);
-}
-
-.scoped-search__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin: 0.25rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
 }
 
 /*
@@ -300,9 +324,7 @@ const placeholder = computed(() =>
  */
 @media (max-width: 40rem) {
   .scoped-search__bar {
-    gap: 0.375rem;
-    min-height: 0;
-    padding: 0.3125rem;
+    padding: 0.25rem 0.25rem 0.25rem 0.5rem;
   }
 
   .scoped-search__icon {
@@ -312,39 +334,21 @@ const placeholder = computed(() =>
   .scoped-search__scope {
     display: flex;
     flex: 1 1 100%;
+    flex-wrap: wrap;
     gap: 0.375rem;
     min-width: 0;
     margin: 0;
     padding: 0;
-    flex-wrap: wrap;
     border: 0;
   }
 
   .scoped-search__token {
     flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    min-height: 2.25rem;
     font-size: var(--text-xs);
-  }
-
-  .scoped-search__kind {
-    flex: none;
   }
 
   .scoped-search__input {
     flex-basis: 8rem;
-    padding-inline: 0.5rem;
-  }
-
-  .scoped-search__go {
-    min-height: 2.5rem;
-    padding-inline: var(--space-2);
-  }
-
-  .scoped-search__hint {
-    margin-top: 0.375rem;
-    font-size: var(--text-xs);
   }
 }
 </style>

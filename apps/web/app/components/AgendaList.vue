@@ -93,7 +93,7 @@ defineProps<{ items: AgendaEntry[] }>();
   max-width: none;
   padding-left: 0;
   border: var(--border-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--color-paper);
   box-shadow: var(--shadow-card);
   list-style: none;
@@ -111,7 +111,7 @@ defineProps<{ items: AgendaEntry[] }>();
   margin: var(--space-1) 0 0;
   padding-left: var(--space-2);
   border: 0;
-  border-left: 3px solid var(--color-highlight);
+  border-left: 2px solid var(--color-rule);
   border-radius: 0;
   box-shadow: none;
 }
@@ -130,7 +130,7 @@ defineProps<{ items: AgendaEntry[] }>();
 
 /* Sections stand out from the items inside them. */
 .agenda-list > li > .agenda-list__title {
-  font-weight: 800;
+  font-weight: var(--weight-strong);
 }
 
 .agenda-list .agenda-list > li > .agenda-list__title {
@@ -146,7 +146,7 @@ defineProps<{ items: AgendaEntry[] }>();
   display: inline-block;
   min-width: 3.5em;
   font-variant-numeric: tabular-nums;
-  font-weight: 900;
+  font-weight: var(--weight-strong);
 }
 
 .agenda-list__meta {

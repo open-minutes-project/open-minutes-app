@@ -22,8 +22,8 @@
 <style scoped>
 .site-footer {
   flex-shrink: 0;
-  border-top: var(--border-heavy);
-  color: var(--color-ink);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-ink-muted);
   font-size: var(--text-sm);
 }
 

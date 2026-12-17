@@ -82,7 +82,7 @@ const id = useId();
 
 .title-rules legend {
   padding-inline: var(--space-1);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .field {
@@ -92,7 +92,7 @@ const id = useId();
 .field label {
   display: block;
   margin-bottom: var(--space-1);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .field input,

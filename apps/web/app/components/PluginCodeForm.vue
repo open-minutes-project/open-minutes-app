@@ -123,7 +123,7 @@ async function submit(): Promise<void> {
 .field label {
   display: block;
   margin-bottom: var(--space-1);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .field input,

@@ -84,7 +84,7 @@ const captionId = useId();
   margin-bottom: var(--space-4);
   overflow-x: auto;
   border: var(--border-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--color-paper);
   box-shadow: var(--shadow-card);
 }
@@ -97,17 +97,17 @@ const captionId = useId();
 }
 
 caption {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: var(--border-strong);
-  font-size: var(--text-lg);
-  font-weight: 900;
-  letter-spacing: -0.02em;
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-base);
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
   text-align: left;
 }
 
 th,
 td {
-  padding: 0.75rem var(--space-2);
+  padding: 0.625rem 0.75rem;
   border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: top;
@@ -115,21 +115,21 @@ td {
 
 th:first-child,
 td:first-child {
-  padding-left: var(--space-3);
+  padding-left: 1.25rem;
 }
 
 th:last-child,
 td:last-child {
-  padding-right: var(--space-3);
+  padding-right: 1.25rem;
 }
 
 thead th {
-  padding-block: var(--space-1);
-  border-bottom: var(--border-strong);
-  background: var(--color-paper);
-  color: var(--color-ink);
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-paper-muted);
+  color: var(--color-ink-muted);
   font-size: var(--text-xs);
-  font-weight: 800;
+  font-weight: var(--weight-label);
   white-space: nowrap;
 }
 
@@ -138,11 +138,11 @@ tbody tr:last-child > * {
 }
 
 tbody tr:hover > * {
-  background: var(--color-highlight-tint);
+  background: var(--color-paper-muted);
 }
 
 tbody th {
-  font-weight: 700;
+  font-weight: var(--weight-label);
 }
 
 .numeric {
@@ -169,7 +169,7 @@ tbody th {
   }
 
   .data-table tbody tr {
-    padding: 0.75rem var(--space-2);
+    padding: 0.75rem 1.25rem;
     border-bottom: 1px solid var(--color-border);
   }
 
@@ -190,7 +190,7 @@ tbody th {
     content: attr(data-label);
     color: var(--color-ink-muted);
     font-size: var(--text-xs);
-    font-weight: 700;
+    font-weight: var(--weight-label);
     line-height: 1.9;
   }
 
@@ -210,11 +210,11 @@ tbody th {
   }
 
   .data-table tbody tr:hover {
-    background: var(--color-highlight-tint);
+    background: var(--color-paper-muted);
   }
 
   caption {
-    padding-inline: var(--space-2);
+    padding-inline: 1.25rem;
   }
 }
 </style>

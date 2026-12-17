@@ -18,11 +18,12 @@ defineProps<{
 </template>
 
 <style scoped>
-/* Ink on pale yellow, 16:1; weight carries the cue in forced-colors mode. */
+/* Dark ink on pale yellow, 11:1; weight carries the cue in forced-colors mode. */
 .match {
-  background: var(--tag-yellow-bg);
-  color: var(--color-on-highlight);
-  font-weight: 700;
+  border-radius: 2px;
+  background: var(--color-highlight-tint);
+  color: var(--color-on-highlight-tint);
+  font-weight: var(--weight-strong);
 }
 
 @media (forced-colors: active) {

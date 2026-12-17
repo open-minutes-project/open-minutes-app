@@ -254,7 +254,7 @@ fieldset {
 }
 
 legend {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   margin-bottom: var(--space-2);
 }
 
@@ -263,7 +263,7 @@ legend {
 }
 
 .choice label {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   margin-left: var(--space-1);
 }
 
