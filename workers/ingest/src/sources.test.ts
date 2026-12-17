@@ -49,7 +49,6 @@ const base = {
   lookahead_days: 60,
   earliest_date: null,
   latest_date: null,
-  last_success_run_id: "import_run_x",
 };
 
 describe("sourceRange, later runs", () => {
@@ -62,16 +61,13 @@ describe("sourceRange, later runs", () => {
 });
 
 describe("sourceRange, first runs", () => {
-  it("backfills from the earliest date on a first run", () => {
+  it("lists only the recent window, leaving history to a backfill", () => {
     expect(
       sourceRange(
-        Object.assign({}, base, {
-          earliest_date: "2025-01-01",
-          last_success_run_id: null,
-        }),
+        Object.assign({}, base, { earliest_date: "2025-01-01" }),
         now,
       ),
-    ).toStrictEqual({ from: "2025-01-01", to: "2027-02-10" });
+    ).toStrictEqual({ from: "2026-11-12", to: "2027-02-10" });
   });
 });
 
@@ -91,13 +87,13 @@ describe("sourceRange, limits", () => {
     ).toBeUndefined();
   });
 
-  it("caps a backfill at the latest date", () => {
+  it("caps the window at the latest date", () => {
     expect(
       sourceRange(
         Object.assign({}, base, {
+          lookback_days: 3650,
           earliest_date: "2024-01-01",
           latest_date: "2025-07-31",
-          last_success_run_id: null,
         }),
         now,
       ),

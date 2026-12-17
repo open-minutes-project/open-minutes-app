@@ -31,6 +31,16 @@ export function jobDedupKeyForImport(sourceId: string): string {
 }
 
 /**
+ * The key for one backfill's active chunk. Separate from the source's import
+ * key, so routine runs go on while a backfill is under way.
+ * @param backfillId The backfill.
+ * @returns The deduplication key.
+ */
+export function jobDedupKeyForBackfill(backfillId: string): string {
+  return "backfill:" + backfillId;
+}
+
+/**
  * The key for one meeting's active targeted transcription.
  * @param meetingId The meeting.
  * @returns The deduplication key.

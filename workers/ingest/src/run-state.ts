@@ -69,6 +69,8 @@ export interface ImportRequest {
   range?: DateRange;
   /** The durable job run this import belongs to, when queued by the app. */
   jobRunId?: string;
+  /** The backfill this run is a chunk of; `range` is then the chunk. */
+  backfillId?: string;
 }
 
 /** What one run carries while it imports meetings. */
@@ -217,6 +219,7 @@ export async function beginImport(
     replayOf: replay?.runId ?? null,
     range,
     startedAt: now().toISOString(),
+    backfillId: request.backfillId,
   });
   return { runId, plugin, resolveError, range };
 }

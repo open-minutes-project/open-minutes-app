@@ -28,6 +28,7 @@ import type {
   SourceCacheTable,
   SourceAlertTable,
   SourceTable,
+  SourceBackfillTable,
 } from "./schema-imports.ts";
 import type { LinkCheckTable } from "./schema-links.ts";
 import type {
@@ -268,6 +269,7 @@ export interface Database {
   search_index: SearchIndexTable;
   source: SourceTable;
   source_alert: SourceAlertTable;
+  source_backfill: SourceBackfillTable;
   source_body: SourceBodyTable;
   source_cache: SourceCacheTable;
   transcript: TranscriptTable;

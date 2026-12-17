@@ -114,6 +114,7 @@ async function latestRuns(
     .select(["id", "status", "started_at", "meetings_listed", "errors"])
     .where("source_id", "=", sourceId)
     .where("trigger", "!=", "replay")
+    .where("backfill_id", "is", null)
     .where("status", "!=", "running")
     .orderBy("started_at", "desc")
     .orderBy("id", "desc")

@@ -1,7 +1,8 @@
 /** Processes queued imports and scheduled scans with durable job claims. */
 import { createDb } from "@pma/db";
 
-import { alertAfterRun, mailerFor } from "./alerts.ts";
+import { afterImport } from "./after-import.ts";
+import { runBackfillChunk } from "./backfill-jobs.ts";
 import { deps, type SandboxExports } from "./deps.ts";
 import { executeClaimedJob } from "./job-execution.ts";
 import {
@@ -15,7 +16,6 @@ import {
   runTranscriptsJob,
   type TranscriptsJobEnv,
 } from "./job-transcripts.ts";
-import { sendNotices } from "./notices.ts";
 import { replayImport, runImport, type ImportSummary } from "./run.ts";
 
 type WorkerEnv = Parameters<typeof deps>[0] &
@@ -26,6 +26,22 @@ type WorkerEnv = Parameters<typeof deps>[0] &
     ALERTS_FROM: string;
     NOTICES_FROM: string;
   };
+
+/**
+ * Checks a backfill chunk's own fields, when a message has them.
+ * @param b The message body.
+ * @returns Whether they're absent or well formed.
+ */
+function validBackfillFields(b: Record<string, unknown>): boolean {
+  if (!("backfillId" in b)) return true;
+  const range = b.range as Record<string, unknown> | undefined;
+  return (
+    typeof b.backfillId === "string" &&
+    b.trigger === "schedule" &&
+    typeof range?.from === "string" &&
+    typeof range.to === "string"
+  );
+}
 
 /**
  * Checks a queue message's shape.
@@ -52,7 +68,8 @@ function isImportMessage(body: unknown): body is ImportMessage {
   return (
     typeof b.sourceId === "string" &&
     (b.trigger === "schedule" || b.trigger === "manual") &&
-    typeof b.jobRunId === "string"
+    typeof b.jobRunId === "string" &&
+    validBackfillFields(b)
   );
 }
 
@@ -120,6 +137,10 @@ async function runImportJob(
   if ("replayRunId" in body) {
     return await replayImport(deps(env, exports), body.replayRunId);
   }
+  // A backfill's chunks report on the backfill, not as source alerts.
+  if ("backfillId" in body) {
+    return await runBackfillChunk(env, deps(env, exports), body);
+  }
   const db = createDb(env.DB);
   const summary = await executeClaimedJob(
     db,
@@ -129,21 +150,7 @@ async function runImportJob(
     async () => {},
   );
   if (!summary) return null;
-  const finishedAt = new Date().toISOString();
-  await alertAfterRun(
-    db,
-    mailerFor(env, env.ALERTS_FROM),
-    summary.runId,
-    finishedAt,
-  );
-  const notices = mailerFor(env, env.NOTICES_FROM);
-  if (notices) {
-    try {
-      await sendNotices(db, notices, finishedAt);
-    } catch (error) {
-      console.error("Sending notices failed", error);
-    }
-  }
+  await afterImport(env, db, summary.runId);
   return summary;
 }
 

@@ -22,6 +22,32 @@ async function fillNewSource(page: Page, name: string): Promise<void> {
     .selectOption({ label: "Clackamas County Coordinating Committee (C4)" });
 }
 
+/**
+ * Starts a backfill of the source's history, then pauses and cancels it.
+ * @param page The page, on a source with no backfills.
+ * @returns Nothing.
+ */
+async function backfillAndPause(page: Page): Promise<void> {
+  const history = page.getByTestId("backfills");
+  await expect(history).toContainText("No backfills yet.");
+  await history.getByLabel("From").fill("2024-01-01");
+  await history.getByLabel("To").fill("2024-12-31");
+  await history.getByRole("button", { name: "Start backfill" }).click();
+  await expect(history.getByRole("status")).toContainText("Backfill started");
+  await expect(history).toContainText("Importing");
+  await expect(
+    history.getByRole("progressbar", { name: /Backfill progress/u }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await history.getByRole("button", { name: "Pause" }).click();
+  await expect(history).toContainText("Paused");
+  await history.getByRole("button", { name: "Cancel backfill" }).click();
+  await expect(history).toContainText("Cancelled");
+  await expect(
+    history.getByRole("button", { name: "Start backfill" }),
+  ).toBeVisible();
+}
+
 test("the admin adds a source, fixes its settings and imports it", async ({
   page,
 }) => {
@@ -58,6 +84,8 @@ test("the admin adds a source, fixes its settings and imports it", async ({
   await page.getByRole("button", { name: "Import now" }).click();
   await expect(page.getByRole("status").first()).toContainText("Import queued");
 
+  await backfillAndPause(page);
+
   await page.getByRole("link", { name: "Sources", exact: true }).click();
   const row = page.getByRole("row", { name: new RegExp(name, "u") });
   await expect(row).toContainText("example");
@@ -72,4 +100,9 @@ test("admin source APIs refuse visitors", async ({ request }) => {
   expect((await request.get("/api/admin/plugins")).status()).toBe(401);
   const created = await request.post("/api/admin/sources", { data: {} });
   expect(created.status()).toBe(401);
+  const backfill = await request.post(
+    "/api/admin/sources/source_01m9p2hwsne5tapcn1z89ns28e/backfills",
+    { data: { from: "2020-01-01", to: "2020-12-31" } },
+  );
+  expect(backfill.status()).toBe(401);
 });

@@ -12,6 +12,7 @@ import {
   LINK_CHECK_DEDUP_KEY,
   purgeUnconfirmed,
   TRANSCRIPT_SCAN_DEDUP_KEY,
+  type BackfillChunkMessage,
 } from "@pma/db";
 
 import { runHourly, type HourlySummary } from "./hourly.ts";
@@ -21,6 +22,8 @@ import { politeFetch } from "./polite.ts";
 /** A queued import or scheduled scan. */
 export type ImportMessage =
   | { sourceId: string; trigger: "schedule" | "manual"; jobRunId: string }
+  // One chunk of a source backfill (backfill-jobs.ts).
+  | BackfillChunkMessage
   | { replayRunId: string }
   | { kind: "captions"; jobRunId: string }
   | { kind: "transcription"; meetingId: string; jobRunId: string }

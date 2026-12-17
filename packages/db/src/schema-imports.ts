@@ -78,6 +78,40 @@ export interface ImportRunTable {
   errors: Generated<string>;
   /** JSON array of the plugin's log lines. */
   log: Generated<string>;
+  /** The backfill this run is a chunk of; null for routine runs. */
+  backfill_id: Generated<string | null>;
+}
+
+/** Where a backfill is: still running, stopped by an admin, or over. */
+export type BackfillStatus =
+  | "active"
+  | "paused"
+  | "done"
+  | "failed"
+  | "cancelled";
+
+/** A source's history, imported in chunks, newest first (issue #143). */
+export interface SourceBackfillTable {
+  id: string;
+  source_id: string;
+  range_from: string;
+  range_to: string;
+  /** The newest date not yet imported; before range_from when done. */
+  cursor: string;
+  chunk_days: Generated<number>;
+  status: Generated<BackfillStatus>;
+  /** Chunks in a row that failed to list. */
+  failures: Generated<number>;
+  chunks_done: Generated<number>;
+  meetings_created: Generated<number>;
+  meetings_updated: Generated<number>;
+  meetings_failed: Generated<number>;
+  last_run_id: string | null;
+  last_error: string | null;
+  requested_by: string | null;
+  created_at: Generated<string>;
+  updated_at: Generated<string>;
+  finished_at: string | null;
 }
 
 /** An untouched response a plugin read; the body is in R2. */
