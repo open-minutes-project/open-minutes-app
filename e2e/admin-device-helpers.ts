@@ -202,7 +202,8 @@ export async function denyDeviceCode(
 ): Promise<void> {
   const code = await requestDeviceCode(request);
   const page = await openAdminPage(browser, adminState);
-  await page.goto(code.verification_uri_complete);
+  // Wait for Nuxt to hydrate, or the click lands before Deny does anything.
+  await page.goto(code.verification_uri_complete, { waitUntil: "networkidle" });
   await expect(page.getByTestId("device-code")).toHaveText(code.user_code);
   await page.getByRole("button", { name: "Deny", exact: true }).click();
   await expect(page.getByTestId("device-status")).toContainText(

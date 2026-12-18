@@ -7,7 +7,13 @@ import { sql, type CompiledQuery } from "kysely";
 
 import type { Actor } from "./audit.ts";
 import type { Db } from "./index.ts";
-import type { JobRun } from "./job-run-types.ts";
+import {
+  jobDedupKeyForImport,
+  jobDedupKeyForTranscription,
+  LINK_CHECK_DEDUP_KEY,
+  TRANSCRIPT_SCAN_DEDUP_KEY,
+  type JobRun,
+} from "./job-run-types.ts";
 import { newTypeId } from "./typeid.ts";
 
 /** Why an action isn't offered for a run, or null when it is. */
@@ -57,6 +63,31 @@ export function jobRunActions(
         ? "This run has already started. Work that has started can't be cancelled yet."
         : "This run has already finished.";
   return { retry, cancel };
+}
+
+/** Why Retry isn't offered while the same work is already active. */
+export const RETRY_ALREADY_ACTIVE =
+  "The same work is already queued or running. Open Activity to see it.";
+
+/**
+ * The deduplication key a retry of a run would queue under, so the page can
+ * tell when the same work is already active.
+ * @param run The run.
+ * @returns The key, or null when the run has no target to retry.
+ */
+export function retryDedupKey(
+  run: Pick<JobRun, "kind" | "targetId">,
+): string | null {
+  switch (run.kind) {
+    case "import":
+      return run.targetId ? jobDedupKeyForImport(run.targetId) : null;
+    case "transcription":
+      return run.targetId ? jobDedupKeyForTranscription(run.targetId) : null;
+    case "link_check":
+      return LINK_CHECK_DEDUP_KEY;
+    default:
+      return TRANSCRIPT_SCAN_DEDUP_KEY;
+  }
 }
 
 /**

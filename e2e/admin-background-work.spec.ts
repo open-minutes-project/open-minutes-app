@@ -76,6 +76,42 @@ test("the Overview shows background work and what needs attention", async ({
   );
 });
 
+// Retry and Cancel run before "Run now" queues every enabled source's
+// import, which would make the seeded failed import's retry a duplicate.
+test("a run's page shows its error and who asked, and the admin can retry it", async ({
+  browser,
+}) => {
+  const page = await openAdmin(browser, `/admin/activity/${retryRunId}`);
+  await expect(page.getByTestId("run-error-detail")).toContainText(
+    "Seeded retry failure: the listing page was missing",
+  );
+  await expect(page.getByTestId("run-facts")).toContainText(e2eAdmin.email);
+  await page.getByTestId("retry-run").click();
+  await expect(page.getByTestId("action-status")).toContainText("Retry queued");
+  await expect(page.getByTestId("run-history")).toContainText("Retried");
+
+  await page.getByRole("link", { name: "Open the new run" }).click();
+  await expect(page.getByTestId("run-status-tag")).toContainText("Queued");
+  await expect(
+    page.getByRole("link", { name: "Open the run this retried" }),
+  ).toBeVisible();
+  // The retry is queued, so retrying the same work again is refused.
+  const again = await page.request.post(
+    `/api/admin/activity/${retryRunId}/retry`,
+  );
+  expect(again.status()).toBe(409);
+});
+
+test("the admin can cancel a queued run", async ({ browser }) => {
+  const page = await openAdmin(browser, `/admin/activity/${cancelRunId}`);
+  await expect(page.getByTestId("retry-unavailable")).toBeVisible();
+  await page.getByTestId("cancel-run").click();
+  await expect(page.getByTestId("action-status")).toContainText("Cancelled");
+  await expect(page.getByTestId("run-status-tag")).toContainText("Cancelled");
+  await expect(page.getByTestId("cancel-run")).toHaveCount(0);
+  await expect(page.getByTestId("run-history")).toContainText("Cancelled");
+});
+
 test("the admin queues each background job from Activity and cannot duplicate active work", async ({
   browser,
 }) => {
@@ -111,40 +147,6 @@ test("Activity filters runs by kind and status", async ({ browser }) => {
   const runs = page.getByTestId("activity-runs");
   await expect(runs).toContainText("Seeded source failure");
   await expect(runs).not.toContainText("Seeded transcription failure");
-});
-
-test("a run's page shows its error and who asked, and the admin can retry it", async ({
-  browser,
-}) => {
-  const page = await openAdmin(browser, `/admin/activity/${retryRunId}`);
-  await expect(page.getByTestId("run-error-detail")).toContainText(
-    "Seeded retry failure: the listing page was missing",
-  );
-  await expect(page.getByTestId("run-facts")).toContainText(e2eAdmin.email);
-  await page.getByTestId("retry-run").click();
-  await expect(page.getByTestId("action-status")).toContainText("Retry queued");
-  await expect(page.getByTestId("run-history")).toContainText("Retried");
-
-  await page.getByRole("link", { name: "Open the new run" }).click();
-  await expect(page.getByTestId("run-status-tag")).toContainText("Queued");
-  await expect(
-    page.getByRole("link", { name: "Open the run this retried" }),
-  ).toBeVisible();
-  // The retry is queued, so retrying the same work again is refused.
-  const again = await page.request.post(
-    `/api/admin/activity/${retryRunId}/retry`,
-  );
-  expect(again.status()).toBe(409);
-});
-
-test("the admin can cancel a queued run", async ({ browser }) => {
-  const page = await openAdmin(browser, `/admin/activity/${cancelRunId}`);
-  await expect(page.getByTestId("retry-unavailable")).toBeVisible();
-  await page.getByTestId("cancel-run").click();
-  await expect(page.getByTestId("action-status")).toContainText("Cancelled");
-  await expect(page.getByTestId("run-status-tag")).toContainText("Cancelled");
-  await expect(page.getByTestId("cancel-run")).toHaveCount(0);
-  await expect(page.getByTestId("run-history")).toContainText("Cancelled");
 });
 
 test("the admin navigation folds into a menu on a phone", async ({

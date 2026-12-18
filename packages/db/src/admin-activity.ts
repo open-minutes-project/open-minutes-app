@@ -4,9 +4,16 @@
  */
 import { withJobTargets, type BackgroundWorkRun } from "./admin-jobs.ts";
 import type { Db } from "./index.ts";
-import { backfillIdOfRun, jobRunActions } from "./job-run-actions.ts";
+import {
+  backfillIdOfRun,
+  jobRunActions,
+  RETRY_ALREADY_ACTIVE,
+  retryDedupKey,
+  type JobRunActions,
+} from "./job-run-actions.ts";
 import { listJobRunPage, type JobRunPageFilter } from "./job-run-page.ts";
 import { getJobRun } from "./job-run-queries.ts";
+import { ACTIVE_JOB_STATUSES, type JobRun } from "./job-run-types.ts";
 
 /** One page of the Activity list, with target names. */
 export interface ActivityPage {
@@ -195,6 +202,26 @@ async function loadHistory(db: Db, id: string): Promise<JobRunHistoryEntry[]> {
 }
 
 /**
+ * Decides a run's actions, and holds back Retry while the same work is
+ * already queued or running, since queueing it again would be refused.
+ * @param db The database.
+ * @param run The run.
+ * @returns For each action, null when it applies or the reason it doesn't.
+ */
+async function actionsFor(db: Db, run: JobRun): Promise<JobRunActions> {
+  const actions = jobRunActions(run);
+  const key = actions.retry === null ? retryDedupKey(run) : null;
+  if (!key) return actions;
+  const active = await db
+    .selectFrom("job_run")
+    .select("id")
+    .where("dedup_key", "=", key)
+    .where("status", "in", ACTIVE_JOB_STATUSES)
+    .executeTakeFirst();
+  return active ? { ...actions, retry: RETRY_ALREADY_ACTIVE } : actions;
+}
+
+/**
  * Loads one run with its target, import detail, history and the actions an
  * admin may take on it.
  * @param db The database.
@@ -208,14 +235,15 @@ export async function getActivityDetail(
   const run = await getJobRun(db, id);
   if (!run) return undefined;
   const backfillId = backfillIdOfRun(run);
-  const [[withTarget], importRun, history] = await Promise.all([
+  const [[withTarget], importRun, history, actions] = await Promise.all([
     withJobTargets(db, [run]),
     run.importRunId ? loadImportDetail(db, run.importRunId) : null,
     loadHistory(db, id),
+    actionsFor(db, run),
   ]);
   return {
     run: withTarget!,
-    actions: jobRunActions(run),
+    actions,
     backfill:
       backfillId && run.targetId
         ? { id: backfillId, sourceId: run.targetId }
