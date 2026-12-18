@@ -32,6 +32,12 @@ const whisperToday = computed(() => {
   return `${formatAudioMinutes(transcription.usage.daySeconds)} of ${transcription.limits.dayMinutes}`;
 });
 
+const whisperMonth = computed(() => {
+  const transcription = overview.value?.transcription;
+  if (!transcription) return "";
+  return `${formatAudioMinutes(transcription.usage.monthSeconds)} of ${transcription.limits.monthMinutes} this month`;
+});
+
 const attentionCount = computed(() => {
   const value = overview.value;
   if (!value) return 0;
@@ -131,13 +137,33 @@ const alertLabels = {
       <StatTile
         label="Whisper minutes today"
         :value="whisperToday"
-        :detail="
+        :detail="`${whisperMonth}, ${
           engineLabels[overview.transcription.engine] ??
           overview.transcription.engine
-        "
+        }`"
         :tone="overview.transcription.budgetStop ? 'attention' : 'neutral'"
         to="/admin/transcription"
         test-id="stat-whisper"
+      />
+      <StatTile
+        label="Waiting for an archived copy"
+        :value="overview.archive.backlog"
+        :detail="`${overview.archive.archived} of ${overview.archive.links} links saved`"
+        to="/admin/links"
+        test-id="stat-archive"
+      />
+      <StatTile
+        v-if="email"
+        label="Emails this month"
+        :value="`${email.month.total} of ${email.included}`"
+        :detail="`${email.today.total} today, ${email.month.failed} failed this month`"
+        :tone="
+          email.month.total > email.included || email.month.failed > 0
+            ? 'attention'
+            : 'neutral'
+        "
+        to="/admin/email"
+        test-id="stat-email"
       />
       <StatTile
         label="Broken links"
@@ -227,27 +253,6 @@ const alertLabels = {
       </li>
     </ul>
   </section>
-
-  <template v-if="email">
-    <h2>Email</h2>
-    <DetailList
-      data-testid="email"
-      :items="[
-        {
-          label: 'Sent this month',
-          value: `${email.month.total} of ${email.included} included (${email.month.sent.notice} notices, ${email.month.sent.confirmation} confirmations, ${email.month.sent.alert} alerts, ${email.month.sent['sign-in']} sign-in links, ${email.month.sent.decision} decisions)`,
-        },
-        { label: 'Failed this month', value: String(email.month.failed) },
-        {
-          label: 'Subscriptions',
-          value: `${email.subscriptions.confirmed} confirmed, ${email.subscriptions.pending} awaiting confirmation`,
-        },
-      ]"
-    />
-    <p class="text-muted">
-      Past the included emails, Cloudflare charges $0.35 per 1,000.
-    </p>
-  </template>
 </template>
 
 <style scoped>

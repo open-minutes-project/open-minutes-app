@@ -1,8 +1,7 @@
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { e2eAdmin } from "../playwright.config.ts";
-import { signInAsAdmin } from "./admin-helpers.ts";
+import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
 
 /**
  * Fills in and submits the sign-in form.
@@ -79,19 +78,20 @@ test("the admin can sign in and out", async ({ page }) => {
   // Admin pages need a session, so axe checks them here rather than in
   // accessibility.spec.ts.
   const nav = page.getByTestId("admin-nav");
-  await nav.getByRole("link", { name: "Broken links" }).click();
+  await nav.getByRole("link", { name: "Archive and links" }).click();
+  await expect(page.getByTestId("archive-summary")).toBeVisible();
   await expect(page.getByTestId("no-broken-links")).toBeVisible();
-  const axe = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(axe.violations).toEqual([]);
+  await expectAccessible(page);
+  await nav.getByRole("link", { name: "Email", exact: true }).click();
+  await expect(page.getByTestId("email-month")).toContainText("included");
+  await expectAccessible(page);
+  await nav.getByRole("link", { name: "Content", exact: true }).click();
+  await expect(page.getByTestId("content-counts")).toContainText("Bodies");
+  await expectAccessible(page);
   await page.goto("/admin");
   await nav.getByRole("link", { name: "Recordings backfill" }).click();
   await expect(page.getByTestId("no-unmatched-videos")).toBeVisible();
-  const backfillAxe = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(backfillAxe.violations).toEqual([]);
+  await expectAccessible(page);
   await page.goto("/admin");
 
   await page.getByRole("button", { name: "Sign out" }).click();

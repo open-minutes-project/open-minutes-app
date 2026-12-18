@@ -2,11 +2,21 @@
 const locale = useLocale();
 const adminTime = useAdminTime();
 const { data: links } = await useFetch("/api/admin/links", {
-  default: () => ({ records: [], press: [] }),
+  default: () => ({
+    records: [],
+    press: [],
+    archive: {
+      links: 0,
+      archived: 0,
+      backlog: 0,
+      savesWaiting: 0,
+      saveErrors: 0,
+    },
+  }),
 });
 
 useHead({
-  title: "Broken links",
+  title: "Archive and links",
   meta: [{ name: "robots", content: "noindex" }],
 });
 
@@ -17,6 +27,26 @@ const columns = [
   { key: "lastOk", label: "Last worked" },
   { key: "fallback", label: "Fallback" },
 ];
+
+/** The Internet Archive backlog, as facts. */
+const archiveFacts = computed(() => {
+  const a = links.value.archive;
+  const rate = a.links > 0 ? Math.round((a.archived / a.links) * 100) : 0;
+  return [
+    {
+      label: "Saved in the Internet Archive",
+      value: `${a.archived.toLocaleString(locale)} of ${a.links.toLocaleString(locale)} published links (${rate}%)`,
+    },
+    {
+      label: "Waiting for a copy",
+      value: `${a.backlog.toLocaleString(locale)}, of which ${a.savesWaiting.toLocaleString(locale)} were asked to be saved`,
+    },
+    {
+      label: "Save requests that failed",
+      value: a.saveErrors.toLocaleString(locale),
+    },
+  ];
+});
 
 /** One row per broken or moved link. */
 const rows = computed(() =>
@@ -59,15 +89,24 @@ const pressRows = computed(() =>
 
 <template>
   <AppBreadcrumbs
-    :items="[{ label: 'Admin', to: '/admin' }, { label: 'Broken links' }]"
+    :items="[{ label: 'Admin', to: '/admin' }, { label: 'Archive and links' }]"
   />
-  <PageHeading title="Broken links">
+  <PageHeading title="Archive and links">
     <p>
       Published links are checked about once a week. A link is broken after two
       failed checks in a row; the meeting page then links the Internet Archive's
       copy instead.
     </p>
   </PageHeading>
+
+  <h2>Internet Archive</h2>
+  <p>
+    The hourly link check looks up an archived copy of each published link and
+    asks the Internet Archive to save the ones it hasn't got.
+  </p>
+  <DetailList :items="archiveFacts" data-testid="archive-summary" />
+
+  <h2>Broken links</h2>
 
   <DataTable
     v-if="rows.length"

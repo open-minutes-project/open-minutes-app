@@ -1,8 +1,9 @@
 import { emailVolume, subscriptionCounts, type EmailVolume } from "@pma/db";
 
 /**
- * This month's email volume against the budget, and how many people are
- * subscribed (docs/research/email-provider.md). Never lists addresses.
+ * This month's and today's email volume against the budget, and how many
+ * people are subscribed (docs/research/email-provider.md). Never lists
+ * addresses.
  * @param event The current request.
  * @returns Counts.
  */
@@ -11,6 +12,7 @@ export default defineEventHandler(
     event,
   ): Promise<{
     month: EmailVolume;
+    today: EmailVolume;
     included: number;
     subscriptions: { confirmed: number; pending: number };
   }> => {
@@ -20,11 +22,15 @@ export default defineEventHandler(
     const monthStart = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
     ).toISOString();
+    const dayStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    ).toISOString();
     const db = useDb(event);
-    const [month, subscriptions] = await Promise.all([
+    const [month, today, subscriptions] = await Promise.all([
       emailVolume(db, monthStart),
+      emailVolume(db, dayStart),
       subscriptionCounts(db),
     ]);
-    return { month, included: EMAILS_PER_MONTH, subscriptions };
+    return { month, today, included: EMAILS_PER_MONTH, subscriptions };
   },
 );
