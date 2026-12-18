@@ -1,6 +1,7 @@
 import { buildSaveSource, type SourceInput } from "@pma/db";
 import { checkSourceConfig, plugins, type ConfigCheck } from "@pma/plugins";
 import type { H3Event } from "h3";
+import type { CompiledQuery } from "kysely";
 import { z } from "zod";
 
 // The form posts settings as JSON text so admins can paste them.
@@ -160,17 +161,19 @@ export async function readSourceInput(event: H3Event): Promise<SourceInput> {
  * @param event The current request.
  * @param input The validated source.
  * @param id The source to edit; omit to add one.
+ * @param extra More statements to run in the same batch, such as an audit.
  * @returns The source's ID.
  */
 export async function saveSource(
   event: H3Event,
   input: SourceInput,
   id?: string,
+  extra: readonly CompiledQuery[] = [],
 ): Promise<string> {
   const plan = buildSaveSource(useDb(event), input, {
     id,
     now: new Date().toISOString(),
   });
-  await runBatch(event, plan.statements);
+  await runBatch(event, [...plan.statements, ...extra]);
   return plan.id;
 }

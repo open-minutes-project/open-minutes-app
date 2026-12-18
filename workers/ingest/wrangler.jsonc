@@ -9,8 +9,9 @@
   },
   // Queues one import per enabled source four times a day (UTC), avoiding
   // BoardBook's midnight to 5 a.m. Central maintenance window, and re-checks
-  // published links at half past every hour (src/links.ts; the cron string is
-  // matched in src/index.ts).
+  // published links at half past every hour (src/links.ts). The admin
+  // Schedule page reads these from packages/db/src/schedules.ts, and a test
+  // keeps the two in step.
   "triggers": {
     "crons": ["0 0,4,12,18 * * *", "30 * * * *"],
   },

@@ -33,8 +33,8 @@ async function openAdmin(browser: Browser, path: string): Promise<Page> {
 }
 
 /**
- * Checks the admin Overview, Activity and a run's page for accessibility in
- * one color scheme.
+ * Checks the admin Overview, Activity, a run's page and the Schedule for
+ * accessibility in one color scheme.
  * @param page The signed-in page.
  * @param colorScheme The emulated device scheme.
  * @returns Nothing.
@@ -52,6 +52,9 @@ async function expectAdminAccessible(
   await expectAccessible(page);
   await page.goto(`/admin/activity/${retryRunId}`);
   await expect(page.getByTestId("run-history")).toBeVisible();
+  await expectAccessible(page);
+  await page.goto("/admin/schedule");
+  await expect(page.getByTestId("schedule-imports")).toBeVisible();
   await expectAccessible(page);
 }
 
@@ -167,6 +170,36 @@ test("Activity filters runs by kind and status", async ({ browser }) => {
   const runs = page.getByTestId("activity-runs");
   await expect(runs).toContainText("Seeded source failure");
   await expect(runs).not.toContainText("Seeded transcription failure");
+});
+
+test("the admin pauses and resumes a schedule, and the Overview says so", async ({
+  browser,
+}) => {
+  const page = await openAdmin(browser, "/admin/schedule");
+  const imports = page.getByTestId("schedule-imports");
+  await expect(imports).toContainText("4 times a day");
+  await expect(imports).toContainText("Next run");
+  await page.getByTestId("pause-imports").click();
+  await expect(page.getByTestId("schedule-status")).toContainText(
+    "Imports paused",
+  );
+  await expect(imports).toContainText("Paused by");
+  await expect(imports).toContainText("Skipped while paused");
+
+  await page.goto("/admin", { waitUntil: "networkidle" });
+  await expect(page.getByTestId("needs-attention")).toContainText("Imports");
+  await page
+    .getByTestId("needs-attention")
+    .getByRole("link", { name: "Imports", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/schedule$/u);
+  await page.getByTestId("pause-imports").click();
+  await expect(page.getByTestId("schedule-status")).toContainText(
+    "Imports resumed",
+  );
+  await expect(page.getByTestId("schedule-imports")).not.toContainText(
+    "Paused by",
+  );
 });
 
 test("the admin navigation folds into a menu on a phone", async ({

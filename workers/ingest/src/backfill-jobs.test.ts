@@ -200,3 +200,39 @@ it("doesn't queue the next chunk of a paused backfill", async () => {
   });
   expect(await queueIdleBackfills(env, new Date(h.now))).toStrictEqual([]);
 });
+
+it("waits while backfills are paused, then picks up where it stopped", async () => {
+  h = await createHarness();
+  const { id, env, sent } = await setUp(h);
+  await h.db
+    .updateTable("source_backfill")
+    .set({ chunk_days: 31 })
+    .where("id", "=", id)
+    .execute();
+  await queueIdleBackfills(env, new Date(h.now));
+  await h.db
+    .insertInto("app_meta")
+    .values({
+      key: "schedule_pause:backfills",
+      value: JSON.stringify({ at: h.now, by: admin.id }),
+    })
+    .execute();
+  serveListing(h, sent[0]!.body.range);
+  await runBackfillChunk(env, h.deps(), sent[0]!.body);
+  expect(sent).toHaveLength(1);
+  const run = await h.db
+    .selectFrom("job_run")
+    .select(["status", "deadline_at", "log"])
+    .where("kind", "=", "backfill")
+    .executeTakeFirstOrThrow();
+  expect(run).toMatchObject({ status: "running", deadline_at: null });
+  expect(run.log).toContain("Waiting: backfills are paused");
+  expect(await queueIdleBackfills(env, new Date(h.now))).toStrictEqual([]);
+
+  await h.db
+    .deleteFrom("app_meta")
+    .where("key", "=", "schedule_pause:backfills")
+    .execute();
+  expect(await queueIdleBackfills(env, new Date(h.now))).toHaveLength(1);
+  expect((await getBackfill(h.db, id))?.status).toBe("active");
+});

@@ -9,6 +9,7 @@
 import type { Selectable } from "kysely";
 
 import type { Db } from "./index.ts";
+import { appendJobRunLog } from "./job-run-progress.ts";
 import {
   jobDedupKeyForBackfillRun,
   jobQuietDeadline,
@@ -170,4 +171,29 @@ export async function syncBackfillRun(
   }
   if (open) await settleRun(db, open.id, b, summary, at);
   return null;
+}
+
+/**
+ * Marks a backfill's open run as waiting on purpose, so it isn't shown as
+ * stuck while backfills are paused.
+ * @param db The database.
+ * @param backfillId The backfill.
+ * @param at The time, ISO 8601.
+ * @returns Nothing.
+ */
+export async function waitBackfillRun(
+  db: Db,
+  backfillId: string,
+  at: string,
+): Promise<void> {
+  const open = await openBackfillRun(db, backfillId);
+  if (open?.status !== "running") return;
+  await db
+    .updateTable("job_run")
+    .set({ heartbeat_at: at, deadline_at: null })
+    .where("id", "=", open.id)
+    .execute();
+  await appendJobRunLog(db, open.id, [
+    { at, level: "info", message: "Waiting: backfills are paused" },
+  ]);
 }

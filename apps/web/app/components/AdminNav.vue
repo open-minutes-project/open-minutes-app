@@ -26,6 +26,11 @@ const groups: AdminNavGroup[] = [
         to: "/admin/activity",
         sections: ["/admin/activity"],
       },
+      {
+        label: "Schedule",
+        to: "/admin/schedule",
+        sections: ["/admin/schedule"],
+      },
     ],
   },
   {

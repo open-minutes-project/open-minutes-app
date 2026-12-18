@@ -11,8 +11,10 @@ import {
   createBackfillChunkJob,
   createDb,
   failJobRun,
+  isSchedulePaused,
   listIdleBackfills,
   recordBackfillChunk,
+  waitBackfillRun,
   type BackfillChunkMessage,
   type ChunkOutcome,
 } from "@pma/db";
@@ -73,7 +75,8 @@ export async function queueBackfillChunk(
 }
 
 /**
- * Queues a chunk for every active backfill that has none in flight.
+ * Queues a chunk for every active backfill that has none in flight, unless
+ * backfills are paused.
  * @param env The bindings.
  * @param now The time.
  * @returns The job run IDs queued.
@@ -82,8 +85,10 @@ export async function queueIdleBackfills(
   env: BackfillEnv,
   now = new Date(),
 ): Promise<string[]> {
+  const db = createDb(env.DB);
+  if (await isSchedulePaused(db, "backfills")) return [];
   const queued: string[] = [];
-  for (const id of await listIdleBackfills(createDb(env.DB))) {
+  for (const id of await listIdleBackfills(db)) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- a few backfills at most
       const jobRunId = await queueBackfillChunk(env, id, 0, now);
@@ -121,7 +126,7 @@ function chunkOutcome(
 
 /**
  * Runs one backfill chunk, saves the backfill's place and queues the next
- * chunk while the backfill is active.
+ * chunk while the backfill is active and backfills aren't paused.
  * @param env The bindings.
  * @param importDeps What the import runs against.
  * @param body The chunk's message.
@@ -162,7 +167,10 @@ export async function runBackfillChunk(
     { runId: summary.runId, outcome },
     clock().toISOString(),
   );
-  if (status === "active") {
+  if (status === "active" && (await isSchedulePaused(db, "backfills"))) {
+    // The crons queue the next chunk once backfills are resumed.
+    await waitBackfillRun(db, body.backfillId, clock().toISOString());
+  } else if (status === "active") {
     await queueBackfillChunk(
       env,
       body.backfillId,

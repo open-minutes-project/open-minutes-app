@@ -1,4 +1,9 @@
-import { getAdminOverview, type AdminOverview } from "@pma/db";
+import {
+  getAdminOverview,
+  listSchedulePauses,
+  SCHEDULES,
+  type AdminOverview,
+} from "@pma/db";
 
 import {
   withTargetPath,
@@ -6,12 +11,26 @@ import {
 } from "../../utils/admin-activity";
 import { transcriptionLimits } from "../../utils/transcription-limits";
 
+/** A paused switch, as the Overview lists it. */
+interface PausedSchedule {
+  label: string;
+  at: string;
+  by: string | null;
+}
+
 /** The Overview, with links for its stuck and failed runs. */
 type AdminOverviewResponse = Omit<AdminOverview, "attention"> & {
   attention: Omit<AdminOverview["attention"], "failedRuns" | "stuckRuns"> & {
     failedRuns: AdminActivityRun[];
     stuckRuns: AdminActivityRun[];
+    paused: PausedSchedule[];
   };
+};
+
+/** Each switch's name on the Overview. */
+const PAUSE_LABELS: Record<string, string> = {
+  all: "All scheduled work",
+  ...Object.fromEntries(SCHEDULES.map((s) => [s.key, s.label])),
 };
 
 /**
@@ -26,16 +45,31 @@ export default defineEventHandler(
     if (!event.context.admin) await requireAdmin(event);
     setResponseHeader(event, "cache-control", "no-store");
     const env = event.context.cloudflare?.env ?? {};
-    const overview = await getAdminOverview(useDb(event), {
-      now: new Date(),
-      limits: transcriptionLimits(env),
-    });
+    const db = useDb(event);
+    const [overview, pauses] = await Promise.all([
+      getAdminOverview(db, {
+        now: new Date(),
+        limits: transcriptionLimits(env),
+      }),
+      listSchedulePauses(db),
+    ]);
     return {
       ...overview,
       attention: {
         ...overview.attention,
         failedRuns: overview.attention.failedRuns.map(withTargetPath),
         stuckRuns: overview.attention.stuckRuns.map(withTargetPath),
+        paused: Object.entries(pauses).flatMap(([target, pause]) =>
+          pause
+            ? [
+                {
+                  label: PAUSE_LABELS[target] ?? target,
+                  at: pause.at,
+                  by: pause.by?.name ?? null,
+                },
+              ]
+            : [],
+        ),
       },
     };
   },

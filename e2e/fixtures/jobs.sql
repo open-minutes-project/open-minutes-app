@@ -10,6 +10,7 @@ WHERE name = 'Test Mac' OR name LIKE 'E2E Test Mac%';
 DELETE FROM auth_device_code;
 DELETE FROM auth_rate_limit;
 DELETE FROM rate_counter;
+DELETE FROM app_meta WHERE key LIKE 'schedule_pause:%';
 DELETE FROM job_run
 WHERE requested_by = (
     SELECT id FROM auth_user WHERE email = 'e2e-admin@example.org'
