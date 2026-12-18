@@ -23,13 +23,16 @@ export interface TranscriptsJobEnv {
  * Runs the NCSD backfill and the caption lookup, then starts Whisper jobs
  * for recordings without any.
  * @param env The bindings.
+ * @param jobRunId The transcript scan's run, if any.
  * @returns What the pass did.
  */
 export async function runTranscriptsJob(
   env: TranscriptsJobEnv,
+  jobRunId?: string,
 ): Promise<TranscriptsSummary> {
   return await runTranscriptWork({
     db: createDb(env.DB),
+    ...(jobRunId ? { jobRunId } : {}),
     raw: env.RAW,
     fetch: politeFetch,
     limits: {

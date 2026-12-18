@@ -36,6 +36,7 @@ const attentionCount = computed(() => {
   const value = overview.value;
   if (!value) return 0;
   return (
+    value.attention.stuckRuns.length +
     value.attention.failedRuns.length +
     value.attention.alerts.length +
     value.backfills.failed.length +
@@ -87,6 +88,14 @@ const alertLabels = {
         :value="overview.jobs.running"
         :to="{ path: '/admin/activity', query: { status: 'running' } }"
         test-id="stat-running"
+      />
+      <StatTile
+        label="Stuck"
+        :value="overview.jobs.stuck"
+        detail="Stopped reporting or waited too long"
+        :tone="overview.jobs.stuck > 0 ? 'attention' : 'neutral'"
+        :to="{ path: '/admin/activity', query: { status: 'stuck' } }"
+        test-id="stat-stuck"
       />
       <StatTile
         label="Failed in the last day"
@@ -172,6 +181,15 @@ const alertLabels = {
           {{ backfill.sourceName }}</NuxtLink
         ><template v-if="backfill.lastError"
           >: {{ backfill.lastError }}</template
+        >
+      </li>
+      <li v-for="run in overview?.attention.stuckRuns ?? []" :key="run.id">
+        <JobStatusTag :status="run.status" stuck />
+        <NuxtLink :to="`/admin/activity/${run.id}`">
+          {{ adminJobKindLabel(run.kind) }} of {{ adminJobTargetLabel(run) }}
+        </NuxtLink>
+        <template v-if="run.heartbeatAt">
+          , last report {{ adminTime(run.heartbeatAt) }}</template
         >
       </li>
       <li v-for="run in overview?.attention.failedRuns ?? []" :key="run.id">

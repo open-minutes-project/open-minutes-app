@@ -17,12 +17,14 @@ export interface HourlySummary {
  * @param deps.db The database.
  * @param deps.fetch The polite fetch.
  * @param deps.archiveKeys archive.org keys, if set.
+ * @param deps.jobRunId The link check's run, if any.
  * @returns What it did.
  */
 export async function runHourly(deps: {
   db: Db;
   fetch: PluginFetch;
   archiveKeys: string | undefined;
+  jobRunId?: string | undefined;
 }): Promise<HourlySummary> {
   const links = await runLinkChecks(deps);
   console.log("Link checks finished", links);

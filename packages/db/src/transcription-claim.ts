@@ -4,6 +4,7 @@ import { sql } from "kysely";
 import type { Db } from "./index.ts";
 import type { TranscriptionAudioSource } from "./schema.ts";
 import { failTranscriptionJob } from "./transcription-failure.ts";
+import { holdLinkedJobRun } from "./transcription-progress.ts";
 import {
   WORKER_LEASE_MS,
   WORKER_MAX_ATTEMPTS,
@@ -110,6 +111,7 @@ export async function claimWorkerJob(
     );
     return await claimWorkerJob(db, workerId, now, supportedSources);
   }
+  await holdLinkedJobRun(db, row.youtubeId, now, leaseUntil);
   return {
     ...jobAudio(row),
     youtubeId: row.youtubeId,

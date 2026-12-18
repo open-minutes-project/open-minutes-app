@@ -3,16 +3,23 @@
  * Reads and list queries live in job-run-queries.ts.
  */
 import type { D1Database } from "@cloudflare/workers-types";
-import { Kysely, type CompiledQuery } from "kysely";
+import { Kysely, sql, type CompiledQuery } from "kysely";
 import { D1Dialect } from "kysely-d1";
 
-import { buildAuditEvent } from "./audit.ts";
 import type { Db } from "./index.ts";
+import {
+  buildCreationAudit,
+  buildRetryAudit,
+  startDeadline,
+  validateNewJobRun,
+} from "./job-run-create.ts";
+import { mergeJobLog } from "./job-run-progress.ts";
 import {
   ACTIVE_JOB_STATUSES,
   ActiveJobRunError,
   TERMINAL_JOB_STATUSES,
   isActiveJobRunConflict,
+  jobQuietDeadline,
   type CompleteJobRun,
   type FailJobRun,
   type JobClaim,
@@ -21,74 +28,6 @@ import {
 } from "./job-run-types.ts";
 import type { Database } from "./schema.ts";
 import { newTypeId } from "./typeid.ts";
-
-/**
- * Rejects creation inputs that would break the model.
- * @param input The proposed run.
- * @returns Nothing.
- */
-function validateNewJobRun(input: NewJobRun): void {
-  if (input.dedupKey === "") {
-    throw new Error("A job run's deduplication key is required");
-  }
-  if (input.trigger === "manual" && !input.requestedBy) {
-    throw new Error("A manual job run needs a requesting admin");
-  }
-  if (input.trigger === "schedule" && input.requestedBy) {
-    throw new Error("A scheduled job run cannot have a requesting admin");
-  }
-  if (input.retryOf && !input.requestedBy) {
-    throw new Error("A retry needs a requesting admin");
-  }
-}
-
-/**
- * Builds the audit event for a manual run.
- * @param db The database.
- * @param id The new job run.
- * @param input The run.
- * @returns The insert statement.
- */
-function buildCreationAudit(
-  db: Db,
-  id: string,
-  input: NewJobRun,
-): CompiledQuery {
-  return buildAuditEvent(db, {
-    actor: input.requestedBy!,
-    action: "job_run.create",
-    targetId: id,
-    after: {
-      kind: input.kind,
-      targetId: input.targetId ?? null,
-      ...(input.retryOf ? { retryOf: input.retryOf } : {}),
-    },
-    now: input.queuedAt,
-  });
-}
-
-/**
- * Records a retry on the run it retried, so both histories link.
- * @param db The database.
- * @param id The new job run.
- * @param input The new run's input.
- * @param retryOf The run it retried.
- * @returns The insert statement.
- */
-function buildRetryAudit(
-  db: Db,
-  id: string,
-  input: NewJobRun,
-  retryOf: string,
-): CompiledQuery {
-  return buildAuditEvent(db, {
-    actor: input.requestedBy!,
-    action: "job_run.retry",
-    targetId: retryOf,
-    after: { retryRunId: id },
-    now: input.queuedAt,
-  });
-}
 
 /**
  * Builds the statements that create a run and, for a manual request, its
@@ -106,6 +45,10 @@ export function buildCreateJobRun(
   const status = input.status ?? "queued";
   const startedAt =
     status === "running" ? (input.startedAt ?? input.queuedAt) : null;
+  const deadlineAt =
+    input.deadlineAt === undefined
+      ? startDeadline(input, startedAt)
+      : input.deadlineAt;
   const statements: CompiledQuery[] = [
     db
       .insertInto("job_run")
@@ -117,11 +60,14 @@ export function buildCreateJobRun(
         target_id: input.targetId ?? null,
         requested_by: input.requestedBy?.id ?? null,
         import_run_id: input.importRunId ?? null,
+        parent_id: input.parentId ?? null,
         dedup_key: input.dedupKey,
         summary: JSON.stringify(input.summary ?? {}),
         error: null,
         queued_at: input.queuedAt,
         started_at: startedAt,
+        heartbeat_at: startedAt,
+        deadline_at: deadlineAt,
         finished_at: null,
       })
       .compile(),
@@ -180,16 +126,29 @@ export async function claimJobRun(
 ): Promise<JobClaim> {
   const existing = await db
     .selectFrom("job_run")
-    .select("status")
+    .select(["status", "kind"])
     .where("id", "=", id)
     .executeTakeFirst();
   if (!existing) return "missing";
   if (TERMINAL_JOB_STATUSES.includes(existing.status)) return "terminal";
-  if (existing.status === "running") return "running";
+  const progress = {
+    heartbeat_at: at,
+    deadline_at: jobQuietDeadline(existing.kind, at),
+  };
+  if (existing.status === "running") {
+    // A queue retry picks interrupted work back up: it's reporting again.
+    await db
+      .updateTable("job_run")
+      .set(progress)
+      .where("id", "=", id)
+      .where("status", "=", "running")
+      .execute();
+    return "running";
+  }
 
   const result = await db
     .updateTable("job_run")
-    .set({ status: "running", started_at: at })
+    .set({ status: "running", started_at: at, ...progress })
     .where("id", "=", id)
     .where("status", "=", "queued")
     .executeTakeFirst();
@@ -246,6 +205,7 @@ function importRunUpdate(
 
 /**
  * Completes a running run without touching a run that already finished.
+ * Work an admin asked to stop ends as cancelled.
  * @param db The database.
  * @param id The run.
  * @param outcome Its terminal outcome.
@@ -256,11 +216,15 @@ export async function completeJobRun(
   id: string,
   outcome: CompleteJobRun,
 ): Promise<boolean> {
+  const log = await mergeJobLog(db, id, outcome.log);
   const result = await db
     .updateTable("job_run")
     .set({
-      status: outcome.status,
+      status: sql<
+        "succeeded" | "partial" | "cancelled"
+      >`CASE WHEN cancel_requested_at IS NULL THEN ${outcome.status} ELSE 'cancelled' END`,
       finished_at: outcome.at,
+      ...log,
       ...summaryUpdate(outcome.summary),
       ...errorUpdate(outcome.error),
       ...importRunUpdate(outcome.importRunId),
@@ -283,11 +247,13 @@ export async function failJobRun(
   id: string,
   outcome: FailJobRun,
 ): Promise<boolean> {
+  const log = await mergeJobLog(db, id, outcome.log);
   const result = await db
     .updateTable("job_run")
     .set({
       status: "failed",
       finished_at: outcome.at,
+      ...log,
       error: outcome.error.slice(0, 1000),
       ...summaryUpdate(outcome.summary),
       ...importRunUpdate(outcome.importRunId),

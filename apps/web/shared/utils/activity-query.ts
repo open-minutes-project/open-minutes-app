@@ -11,11 +11,19 @@ export const activityKinds = [
   ["transcription", "Transcriptions"],
   ["transcript_scan", "Transcript searches"],
   ["link_check", "Link checks"],
+  ["backfill", "Backfills"],
+  ["recording_match", "Recording matches"],
+  ["districtview_match", "DistrictView matches"],
+  ["caption_lookup", "Caption lookups"],
+  ["wayback", "Internet Archive lookups"],
+  ["alerts", "Source alerts"],
+  ["notices", "Subscriber notices"],
 ] as const;
 
 /** The status filter's choices. Some stand for more than one status. */
 export const activityStatuses = [
   ["active", "Queued or running"],
+  ["stuck", "Stuck"],
   ["problems", "Failed or partly failed"],
   ["queued", "Queued"],
   ["running", "Running"],
@@ -23,6 +31,7 @@ export const activityStatuses = [
   ["partial", "Partly failed"],
   ["failed", "Failed"],
   ["cancelled", "Cancelled"],
+  ["paused", "Paused"],
 ] as const;
 
 /** The trigger filter's choices. */
@@ -59,9 +68,14 @@ export interface ActivityQuery {
   trigger: ActivityTrigger | "";
   /** A source or meeting TypeID. */
   target: string;
+  /** A job run TypeID, to list only that run's parts. */
+  parent: string;
   since: ActivitySince | "";
   page: number;
 }
+
+/** A TypeID, as targets and runs are named. */
+const TYPE_ID = /^[a-z_]+_[0-9a-z]{26}$/u;
 
 /**
  * Reads the first string value from a query parameter.
@@ -96,12 +110,14 @@ export function parseActivityQuery(
   source: Record<string, unknown> = {},
 ): ActivityQuery {
   const target = firstText(source.target);
+  const parent = firstText(source.parent);
   const rawPage = Number(firstText(source.page) || 1);
   return {
     kind: pick(activityKinds, source.kind),
     status: pick(activityStatuses, source.status),
     trigger: pick(activityTriggers, source.trigger),
-    target: /^[a-z_]+_[0-9a-z]{26}$/u.test(target) ? target : "",
+    target: TYPE_ID.test(target) ? target : "",
+    parent: TYPE_ID.test(parent) ? parent : "",
     since: pick(activitySince, source.since),
     page: Number.isFinite(rawPage) ? Math.max(1, Math.trunc(rawPage)) : 1,
   };
@@ -120,6 +136,7 @@ export function activityQueryParams(
   if (query.status) params.status = query.status;
   if (query.trigger) params.trigger = query.trigger;
   if (query.target) params.target = query.target;
+  if (query.parent) params.parent = query.parent;
   if (query.since) params.since = query.since;
   if (query.page > 1) params.page = String(query.page);
   return params;

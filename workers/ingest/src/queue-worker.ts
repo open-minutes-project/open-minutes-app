@@ -93,7 +93,7 @@ async function runScanJob(
       db,
       body.jobRunId,
       () => new Date(),
-      async () => await runHourlyJob(env),
+      async () => await runHourlyJob(env, body.jobRunId),
       async (summary, at) =>
         await finishLinkCheckJobRun(db, body.jobRunId, summary.links, at),
     );
@@ -102,7 +102,7 @@ async function runScanJob(
     db,
     body.jobRunId,
     () => new Date(),
-    async () => await runTranscriptsJob(env),
+    async () => await runTranscriptsJob(env, body.jobRunId),
     async (summary, at) =>
       await finishTranscriptScanJobRun(db, body.jobRunId, summary, at),
   );
@@ -150,7 +150,7 @@ async function runImportJob(
     async () => {},
   );
   if (!summary) return null;
-  await afterImport(env, db, summary.runId);
+  await afterImport(env, db, summary.runId, body.jobRunId);
   return summary;
 }
 

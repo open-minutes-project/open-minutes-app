@@ -171,3 +171,16 @@ INSERT OR IGNORE INTO job_run (
     'e2e:cancel-import',
     '{}', NULL, '2026-12-12T11:00:00Z', NULL, NULL
   );
+
+-- A run that stopped reporting: its deadline passed long ago, so the
+-- Overview shows it as stuck and the run page offers Mark failed.
+INSERT OR IGNORE INTO job_run (
+  id, kind, status, trigger, dedup_key, summary, queued_at, started_at,
+  heartbeat_at, deadline_at, log
+) VALUES (
+  'job_run_01m9v65n88hd6e3zc8f0n4t2j5',
+  'notices', 'running', 'schedule', 'e2e:stuck-notices', '{}',
+  '2026-12-12T12:00:00Z', '2026-12-12T12:00:01Z', '2026-12-12T12:00:01Z',
+  '2026-12-12T12:30:00Z',
+  '[{"at":"2026-12-12T12:00:01Z","level":"info","message":"Seeded: sending notices"}]'
+);

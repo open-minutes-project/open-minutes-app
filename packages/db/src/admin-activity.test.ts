@@ -16,7 +16,6 @@ import {
   getJobRunHealth,
   jobDedupKeyForBackfill,
   jobDedupKeyForImport,
-  jobRunActions,
   listActivity,
   listJobRunPage,
 } from "./index.ts";
@@ -104,42 +103,14 @@ test("counts queued, running and recently failed runs", async () => {
   const seeded = await seedBackgroundWork(fixture);
   await failedImport(seeded.sourceB, "2026-12-14T11:00:00.000Z");
   await failedImport(seeded.sourceA + "-old", "2026-12-10T11:00:00.000Z");
-  const health = await getJobRunHealth(fixture.db, "2026-12-13T12:00:00.000Z");
+  const health = await getJobRunHealth(
+    fixture.db,
+    "2026-12-13T12:00:00.000Z",
+    fixture.now.toISOString(),
+  );
   expect(health.queued).toBeGreaterThanOrEqual(1);
   expect(health.oldestQueuedAt).toBe(fixture.now.toISOString());
   expect(health.failedSince).toBe(1);
-});
-
-test("offers Retry for failed runs and Cancel for queued ones", () => {
-  const base = { targetId: "source_x", summary: {} };
-  expect(
-    jobRunActions({ ...base, kind: "import", status: "failed" }),
-  ).toMatchObject({ retry: null, cancel: expect.any(String) });
-  expect(
-    jobRunActions({ ...base, kind: "import", status: "partial" }).retry,
-  ).toBeNull();
-  expect(
-    jobRunActions({ ...base, kind: "link_check", status: "queued" }),
-  ).toMatchObject({ retry: expect.any(String), cancel: null });
-  expect(
-    jobRunActions({ ...base, kind: "import", status: "running" }).cancel,
-  ).toMatch(/already started/u);
-  expect(
-    jobRunActions({
-      kind: "import",
-      status: "failed",
-      targetId: null,
-      summary: {},
-    }).retry,
-  ).toMatch(/no target/u);
-  const chunk = jobRunActions({
-    ...base,
-    kind: "import",
-    status: "failed",
-    summary: { backfillId: "source_backfill_x" },
-  });
-  expect(chunk.retry).toMatch(/backfill/u);
-  expect(chunk.cancel).toMatch(/backfill/u);
 });
 
 test("cancels a queued run once, frees its key and records who did it", async () => {

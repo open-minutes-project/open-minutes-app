@@ -10,6 +10,7 @@ import {
   queueArtifactLinks,
   queuePressLinks,
   recordLinkCheck,
+  trackJobStep,
   type LinkCheckResult,
 } from "@pma/db";
 import { RobotsDisallowedError, type PluginFetch } from "@pma/source-sdk";
@@ -178,10 +179,12 @@ export interface LinkCheckSummary {
  * @param deps.fetch The polite fetch.
  * @param deps.archiveKeys archive.org keys, for higher save limits.
  * @param deps.now The clock; defaults to the real time.
+ * @param deps.jobRunId The link check's run; the Archive lookups become a
+ *   run under it.
  * @returns How it went.
  */
 export async function runLinkChecks(
-  deps: WaybackDeps & { now?: () => Date },
+  deps: WaybackDeps & { now?: () => Date; jobRunId?: string | undefined },
 ): Promise<LinkCheckSummary> {
   const now = deps.now ?? (() => new Date());
   const summary: LinkCheckSummary = {
@@ -207,7 +210,18 @@ export async function runLinkChecks(
     summary.checked += 1;
     if (status === "broken") summary.broken += 1;
   }
-  const wayback = await runArchiveLookups(deps, now());
+  const wayback = await trackJobStep(
+    deps.db,
+    deps.jobRunId ? { kind: "wayback", parentId: deps.jobRunId } : null,
+    now,
+    async () => await runArchiveLookups(deps, now()),
+    (done) => ({
+      status: done.errors.length > 0 ? "partial" : "succeeded",
+      summary: { archived: done.archived, saveRequests: done.saveRequests },
+      error:
+        done.errors.length > 0 ? `${done.errors.length} lookups failed` : null,
+    }),
+  );
   summary.archived = wayback.archived;
   summary.saveRequests = wayback.saveRequests;
   summary.errors.push(...wayback.errors);

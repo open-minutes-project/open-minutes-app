@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import {
   adminJobBudgetPause,
+  formatAdminJobSummary,
+} from "~/utils/admin-job-summary";
+import {
   adminJobKindLabel,
   adminJobTargetLabel,
   adminJobTriggerLabel,
-  formatAdminJobSummary,
   type AdminJobRow,
 } from "~/utils/admin-work";
 
@@ -37,6 +39,7 @@ const prepared = computed(() =>
   props.rows.map((row) => ({
     id: row.id,
     status: row.status,
+    stuck: row.stuck,
     error: row.error,
     queuedAt: row.queuedAt,
     finishedAt: row.finishedAt,
@@ -64,7 +67,7 @@ const prepared = computed(() =>
       row-header="targetLabel"
     >
       <template #cell-status="{ row }">
-        <JobStatusTag :status="row.status" />
+        <JobStatusTag :status="row.status" :stuck="row.stuck" />
       </template>
       <template #cell-targetLabel="{ row }">
         <NuxtLink v-if="row.targetPath" :to="row.targetPath">

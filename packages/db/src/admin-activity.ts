@@ -1,3 +1,7 @@
+import {
+  loadImportDetail,
+  type JobImportDetail,
+} from "./admin-activity-import.ts";
 /**
  * The data behind the admin Activity pages (issue #144): one paged list of
  * every job run, and one run's detail and history.
@@ -13,7 +17,15 @@ import {
 } from "./job-run-actions.ts";
 import { listJobRunPage, type JobRunPageFilter } from "./job-run-page.ts";
 import { getJobRun } from "./job-run-queries.ts";
-import { ACTIVE_JOB_STATUSES, type JobRun } from "./job-run-types.ts";
+import { parseJobLog } from "./job-run-rows.ts";
+import {
+  ACTIVE_JOB_STATUSES,
+  type JobLogLine,
+  type JobRun,
+} from "./job-run-types.ts";
+import type { JobKind } from "./schema-imports.ts";
+
+export type { JobImportDetail } from "./admin-activity-import.ts";
 
 /** One page of the Activity list, with target names. */
 export interface ActivityPage {
@@ -27,13 +39,15 @@ export interface ActivityPage {
  * Lists one page of every kind of job run for the Activity page.
  * @param db The database.
  * @param filter Filters and the page.
+ * @param now The current time, to tell which runs are stuck.
  * @returns The page, with each run's target named.
  */
 export async function listActivity(
   db: Db,
   filter: JobRunPageFilter,
+  now = new Date(),
 ): Promise<ActivityPage> {
-  const page = await listJobRunPage(db, filter);
+  const page = await listJobRunPage(db, filter, now);
   return { ...page, rows: await withJobTargets(db, page.rows) };
 }
 
@@ -48,109 +62,32 @@ export interface JobRunHistoryEntry {
   relatedRunId: string | null;
 }
 
-/** An import run's detail, for a job that ran an import. */
-export interface JobImportDetail {
+/** The run another run is part of. */
+export interface JobParent {
   id: string;
-  rangeFrom: string | null;
-  rangeTo: string | null;
-  pluginId: string;
-  pluginVersion: string;
-  meetingsListed: number;
-  meetingsCreated: number;
-  meetingsUpdated: number;
-  meetingsFailed: number;
-  meetingsSkipped: number;
-  versionsAdded: number;
-  /** The plugin's log lines, at most the last 200. */
-  log: string[];
-  /** Per-meeting errors, at most the first 100. */
-  errors: { ref?: string; message: string }[];
+  kind: JobKind;
 }
+
+/** The most child runs the detail page lists. */
+const CHILD_LIMIT = 50;
 
 /** Everything the job detail page shows. */
 export interface ActivityDetail {
   run: BackgroundWorkRun;
-  /** Why Retry or Cancel isn't offered, or null when it is. */
-  actions: { retry: string | null; cancel: string | null };
+  /** Why each action isn't offered, or null when it is. */
+  actions: JobRunActions;
   /** The backfill this run is a chunk of, with its source. */
   backfill: { id: string; sourceId: string } | null;
   importRun: JobImportDetail | null;
+  /** What the work logged, oldest first. */
+  log: JobLogLine[];
+  /** The run this one is part of. */
+  parent: JobParent | null;
+  /** The parts of this run, oldest first, at most CHILD_LIMIT. */
+  children: BackgroundWorkRun[];
+  /** How many parts it has in all. */
+  childCount: number;
   history: JobRunHistoryEntry[];
-}
-
-/**
- * Parses a JSON array column, keeping only entries that pass a check.
- * @param json The stored text.
- * @param keep Whether an entry is the expected shape.
- * @returns The entries.
- */
-function parseArray<T>(
-  json: string,
-  keep: (value: unknown) => value is T,
-): T[] {
-  try {
-    const value: unknown = JSON.parse(json);
-    return Array.isArray(value) ? value.filter((entry) => keep(entry)) : [];
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Whether a value is a log line.
- * @param value Anything.
- * @returns True for a string.
- */
-function isString(value: unknown): value is string {
-  return typeof value === "string";
-}
-
-/**
- * Whether a value is a run error entry.
- * @param value Anything.
- * @returns True for an object with a string message.
- */
-function isRunError(
-  value: unknown,
-): value is { ref?: string; message: string } {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    typeof (value as { message?: unknown }).message === "string"
-  );
-}
-
-/**
- * Loads an import run's counts, log and errors.
- * @param db The database.
- * @param id The import run.
- * @returns Its detail, or null if it doesn't exist.
- */
-async function loadImportDetail(
-  db: Db,
-  id: string,
-): Promise<JobImportDetail | null> {
-  const row = await db
-    .selectFrom("import_run")
-    .selectAll()
-    .where("id", "=", id)
-    .executeTakeFirst();
-  if (!row) return null;
-  return {
-    id: row.id,
-    rangeFrom: row.range_from,
-    rangeTo: row.range_to,
-    pluginId: row.plugin_id,
-    pluginVersion: row.plugin_version,
-    meetingsListed: row.meetings_listed,
-    meetingsCreated: row.meetings_created,
-    meetingsUpdated: row.meetings_updated,
-    meetingsFailed: row.meetings_failed,
-    meetingsSkipped: row.meetings_skipped,
-    versionsAdded: row.versions_added,
-    log: parseArray(row.log, isString).slice(-200),
-    errors: parseArray(row.errors, isRunError).slice(0, 100),
-  };
 }
 
 /**
@@ -222,25 +159,78 @@ async function actionsFor(db: Db, run: JobRun): Promise<JobRunActions> {
 }
 
 /**
- * Loads one run with its target, import detail, history and the actions an
- * admin may take on it.
+ * Loads a run's log and its parent's kind.
+ * @param db The database.
+ * @param run The run.
+ * @returns Its log and parent.
+ */
+async function loadLogAndParent(
+  db: Db,
+  run: JobRun,
+): Promise<{ log: JobLogLine[]; parent: JobParent | null }> {
+  const [row, parent] = await Promise.all([
+    db
+      .selectFrom("job_run")
+      .select("log")
+      .where("id", "=", run.id)
+      .executeTakeFirst(),
+    run.parentId
+      ? db
+          .selectFrom("job_run")
+          .select(["id", "kind"])
+          .where("id", "=", run.parentId)
+          .executeTakeFirst()
+      : undefined,
+  ]);
+  return { log: parseJobLog(row?.log ?? "[]"), parent: parent ?? null };
+}
+
+/**
+ * Loads a run's parts, oldest first.
+ * @param db The database.
+ * @param id The run.
+ * @param now The current time, to tell which parts are stuck.
+ * @returns The first parts and how many there are in all.
+ */
+async function loadChildren(
+  db: Db,
+  id: string,
+  now: Date,
+): Promise<{ children: BackgroundWorkRun[]; childCount: number }> {
+  const page = await listJobRunPage(
+    db,
+    { parentId: id, pageSize: CHILD_LIMIT },
+    now,
+  );
+  const children = await withJobTargets(db, page.rows.toReversed());
+  return { children, childCount: page.total };
+}
+
+/**
+ * Loads one run with its target, import detail, log, parent, parts, history
+ * and the actions an admin may take on it.
  * @param db The database.
  * @param id The run's TypeID.
+ * @param now The current time, to tell whether it's stuck.
  * @returns The detail, or undefined if there's no such run.
  */
 export async function getActivityDetail(
   db: Db,
   id: string,
+  now = new Date(),
 ): Promise<ActivityDetail | undefined> {
-  const run = await getJobRun(db, id);
+  const run = await getJobRun(db, id, now);
   if (!run) return undefined;
   const backfillId = backfillIdOfRun(run);
-  const [[withTarget], importRun, history, actions] = await Promise.all([
-    withJobTargets(db, [run]),
-    run.importRunId ? loadImportDetail(db, run.importRunId) : null,
-    loadHistory(db, id),
-    actionsFor(db, run),
-  ]);
+  const [[withTarget], importRun, history, actions, more, children] =
+    await Promise.all([
+      withJobTargets(db, [run]),
+      run.importRunId ? loadImportDetail(db, run.importRunId) : null,
+      loadHistory(db, id),
+      actionsFor(db, run),
+      loadLogAndParent(db, run),
+      loadChildren(db, id, now),
+    ]);
   return {
     run: withTarget!,
     actions,
@@ -249,6 +239,8 @@ export async function getActivityDetail(
         ? { id: backfillId, sourceId: run.targetId }
         : null,
     importRun,
+    ...more,
+    ...children,
     history,
   };
 }

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import {
   adminJobBudgetPause,
+  formatAdminJobSummary,
+} from "~/utils/admin-job-summary";
+import {
   adminJobKindLabel,
   adminJobTargetLabel,
   adminJobTriggerLabel,
-  formatAdminJobSummary,
 } from "~/utils/admin-work";
 
 const route = useRoute();
@@ -38,12 +40,43 @@ useVisiblePolling(async () => {
   if (active.value) await refresh();
 });
 
+// How an unfinished run is reporting; a finished one needs none of this.
+const progressFacts = computed(() => {
+  if (!active.value) return [];
+  const { heartbeatAt, deadlineAt, cancelRequestedAt, stuck } = run.value;
+  return [
+    {
+      label: "Last report",
+      value: heartbeatAt ? adminTime(heartbeatAt) : "None yet",
+    },
+    {
+      label: stuck ? "Stopped reporting" : "Next report due",
+      value: deadlineAt
+        ? `${stuck ? "Overdue since" : "By"} ${adminTime(deadlineAt)}`
+        : "Not expected: it's waiting for a worker or a backfill",
+    },
+    {
+      label: "Stop requested",
+      value: cancelRequestedAt ? adminTime(cancelRequestedAt) : null,
+    },
+  ];
+});
+
 const facts = computed(() => [
   { label: "Kind", value: adminJobKindLabel(run.value.kind) },
   {
     label: "Target",
     value: adminJobTargetLabel(run.value),
     to: run.value.targetPath ?? undefined,
+  },
+  {
+    label: "Part of",
+    value: detail.value?.parent
+      ? adminJobKindLabel(detail.value.parent.kind)
+      : null,
+    to: detail.value?.parent
+      ? `/admin/activity/${detail.value.parent.id}`
+      : undefined,
   },
   { label: "Started by", value: adminJobTriggerLabel(run.value) },
   { label: "Queued", value: adminTime(run.value.queuedAt) },
@@ -63,6 +96,7 @@ const facts = computed(() => [
     label: "Paused by budget",
     value: adminJobBudgetPause(run.value.summary),
   },
+  ...progressFacts.value,
 ]);
 
 const importFacts = computed(() => {
@@ -94,60 +128,20 @@ const historyLabels: Record<string, string> = {
   "job_run.create": "Requested",
   "job_run.retry": "Retried",
   "job_run.cancel": "Cancelled",
+  "job_run.cancel_request": "Asked to stop",
+  "job_run.mark_failed": "Marked failed",
 };
 
-const busy = ref<"retry" | "cancel" | null>(null);
-const message = ref("");
-const failure = ref("");
-const newRunId = ref<string | null>(null);
+const logLines = computed(() =>
+  (detail.value?.log ?? []).map(
+    (line) =>
+      `${adminTime(line.at)}  ${line.level === "info" ? "" : `${line.level.toUpperCase()}: `}${line.message}`,
+  ),
+);
 
-/**
- * Reads a readable message from a failed request.
- * @param caught What $fetch threw.
- * @param fallback What to say when the server gave no reason.
- * @returns The message.
- */
-function errorMessage(caught: unknown, fallback: string): string {
-  const error = caught as {
-    data?: { statusMessage?: string; data?: { error?: string } };
-  };
-  return error.data?.data?.error ?? error.data?.statusMessage ?? fallback;
-}
-
-/** Queues the same work again as a new run. */
-async function retry(): Promise<void> {
-  busy.value = "retry";
-  message.value = "";
-  failure.value = "";
-  try {
-    const result = await $fetch<{ retryRunId: string }>(
-      `/api/admin/activity/${id.value}/retry`,
-      { method: "POST" },
-    );
-    newRunId.value = result.retryRunId;
-    message.value = "Retry queued. It will start within a minute or two.";
-  } catch (caught) {
-    failure.value = errorMessage(caught, "The retry couldn't be queued.");
-  } finally {
-    busy.value = null;
-    await refresh().catch(() => {});
-  }
-}
-
-/** Cancels the run before it starts. */
-async function cancel(): Promise<void> {
-  busy.value = "cancel";
-  message.value = "";
-  failure.value = "";
-  try {
-    await $fetch(`/api/admin/activity/${id.value}/cancel`, { method: "POST" });
-    message.value = "Cancelled. This run won't start.";
-  } catch (caught) {
-    failure.value = errorMessage(caught, "The run couldn't be cancelled.");
-  } finally {
-    busy.value = null;
-    await refresh().catch(() => {});
-  }
+/** Reloads the run after an action. */
+async function reload(): Promise<void> {
+  await refresh().catch(() => {});
 }
 </script>
 
@@ -162,7 +156,7 @@ async function cancel(): Promise<void> {
     />
     <PageHeading :title="title">
       <p class="run-status" data-testid="run-status-tag">
-        <JobStatusTag :status="run.status" />
+        <JobStatusTag :status="run.status" :stuck="run.stuck" />
       </p>
     </PageHeading>
 
@@ -177,63 +171,44 @@ async function cancel(): Promise<void> {
       <pre class="run-error">{{ run.error }}</pre>
     </section>
 
-    <section aria-labelledby="run-actions-heading" data-testid="run-actions">
-      <h2 id="run-actions-heading">Actions</h2>
-      <p
-        v-if="detail.actions.retry === null || detail.actions.cancel === null"
-        class="run-actions"
-      >
-        <button
-          v-if="detail.actions.retry === null"
-          type="button"
-          class="button"
-          :disabled="busy !== null"
-          data-testid="retry-run"
-          @click="retry"
-        >
-          Retry
-        </button>
-        <button
-          v-if="detail.actions.cancel === null"
-          type="button"
-          class="button button--secondary"
-          :disabled="busy !== null"
-          data-testid="cancel-run"
-          @click="cancel"
-        >
-          Cancel this run
-        </button>
-      </p>
-      <ul class="run-reasons">
-        <li v-if="detail.actions.retry" data-testid="retry-unavailable">
-          Retry isn't available. {{ detail.actions.retry }}
-        </li>
-        <li
-          v-if="
-            detail.actions.cancel &&
-            detail.actions.cancel !== detail.actions.retry
-          "
-          data-testid="cancel-unavailable"
-        >
-          Cancel isn't available. {{ detail.actions.cancel }}
-        </li>
-      </ul>
-      <p v-if="detail.backfill">
-        <NuxtLink
-          :to="`/admin/sources/${detail.backfill.sourceId}#backfills-heading`"
-          data-testid="backfill-link"
-          >Open this source's backfills</NuxtLink
+    <RunActions
+      :run="run"
+      :actions="detail.actions"
+      :backfill-source-id="detail.backfill?.sourceId ?? null"
+      @changed="reload"
+    />
+
+    <section
+      v-if="detail.childCount"
+      aria-labelledby="run-parts-heading"
+      data-testid="run-parts"
+    >
+      <h2 id="run-parts-heading">Parts</h2>
+      <BackgroundJobTable
+        caption="The work this run did as separate runs, oldest first"
+        :rows="detail.children"
+        empty-text="No parts."
+        show-kind
+      />
+      <p v-if="detail.childCount > detail.children.length">
+        Showing the first {{ detail.children.length }} of
+        {{ detail.childCount }} parts.
+        <NuxtLink :to="`/admin/activity?parent=${run.id}`"
+          >Open all of them in Activity</NuxtLink
         >
       </p>
-      <p role="status" data-testid="action-status">
-        {{ message }}
-        <NuxtLink v-if="newRunId" :to="`/admin/activity/${newRunId}`"
-          >Open the new run</NuxtLink
-        >
-      </p>
-      <p v-if="failure" role="alert" data-testid="action-error">
-        {{ failure }}
-      </p>
+    </section>
+
+    <section
+      v-if="logLines.length"
+      aria-labelledby="run-log-heading"
+      data-testid="run-log"
+    >
+      <h2 id="run-log-heading">Progress</h2>
+      <details class="run-log" open>
+        <summary>Log ({{ logLines.length }} lines)</summary>
+        <pre>{{ logLines.join("\n") }}</pre>
+      </details>
     </section>
 
     <section
@@ -308,18 +283,6 @@ async function cancel(): Promise<void> {
   font-size: var(--text-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.run-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.run-reasons {
-  padding-left: 0;
-  color: var(--color-ink-muted);
-  list-style: none;
 }
 
 .run-import-error {

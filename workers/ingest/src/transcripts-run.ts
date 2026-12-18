@@ -3,7 +3,7 @@
  * each body's recording channel, the NCSD recordings backfill, the
  * Internet Archive caption lookup, then Whisper jobs within the budget.
  */
-import type { Db } from "@pma/db";
+import { trackJobStep, type Db, type JobStepOutcome } from "@pma/db";
 import type { PluginFetch } from "@pma/source-sdk";
 
 import type { BlobStore } from "./blobs.ts";
@@ -27,6 +27,23 @@ export interface TranscriptWorkDeps {
   limits: ScheduleDeps["limits"];
   start: ScheduleDeps["start"];
   cohereReady?: boolean;
+  /** The transcript scan run; each part becomes a run under it. */
+  jobRunId?: string;
+  now?: () => Date;
+}
+
+/**
+ * Describes a part's counts as a run outcome: partial when some failed.
+ * @param summary What the part did.
+ * @param failed How many of its items failed.
+ * @returns The outcome.
+ */
+function counted(summary: object, failed: number): JobStepOutcome {
+  return {
+    status: failed > 0 ? "partial" : "succeeded",
+    summary: { ...summary },
+    error: failed > 0 ? `${failed} failed` : null,
+  };
 }
 
 /** What each part did; a failed channel step or backfill is reported. */
@@ -46,13 +63,31 @@ export type TranscriptsSummary = CaptionSummary &
 export async function runTranscriptWork(
   deps: TranscriptWorkDeps,
 ): Promise<TranscriptsSummary> {
-  const recordings = await runRecordingChannels(deps).catch(
-    (error: unknown) => `failed: ${String(error)}`,
+  const now = deps.now ?? ((): Date => new Date());
+  const step = (
+    kind: "recording_match" | "districtview_match" | "caption_lookup",
+  ) => (deps.jobRunId ? { kind, parentId: deps.jobRunId } : null);
+  const recordings = await trackJobStep(
+    deps.db,
+    step("recording_match"),
+    now,
+    async () => await runRecordingChannels(deps),
+    (done) => counted(done, done.failed),
+  ).catch((error: unknown) => `failed: ${String(error)}`);
+  const backfill = await trackJobStep(
+    deps.db,
+    step("districtview_match"),
+    now,
+    async () => await runDistrictViewBackfill(deps),
+    (done) => counted(done, 0),
+  ).catch((error: unknown) => `failed: ${String(error)}`);
+  const captions = await trackJobStep(
+    deps.db,
+    step("caption_lookup"),
+    now,
+    async () => await runCaptions(deps),
+    (done) => counted(done, done.failed),
   );
-  const backfill = await runDistrictViewBackfill(deps).catch(
-    (error: unknown) => `failed: ${String(error)}`,
-  );
-  const captions = await runCaptions(deps);
   const whisper = await startTranscriptions(deps);
   return { ...captions, ...whisper, recordings, backfill };
 }

@@ -38,7 +38,7 @@ export interface AdminActivityRun extends BackgroundWorkRun {
  */
 export function withTargetPath(run: BackgroundWorkRun): AdminActivityRun {
   let targetPath: string | null = null;
-  if (run.kind === "import" && run.targetId) {
+  if ((run.kind === "import" || run.kind === "backfill") && run.targetId) {
     targetPath = `/admin/sources/${run.targetId}`;
   } else if (run.kind === "transcription" && run.targetMeeting) {
     targetPath = `${meetingPath(run.targetMeeting)}#transcript`;
@@ -140,8 +140,11 @@ export function retrySpecFor(
   };
 }
 
-/** The statuses each status filter choice stands for. */
-const STATUS_GROUPS: Record<ActivityStatus, readonly JobStatus[]> = {
+/** The statuses each status filter choice stands for; stuck is by deadline. */
+const STATUS_GROUPS: Record<
+  Exclude<ActivityStatus, "stuck">,
+  readonly JobStatus[]
+> = {
   active: ["queued", "running"],
   problems: ["failed", "partial"],
   queued: ["queued"],
@@ -150,6 +153,7 @@ const STATUS_GROUPS: Record<ActivityStatus, readonly JobStatus[]> = {
   partial: ["partial"],
   failed: ["failed"],
   cancelled: ["cancelled"],
+  paused: ["paused"],
 };
 
 /**
@@ -165,9 +169,11 @@ export function activityFilter(
   const parsed = parseActivityQuery(query);
   const filter: JobRunPageFilter = { pageSize: 25, page: parsed.page };
   if (parsed.kind) filter.kinds = [parsed.kind];
-  if (parsed.status) filter.statuses = STATUS_GROUPS[parsed.status];
+  if (parsed.status === "stuck") filter.stuckAt = now.toISOString();
+  else if (parsed.status) filter.statuses = STATUS_GROUPS[parsed.status];
   if (parsed.trigger) filter.trigger = parsed.trigger;
   if (parsed.target) filter.targetId = parsed.target;
+  if (parsed.parent) filter.parentId = parsed.parent;
   if (parsed.since) {
     const hours = activitySinceHours[parsed.since];
     filter.queuedFrom = new Date(
@@ -177,9 +183,10 @@ export function activityFilter(
   return filter;
 }
 
-/** A run's detail, with a link for its target. */
-export type AdminActivityDetail = Omit<ActivityDetail, "run"> & {
+/** A run's detail, with links for its target and its parts' targets. */
+export type AdminActivityDetail = Omit<ActivityDetail, "run" | "children"> & {
   run: AdminActivityRun;
+  children: AdminActivityRun[];
 };
 
 /**
@@ -196,5 +203,9 @@ export async function loadActivityDetail(
   if (!detail) {
     throw createError({ statusCode: 404, statusMessage: "No such run" });
   }
-  return { ...detail, run: withTargetPath(detail.run) };
+  return {
+    ...detail,
+    run: withTargetPath(detail.run),
+    children: detail.children.map(withTargetPath),
+  };
 }
