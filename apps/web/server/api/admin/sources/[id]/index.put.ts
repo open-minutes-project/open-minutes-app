@@ -1,25 +1,38 @@
-import { parseTypeId } from "@pma/db";
+import { buildAuditEvent, parseTypeId } from "@pma/db";
 
 /**
  * Replaces a source's settings and body mappings. Its settings must pass the
- * plugin's `configSchema`.
+ * plugin's `configSchema`. Turning a source off or on is audited, so the
+ * Schedule page can say who paused it.
  * @param event The current request; `id` is a source TypeID.
  * @returns The source's ID.
  */
 export default defineEventHandler(async (event): Promise<{ id: string }> => {
   // Set by server/middleware/admin.ts; checked again in case it's bypassed.
-  if (!event.context.admin) await requireAdmin(event);
+  const admin = event.context.admin ?? (await requireAdmin(event));
   const id = getRouterParam(event, "id") ?? "";
-  const exists =
+  const db = useDb(event);
+  const existing =
     parseTypeId(id, "source") &&
-    (await useDb(event)
+    (await db
       .selectFrom("source")
-      .select("id")
+      .select(["id", "enabled"])
       .where("id", "=", id)
       .executeTakeFirst());
-  if (!exists) {
+  if (!existing) {
     throw createError({ statusCode: 404, statusMessage: "No such source" });
   }
   const input = await readSourceInput(event);
-  return { id: await saveSource(event, input, id) };
+  const audit =
+    input.enabled === (existing.enabled === 1)
+      ? []
+      : [
+          buildAuditEvent(db, {
+            actor: actorOf(admin),
+            action: input.enabled ? "source.resume" : "source.pause",
+            targetId: id,
+            now: new Date().toISOString(),
+          }),
+        ];
+  return { id: await saveSource(event, input, id, audit) };
 });

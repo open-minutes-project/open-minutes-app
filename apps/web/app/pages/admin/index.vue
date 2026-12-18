@@ -36,6 +36,7 @@ const attentionCount = computed(() => {
   const value = overview.value;
   if (!value) return 0;
   return (
+    value.attention.paused.length +
     value.attention.stuckRuns.length +
     value.attention.failedRuns.length +
     value.attention.alerts.length +
@@ -158,6 +159,12 @@ const alertLabels = {
     <h2 id="attention-heading">Needs attention</h2>
     <p v-if="attentionCount === 0">Nothing needs attention.</p>
     <ul v-else class="attention-list">
+      <li v-for="pause in overview?.attention.paused ?? []" :key="pause.label">
+        <AppTag tone="yellow">Paused</AppTag>
+        <NuxtLink to="/admin/schedule">{{ pause.label }}</NuxtLink>
+        <template v-if="pause.by">, by {{ pause.by }}</template>
+        since {{ adminTime(pause.at) }}
+      </li>
       <li v-if="overview?.transcription.budgetStop">
         <AppTag tone="yellow">Paused by budget</AppTag>
         {{ overview.transcription.budgetStop }}

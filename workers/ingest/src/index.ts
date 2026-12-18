@@ -1,4 +1,3 @@
-import { queueIdleBackfills } from "./backfill-jobs.ts";
 /**
  * Ingest Worker. A Cron Trigger queues one message per enabled source, then
  * one caption lookup (captions.ts) that also starts Whisper jobs within the
@@ -6,6 +5,9 @@ import { queueIdleBackfills } from "./backfill-jobs.ts";
  * runs each in turn (run.ts). The web app's admin API queues manual imports
  * the same way. Every queued message carries its durable job_run ID.
  */
+import { LINK_CHECK_CRON } from "@pma/db";
+
+import { queueIdleBackfills } from "./backfill-jobs.ts";
 import {
   runScheduledJobs,
   runScheduledLinkCheck,
@@ -51,9 +53,6 @@ export interface Env extends SchedulerEnv {
   /** "off" runs plugins in this Worker instead of in sandboxes. */
   PLUGIN_SANDBOX?: string;
 }
-
-/** The cron in wrangler.jsonc that runs link-health checks. */
-const LINK_CHECK_CRON = "30 * * * *";
 
 export default {
   fetch(): Response {

@@ -8,6 +8,7 @@ import {
   createDb,
   createJobRun,
   failJobRun,
+  isSchedulePaused,
   jobDedupKeyForImport,
   LINK_CHECK_DEDUP_KEY,
   purgeUnconfirmed,
@@ -113,7 +114,8 @@ async function sendScheduledRuns(
 
 /**
  * Queues the scheduled imports and the transcript scan, recording one job
- * run per message first. If queueing fails, those runs become failed.
+ * run per message first. If queueing fails, those runs become failed. A
+ * paused schedule queues nothing.
  * @param env The database and queue bindings.
  * @param now The time to record.
  * @returns The IDs of the created job runs.
@@ -125,11 +127,13 @@ export async function runScheduledJobs(
   const db = createDb(env.DB);
   const at = now.toISOString();
   await purgeUnconfirmed(db, at);
-  const sources = await db
-    .selectFrom("source")
-    .select("id")
-    .where("enabled", "=", 1)
-    .execute();
+  const sources = (await isSchedulePaused(db, "imports"))
+    ? []
+    : await db
+        .selectFrom("source")
+        .select("id")
+        .where("enabled", "=", 1)
+        .execute();
   const queued: { id: string; body: ImportMessage }[] = [];
   for (const source of sources) {
     // oxlint-disable-next-line no-await-in-loop -- one short insert per source
@@ -147,12 +151,14 @@ export async function runScheduledJobs(
       });
     }
   }
-  const scanId = await createScheduledRun(env.DB, {
-    kind: "transcript_scan",
-    trigger: "schedule",
-    dedupKey: TRANSCRIPT_SCAN_DEDUP_KEY,
-    queuedAt: at,
-  });
+  const scanId = (await isSchedulePaused(db, "transcript_scan"))
+    ? null
+    : await createScheduledRun(env.DB, {
+        kind: "transcript_scan",
+        trigger: "schedule",
+        dedupKey: TRANSCRIPT_SCAN_DEDUP_KEY,
+        queuedAt: at,
+      });
   // After the imports, so new recordings are looked up in the same round.
   if (scanId) {
     queued.push({ id: scanId, body: { kind: "captions", jobRunId: scanId } });
@@ -163,11 +169,11 @@ export async function runScheduledJobs(
 
 /**
  * Runs the direct hourly link check and records it as a running job. A
- * duplicate active link check is skipped.
+ * duplicate active link check is skipped, and so is a paused one.
  * @param env The bindings.
  * @param now The time it started.
  * @param run The hourly runner; defaults to the real checks.
- * @returns Its summary, or null when another link check is active.
+ * @returns Its summary, or null when it's paused or another is active.
  */
 export async function runScheduledLinkCheck(
   env: Pick<SchedulerEnv, "DB" | "ARCHIVE_ORG_KEYS">,
@@ -178,6 +184,7 @@ export async function runScheduledLinkCheck(
   ) => Promise<HourlySummary> = runHourlyJob,
 ): Promise<HourlySummary | null> {
   const db = createDb(env.DB);
+  if (await isSchedulePaused(db, "link_check")) return null;
   const at = now.toISOString();
   let jobRunId: string;
   try {

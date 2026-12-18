@@ -144,3 +144,23 @@ export function inputDateTime(
     time: `${parts.hour}:${parts.minute}`,
   };
 }
+
+/**
+ * A moment's time of day, for listing when a schedule runs.
+ * @param instant UTC ISO 8601.
+ * @param timeZone IANA time zone to show it in.
+ * @param locale From `useLocale()`.
+ * @returns Such as `"4:00 PM PST"` (en-US).
+ */
+export function formatClockTime(
+  instant: string,
+  timeZone: string,
+  locale: string,
+): string {
+  return formatter(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+    timeZone,
+  }).format(new Date(instant));
+}
