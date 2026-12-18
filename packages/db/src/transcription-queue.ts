@@ -3,8 +3,13 @@
  * engine, and the leases transcription workers hold while they work.
  */
 import type { Db } from "./index.ts";
+import { waitJobRun } from "./job-run-progress.ts";
 import type { TranscriptionEngine } from "./schema.ts";
 import { failTranscriptionJob } from "./transcription-failure.ts";
+import {
+  holdLinkedJobRun,
+  waitLinkedJobRun,
+} from "./transcription-progress.ts";
 
 /** How long a claim lasts without word from the worker. */
 export const WORKER_LEASE_MS = 60 * 60 * 1000;
@@ -19,6 +24,8 @@ export interface ArchiveQueuedRecording {
   archiveItem: string;
   audioFile: string;
   audioSeconds: number;
+  /** The job run it already fulfills, when listed from the queue. */
+  jobRunId?: string | null;
 }
 
 /** A public YouTube recording a worker will fetch itself. */
@@ -76,6 +83,10 @@ export async function queueTranscriptionJob(
     .values(row)
     .onConflict((oc) => oc.column("youtube_id").doUpdateSet(row))
     .execute();
+  // Waiting for a worker to claim it isn't being stuck.
+  if (jobRunId && engine === "worker") {
+    await waitJobRun(db, jobRunId, now.toISOString());
+  }
 }
 
 /**
@@ -97,6 +108,7 @@ export async function listQueuedJobs(
       "archive_item as archiveItem",
       "audio_file as audioFile",
       "audio_seconds as audioSeconds",
+      "job_run_id as jobRunId",
     ])
     .where("engine", "=", engine)
     .where("status", "=", "queued")
@@ -110,6 +122,7 @@ export async function listQueuedJobs(
     archiveItem: row.archiveItem ?? "",
     audioFile: row.audioFile ?? "",
     audioSeconds: row.audioSeconds,
+    jobRunId: row.jobRunId,
   }));
 }
 
@@ -189,7 +202,9 @@ export async function extendWorkerLease(
     .where("worker_id", "=", workerId)
     .where("status", "=", "running")
     .executeTakeFirst();
-  return result.numUpdatedRows > 0n ? leaseUntil : undefined;
+  if (result.numUpdatedRows === 0n) return undefined;
+  await holdLinkedJobRun(db, youtubeId, now, leaseUntil);
+  return leaseUntil;
 }
 
 /**
@@ -231,5 +246,6 @@ export async function releaseWorkerJob(
     })
     .where("youtube_id", "=", youtubeId)
     .execute();
+  await waitLinkedJobRun(db, youtubeId, now);
   return true;
 }

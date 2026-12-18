@@ -3,6 +3,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import type { CompiledQuery } from "kysely";
 
 import { buildAuditEvent, type Actor } from "./audit.ts";
+import { syncBackfillRun } from "./backfill-runs.ts";
 import { getBackfill } from "./backfills.ts";
 import type { Db } from "./index.ts";
 import type { BackfillStatus } from "./schema-imports.ts";
@@ -70,5 +71,6 @@ export async function changeBackfill(
       d1.prepare(s.sql).bind(...(s.parameters as unknown[])),
     ),
   );
+  await syncBackfillRun(db, id, now);
   return rule.to;
 }

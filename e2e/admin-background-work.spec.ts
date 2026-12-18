@@ -13,6 +13,7 @@ import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
 // Seeded in e2e/fixtures/jobs.sql for these specs alone.
 const retryRunId = "job_run_01m9v65n86fa2t9xq3c7k4r8w0";
 const cancelRunId = "job_run_01m9v65n86gc5d2yb7e9m3s1h4";
+const stuckRunId = "job_run_01m9v65n88hd6e3zc8f0n4t2j5";
 
 // Signed in once and shared, so these specs don't use up the sign-in rate
 // limit that other admin specs share.
@@ -69,6 +70,10 @@ test("the Overview shows background work and what needs attention", async ({
   await expect(page.getByTestId("stat-failed")).toBeVisible();
   // The seeded failures are older than a day, so only live trouble shows.
   await expect(page.getByTestId("needs-attention")).toBeVisible();
+  await expect(page.getByTestId("stat-stuck")).toBeVisible();
+  await expect(page.getByTestId("needs-attention")).toContainText(
+    "Subscriber notices",
+  );
   await page.getByTestId("stat-queued").click();
   await expect(page).toHaveURL(/\/admin\/activity\?status=queued/u);
   await expect(page.getByTestId("activity-runs")).toContainText(
@@ -110,6 +115,21 @@ test("the admin can cancel a queued run", async ({ browser }) => {
   await expect(page.getByTestId("run-status-tag")).toContainText("Cancelled");
   await expect(page.getByTestId("cancel-run")).toHaveCount(0);
   await expect(page.getByTestId("run-history")).toContainText("Cancelled");
+});
+
+test("the admin can mark a stuck run failed", async ({ browser }) => {
+  const page = await openAdmin(browser, `/admin/activity/${stuckRunId}`);
+  await expect(page.getByTestId("run-status-tag")).toContainText("Stuck");
+  await expect(page.getByTestId("run-log")).toContainText(
+    "Seeded: sending notices",
+  );
+  await page.getByTestId("mark-failed-run").click();
+  await expect(page.getByTestId("action-status")).toContainText(
+    "Marked failed",
+  );
+  await expect(page.getByTestId("run-status-tag")).toContainText("Failed");
+  await expect(page.getByTestId("mark-failed-run")).toHaveCount(0);
+  await expect(page.getByTestId("run-history")).toContainText("Marked failed");
 });
 
 test("the admin queues each background job from Activity and cannot duplicate active work", async ({

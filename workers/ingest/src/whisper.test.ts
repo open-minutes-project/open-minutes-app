@@ -1,6 +1,8 @@
 import {
+  createJobRun,
   getMeetingTranscripts,
   recordCaptionCheck,
+  TRANSCRIPT_SCAN_DEDUP_KEY,
   search,
   type Db,
 } from "@pma/db";
@@ -35,6 +37,7 @@ const params: TranscribeParams = {
 };
 
 let db: Db;
+let d1: D1Database;
 let dispose: (() => Promise<void>) | undefined;
 
 /**
@@ -58,7 +61,7 @@ function archive(input: string | URL, init?: RequestInit): Promise<Response> {
 
 beforeEach(async () => {
   await dispose?.();
-  ({ db, dispose } = await createTestDatabase());
+  ({ db, d1, dispose } = await createTestDatabase());
   await db
     .updateTable("artifact")
     .set({ extras: JSON.stringify({ youtubeId }) })
@@ -144,13 +147,16 @@ describe("toWebVtt", () => {
 /**
  * Starts jobs with the default budget, recording what was started.
  * @param started Where the started jobs' parameters go.
+ * @param jobRunId The transcript scan they're part of, if any.
  * @returns The pass's summary.
  */
 async function schedule(
   started: TranscribeParams[],
+  jobRunId?: string,
 ): Promise<Awaited<ReturnType<typeof startTranscriptions>>> {
   return await startTranscriptions({
     db,
+    ...(jobRunId ? { jobRunId } : {}),
     fetch: archive,
     limits: { dayMinutes: 150, monthMinutes: 4500 },
     now: () => now,
@@ -208,6 +214,41 @@ describe("startTranscriptions and finishTranscription", () => {
       started: [],
       paused: "paused: approaching the monthly transcription cap",
     });
+  });
+});
+
+describe("transcription job runs", () => {
+  it("records each job as a run under the transcript scan", async () => {
+    const scan = await createJobRun(d1, {
+      kind: "transcript_scan",
+      trigger: "schedule",
+      dedupKey: TRANSCRIPT_SCAN_DEDUP_KEY,
+      queuedAt: now.toISOString(),
+      status: "running",
+      startedAt: now.toISOString(),
+    });
+    const started: TranscribeParams[] = [];
+    await schedule(started, scan);
+    const child = await db
+      .selectFrom("job_run")
+      .select(["id", "kind", "status"])
+      .where("parent_id", "=", scan)
+      .executeTakeFirstOrThrow();
+    expect(child).toMatchObject({ kind: "transcription", status: "running" });
+    expect(started[0]?.jobRunId).toBe(child.id);
+    await finishTranscription(
+      { db, now: () => now },
+      started[0]!,
+      [[{ start: 0, text: "The quorum is present." }]],
+      WHISPER_MODEL,
+    );
+    await expect(
+      db
+        .selectFrom("job_run")
+        .select("status")
+        .where("id", "=", child.id)
+        .executeTakeFirstOrThrow(),
+    ).resolves.toStrictEqual({ status: "succeeded" });
   });
 });
 

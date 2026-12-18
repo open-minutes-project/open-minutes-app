@@ -3,7 +3,8 @@ import type { JobStatus } from "~/utils/admin-work";
 
 import type { TagTone } from "./AppTag.vue";
 
-const props = defineProps<{ status: JobStatus }>();
+/** A run's status; a queued or running run past its deadline shows as stuck. */
+const props = defineProps<{ status: JobStatus; stuck?: boolean }>();
 
 const display: Record<JobStatus, { label: string; tone: TagTone }> = {
   queued: { label: "Queued", tone: "gray" },
@@ -12,9 +13,17 @@ const display: Record<JobStatus, { label: string; tone: TagTone }> = {
   partial: { label: "Partly failed", tone: "yellow" },
   failed: { label: "Failed", tone: "red" },
   cancelled: { label: "Cancelled", tone: "gray" },
+  paused: { label: "Paused", tone: "gray" },
 };
 
-const tag = computed(() => display[props.status]);
+const tag = computed(() =>
+  props.stuck
+    ? {
+        label: props.status === "queued" ? "Stuck in the queue" : "Stuck",
+        tone: "red" as const,
+      }
+    : display[props.status],
+);
 </script>
 
 <template>

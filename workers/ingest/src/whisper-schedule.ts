@@ -10,6 +10,7 @@ import {
   finishTranscriptionJob,
   getTranscriptionEngine,
   getTranscriptionUsage,
+  failJobRun,
   listQueuedJobs,
   listTranscriptionCandidates,
   queueTranscriptionJob,
@@ -20,6 +21,7 @@ import {
 } from "@pma/db";
 import type { PluginFetch } from "@pma/source-sdk";
 
+import { transcriptionStep } from "./transcription-steps.ts";
 import { readAudioInfo, type TranscribeParams } from "./whisper.ts";
 
 export { budgetStop, type TranscriptionLimits };
@@ -34,6 +36,8 @@ export interface ScheduleDeps {
   /** Whether Cohere's API key is set. */
   cohereReady?: boolean;
   now?: () => Date;
+  /** The transcript scan these jobs are part of, if any. */
+  jobRunId?: string;
 }
 
 /** What one scheduling pass did. */
@@ -46,17 +50,20 @@ export interface ScheduleSummary {
 /**
  * Records a recording whose audio length can't be read as a failed job, so it
  * isn't looked at again for a week.
- * @param db The database.
+ * @param deps What it runs against.
  * @param candidate The recording.
  * @param now The current time.
  * @returns Nothing.
  */
 async function recordUnreadable(
-  db: Db,
+  deps: ScheduleDeps,
   candidate: ArchiveTranscriptionCandidate,
   now: Date,
 ): Promise<void> {
+  const { db } = deps;
+  const jobRunId = await transcriptionStep(deps, candidate.youtubeId, now);
   await startTranscriptionJob(db, {
+    jobRunId,
     youtube_id: candidate.youtubeId,
     workflow_id: "",
     archive_item: candidate.archiveItem,
@@ -74,7 +81,11 @@ async function recordUnreadable(
 const WORKER_BACKLOG = 20;
 
 /** An Archive recording whose audio length is known, ready to start. */
-type Ready = ArchiveTranscriptionCandidate & { bytes: number; seconds: number };
+type Ready = ArchiveTranscriptionCandidate & {
+  bytes: number;
+  seconds: number;
+  jobRunId?: string | null;
+};
 
 /**
  * Reads an Archive recording's audio length, recording it as failed when the
@@ -95,7 +106,7 @@ async function readReadyArchive(
     candidate.audioFile,
   );
   if (info) return { ...candidate, ...info };
-  await recordUnreadable(deps.db, candidate, now);
+  await recordUnreadable(deps, candidate, now);
   return null;
 }
 
@@ -117,6 +128,28 @@ async function* withAudioInfo(
     const ready = await readReadyArchive(deps, candidate, now);
     if (ready) yield ready;
   }
+}
+
+/**
+ * Queues one recording for a worker, with a waiting run under the scan.
+ * @param deps What it runs against.
+ * @param candidate The recording.
+ * @param now The current time.
+ * @returns The recording's YouTube ID.
+ */
+async function queueOne(
+  deps: ScheduleDeps,
+  candidate: Parameters<typeof queueTranscriptionJob>[1],
+  now: Date,
+): Promise<string> {
+  const jobRunId = await transcriptionStep(
+    deps,
+    candidate.youtubeId,
+    now,
+    true,
+  );
+  await queueTranscriptionJob(deps.db, candidate, "worker", now, jobRunId);
+  return candidate.youtubeId;
 }
 
 /**
@@ -143,21 +176,16 @@ async function queueForWorkers(
   for (const candidate of due) {
     if (candidate.audioSource === "youtube") {
       // oxlint-disable-next-line no-await-in-loop -- one at a time
-      await queueTranscriptionJob(deps.db, candidate, "worker", now);
-      started.push(candidate.youtubeId);
+      started.push(await queueOne(deps, candidate, now));
       continue;
     }
     // oxlint-disable-next-line no-await-in-loop -- one at a time, to stay polite to the Archive
     const ready = await readReadyArchive(deps, candidate, now);
     if (!ready) continue;
-    // oxlint-disable-next-line no-await-in-loop -- see above
-    await queueTranscriptionJob(
-      deps.db,
-      { ...candidate, audioSeconds: ready.seconds },
-      "worker",
-      now,
+    started.push(
+      // oxlint-disable-next-line no-await-in-loop -- see above
+      await queueOne(deps, { ...candidate, audioSeconds: ready.seconds }, now),
     );
-    started.push(candidate.youtubeId);
   }
   return { started, paused: null };
 }
@@ -176,6 +204,8 @@ async function startOne(
   engine: "workers-ai" | "cohere-api",
   now: Date,
 ): Promise<void> {
+  const jobRunId =
+    r.jobRunId ?? (await transcriptionStep(deps, r.youtubeId, now));
   const params: TranscribeParams = {
     youtubeId: r.youtubeId,
     archiveItem: r.archiveItem,
@@ -183,9 +213,23 @@ async function startOne(
     bytes: r.bytes,
     seconds: r.seconds,
     engine,
+    ...(jobRunId ? { jobRunId } : {}),
   };
-  const workflowId = await deps.start(params);
+  let workflowId: string;
+  try {
+    workflowId = await deps.start(params);
+  } catch (error) {
+    if (jobRunId && jobRunId !== r.jobRunId) {
+      const reason = error instanceof Error ? error.message : String(error);
+      await failJobRun(deps.db, jobRunId, {
+        error: reason,
+        at: now.toISOString(),
+      });
+    }
+    throw error;
+  }
   await startTranscriptionJob(deps.db, {
+    jobRunId,
     youtube_id: r.youtubeId,
     workflow_id: workflowId,
     archive_item: r.archiveItem,

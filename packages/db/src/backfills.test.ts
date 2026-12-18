@@ -197,3 +197,58 @@ it("becomes done when nothing is left", async () => {
   expect(await createBackfillChunkJob(t.d1, db, id, now)).toBeNull();
   expect((await getBackfill(db, id))?.status).toBe("done");
 });
+
+/**
+ * Reads the runs that stand for backfills, oldest first.
+ * @returns Each run's status and deadline.
+ */
+async function backfillRuns(): Promise<
+  { id: string; status: string; deadline_at: string | null }[]
+> {
+  return await db
+    .selectFrom("job_run")
+    .select(["id", "status", "deadline_at"])
+    .where("kind", "=", "backfill")
+    .orderBy("queued_at")
+    .orderBy("id")
+    .execute();
+}
+
+it("tracks a backfill as one run with its chunks under it", async () => {
+  const id = await start2024();
+  const message = (await createBackfillChunkJob(t.d1, db, id, now, 300))!;
+  const [parent] = await backfillRuns();
+  expect(parent).toMatchObject({ status: "running" });
+  const chunk = await db
+    .selectFrom("job_run")
+    .select(["parent_id", "deadline_at"])
+    .where("id", "=", message.jobRunId)
+    .executeTakeFirstOrThrow();
+  expect(chunk).toStrictEqual({
+    parent_id: parent!.id,
+    deadline_at: "2026-12-17T14:05:00.000Z",
+  });
+  const act = async (action: "pause" | "resume" | "cancel") =>
+    await changeBackfill(t.d1, db, { id, action, actor: admin, now });
+  await act("pause");
+  expect(await backfillRuns()).toMatchObject([
+    { status: "paused", deadline_at: null },
+  ]);
+  await act("resume");
+  expect(await backfillRuns()).toMatchObject([{ status: "running" }]);
+  await act("cancel");
+  expect(await backfillRuns()).toMatchObject([{ status: "cancelled" }]);
+});
+
+it("ends the backfill's run as succeeded when it's done", async () => {
+  const id = await start2024();
+  await createBackfillChunkJob(t.d1, db, id, now);
+  await db
+    .updateTable("source_backfill")
+    .set({ cursor: "2023-12-31" })
+    .where("id", "=", id)
+    .execute();
+  await db.deleteFrom("job_run").where("kind", "=", "import").execute();
+  expect(await createBackfillChunkJob(t.d1, db, id, now)).toBeNull();
+  expect(await backfillRuns()).toMatchObject([{ status: "succeeded" }]);
+});

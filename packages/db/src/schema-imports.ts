@@ -182,16 +182,32 @@ export type JobKind =
   | "import"
   | "transcript_scan"
   | "link_check"
-  | "transcription";
+  | "transcription"
+  /** A transcript scan's look at each body's recording channel. */
+  | "recording_match"
+  /** A transcript scan's DistrictView recordings rematch. */
+  | "districtview_match"
+  /** A transcript scan's Internet Archive caption lookups. */
+  | "caption_lookup"
+  /** A link check's Wayback Machine lookups and save requests. */
+  | "wayback"
+  /** Subscriber notices sent after an import. */
+  | "notices"
+  /** A source's failure alert and its emails, after an import. */
+  | "alerts"
+  /** One source backfill (issue #143); its chunk imports are children. */
+  | "backfill";
 
 /** Where a job is in its lifecycle. */
 export type JobStatus =
   | "queued"
   | "running"
+  /** A backfill an admin paused between chunks. */
+  | "paused"
   | "succeeded"
   | "partial"
   | "failed"
-  /** An admin cancelled it before it started (issue #144). */
+  /** An admin cancelled it before it started, or stopped it while it ran (issue #144). */
   | "cancelled";
 
 /** Why a job was created. */
@@ -206,11 +222,21 @@ export interface JobRunTable {
   target_id: string | null;
   requested_by: string | null;
   import_run_id: string | null;
+  /** The run this one is part of. */
+  parent_id: Generated<string | null>;
   dedup_key: string;
   /** JSON object with the aggregate outcome. */
   summary: Generated<string>;
   error: string | null;
+  /** JSON array of JobLogLine, the newest 200. */
+  log: Generated<string>;
   queued_at: string;
   started_at: string | null;
+  /** The work's last report. */
+  heartbeat_at: Generated<string | null>;
+  /** When the next report is due; past it, an active run is stuck. */
+  deadline_at: Generated<string | null>;
+  /** When an admin asked running work to stop. */
+  cancel_requested_at: Generated<string | null>;
   finished_at: string | null;
 }

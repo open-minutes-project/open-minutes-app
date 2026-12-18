@@ -28,6 +28,10 @@ export interface JobRunPageFilter {
   queuedBefore?: string;
   /** Runs that finished at or after this instant, ISO 8601. */
   finishedFrom?: string;
+  /** Only runs that are stuck at this instant, ISO 8601. */
+  stuckAt?: string;
+  /** Only the children of this run. */
+  parentId?: string;
   /** 1-based page number. */
   page?: number;
   pageSize?: number;
@@ -69,6 +73,13 @@ function jobRunFilter(
   if (filter.finishedFrom) {
     conditions.push(eb("j.finished_at", ">=", filter.finishedFrom));
   }
+  if (filter.stuckAt) {
+    conditions.push(
+      eb("j.status", "in", ACTIVE_JOB_STATUSES),
+      eb("j.deadline_at", "<", filter.stuckAt),
+    );
+  }
+  if (filter.parentId) conditions.push(eb("j.parent_id", "=", filter.parentId));
   return eb.and(conditions);
 }
 
@@ -78,11 +89,13 @@ function jobRunFilter(
  * stays quick as the table grows.
  * @param db The database.
  * @param filter Filters and the page.
+ * @param now The current time, to tell which runs are stuck.
  * @returns The page.
  */
 export async function listJobRunPage(
   db: Db,
   filter: JobRunPageFilter = {},
+  now = new Date(),
 ): Promise<JobRunPage> {
   const pageSize = Math.min(Math.max(filter.pageSize ?? 25, 1), 100);
   const page = Math.max(Math.trunc(filter.page ?? 1), 1);
@@ -104,7 +117,7 @@ export async function listJobRunPage(
     total: Number(count.count),
     page,
     pageSize,
-    rows: rows.map((row) => toJobRun(row)),
+    rows: rows.map((row) => toJobRun(row, now)),
   };
 }
 
@@ -116,19 +129,23 @@ export interface JobRunHealth {
   oldestQueuedAt: string | null;
   /** Runs that failed or partly failed since `since`. */
   failedSince: number;
+  /** Queued or running runs past their deadline. */
+  stuck: number;
 }
 
 /**
- * Counts queued, running and recently failed runs.
+ * Counts queued, running, stuck and recently failed runs.
  * @param db The database.
  * @param since Count failures that finished at or after this instant.
+ * @param now The current time, ISO 8601, to count stuck runs.
  * @returns The counts.
  */
 export async function getJobRunHealth(
   db: Db,
   since: string,
+  now: string,
 ): Promise<JobRunHealth> {
-  const [active, failed] = await Promise.all([
+  const [active, failed, stuck] = await Promise.all([
     db
       .selectFrom("job_run")
       .select((eb) => [
@@ -145,6 +162,12 @@ export async function getJobRunHealth(
       .where("status", "in", ["failed", "partial"])
       .where("finished_at", ">=", since)
       .executeTakeFirstOrThrow(),
+    db
+      .selectFrom("job_run")
+      .select((eb) => eb.fn.countAll<number>().as("count"))
+      .where("status", "in", ACTIVE_JOB_STATUSES)
+      .where("deadline_at", "<", now)
+      .executeTakeFirstOrThrow(),
   ]);
   const queued = active.find((row) => row.status === "queued");
   const running = active.find((row) => row.status === "running");
@@ -153,5 +176,6 @@ export async function getJobRunHealth(
     running: Number(running?.count ?? 0),
     oldestQueuedAt: queued?.oldest ?? null,
     failedSince: Number(failed.count),
+    stuck: Number(stuck.count),
   };
 }

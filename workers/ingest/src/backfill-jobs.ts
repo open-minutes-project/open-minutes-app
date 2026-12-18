@@ -57,6 +57,7 @@ export async function queueBackfillChunk(
     db,
     backfillId,
     now.toISOString(),
+    delaySeconds,
   );
   if (!message) return null;
   try {

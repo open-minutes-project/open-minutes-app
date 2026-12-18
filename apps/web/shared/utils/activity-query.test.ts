@@ -11,6 +11,7 @@ describe("parseActivityQuery", () => {
         trigger: "manual",
         target: "source_01m9p2hwsaf1w89wtypbqdrsj0",
         since: "24h",
+        parent: "job_01m9p2hwsaf1w89wtypbqdrsj0",
         page: "3",
       }),
     ).toEqual({
@@ -19,24 +20,8 @@ describe("parseActivityQuery", () => {
       trigger: "manual",
       target: "source_01m9p2hwsaf1w89wtypbqdrsj0",
       since: "24h",
+      parent: "job_01m9p2hwsaf1w89wtypbqdrsj0",
       page: 3,
-    });
-    expect(
-      parseActivityQuery({
-        kind: "backfill",
-        status: "lost",
-        trigger: "cron",
-        target: "'; drop table",
-        since: "1y",
-        page: "-2",
-      }),
-    ).toEqual({
-      kind: "",
-      status: "",
-      trigger: "",
-      target: "",
-      since: "",
-      page: 1,
     });
   });
 
@@ -47,8 +32,43 @@ describe("parseActivityQuery", () => {
       trigger: "",
       target: "",
       since: "",
+      parent: "",
       page: 1,
     });
+  });
+});
+
+describe("parseActivityQuery checks each value", () => {
+  test("drops values it doesn't know", () => {
+    expect(
+      parseActivityQuery({
+        kind: "reindex",
+        status: "lost",
+        trigger: "cron",
+        target: "'; drop table",
+        since: "1y",
+        parent: "../admin",
+        page: "-2",
+      }),
+    ).toEqual({
+      kind: "",
+      status: "",
+      trigger: "",
+      target: "",
+      since: "",
+      parent: "",
+      page: 1,
+    });
+  });
+
+  test("accepts the stuck and paused statuses and the new kinds", () => {
+    expect(
+      parseActivityQuery({ status: "stuck", kind: "wayback" }),
+    ).toMatchObject({
+      status: "stuck",
+      kind: "wayback",
+    });
+    expect(parseActivityQuery({ status: "paused" }).status).toBe("paused");
   });
 });
 
@@ -61,6 +81,7 @@ describe("activityQueryParams", () => {
         trigger: "",
         target: "",
         since: "7d",
+        parent: "",
         page: 1,
       }),
     ).toEqual({ kind: "link_check", since: "7d" });

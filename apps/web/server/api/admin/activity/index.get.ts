@@ -24,9 +24,11 @@ export default defineEventHandler(
     // Set by server/middleware/admin.ts; checked again in case it's bypassed.
     if (!event.context.admin) await requireAdmin(event);
     setResponseHeader(event, "cache-control", "no-store");
+    const now = new Date();
     const page = await listActivity(
       useDb(event),
-      activityFilter(getQuery(event), new Date()),
+      activityFilter(getQuery(event), now),
+      now,
     );
     return { ...page, rows: page.rows.map(withTargetPath) };
   },

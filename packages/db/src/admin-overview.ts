@@ -56,6 +56,8 @@ export interface AdminOverview {
   links: { due: number; broken: number };
   reviews: { pending: number };
   attention: {
+    /** Runs that have stopped reporting, oldest first. */
+    stuckRuns: BackgroundWorkRun[];
     /** Runs that failed or partly failed in the last day, newest first. */
     failedRuns: BackgroundWorkRun[];
     alerts: AttentionSource[];
@@ -130,21 +132,25 @@ export async function getAdminOverview(
   options: { now: Date; limits: TranscriptionLimits },
 ): Promise<AdminOverview> {
   const dayAgo = new Date(options.now.getTime() - 86_400_000).toISOString();
-  const [jobs, context, backfills, alerts, recent, pending] = await Promise.all(
-    [
-      getJobRunHealth(db, dayAgo),
+  const nowIso = options.now.toISOString();
+  const [jobs, context, backfills, alerts, recent, stuck, pending] =
+    await Promise.all([
+      getJobRunHealth(db, dayAgo, nowIso),
       loadWorkContext(db, options.now, options.limits),
       loadBackfills(db),
       loadAlerts(db),
-      listJobRunPage(db, {
-        statuses: ["failed", "partial"],
-        finishedFrom: dayAgo,
-        pageSize: 10,
-      }),
+      listJobRunPage(
+        db,
+        { statuses: ["failed", "partial"], finishedFrom: dayAgo, pageSize: 10 },
+        options.now,
+      ),
+      listJobRunPage(db, { stuckAt: nowIso, pageSize: 10 }, options.now),
       countPendingProposals(db),
-    ],
-  );
-  const failedRuns = await withJobTargets(db, recent.rows);
+    ]);
+  const [failedRuns, stuckRuns] = await Promise.all([
+    withJobTargets(db, recent.rows),
+    withJobTargets(db, stuck.rows),
+  ]);
   const enabled = context.sourceStates.filter((s) => s.enabled === 1);
   return {
     jobs,
@@ -167,6 +173,6 @@ export async function getAdminOverview(
     },
     links: { due: context.linkDue, broken: context.linkBroken },
     reviews: { pending },
-    attention: { failedRuns, alerts },
+    attention: { stuckRuns, failedRuns, alerts },
   };
 }

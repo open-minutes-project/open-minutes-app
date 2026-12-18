@@ -65,5 +65,6 @@ test("holds back Retry while the same work is already queued", async () => {
   expect((await getActivityDetail(fixture.db, failed))?.actions).toEqual({
     retry: RETRY_ALREADY_ACTIVE,
     cancel: "This run has already finished.",
+    markFailed: "This run has already finished.",
   });
 });

@@ -14,6 +14,7 @@ import {
 } from "@pma/source-sdk";
 
 import type { LogLine } from "./context.ts";
+import { jobCheckIn, type CheckIn } from "./job-check-in.ts";
 import { listingSkipReason } from "./listing-skip.ts";
 import type { PlanContext } from "./plan.ts";
 import { loadRaw, salvageRaw, storeRaw } from "./raw.ts";
@@ -90,11 +91,29 @@ function deferRest(state: RunState, count: number): void {
 }
 
 /**
- * Lists the source's meetings and imports each one, one at a time.
+ * Leaves the rest of the listing because an admin asked the run to stop.
+ * @param state The run.
+ * @param count Meetings not reached.
+ */
+function stopRest(state: RunState, count: number): void {
+  state.summary.meetingsDeferred = count;
+  state.summary.errors.push({
+    message: `stopped by an admin; ${count} meetings left for the next run`,
+  });
+}
+
+/**
+ * Lists the source's meetings and imports each one, one at a time,
+ * reporting in between meetings and stopping there when asked.
  * @param state The run.
  * @param range The dates to list.
+ * @param checkIn Reports progress; says whether to stop.
  */
-async function importListed(state: RunState, range: DateRange): Promise<void> {
+async function importListed(
+  state: RunState,
+  range: DateRange,
+  checkIn: CheckIn,
+): Promise<void> {
   const { deps, plugin, ctx, runId, source } = state;
   const listResult: unknown = await plugin.listMeetings(ctx, range);
   await storeRaw(
@@ -110,6 +129,11 @@ async function importListed(state: RunState, range: DateRange): Promise<void> {
     const { ref } = listed;
     if (Date.now() >= deadline) {
       deferRest(state, listing.meetings.length - index);
+      break;
+    }
+    // oxlint-disable-next-line no-await-in-loop -- reports between meetings
+    if (await checkIn()) {
+      stopRest(state, listing.meetings.length - index);
       break;
     }
     const skip = listingSkipReason(state, listed);
@@ -189,7 +213,8 @@ export async function runImport(
       { runId, summary, log, now, plugin },
       replay,
     );
-    if (range) await importListed(state, range);
+    const checkIn = jobCheckIn(deps.db, request.jobRunId, now);
+    if (range) await importListed(state, range, checkIn);
     else
       state.ctx.log.info("nothing to list: the source's date limits are past");
     listed = true;

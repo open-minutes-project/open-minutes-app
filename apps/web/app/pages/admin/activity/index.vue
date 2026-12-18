@@ -33,6 +33,7 @@ const filtered = computed(() =>
     filters.value.status ||
     filters.value.trigger ||
     filters.value.target ||
+    filters.value.parent ||
     filters.value.since,
   ),
 );
@@ -173,6 +174,12 @@ async function runJob(job: JobAction): Promise<void> {
       name="target"
       :value="filters.target"
     />
+    <input
+      v-if="filters.parent"
+      type="hidden"
+      name="parent"
+      :value="filters.parent"
+    />
     <div class="field">
       <label for="activity-kind">Kind</label>
       <select id="activity-kind" name="kind">
@@ -239,6 +246,17 @@ async function runJob(job: JobAction): Promise<void> {
         query: activityQueryParams({ ...filters, target: '', page: 1 }),
       }"
       >Show every target</NuxtLink
+    >
+  </p>
+  <p v-if="filters.parent" data-testid="parent-filter">
+    Showing the parts of
+    <NuxtLink :to="`/admin/activity/${filters.parent}`">one run</NuxtLink>.
+    <NuxtLink
+      :to="{
+        path: '/admin/activity',
+        query: activityQueryParams({ ...filters, parent: '', page: 1 }),
+      }"
+      >Show every run</NuxtLink
     >
   </p>
   <p data-testid="activity-count">

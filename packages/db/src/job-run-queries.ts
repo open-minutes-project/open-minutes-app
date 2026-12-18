@@ -12,14 +12,16 @@ import type { JobKind } from "./schema-imports.ts";
  * Loads one run, including its requesting admin.
  * @param db The database.
  * @param id The run's TypeID.
+ * @param now The current time, to tell whether it's stuck.
  * @returns The run, or undefined if it doesn't exist.
  */
 export async function getJobRun(
   db: Db,
   id: string,
+  now = new Date(),
 ): Promise<JobRun | undefined> {
   const row = await selectJobRuns(db).where("j.id", "=", id).executeTakeFirst();
-  return row ? toJobRun(row) : undefined;
+  return row ? toJobRun(row, now) : undefined;
 }
 
 /** Filters and a cap for lists of job runs. */

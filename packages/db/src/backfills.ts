@@ -13,6 +13,7 @@ import {
   type BackfillRange,
   type ChunkOutcome,
 } from "./backfill-plan.ts";
+import { syncBackfillRun } from "./backfill-runs.ts";
 import type { Db } from "./index.ts";
 import {
   ACTIVE_JOB_STATUSES,
@@ -144,12 +145,14 @@ export async function startBackfill(
 }
 
 /**
- * Creates the job run for a backfill's next chunk and returns its queue
- * message for the caller to send. A backfill with nothing left becomes done.
+ * Creates the job run for a backfill's next chunk, under the backfill's own
+ * run, and returns its queue message for the caller to send. A backfill with
+ * nothing left becomes done.
  * @param d1 The D1 binding.
  * @param db The database.
  * @param id The backfill.
  * @param now The time, ISO 8601.
+ * @param delaySeconds How long the queue will hold the message.
  * @returns The message, or null when the backfill isn't active, is done, or
  *   already has a chunk queued or running.
  */
@@ -158,6 +161,7 @@ export async function createBackfillChunkJob(
   db: Db,
   id: string,
   now: string,
+  delaySeconds = 0,
 ): Promise<BackfillChunkMessage | null> {
   const b = await getBackfill(db, id);
   if (b?.status !== "active") return null;
@@ -168,8 +172,10 @@ export async function createBackfillChunkJob(
       .set({ status: "done", finished_at: now, updated_at: now })
       .where("id", "=", id)
       .execute();
+    await syncBackfillRun(db, id, now);
     return null;
   }
+  const parentId = await syncBackfillRun(db, id, now);
   try {
     const jobRunId = await createJobRun(d1, {
       kind: "import",
@@ -177,6 +183,8 @@ export async function createBackfillChunkJob(
       targetId: b.source_id,
       dedupKey: jobDedupKeyForBackfill(id),
       queuedAt: now,
+      delaySeconds,
+      parentId,
       summary: { backfillId: id, range },
     });
     return {
@@ -264,5 +272,6 @@ export async function recordBackfillChunk(
     .where("id", "=", id)
     .where("cursor", "=", chunk.to)
     .execute();
+  await syncBackfillRun(db, id, now);
   return status;
 }

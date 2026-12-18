@@ -6,10 +6,11 @@ import {
 } from "../../utils/admin-activity";
 import { transcriptionLimits } from "../../utils/transcription-limits";
 
-/** The Overview, with links for its failed runs. */
+/** The Overview, with links for its stuck and failed runs. */
 type AdminOverviewResponse = Omit<AdminOverview, "attention"> & {
-  attention: Omit<AdminOverview["attention"], "failedRuns"> & {
+  attention: Omit<AdminOverview["attention"], "failedRuns" | "stuckRuns"> & {
     failedRuns: AdminActivityRun[];
+    stuckRuns: AdminActivityRun[];
   };
 };
 
@@ -34,6 +35,7 @@ export default defineEventHandler(
       attention: {
         ...overview.attention,
         failedRuns: overview.attention.failedRuns.map(withTargetPath),
+        stuckRuns: overview.attention.stuckRuns.map(withTargetPath),
       },
     };
   },

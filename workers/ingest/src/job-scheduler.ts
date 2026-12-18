@@ -49,15 +49,18 @@ function message(error: unknown): string {
 /**
  * Runs the hourly link checks and archive.org lookups.
  * @param env The bindings.
+ * @param jobRunId The link check's run, if any.
  * @returns What they did.
  */
 export async function runHourlyJob(
   env: Pick<SchedulerEnv, "DB" | "ARCHIVE_ORG_KEYS">,
+  jobRunId?: string,
 ): Promise<HourlySummary> {
   return await runHourly({
     db: createDb(env.DB),
     fetch: politeFetch,
     archiveKeys: env.ARCHIVE_ORG_KEYS,
+    jobRunId,
   });
 }
 
@@ -171,6 +174,7 @@ export async function runScheduledLinkCheck(
   now = new Date(),
   run: (
     env: Pick<SchedulerEnv, "DB" | "ARCHIVE_ORG_KEYS">,
+    jobRunId?: string,
   ) => Promise<HourlySummary> = runHourlyJob,
 ): Promise<HourlySummary | null> {
   const db = createDb(env.DB);
@@ -190,7 +194,7 @@ export async function runScheduledLinkCheck(
     throw error;
   }
   try {
-    const summary = await run(env);
+    const summary = await run(env, jobRunId);
     await finishLinkCheckJobRun(
       db,
       jobRunId,
