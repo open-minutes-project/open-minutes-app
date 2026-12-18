@@ -48,6 +48,37 @@ async function backfillAndPause(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
+/**
+ * Checks the source's Bodies tab, then finds the source in the list.
+ * @param page The page, on the new source.
+ * @param name The source's name.
+ * @returns Nothing.
+ */
+async function checkBodiesAndList(page: Page, name: string): Promise<void> {
+  await page
+    .getByTestId("source-tabs")
+    .getByRole("link", { name: "Bodies and title rules" })
+    .click();
+  await expect(page.getByLabel("Value")).toHaveValue("c4");
+  await expect(page.getByLabel("Days back")).toHaveCount(0);
+  await expectAccessible(page);
+
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Sources", exact: true })
+    .click();
+  await page.getByLabel("Name").fill(name);
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page.getByTestId("source-total")).toContainText(
+    "1 source matches these filters",
+  );
+  const row = page.getByRole("row", { name: new RegExp(name, "u") });
+  await expect(row).toContainText("example");
+  await expect(row).toContainText("Clackamas County");
+  await expect(row).toContainText("Never");
+  await expectAccessible(page);
+}
+
 test("the admin adds a source, fixes its settings and imports it", async ({
   page,
 }) => {
@@ -84,18 +115,14 @@ test("the admin adds a source, fixes its settings and imports it", async ({
   await page.getByRole("button", { name: "Import now" }).click();
   await expect(page.getByRole("status").first()).toContainText("Import queued");
 
+  await page
+    .getByTestId("source-tabs")
+    .getByRole("link", { name: "Backfills" })
+    .click();
+  await expect(page).toHaveURL(/tab=backfills/u);
   await backfillAndPause(page);
 
-  await page
-    .getByRole("navigation", { name: "Breadcrumb" })
-    .getByRole("link", { name: "Sources", exact: true })
-    .click();
-  const row = page.getByRole("row", { name: new RegExp(name, "u") });
-  await expect(row).toContainText("example");
-  await expect(row).toContainText(
-    "Clackamas County Coordinating Committee (C4)",
-  );
-  await expect(row).toContainText("Never");
+  await checkBodiesAndList(page, name);
 });
 
 test("admin source APIs refuse visitors", async ({ request }) => {

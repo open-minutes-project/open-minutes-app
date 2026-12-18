@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const adminTime = useAdminTime();
+const locale = useLocale();
 const route = useRoute();
 const sourceId = computed(() => String(route.params.id));
 
@@ -19,6 +20,22 @@ useHead({
   title: () => source.value?.name ?? "Source",
   meta: [{ name: "robots", content: "noindex" }],
 });
+
+/** The page's tabs; each is a link, so it has an address of its own. */
+const tabs = [
+  { key: "overview", label: "Overview" },
+  { key: "runs", label: "Runs" },
+  { key: "backfills", label: "Backfills" },
+  { key: "settings", label: "Settings" },
+  { key: "bodies", label: "Bodies and title rules" },
+  { key: "channels", label: "Recording channels" },
+] as const;
+
+type TabKey = (typeof tabs)[number]["key"];
+
+const tab = computed<TabKey>(
+  () => tabs.find((t) => t.key === route.query.tab)?.key ?? tabs[0].key,
+);
 
 const initial = computed(() => {
   const s = source.value!;
@@ -54,7 +71,7 @@ async function startImport(): Promise<void> {
       method: "POST",
     });
     importMessage.value =
-      "Import queued. It appears under runs once it starts; refresh to check.";
+      "Import queued. It appears under Runs once it starts.";
   } catch {
     importMessage.value = "The import couldn't be queued. Try again.";
   } finally {
@@ -62,23 +79,44 @@ async function startImport(): Promise<void> {
   }
 }
 
-const runColumns = [
-  { key: "startedAt", label: "Started" },
-  { key: "trigger", label: "Trigger" },
-  { key: "status", label: "Status" },
-  { key: "meetingsListed", label: "Listed", numeric: true },
-  { key: "meetingsCreated", label: "New", numeric: true },
-  { key: "meetingsUpdated", label: "Updated", numeric: true },
-  { key: "meetingsFailed", label: "Failed", numeric: true },
-  { key: "versionsAdded", label: "New versions", numeric: true },
-  { key: "errors", label: "Errors" },
+const overview = computed(() => {
+  const s = source.value!;
+  const lastRun = s.runs[0];
+  const meetings = s.coverageByYear.reduce((n, y) => n + y.meetings, 0);
+  return [
+    {
+      label: "Imports on schedule",
+      value: s.enabled ? "Yes" : "No, turned off",
+    },
+    {
+      label: "Last successful import",
+      value: s.lastSuccessAt ? adminTime(s.lastSuccessAt) : "Never",
+    },
+    {
+      label: "Last run",
+      value: lastRun
+        ? `${lastRun.status}, ${adminTime(lastRun.startedAt)}`
+        : "",
+    },
+    {
+      label: "Meetings imported",
+      value: meetings.toLocaleString(locale),
+    },
+    { label: "Earliest date", value: s.earliestDate ?? "Not set" },
+  ];
+});
+
+const yearColumns = [
+  { key: "year", label: "Year" },
+  { key: "meetings", label: "Meetings", numeric: true },
 ];
 
-const triggerLabels: Record<string, string> = {
-  schedule: "Scheduled",
-  manual: "Manual",
-  replay: "Replay",
-};
+const channelColumns = [
+  { key: "bodyName", label: "Body" },
+  { key: "channelId", label: "Channel" },
+  { key: "titleIncludes", label: "Title contains" },
+  { key: "lastCheckedAt", label: "Last checked" },
+];
 </script>
 
 <template>
@@ -116,86 +154,131 @@ const triggerLabels: Record<string, string> = {
       </p>
     </div>
 
-    <p class="actions">
-      <button
-        type="button"
-        class="button"
-        :disabled="importing"
-        @click="startImport"
-      >
-        Import now
-      </button>
-      {{ " " }}
-      <button
-        type="button"
-        class="button button--secondary"
-        @click="() => refresh()"
-      >
-        Refresh runs
-      </button>
-    </p>
-    <p role="status">{{ importMessage }}</p>
-
-    <h2>Runs</h2>
-    <p>
-      <NuxtLink
-        :to="{ path: '/admin/activity', query: { target: source.id } }"
-        data-testid="source-activity"
-        >See this source's jobs in Activity</NuxtLink
-      >, with retries and cancelling.
-    </p>
-    <DataTable
-      v-if="source.runs.length"
-      caption="Latest import runs, newest first"
-      :columns="runColumns"
-      :rows="source.runs"
-      row-key="id"
-      row-header="startedAt"
+    <nav
+      class="source-tabs"
+      aria-label="Source sections"
+      data-testid="source-tabs"
     >
-      <template #cell-startedAt="{ row }">
-        {{ adminTime(row.startedAt) }}
-      </template>
-      <template #cell-trigger="{ row }">
-        {{
-          row.backfillId
-            ? "Backfill"
-            : (triggerLabels[row.trigger] ?? row.trigger)
-        }}
-      </template>
-      <template #cell-status="{ row }">
-        <ImportStatusTag :status="row.status" />
-      </template>
-      <template #cell-errors="{ row }">
-        <details v-if="row.errors.length">
-          <summary>
-            {{ row.errors.length }}
-            {{ row.errors.length === 1 ? "error" : "errors" }}
-          </summary>
-          <ul class="errors">
-            <li v-for="(error, index) in row.errors" :key="index">
-              <code v-if="error.ref">{{ error.ref }}</code>
-              {{ error.message }}
-            </li>
-          </ul>
-        </details>
-        <template v-else>None</template>
-      </template>
-    </DataTable>
-    <p v-else>This source hasn't run yet.</p>
+      <NuxtLink
+        v-for="t in tabs"
+        :key="t.key"
+        :to="{ query: t.key === 'overview' ? {} : { tab: t.key } }"
+        :aria-current="tab === t.key ? 'page' : undefined"
+        :class="{ 'source-tabs__current': tab === t.key }"
+        >{{ t.label }}</NuxtLink
+      >
+    </nav>
+
+    <section v-if="tab === 'overview'" aria-labelledby="overview-heading">
+      <h2 id="overview-heading">Overview</h2>
+      <p class="actions">
+        <button
+          type="button"
+          class="button"
+          :disabled="importing"
+          @click="startImport"
+        >
+          Import now
+        </button>
+      </p>
+      <p role="status">{{ importMessage }}</p>
+      <p v-if="!source.runs.length">This source hasn't run yet.</p>
+      <DetailList :items="overview" data-testid="source-overview" />
+      <h3 id="coverage-heading">Coverage by year</h3>
+      <DataTable
+        v-if="source.coverageByYear.length"
+        caption="Meetings imported each year, newest first"
+        :columns="yearColumns"
+        :rows="source.coverageByYear"
+        row-key="year"
+        row-header="year"
+        data-testid="source-coverage"
+      />
+      <p v-else>No meetings imported yet.</p>
+    </section>
+
+    <section v-else-if="tab === 'runs'" aria-labelledby="runs-heading">
+      <h2 id="runs-heading">Runs</h2>
+      <p class="actions">
+        <button
+          type="button"
+          class="button button--secondary"
+          @click="() => refresh()"
+        >
+          Refresh runs
+        </button>
+        <NuxtLink
+          :to="{ path: '/admin/activity', query: { target: source.id } }"
+          data-testid="source-activity"
+          >See this source's jobs in Activity</NuxtLink
+        >
+      </p>
+      <SourceRuns :runs="source.runs" />
+    </section>
 
     <SourceBackfills
+      v-else-if="tab === 'backfills'"
       :source-id="source.id"
       :earliest-date="source.earliestDate"
       :backfills="source.backfills"
       @changed="() => refresh()"
     />
 
-    <h2>Settings</h2>
-    <SourceForm
-      :source-id="source.id"
-      :initial="initial"
-      @saved="() => refresh()"
-    />
+    <section v-else-if="tab === 'settings'" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Settings</h2>
+      <p>
+        Earliest date: {{ source.earliestDate ?? "not set" }}. Routine runs
+        never list meetings before it, and a backfill moves it back.
+      </p>
+      <SourceForm
+        :source-id="source.id"
+        :initial="initial"
+        section="settings"
+        @saved="() => refresh()"
+      />
+    </section>
+
+    <section v-else-if="tab === 'bodies'" aria-labelledby="bodies-heading">
+      <h2 id="bodies-heading">Bodies and title rules</h2>
+      <SourceForm
+        :source-id="source.id"
+        :initial="initial"
+        section="mappings"
+        @saved="() => refresh()"
+      />
+    </section>
+
+    <section v-else aria-labelledby="channels-heading">
+      <h2 id="channels-heading">Recording channels</h2>
+      <p>
+        Channels of the bodies this source maps, checked for meeting recordings.
+        <NuxtLink to="/admin/recordings">Add or change channels</NuxtLink>
+      </p>
+      <DataTable
+        v-if="source.recordingChannels.length"
+        caption="Recording channels, by body"
+        :columns="channelColumns"
+        :rows="source.recordingChannels"
+        row-key="id"
+        row-header="bodyName"
+        data-testid="source-channels"
+      >
+        <template #cell-channelId="{ row }">
+          <code>{{ row.channelId }}</code>
+          <template v-if="!row.enabled">
+            {{ " " }}<AppTag>Off</AppTag></template
+          >
+        </template>
+        <template #cell-titleIncludes="{ row }">
+          {{ row.titleIncludes || "Any title" }}
+        </template>
+        <template #cell-lastCheckedAt="{ row }">
+          {{ row.lastCheckedAt ? adminTime(row.lastCheckedAt) : "Not yet" }}
+          <template v-if="row.lastError">: {{ row.lastError }}</template>
+        </template>
+      </DataTable>
+      <p v-else>None of this source's bodies has a recording channel.</p>
+    </section>
   </template>
 </template>
 
@@ -204,6 +287,7 @@ const triggerLabels: Record<string, string> = {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  align-items: center;
 }
 
 .alert {
@@ -218,9 +302,22 @@ const triggerLabels: Record<string, string> = {
   margin: 0;
 }
 
-.errors {
-  margin: var(--space-1) 0 0;
-  padding-left: var(--space-3);
-  font-size: var(--text-sm);
+.source-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-block: var(--space-3);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.source-tabs a {
+  padding-block: var(--space-1);
+}
+
+.source-tabs__current {
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  border-bottom: 3px solid var(--color-ink);
 }
 </style>

@@ -19,7 +19,16 @@ const props = defineProps<{
   /** The source to edit; omit to add one. */
   sourceId?: string;
   initial?: SourceFormValue;
+  /**
+   * Which fields to show on a source's tabbed page: its settings, or its
+   * bodies and title rules. Omit to show every field. Saving always sends
+   * every field, so the hidden ones keep their values.
+   */
+  section?: "settings" | "mappings";
 }>();
+
+const showSettings = computed(() => props.section !== "mappings");
+const showMappings = computed(() => props.section !== "settings");
 
 const emit = defineEmits<{ saved: [id: string] }>();
 
@@ -105,144 +114,148 @@ async function submit(): Promise<void> {
     </div>
     <p v-if="saved" role="status" class="source-form__saved">Saved.</p>
 
-    <div class="field">
-      <label :for="`${id}-name`">Name</label>
-      <input :id="`${id}-name`" v-model="form.name" type="text" required />
-    </div>
-    <div class="field">
-      <label :for="`${id}-plugin`">Plugin</label>
-      <select :id="`${id}-plugin`" v-model="form.pluginId" required>
-        <option value="" disabled>Choose a plugin</option>
-        <option v-for="p in plugins" :key="p.id" :value="p.id">
-          {{ p.id }} ({{ p.version }})
-        </option>
-      </select>
-    </div>
-    <div class="field field--check">
-      <input :id="`${id}-enabled`" v-model="form.enabled" type="checkbox" />
-      <label :for="`${id}-enabled`">Import on schedule</label>
-    </div>
-    <div class="field-row">
+    <template v-if="showSettings">
       <div class="field">
-        <label :for="`${id}-lookback`">Days back</label>
+        <label :for="`${id}-name`">Name</label>
+        <input :id="`${id}-name`" v-model="form.name" type="text" required />
+      </div>
+      <div class="field">
+        <label :for="`${id}-plugin`">Plugin</label>
+        <select :id="`${id}-plugin`" v-model="form.pluginId" required>
+          <option value="" disabled>Choose a plugin</option>
+          <option v-for="p in plugins" :key="p.id" :value="p.id">
+            {{ p.id }} ({{ p.version }})
+          </option>
+        </select>
+      </div>
+      <div class="field field--check">
+        <input :id="`${id}-enabled`" v-model="form.enabled" type="checkbox" />
+        <label :for="`${id}-enabled`">Import on schedule</label>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label :for="`${id}-lookback`">Days back</label>
+          <input
+            :id="`${id}-lookback`"
+            v-model.number="form.lookbackDays"
+            type="number"
+            min="0"
+            required
+          />
+        </div>
+        <div class="field">
+          <label :for="`${id}-lookahead`">Days ahead</label>
+          <input
+            :id="`${id}-lookahead`"
+            v-model.number="form.lookaheadDays"
+            type="number"
+            min="0"
+            required
+          />
+        </div>
+      </div>
+      <div class="field">
+        <label :for="`${id}-alert-after`">Alert after failed runs</label>
+        <p :id="`${id}-alert-after-hint`" class="hint">
+          Email the admins when this many runs in a row fail or list nothing.
+        </p>
         <input
-          :id="`${id}-lookback`"
-          v-model.number="form.lookbackDays"
+          :id="`${id}-alert-after`"
+          v-model.number="form.alertAfterRuns"
+          :aria-describedby="`${id}-alert-after-hint`"
           type="number"
-          min="0"
+          min="1"
+          max="100"
           required
         />
       </div>
-      <div class="field">
-        <label :for="`${id}-lookahead`">Days ahead</label>
+      <div class="field field--check">
         <input
-          :id="`${id}-lookahead`"
-          v-model.number="form.lookaheadDays"
-          type="number"
-          min="0"
-          required
+          :id="`${id}-expects`"
+          v-model="form.expectsMeetings"
+          type="checkbox"
         />
+        <label :for="`${id}-expects`">
+          A run that lists no meetings is a problem
+        </label>
       </div>
-    </div>
-    <div class="field">
-      <label :for="`${id}-alert-after`">Alert after failed runs</label>
-      <p :id="`${id}-alert-after-hint`" class="hint">
-        Email the admins when this many runs in a row fail or list nothing.
-      </p>
-      <input
-        :id="`${id}-alert-after`"
-        v-model.number="form.alertAfterRuns"
-        :aria-describedby="`${id}-alert-after-hint`"
-        type="number"
-        min="1"
-        max="100"
-        required
-      />
-    </div>
-    <div class="field field--check">
-      <input
-        :id="`${id}-expects`"
-        v-model="form.expectsMeetings"
-        type="checkbox"
-      />
-      <label :for="`${id}-expects`">
-        A run that lists no meetings is a problem
-      </label>
-    </div>
-    <div class="field">
-      <label :for="`${id}-config`">Settings</label>
-      <p :id="`${id}-config-hint`" class="hint">
-        A JSON object, checked against the plugin's settings schema on save.
-      </p>
-      <textarea
-        :id="`${id}-config`"
-        v-model="form.config"
-        :aria-describedby="`${id}-config-hint`"
-        rows="10"
-        spellcheck="false"
-      />
-      <details v-if="schema">
-        <summary>Settings this plugin accepts</summary>
-        <pre>{{ schema }}</pre>
-      </details>
-    </div>
+      <div class="field">
+        <label :for="`${id}-config`">Settings</label>
+        <p :id="`${id}-config-hint`" class="hint">
+          A JSON object, checked against the plugin's settings schema on save.
+        </p>
+        <textarea
+          :id="`${id}-config`"
+          v-model="form.config"
+          :aria-describedby="`${id}-config-hint`"
+          rows="10"
+          spellcheck="false"
+        />
+        <details v-if="schema">
+          <summary>Settings this plugin accepts</summary>
+          <pre>{{ schema }}</pre>
+        </details>
+      </div>
+    </template>
 
-    <fieldset class="source-form__bodies">
-      <legend>Bodies</legend>
-      <p class="hint">
-        Map each body identifier the plugin emits (scheme and value) to a body
-        here. Meetings naming no mapped body are skipped.
-      </p>
-      <div
-        v-for="(body, index) in form.bodies"
-        :key="index"
-        class="field-row"
-        role="group"
-        :aria-label="`Body ${index + 1}`"
-      >
-        <div class="field">
-          <label :for="`${id}-scheme-${index}`">Scheme</label>
-          <input
-            :id="`${id}-scheme-${index}`"
-            v-model="body.scheme"
-            type="text"
-            required
-          />
-        </div>
-        <div class="field">
-          <label :for="`${id}-value-${index}`">Value</label>
-          <input
-            :id="`${id}-value-${index}`"
-            v-model="body.value"
-            type="text"
-            required
-          />
-        </div>
-        <div class="field">
-          <label :for="`${id}-body-${index}`">Body</label>
-          <select :id="`${id}-body-${index}`" v-model="body.bodyId" required>
-            <option value="" disabled>Choose a body</option>
-            <optgroup v-for="j in bodyGroups" :key="j.id" :label="j.name">
-              <option v-for="b in j.bodies" :key="b.id" :value="b.id">
-                {{ b.name }}
-              </option>
-            </optgroup>
-          </select>
-        </div>
-        <button
-          type="button"
-          class="button button--secondary"
-          @click="removeBody(index)"
+    <template v-if="showMappings">
+      <fieldset class="source-form__bodies">
+        <legend>Bodies</legend>
+        <p class="hint">
+          Map each body identifier the plugin emits (scheme and value) to a body
+          here. Meetings naming no mapped body are skipped.
+        </p>
+        <div
+          v-for="(body, index) in form.bodies"
+          :key="index"
+          class="field-row"
+          role="group"
+          :aria-label="`Body ${index + 1}`"
         >
-          Remove<span class="visually-hidden"> body {{ index + 1 }}</span>
+          <div class="field">
+            <label :for="`${id}-scheme-${index}`">Scheme</label>
+            <input
+              :id="`${id}-scheme-${index}`"
+              v-model="body.scheme"
+              type="text"
+              required
+            />
+          </div>
+          <div class="field">
+            <label :for="`${id}-value-${index}`">Value</label>
+            <input
+              :id="`${id}-value-${index}`"
+              v-model="body.value"
+              type="text"
+              required
+            />
+          </div>
+          <div class="field">
+            <label :for="`${id}-body-${index}`">Body</label>
+            <select :id="`${id}-body-${index}`" v-model="body.bodyId" required>
+              <option value="" disabled>Choose a body</option>
+              <optgroup v-for="j in bodyGroups" :key="j.id" :label="j.name">
+                <option v-for="b in j.bodies" :key="b.id" :value="b.id">
+                  {{ b.name }}
+                </option>
+              </optgroup>
+            </select>
+          </div>
+          <button
+            type="button"
+            class="button button--secondary"
+            @click="removeBody(index)"
+          >
+            Remove<span class="visually-hidden"> body {{ index + 1 }}</span>
+          </button>
+        </div>
+        <button type="button" class="button button--secondary" @click="addBody">
+          Add a body
         </button>
-      </div>
-      <button type="button" class="button button--secondary" @click="addBody">
-        Add a body
-      </button>
-    </fieldset>
+      </fieldset>
 
-    <TitleRulesFieldset v-model="form.titleRules" :body-groups="bodyGroups" />
+      <TitleRulesFieldset v-model="form.titleRules" :body-groups="bodyGroups" />
+    </template>
 
     <button type="submit" class="button" :disabled="pending">
       {{ sourceId ? "Save changes" : "Add source" }}
