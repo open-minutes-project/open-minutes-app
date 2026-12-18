@@ -21,7 +21,10 @@ test("the admin finds plugins and the editor", async ({ page }) => {
   await expect(page.getByText("Imports run the repository's")).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByRole("link", { name: "Plugins", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Plugins", exact: true })
+    .click();
   await page.getByRole("link", { name: "Write a plugin" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Write a plugin" }),

@@ -28,7 +28,12 @@ test("admin APIs refuse visitors", async ({ request }) => {
   const response = await request.get("/api/admin/me");
   expect(response.status()).toBe(401);
   expect((await request.get("/api/admin/backfill")).status()).toBe(401);
-  expect((await request.get("/api/admin/jobs")).status()).toBe(401);
+  expect((await request.get("/api/admin/overview")).status()).toBe(401);
+  expect((await request.get("/api/admin/activity")).status()).toBe(401);
+  const run = "/api/admin/activity/job_run_01m9v65n82eb490q55dpm29x4b";
+  expect((await request.get(run)).status()).toBe(401);
+  expect((await request.post(`${run}/retry`)).status()).toBe(401);
+  expect((await request.post(`${run}/cancel`)).status()).toBe(401);
   expect((await request.post("/api/admin/jobs/links")).status()).toBe(401);
   const transcription =
     "/api/admin/meetings/meeting_01m9v650qyets935qkefhdyvdf/transcription";
@@ -68,19 +73,20 @@ test("the admin can sign in and out", async ({ page }) => {
   // A full page load is rendered on the server with the session cookie.
   await page.reload();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Admin" }),
+    page.getByRole("heading", { level: 1, name: "Overview" }),
   ).toBeVisible();
 
   // Admin pages need a session, so axe checks them here rather than in
   // accessibility.spec.ts.
-  await page.getByRole("link", { name: "Broken links" }).click();
+  const nav = page.getByTestId("admin-nav");
+  await nav.getByRole("link", { name: "Broken links" }).click();
   await expect(page.getByTestId("no-broken-links")).toBeVisible();
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(axe.violations).toEqual([]);
   await page.goto("/admin");
-  await page.getByRole("link", { name: "Recordings backfill" }).click();
+  await nav.getByRole("link", { name: "Recordings backfill" }).click();
   await expect(page.getByTestId("no-unmatched-videos")).toBeVisible();
   const backfillAxe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

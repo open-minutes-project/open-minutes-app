@@ -1,4 +1,4 @@
-/** Formatting helpers for the `/admin` Background work console. */
+/** Formatting helpers for the admin Overview and Activity pages. */
 import { transcriptModelLabel } from "./labels";
 
 /** A durable background job's status, as shown on the admin pages. */
@@ -7,7 +7,8 @@ export type JobStatus =
   | "running"
   | "succeeded"
   | "partial"
-  | "failed";
+  | "failed"
+  | "cancelled";
 
 /** A job kind stored on `job_run`. */
 export type JobKind =
@@ -16,7 +17,7 @@ export type JobKind =
   | "link_check"
   | "transcription";
 
-/** One row from the Background work API. */
+/** One row from the Activity API. */
 export interface AdminJobRow {
   id: string;
   kind: JobKind;
@@ -31,6 +32,39 @@ export interface AdminJobRow {
   queuedAt: string;
   startedAt: string | null;
   finishedAt: string | null;
+}
+
+const KIND_LABELS: Record<JobKind, string> = {
+  import: "Import",
+  transcription: "Transcription",
+  transcript_scan: "Transcript search",
+  link_check: "Link check",
+};
+
+/**
+ * Names a kind of job for people.
+ * @param kind The stored job kind.
+ * @returns Such as "Transcript search".
+ */
+export function adminJobKindLabel(kind: JobKind): string {
+  return KIND_LABELS[kind];
+}
+
+/**
+ * Names what a run worked on, for a row or a heading.
+ * @param run The run's kind, target and target name.
+ * @returns The source or meeting, or what a scan covers.
+ */
+export function adminJobTargetLabel(run: {
+  kind: JobKind;
+  targetId: string | null;
+  targetName: string | null;
+}): string {
+  if (run.targetName) return run.targetName;
+  if (run.targetId) return run.targetId;
+  if (run.kind === "transcript_scan") return "All recordings";
+  if (run.kind === "link_check") return "All links";
+  return "No target";
 }
 
 /**

@@ -1,22 +1,17 @@
-import { listCurrentJobRuns, listRecentJobRuns } from "./job-run-queries.ts";
+/**
+ * Job runs with their targets, and the counts behind the admin Overview
+ * (issues #116 and #144).
+ */
+import type { Db } from "./index.ts";
 import type { JobRun } from "./job-run-types.ts";
 import { selectInChunks } from "./limits.ts";
-/**
- * The combined data behind the `/admin` Background work console (issue #116):
- * current and recent runs for each kind, plus the context an admin needs to
- * decide what to run.
- */
 import { LINK_RECHECK_MS } from "./link-health.ts";
-import type { JobKind, TranscriptionEngine } from "./schema.ts";
 import { getTranscriptionEngine } from "./transcription-admin.ts";
 import {
   budgetStop,
   type TranscriptionLimits,
 } from "./transcription-budget.ts";
-import {
-  getTranscriptionUsage,
-  type TranscriptionUsage,
-} from "./transcription.ts";
+import { getTranscriptionUsage } from "./transcription.ts";
 
 /** A meeting a targeted transcription job points to. */
 export interface JobTargetMeeting {
@@ -34,44 +29,6 @@ export interface BackgroundWorkRun extends JobRun {
   targetMeeting: JobTargetMeeting | null;
 }
 
-/** One kind's active and recently finished runs. */
-export interface BackgroundWorkSection {
-  current: BackgroundWorkRun[];
-  recent: BackgroundWorkRun[];
-}
-
-/** Everything the `/admin` page needs for its three sections. */
-export interface BackgroundWorkOverview {
-  imports: BackgroundWorkSection & {
-    enabledSources: number;
-    failingSources: number;
-    openAlerts: number;
-  };
-  transcriptions: BackgroundWorkSection & {
-    engine: TranscriptionEngine;
-    usage: TranscriptionUsage;
-    limits: TranscriptionLimits;
-    /** Why no new Workers AI job can start, or null when within budget. */
-    budgetStop: string | null;
-  };
-  linkChecks: BackgroundWorkSection & {
-    /** Links never checked or checked longer ago than the recheck window. */
-    due: number;
-    /** Links currently known to be broken. */
-    broken: number;
-  };
-}
-
-/** Options for loading the background work console. */
-export interface BackgroundWorkOptions {
-  /** The current time, for the budget and link check windows. */
-  now?: Date;
-  /** The Whisper audio limits configured on the ingest Worker. */
-  limits: TranscriptionLimits;
-  /** How many recent terminal runs to keep for each section. */
-  recentLimit?: number;
-}
-
 /**
  * Adds target names to job runs. Imports name their source; targeted
  * transcriptions name their meeting.
@@ -80,7 +37,7 @@ export interface BackgroundWorkOptions {
  * @returns The runs in the same order.
  */
 async function loadTargets(
-  db: Parameters<typeof listCurrentJobRuns>[0],
+  db: Db,
   runs: readonly JobRun[],
 ): Promise<{
   sourceNames: Map<string, string>;
@@ -130,8 +87,8 @@ async function loadTargets(
  * @param runs The runs to enrich.
  * @returns The runs in the same order.
  */
-async function withTargets(
-  db: Parameters<typeof listCurrentJobRuns>[0],
+export async function withJobTargets(
+  db: Db,
   runs: readonly JobRun[],
 ): Promise<BackgroundWorkRun[]> {
   const { sourceNames, meetingById } = await loadTargets(db, runs);
@@ -151,14 +108,14 @@ async function withTargets(
 }
 
 /**
- * Loads the summary counts and usage for all three Background work sections.
+ * Loads the source, link and transcription counts behind the Overview.
  * @param db The database.
  * @param now The current time.
  * @param limits The Whisper limits.
  * @returns The non-run context.
  */
-async function loadWorkContext(
-  db: Parameters<typeof listCurrentJobRuns>[0],
+export async function loadWorkContext(
+  db: Db,
   now: Date,
   limits: TranscriptionLimits,
 ) {
@@ -201,75 +158,5 @@ async function loadWorkContext(
     usage,
     engine,
     budgetStop: budgetStop(usage, limits),
-  };
-}
-
-/**
- * Keeps only the requested kinds and the newest configured number of runs.
- * @param runs Runs ordered newest first.
- * @param kinds The kinds this section shows.
- * @param limit The most recent rows to return.
- * @returns The filtered runs.
- */
-function recentFor(
-  runs: readonly BackgroundWorkRun[],
-  kinds: readonly JobKind[],
-  limit: number,
-): BackgroundWorkRun[] {
-  return runs.filter((run) => kinds.includes(run.kind)).slice(0, limit);
-}
-
-/**
- * Loads the three Background work sections in one call.
- * @param db The database.
- * @param options The current time, Whisper limits and history size.
- * @returns Current and recent runs with their context.
- */
-export async function getBackgroundWork(
-  db: Parameters<typeof listCurrentJobRuns>[0],
-  options: BackgroundWorkOptions,
-): Promise<BackgroundWorkOverview> {
-  const now = options.now ?? new Date();
-  const recentLimit = options.recentLimit ?? 10;
-  const [currentRuns, recentRuns, context] = await Promise.all([
-    listCurrentJobRuns(db, { limit: 100 }),
-    listRecentJobRuns(db, { limit: Math.max(recentLimit * 4, 50) }),
-    loadWorkContext(db, now, options.limits),
-  ]);
-  const [current, recent] = await Promise.all([
-    withTargets(db, currentRuns),
-    withTargets(db, recentRuns),
-  ]);
-  const enabled = context.sourceStates.filter((source) => source.enabled === 1);
-  const transcriptionKinds: readonly JobKind[] = [
-    "transcript_scan",
-    "transcription",
-  ];
-  const linkKinds: readonly JobKind[] = ["link_check"];
-  return {
-    imports: {
-      enabledSources: enabled.length,
-      failingSources: enabled.filter(
-        (source) =>
-          source.lastStatus === "failed" || source.lastStatus === "partial",
-      ).length,
-      openAlerts: context.openAlerts,
-      current: current.filter((run) => run.kind === "import"),
-      recent: recentFor(recent, ["import"], recentLimit),
-    },
-    transcriptions: {
-      engine: context.engine,
-      usage: context.usage,
-      limits: options.limits,
-      budgetStop: context.budgetStop,
-      current: current.filter((run) => transcriptionKinds.includes(run.kind)),
-      recent: recentFor(recent, transcriptionKinds, recentLimit),
-    },
-    linkChecks: {
-      due: context.linkDue,
-      broken: context.linkBroken,
-      current: current.filter((run) => linkKinds.includes(run.kind)),
-      recent: recentFor(recent, linkKinds, recentLimit),
-    },
   };
 }

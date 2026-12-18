@@ -11,6 +11,7 @@ const display: Record<JobStatus, { label: string; tone: TagTone }> = {
   succeeded: { label: "Succeeded", tone: "green" },
   partial: { label: "Partly failed", tone: "yellow" },
   failed: { label: "Failed", tone: "red" },
+  cancelled: { label: "Cancelled", tone: "gray" },
 };
 
 const tag = computed(() => display[props.status]);

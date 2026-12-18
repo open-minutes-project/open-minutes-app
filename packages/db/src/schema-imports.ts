@@ -190,7 +190,9 @@ export type JobStatus =
   | "running"
   | "succeeded"
   | "partial"
-  | "failed";
+  | "failed"
+  /** An admin cancelled it before it started (issue #144). */
+  | "cancelled";
 
 /** Why a job was created. */
 export type JobTrigger = "schedule" | "manual";

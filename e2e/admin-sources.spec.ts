@@ -86,7 +86,10 @@ test("the admin adds a source, fixes its settings and imports it", async ({
 
   await backfillAndPause(page);
 
-  await page.getByRole("link", { name: "Sources", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Sources", exact: true })
+    .click();
   const row = page.getByRole("row", { name: new RegExp(name, "u") });
   await expect(row).toContainText("example");
   await expect(row).toContainText(

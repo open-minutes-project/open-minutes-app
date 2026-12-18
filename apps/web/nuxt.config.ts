@@ -32,8 +32,13 @@ export default defineNuxtConfig({
   // keep private and form pages out of search engines (robots.txt also asks).
   routeRules: {
     "/account/**": { headers: noindex },
-    "/admin/**": { headers: noindex },
-    "/review/**": { headers: noindex },
+    // The admin console's rail of sections (issue #144). Signing in keeps the
+    // public layout: there is no console to show yet.
+    "/admin": { headers: noindex, appLayout: "admin" },
+    "/admin/**": { headers: noindex, appLayout: "admin" },
+    "/admin/sign-in": { headers: noindex, appLayout: "default" },
+    "/review": { headers: noindex, appLayout: "admin" },
+    "/review/**": { headers: noindex, appLayout: "admin" },
     "/sign-in/**": { headers: noindex },
     "/subscriptions/**": { headers: noindex },
     "/report": { headers: noindex },
