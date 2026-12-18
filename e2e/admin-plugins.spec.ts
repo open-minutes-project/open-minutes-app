@@ -57,7 +57,9 @@ test("the admin sees recording channels and title rules", async ({ page }) => {
   );
   await expectAccessible(page);
 
-  await page.goto("/admin/sources/source_01m9p2hwsne5tapcn1z89ns28e");
+  await page.goto(
+    "/admin/sources/source_01m9p2hwsne5tapcn1z89ns28e?tab=bodies",
+  );
   await expect(page.getByLabel("Title contains")).toHaveValue(
     "Budget Committee",
   );
