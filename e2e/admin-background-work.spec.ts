@@ -1,11 +1,35 @@
-import { expect, test, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 
 import { e2eAdmin } from "../playwright.config.ts";
+import { openAdminPage } from "./admin-edits-helpers.ts";
 import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
 
 // Seeded in e2e/fixtures/jobs.sql for these specs alone.
 const retryRunId = "job_run_01m9v65n86fa2t9xq3c7k4r8w0";
 const cancelRunId = "job_run_01m9v65n86gc5d2yb7e9m3s1h4";
+
+// Signed in once and shared, so these specs don't use up the sign-in rate
+// limit that other admin specs share.
+let adminState: Awaited<ReturnType<BrowserContext["storageState"]>>;
+
+/**
+ * Opens an admin page with the shared session once Nuxt has hydrated its
+ * buttons, so a click isn't lost on the server-rendered markup.
+ * @param browser The test browser.
+ * @param path The admin path to open.
+ * @returns The loaded page.
+ */
+async function openAdmin(browser: Browser, path: string): Promise<Page> {
+  const page = await openAdminPage(browser, adminState);
+  await page.goto(path, { waitUntil: "networkidle" });
+  return page;
+}
 
 /**
  * Checks the admin Overview, Activity and a run's page for accessibility in
@@ -30,11 +54,15 @@ async function expectAdminAccessible(
   await expectAccessible(page);
 }
 
+test.describe.configure({ mode: "serial" });
+
 test("the Overview shows background work and what needs attention", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await signInAsAdmin(page, "/admin");
+  adminState = await page.context().storageState();
+
   await expect(
     page.getByRole("heading", { level: 1, name: "Overview" }),
   ).toBeVisible();
@@ -49,10 +77,10 @@ test("the Overview shows background work and what needs attention", async ({
 });
 
 test("the admin queues each background job from Activity and cannot duplicate active work", async ({
-  page,
+  browser,
 }) => {
   test.setTimeout(90_000);
-  await signInAsAdmin(page, "/admin/activity");
+  const page = await openAdmin(browser, "/admin/activity");
   const runs = page.getByTestId("activity-runs");
   await expect(runs).toContainText(
     "Seeded source failure: timeout talking to the government site",
@@ -74,9 +102,8 @@ test("the admin queues each background job from Activity and cannot duplicate ac
   expect((await page.request.post("/api/admin/jobs/links")).status()).toBe(409);
 });
 
-test("Activity filters runs by kind and status", async ({ page }) => {
-  test.setTimeout(60_000);
-  await signInAsAdmin(page, "/admin/activity");
+test("Activity filters runs by kind and status", async ({ browser }) => {
+  const page = await openAdmin(browser, "/admin/activity");
   await page.getByLabel("Kind").selectOption("import");
   await page.getByLabel("Status").selectOption("problems");
   await page.getByRole("button", { name: "Apply filters" }).click();
@@ -87,10 +114,9 @@ test("Activity filters runs by kind and status", async ({ page }) => {
 });
 
 test("a run's page shows its error and who asked, and the admin can retry it", async ({
-  page,
+  browser,
 }) => {
-  test.setTimeout(60_000);
-  await signInAsAdmin(page, `/admin/activity/${retryRunId}`);
+  const page = await openAdmin(browser, `/admin/activity/${retryRunId}`);
   await expect(page.getByTestId("run-error-detail")).toContainText(
     "Seeded retry failure: the listing page was missing",
   );
@@ -111,9 +137,8 @@ test("a run's page shows its error and who asked, and the admin can retry it", a
   expect(again.status()).toBe(409);
 });
 
-test("the admin can cancel a queued run", async ({ page }) => {
-  test.setTimeout(60_000);
-  await signInAsAdmin(page, `/admin/activity/${cancelRunId}`);
+test("the admin can cancel a queued run", async ({ browser }) => {
+  const page = await openAdmin(browser, `/admin/activity/${cancelRunId}`);
   await expect(page.getByTestId("retry-unavailable")).toBeVisible();
   await page.getByTestId("cancel-run").click();
   await expect(page.getByTestId("action-status")).toContainText("Cancelled");
@@ -122,10 +147,12 @@ test("the admin can cancel a queued run", async ({ page }) => {
   await expect(page.getByTestId("run-history")).toContainText("Cancelled");
 });
 
-test("the admin navigation folds into a menu on a phone", async ({ page }) => {
-  test.setTimeout(60_000);
+test("the admin navigation folds into a menu on a phone", async ({
+  browser,
+}) => {
+  const page = await openAdminPage(browser, adminState);
   await page.setViewportSize({ width: 375, height: 800 });
-  await signInAsAdmin(page, "/admin");
+  await page.goto("/admin", { waitUntil: "networkidle" });
   const menu = page.getByRole("button", { name: "Admin menu" });
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   await menu.click();
@@ -137,9 +164,9 @@ test("the admin navigation folds into a menu on a phone", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/activity$/u);
 });
 
-test("the admin work pages pass accessibility checks", async ({ page }) => {
+test("the admin work pages pass accessibility checks", async ({ browser }) => {
   test.setTimeout(90_000);
-  await signInAsAdmin(page, "/admin");
+  const page = await openAdminPage(browser, adminState);
   await expectAdminAccessible(page, "light");
   await expectAdminAccessible(page, "dark");
 });
