@@ -1,8 +1,10 @@
 import {
   getAdminOverview,
+  getArchiveSummary,
   listSchedulePauses,
   SCHEDULES,
   type AdminOverview,
+  type ArchiveSummary,
 } from "@pma/db";
 
 import {
@@ -20,6 +22,7 @@ interface PausedSchedule {
 
 /** The Overview, with links for its stuck and failed runs. */
 type AdminOverviewResponse = Omit<AdminOverview, "attention"> & {
+  archive: ArchiveSummary;
   attention: Omit<AdminOverview["attention"], "failedRuns" | "stuckRuns"> & {
     failedRuns: AdminActivityRun[];
     stuckRuns: AdminActivityRun[];
@@ -46,15 +49,17 @@ export default defineEventHandler(
     setResponseHeader(event, "cache-control", "no-store");
     const env = event.context.cloudflare?.env ?? {};
     const db = useDb(event);
-    const [overview, pauses] = await Promise.all([
+    const [overview, pauses, archive] = await Promise.all([
       getAdminOverview(db, {
         now: new Date(),
         limits: transcriptionLimits(env),
       }),
       listSchedulePauses(db),
+      getArchiveSummary(db),
     ]);
     return {
       ...overview,
+      archive,
       attention: {
         ...overview.attention,
         failedRuns: overview.attention.failedRuns.map(withTargetPath),

@@ -39,12 +39,7 @@ const groups: AdminNavGroup[] = [
       {
         label: "Sources",
         to: "/admin/sources",
-        sections: ["/admin/sources", "/admin/bodies", "/admin/meetings"],
-      },
-      {
-        label: "Add a place",
-        to: "/admin/jurisdictions/new",
-        sections: ["/admin/jurisdictions"],
+        sections: ["/admin/sources"],
       },
       { label: "Plugins", to: "/admin/plugins", sections: ["/admin/plugins"] },
     ],
@@ -70,9 +65,29 @@ const groups: AdminNavGroup[] = [
     ],
   },
   {
-    label: "Archive and content",
+    label: "Archive and email",
     links: [
-      { label: "Broken links", to: "/admin/links", sections: ["/admin/links"] },
+      {
+        label: "Archive and links",
+        to: "/admin/links",
+        sections: ["/admin/links"],
+      },
+      { label: "Email", to: "/admin/email", sections: ["/admin/email"] },
+    ],
+  },
+  {
+    label: "Content",
+    links: [
+      {
+        label: "Content",
+        to: "/admin/content",
+        sections: [
+          "/admin/content",
+          "/admin/jurisdictions",
+          "/admin/bodies",
+          "/admin/meetings",
+        ],
+      },
       {
         label: "Press coverage",
         to: "/admin/press",
@@ -81,10 +96,15 @@ const groups: AdminNavGroup[] = [
     ],
   },
   {
-    label: "People",
+    label: "People and review",
     links: [
       { label: "People", to: "/admin/people", sections: ["/admin/people"] },
       { label: "Review", to: "/review", sections: ["/review"] },
+    ],
+  },
+  {
+    label: "Settings",
+    links: [
       {
         label: "Security",
         to: "/admin/security",
