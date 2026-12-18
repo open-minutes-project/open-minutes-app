@@ -124,6 +124,33 @@ const rows: {
     <ImportStatusTag status="failed" />
   </p>
 
+  <h2>Job status tags</h2>
+  <p>
+    <JobStatusTag status="queued" />
+    {{ " " }}
+    <JobStatusTag status="running" />
+    {{ " " }}
+    <JobStatusTag status="succeeded" />
+    {{ " " }}
+    <JobStatusTag status="partial" />
+    {{ " " }}
+    <JobStatusTag status="failed" />
+    {{ " " }}
+    <JobStatusTag status="cancelled" />
+  </p>
+
+  <h2>Stat tiles</h2>
+  <div class="ds-stat-tiles">
+    <StatTile label="Queued" :value="3" detail="Oldest since 9:12 AM" />
+    <StatTile
+      label="Failed in the last day"
+      :value="2"
+      detail="Failed or partly failed"
+      tone="attention"
+    />
+    <StatTile label="Broken links" :value="0" detail="14 due for checking" />
+  </div>
+
   <h2>Buttons</h2>
   <p>
     <button type="button" class="button">Primary action</button>
@@ -392,3 +419,11 @@ const rows: {
     highlight when reached by keyboard.
   </p>
 </template>
+
+<style scoped>
+.ds-stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-2);
+}
+</style>

@@ -1,40 +1,15 @@
 <script setup lang="ts">
-import { formatAudioMinutes, type AdminJobRow } from "~/utils/admin-work";
+import {
+  adminJobKindLabel,
+  adminJobTargetLabel,
+  formatAudioMinutes,
+} from "~/utils/admin-work";
 
-interface BackgroundWorkResponse {
-  imports: {
-    enabledSources: number;
-    failingSources: number;
-    openAlerts: number;
-    current: AdminJobRow[];
-    recent: AdminJobRow[];
-  };
-  transcriptions: {
-    engine: string;
-    usage: { daySeconds: number; monthSeconds: number };
-    limits: { dayMinutes: number; monthMinutes: number };
-    budgetStop: string | null;
-    current: AdminJobRow[];
-    recent: AdminJobRow[];
-  };
-  linkChecks: {
-    due: number;
-    broken: number;
-    current: AdminJobRow[];
-    recent: AdminJobRow[];
-  };
-}
-
-type Section = "imports" | "transcriptions" | "links";
-type JobAction = "imports" | "transcripts" | "links";
-
-const [{ data: admin }, { data: email }, { data: work, refresh }] =
+const [{ data: admin }, { data: email }, { data: overview, refresh }] =
   await Promise.all([
     useFetch("/api/admin/me"),
     useFetch("/api/admin/email"),
-    useFetch<BackgroundWorkResponse>("/api/admin/jobs", {
-      key: "admin-background-work",
-    }),
+    useFetch("/api/admin/overview", { key: "admin-overview" }),
   ]);
 
 useHead({
@@ -42,186 +17,40 @@ useHead({
   meta: [{ name: "robots", content: "noindex" }],
 });
 
+const adminTime = useAdminTime();
+useVisiblePolling(refresh);
+
 const engineLabels: Record<string, string> = {
   "workers-ai": "Whisper on Cloudflare Workers AI",
   "cohere-api": "Cohere Transcribe 2",
   worker: "A transcription worker",
 };
 
-const busy = ref<JobAction | null>(null);
-const messages = reactive<Record<Section, string>>({
-  imports: "",
-  transcriptions: "",
-  links: "",
-});
-const failures = reactive<Record<Section, string>>({
-  imports: "",
-  transcriptions: "",
-  links: "",
-});
-let pollTimer: ReturnType<typeof setTimeout> | undefined;
-
-const importsActive = computed(
-  () => (work.value?.imports.current.length ?? 0) > 0,
-);
-const transcriptScanActive = computed(
-  () =>
-    work.value?.transcriptions.current.some(
-      (run) => run.kind === "transcript_scan",
-    ) ?? false,
-);
-const linksActive = computed(
-  () => (work.value?.linkChecks.current.length ?? 0) > 0,
-);
-const anyActive = computed(
-  () =>
-    importsActive.value ||
-    (work.value?.transcriptions.current.length ?? 0) > 0 ||
-    linksActive.value,
-);
-
-const importFacts = computed(() => [
-  {
-    label: "Enabled sources",
-    value: String(work.value?.imports.enabledSources ?? 0),
-  },
-  {
-    label: "Failing sources",
-    value: String(work.value?.imports.failingSources ?? 0),
-  },
-  {
-    label: "Open source alerts",
-    value: String(work.value?.imports.openAlerts ?? 0),
-  },
-]);
-
-const transcriptionFacts = computed(() => {
-  const transcriptions = work.value?.transcriptions;
-  if (!transcriptions) return [];
-  return [
-    {
-      label: "New jobs use",
-      value: engineLabels[transcriptions.engine] ?? transcriptions.engine,
-    },
-    {
-      label: "Whisper today",
-      value: `${formatAudioMinutes(transcriptions.usage.daySeconds)} of ${transcriptions.limits.dayMinutes} minutes`,
-    },
-    {
-      label: "Whisper this month",
-      value: `${formatAudioMinutes(transcriptions.usage.monthSeconds)} of ${transcriptions.limits.monthMinutes} minutes`,
-    },
-  ];
+const whisperToday = computed(() => {
+  const transcription = overview.value?.transcription;
+  if (!transcription) return "";
+  return `${formatAudioMinutes(transcription.usage.daySeconds)} of ${transcription.limits.dayMinutes}`;
 });
 
-const linkFacts = computed(() => [
-  {
-    label: "Links due for checking",
-    value: String(work.value?.linkChecks.due ?? 0),
-  },
-  {
-    label: "Broken links",
-    value: String(work.value?.linkChecks.broken ?? 0),
-  },
-]);
+const attentionCount = computed(() => {
+  const value = overview.value;
+  if (!value) return 0;
+  return (
+    value.attention.failedRuns.length +
+    value.attention.alerts.length +
+    value.backfills.failed.length +
+    (value.transcription.budgetStop ? 1 : 0)
+  );
+});
 
-/** Stops polling the Background work data. */
-function stopPolling(): void {
-  if (pollTimer !== undefined) {
-    clearTimeout(pollTimer);
-    pollTimer = undefined;
-  }
-}
-
-/** Refreshes active rows every few seconds and stops once none remain. */
-function pollWork(): void {
-  stopPolling();
-  if (!import.meta.client || !anyActive.value) return;
-  pollTimer = setTimeout(async () => {
-    try {
-      await refresh();
-    } catch {
-      // Keep the last known rows; a later poll can recover.
-    } finally {
-      pollWork();
-    }
-  }, 5000);
-}
-
-watch(anyActive, pollWork);
-onMounted(pollWork);
-onBeforeUnmount(stopPolling);
-
-/**
- * Maps a POST action to the section that displays its result.
- * @param job The API job name.
- * @returns The matching page section.
- */
-function sectionFor(job: JobAction): Section {
-  if (job === "imports") return "imports";
-  if (job === "transcripts") return "transcriptions";
-  return "links";
-}
-
-/**
- * Queues a scheduled job now and refreshes the console without reloading.
- * @param job The API job name.
- */
-async function runJob(job: JobAction): Promise<void> {
-  const section = sectionFor(job);
-  busy.value = job;
-  messages[section] = "";
-  failures[section] = "";
-  try {
-    const result = await $fetch<{
-      queued: number;
-      skipped: number;
-      runIds: string[];
-    }>(`/api/admin/jobs/${job}`, { method: "POST" });
-    await refresh();
-    if (job === "imports") {
-      const runs = result.runIds.length;
-      messages[section] =
-        `${runs} import ${runs === 1 ? "run" : "runs"} queued. They will start within a minute or two.`;
-    } else if (job === "transcripts") {
-      messages[section] =
-        "Transcript search queued. It will start within a minute or two.";
-    } else {
-      messages[section] =
-        "Link check queued. It will start within a minute or two.";
-    }
-  } catch (caught) {
-    const error = caught as {
-      statusCode?: number;
-      status?: number;
-      data?: { statusMessage?: string; data?: { error?: string } };
-    };
-    if ((error.statusCode ?? error.status) === 409) {
-      messages[section] =
-        error.data?.statusMessage ??
-        "An equivalent job is already queued or running.";
-    } else {
-      failures[section] =
-        error.data?.data?.error ??
-        error.data?.statusMessage ??
-        "The job couldn't be queued. Try again.";
-    }
-    await refresh().catch(() => {});
-  } finally {
-    busy.value = null;
-  }
-}
-
-/** Ends the session and returns to the public site. */
-async function signOut(): Promise<void> {
-  // Better Auth requires a JSON body, even an empty one.
-  await $fetch("/api/auth/sign-out", { method: "POST", body: {} });
-  await navigateTo("/");
-}
+const alertLabels = {
+  failing: "Imports are failing",
+  empty: "Imports find no meetings",
+};
 </script>
 
 <template>
-  <PageHeading title="Admin">
+  <PageHeading title="Overview">
     <p data-testid="signed-in-as">Signed in as {{ admin?.email }}.</p>
   </PageHeading>
   <StatusNotice
@@ -234,198 +63,145 @@ async function signOut(): Promise<void> {
       before adding another admin.
     </p>
   </StatusNotice>
-  <p>
-    <NuxtLink to="/admin/jurisdictions/new" class="button">
-      Add a place
-    </NuxtLink>
-  </p>
-  <ul>
-    <li>
-      <NuxtLink to="/admin/sources">Sources</NuxtLink>: each source's health,
-      import runs and settings.
-    </li>
-    <li>
-      <NuxtLink to="/admin/plugins">Plugins</NuxtLink>: the code that reads each
-      meeting platform, and an editor to write and test new code.
-    </li>
-    <li>
-      <NuxtLink to="/admin/people">People</NuxtLink>: who has signed in,
-      requests to contribute, roles and suspensions.
-    </li>
-    <li>
-      <NuxtLink to="/review">Review</NuxtLink>: contributors' suggestions and
-      readers' problem reports.
-    </li>
-    <li>
-      <NuxtLink to="/admin/press">Press coverage</NuxtLink>: news articles
-      linked to meetings, agenda items, bodies and people.
-    </li>
-  </ul>
 
-  <section
-    aria-labelledby="background-work-heading"
-    data-testid="background-work"
-  >
-    <h2 id="background-work-heading">Background work</h2>
-    <p>
-      Current work and recent outcomes. Scheduled work runs on its own; use a
-      section's action to start it sooner.
+  <section aria-labelledby="health-heading" data-testid="overview-health">
+    <h2 id="health-heading">Background work</h2>
+    <p class="text-muted">
+      Updates every 10 seconds while this page is open.
+      <NuxtLink to="/admin/activity">See all activity</NuxtLink>
     </p>
-
-    <section
-      class="background-section"
-      aria-labelledby="background-imports-heading"
-      data-testid="imports-section"
-    >
-      <h3 id="background-imports-heading">Imports</h3>
-      <DetailList :items="importFacts" />
-      <p class="background-section__action">
-        <button
-          v-if="!importsActive && (work?.imports.enabledSources ?? 0) > 0"
-          type="button"
-          class="button button--secondary"
-          :disabled="busy !== null"
-          data-testid="run-imports"
-          @click="runJob('imports')"
-        >
-          Import enabled sources
-        </button>
-        <span v-else-if="(work?.imports.enabledSources ?? 0) === 0">
-          No enabled sources to import.
-        </span>
-        <span v-else data-testid="imports-active">
-          An import is already queued or running. The list refreshes until it
-          finishes.
-        </span>
-      </p>
-      <p role="status" data-testid="imports-status">{{ messages.imports }}</p>
-      <p v-if="failures.imports" role="alert" data-testid="imports-error">
-        {{ failures.imports }}
-      </p>
-      <h4>Current</h4>
-      <BackgroundJobTable
-        caption="Current import runs"
-        :rows="work?.imports.current ?? []"
-        empty-text="No imports are queued or running."
-        test-id="current-imports"
+    <div v-if="overview" class="stat-grid">
+      <StatTile
+        label="Queued"
+        :value="overview.jobs.queued"
+        :detail="
+          overview.jobs.oldestQueuedAt
+            ? `Oldest since ${adminTime(overview.jobs.oldestQueuedAt)}`
+            : 'Nothing waiting'
+        "
+        :to="{ path: '/admin/activity', query: { status: 'queued' } }"
+        test-id="stat-queued"
       />
-      <h4>Recent</h4>
-      <BackgroundJobTable
-        caption="Recent import runs, newest first"
-        :rows="work?.imports.recent ?? []"
-        empty-text="No import has finished yet."
-        test-id="recent-imports"
+      <StatTile
+        label="Running"
+        :value="overview.jobs.running"
+        :to="{ path: '/admin/activity', query: { status: 'running' } }"
+        test-id="stat-running"
       />
-    </section>
-
-    <section
-      class="background-section"
-      aria-labelledby="background-transcriptions-heading"
-      data-testid="transcriptions-section"
-    >
-      <h3 id="background-transcriptions-heading">Transcriptions</h3>
-      <DetailList :items="transcriptionFacts" />
-      <p
-        v-if="work?.transcriptions.budgetStop"
-        data-testid="budget-stop"
-        class="budget-stop"
-      >
-        <AppTag tone="yellow">Paused by budget</AppTag>
-        {{ work.transcriptions.budgetStop }}
-      </p>
-      <p v-else class="text-muted">
-        Whisper is within its daily and monthly limits.
-      </p>
-      <p class="background-section__action">
-        <button
-          v-if="!transcriptScanActive"
-          type="button"
-          class="button button--secondary"
-          :disabled="busy !== null"
-          data-testid="run-transcripts"
-          @click="runJob('transcripts')"
-        >
-          Look for transcripts
-        </button>
-        <span v-else data-testid="transcripts-active">
-          A transcript search is already queued or running. The list refreshes
-          until it finishes.
-        </span>
-      </p>
-      <p role="status" data-testid="transcripts-status">
-        {{ messages.transcriptions }}
-      </p>
-      <p
-        v-if="failures.transcriptions"
-        role="alert"
-        data-testid="transcripts-error"
-      >
-        {{ failures.transcriptions }}
-      </p>
-      <h4>Current</h4>
-      <BackgroundJobTable
-        caption="Current transcript work"
-        :rows="work?.transcriptions.current ?? []"
-        empty-text="No transcript work is queued or running."
-        test-id="current-transcriptions"
+      <StatTile
+        label="Failed in the last day"
+        :value="overview.jobs.failedSince"
+        detail="Failed or partly failed"
+        :tone="overview.jobs.failedSince > 0 ? 'attention' : 'neutral'"
+        :to="{
+          path: '/admin/activity',
+          query: { status: 'problems', since: '24h' },
+        }"
+        test-id="stat-failed"
       />
-      <h4>Recent</h4>
-      <BackgroundJobTable
-        caption="Recent transcript work, newest first"
-        :rows="work?.transcriptions.recent ?? []"
-        empty-text="No transcript scan or targeted transcription has finished yet."
-        test-id="recent-transcriptions"
+      <StatTile
+        label="Failing sources"
+        :value="overview.sources.failing"
+        :detail="`Of ${overview.sources.enabled} enabled`"
+        :tone="overview.sources.failing > 0 ? 'attention' : 'neutral'"
+        to="/admin/sources"
+        test-id="stat-sources"
       />
-    </section>
-
-    <section
-      class="background-section"
-      aria-labelledby="background-links-heading"
-      data-testid="links-section"
-    >
-      <h3 id="background-links-heading">Link checks</h3>
-      <DetailList :items="linkFacts" />
-      <p class="background-section__action">
-        <button
-          v-if="!linksActive"
-          type="button"
-          class="button button--secondary"
-          :disabled="busy !== null"
-          data-testid="run-links"
-          @click="runJob('links')"
-        >
-          Check links
-        </button>
-        <span v-else data-testid="links-active">
-          A link check is already queued or running. The list refreshes until it
-          finishes.
-        </span>
-        {{ " " }}<NuxtLink to="/admin/links">Broken links</NuxtLink>
-      </p>
-      <p role="status" data-testid="links-status">{{ messages.links }}</p>
-      <p v-if="failures.links" role="alert" data-testid="links-error">
-        {{ failures.links }}
-      </p>
-      <h4>Current</h4>
-      <BackgroundJobTable
-        caption="Current link checks"
-        :rows="work?.linkChecks.current ?? []"
-        empty-text="No link check is queued or running."
-        test-id="current-links"
+      <StatTile
+        label="Backfills under way"
+        :value="overview.backfills.open.length"
+        :detail="
+          overview.backfills.failed.length > 0
+            ? `${overview.backfills.failed.length} stopped by failures`
+            : undefined
+        "
+        :tone="overview.backfills.failed.length > 0 ? 'attention' : 'neutral'"
+        test-id="stat-backfills"
       />
-      <h4>Recent</h4>
-      <BackgroundJobTable
-        caption="Recent link checks, newest first"
-        :rows="work?.linkChecks.recent ?? []"
-        empty-text="No link check has finished yet."
-        test-id="recent-links"
+      <StatTile
+        label="Whisper minutes today"
+        :value="whisperToday"
+        :detail="
+          engineLabels[overview.transcription.engine] ??
+          overview.transcription.engine
+        "
+        :tone="overview.transcription.budgetStop ? 'attention' : 'neutral'"
+        to="/admin/transcription"
+        test-id="stat-whisper"
       />
-    </section>
+      <StatTile
+        label="Broken links"
+        :value="overview.links.broken"
+        :detail="`${overview.links.due} due for checking`"
+        to="/admin/links"
+        test-id="stat-links"
+      />
+      <StatTile
+        label="Waiting for review"
+        :value="overview.reviews.pending"
+        to="/review"
+        test-id="stat-reviews"
+      />
+    </div>
   </section>
 
-  <p><NuxtLink to="/admin/recordings">Recording channels</NuxtLink></p>
-  <p><NuxtLink to="/admin/backfill">Recordings backfill</NuxtLink></p>
-  <p><NuxtLink to="/admin/transcription">Transcription</NuxtLink></p>
+  <section aria-labelledby="attention-heading" data-testid="needs-attention">
+    <h2 id="attention-heading">Needs attention</h2>
+    <p v-if="attentionCount === 0">Nothing needs attention.</p>
+    <ul v-else class="attention-list">
+      <li v-if="overview?.transcription.budgetStop">
+        <AppTag tone="yellow">Paused by budget</AppTag>
+        {{ overview.transcription.budgetStop }}
+        <NuxtLink to="/admin/transcription">Transcription</NuxtLink>
+      </li>
+      <li
+        v-for="alert in overview?.attention.alerts ?? []"
+        :key="alert.sourceId"
+      >
+        <AppTag tone="red">{{ alertLabels[alert.kind] }}</AppTag>
+        <NuxtLink :to="`/admin/sources/${alert.sourceId}`">
+          {{ alert.sourceName }}</NuxtLink
+        >, since {{ adminTime(alert.openedAt) }}
+      </li>
+      <li
+        v-for="backfill in overview?.backfills.failed ?? []"
+        :key="backfill.id"
+      >
+        <AppTag tone="red">Backfill stopped</AppTag>
+        <NuxtLink :to="`/admin/sources/${backfill.sourceId}`">
+          {{ backfill.sourceName }}</NuxtLink
+        ><template v-if="backfill.lastError"
+          >: {{ backfill.lastError }}</template
+        >
+      </li>
+      <li v-for="run in overview?.attention.failedRuns ?? []" :key="run.id">
+        <JobStatusTag :status="run.status" />
+        <NuxtLink :to="`/admin/activity/${run.id}`">
+          {{ adminJobKindLabel(run.kind) }} of {{ adminJobTargetLabel(run) }}
+        </NuxtLink>
+        <template v-if="run.finishedAt">
+          , {{ adminTime(run.finishedAt) }}</template
+        >
+      </li>
+    </ul>
+  </section>
+
+  <section
+    v-if="overview?.backfills.open.length"
+    aria-labelledby="backfills-heading"
+  >
+    <h2 id="backfills-heading">Backfills under way</h2>
+    <ul class="attention-list">
+      <li v-for="backfill in overview.backfills.open" :key="backfill.id">
+        <NuxtLink :to="`/admin/sources/${backfill.sourceId}`">{{
+          backfill.sourceName
+        }}</NuxtLink
+        >: {{ Math.round(backfill.progress * 100) }}% done{{
+          backfill.status === "paused" ? ", paused" : ""
+        }}
+      </li>
+    </ul>
+  </section>
 
   <template v-if="email">
     <h2>Email</h2>
@@ -447,34 +223,20 @@ async function signOut(): Promise<void> {
       Past the included emails, Cloudflare charges $0.35 per 1,000.
     </p>
   </template>
-
-  <button type="button" class="button" @click="signOut">Sign out</button>
 </template>
 
 <style scoped>
-.background-section {
-  margin-top: var(--space-4);
-  padding-top: var(--space-2);
-  border-top: var(--border-strong);
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-2);
 }
 
-.background-section h3 {
-  margin-top: 0;
-}
-
-.background-section h4 {
-  margin: var(--space-3) 0 var(--space-1);
-  font-size: var(--text-base);
-}
-
-.background-section__action {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  align-items: center;
-}
-
-.budget-stop {
-  color: var(--color-ink-muted);
+.attention-list {
+  display: grid;
+  gap: var(--space-1);
+  max-width: none;
+  padding-left: 0;
+  list-style: none;
 }
 </style>

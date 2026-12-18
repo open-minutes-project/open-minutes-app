@@ -37,6 +37,9 @@ function validateNewJobRun(input: NewJobRun): void {
   if (input.trigger === "schedule" && input.requestedBy) {
     throw new Error("A scheduled job run cannot have a requesting admin");
   }
+  if (input.retryOf && !input.requestedBy) {
+    throw new Error("A retry needs a requesting admin");
+  }
 }
 
 /**
@@ -58,7 +61,31 @@ function buildCreationAudit(
     after: {
       kind: input.kind,
       targetId: input.targetId ?? null,
+      ...(input.retryOf ? { retryOf: input.retryOf } : {}),
     },
+    now: input.queuedAt,
+  });
+}
+
+/**
+ * Records a retry on the run it retried, so both histories link.
+ * @param db The database.
+ * @param id The new job run.
+ * @param input The new run's input.
+ * @param retryOf The run it retried.
+ * @returns The insert statement.
+ */
+function buildRetryAudit(
+  db: Db,
+  id: string,
+  input: NewJobRun,
+  retryOf: string,
+): CompiledQuery {
+  return buildAuditEvent(db, {
+    actor: input.requestedBy!,
+    action: "job_run.retry",
+    targetId: retryOf,
+    after: { retryRunId: id },
     now: input.queuedAt,
   });
 }
@@ -100,6 +127,8 @@ export function buildCreateJobRun(
       .compile(),
   ];
   if (input.requestedBy) statements.push(buildCreationAudit(db, id, input));
+  if (input.retryOf)
+    statements.push(buildRetryAudit(db, id, input, input.retryOf));
   return { id, statements };
 }
 

@@ -25,6 +25,8 @@ export interface ManualJobSpec {
   kind: JobKind;
   targetId?: string | null;
   dedupKey: string;
+  /** The failed run this one retries, recorded in both runs' history. */
+  retryOf?: string | null;
   /** Builds the queue message once the run ID exists. */
   message: (jobRunId: string) => IngestMessage;
 }
@@ -69,6 +71,7 @@ async function createManualRun(
       requestedBy: admin,
       dedupKey: spec.dedupKey,
       queuedAt: at,
+      retryOf: spec.retryOf ?? null,
     });
   } catch (error) {
     if (error instanceof ActiveJobRunError) return null;

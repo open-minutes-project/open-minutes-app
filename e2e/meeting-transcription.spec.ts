@@ -97,8 +97,8 @@ test("an admin requests a transcription and cannot duplicate it", async ({
   await expect(page.getByTestId("request-transcription")).toHaveCount(0);
   expect((await page.request.post(availableApi)).status()).toBe(409);
 
-  await page.goto("/admin");
-  await expect(page.getByTestId("current-transcriptions")).toContainText(
+  await page.goto("/admin/activity?kind=transcription&status=active");
+  await expect(page.getByTestId("activity-runs")).toContainText(
     "E2E Transcription Available",
   );
 });

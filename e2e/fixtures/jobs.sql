@@ -151,4 +151,23 @@ INSERT OR IGNORE INTO job_run (
     'e2e:succeeded-links',
     '{"checked":4,"broken":0,"archived":2,"saveRequests":1,"errorCount":0,"errors":[]}',
     NULL, '2026-12-13T08:00:00Z', '2026-12-13T08:00:01Z', '2026-12-13T08:01:00Z'
+  ),
+  -- Runs that only the Activity detail spec acts on: a failed import to retry
+  -- and a queued import to cancel, each for a disabled source that no other
+  -- spec imports.
+  (
+    'job_run_01m9v65n86fa2t9xq3c7k4r8w0',
+    'import', 'failed', 'manual', 'source_01m9p2hwsheyatn14ev3dce6r0',
+    (SELECT id FROM auth_user WHERE email = 'e2e-admin@example.org'),
+    'e2e:retry-import',
+    '{"meetingsListed":0,"meetingsFailed":0}',
+    'Seeded retry failure: the listing page was missing',
+    '2026-12-12T10:00:00Z', '2026-12-12T10:00:05Z', '2026-12-12T10:01:00Z'
+  ),
+  (
+    'job_run_01m9v65n86gc5d2yb7e9m3s1h4',
+    'import', 'queued', 'manual', 'source_01m9p2hwshe29vkg36q3t3t62n',
+    (SELECT id FROM auth_user WHERE email = 'e2e-admin@example.org'),
+    'e2e:cancel-import',
+    '{}', NULL, '2026-12-12T11:00:00Z', NULL, NULL
   );

@@ -137,6 +137,13 @@ const triggerLabels: Record<string, string> = {
     <p role="status">{{ importMessage }}</p>
 
     <h2>Runs</h2>
+    <p>
+      <NuxtLink
+        :to="{ path: '/admin/activity', query: { target: source.id } }"
+        data-testid="source-activity"
+        >See this source's jobs in Activity</NuxtLink
+      >, with retries and cancelling.
+    </p>
     <DataTable
       v-if="source.runs.length"
       caption="Latest import runs, newest first"

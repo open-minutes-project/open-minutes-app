@@ -1,31 +1,37 @@
 <script setup lang="ts">
 import {
   adminJobBudgetPause,
+  adminJobKindLabel,
+  adminJobTargetLabel,
   adminJobTriggerLabel,
   formatAdminJobSummary,
   type AdminJobRow,
 } from "~/utils/admin-work";
 
-/** A stable table of current or recent background job runs. */
+/**
+ * A table of background job runs, each linking to its detail page. The kind
+ * column shows when the table mixes kinds, as on the Activity page.
+ */
 const props = defineProps<{
   caption: string;
   rows: AdminJobRow[];
   emptyText: string;
   testId?: string;
+  showKind?: boolean;
 }>();
 
 const adminTime = useAdminTime();
 
-const columns = [
+const columns = computed(() => [
   { key: "status", label: "Status" },
-  { key: "triggerLabel", label: "Trigger" },
+  ...(props.showKind ? [{ key: "kindLabel", label: "Kind" }] : []),
   { key: "targetLabel", label: "Target" },
+  { key: "triggerLabel", label: "Trigger" },
   { key: "queuedAt", label: "Queued" },
-  { key: "startedAt", label: "Started" },
   { key: "finishedAt", label: "Finished" },
   { key: "result", label: "Result" },
-  { key: "error", label: "Error" },
-];
+  { key: "details", label: "Details" },
+]);
 
 const prepared = computed(() =>
   props.rows.map((row) => ({
@@ -33,20 +39,14 @@ const prepared = computed(() =>
     status: row.status,
     error: row.error,
     queuedAt: row.queuedAt,
-    startedAt: row.startedAt,
     finishedAt: row.finishedAt,
     targetPath: row.targetPath,
+    kindLabel: adminJobKindLabel(row.kind),
     triggerLabel: adminJobTriggerLabel(row),
-    targetLabel:
-      row.targetName ??
-      row.targetId ??
-      (row.kind === "transcript_scan"
-        ? "All recordings"
-        : row.kind === "link_check"
-          ? "All links"
-          : "—"),
+    targetLabel: adminJobTargetLabel(row),
     result: formatAdminJobSummary(row.kind, row.summary),
     budgetPause: adminJobBudgetPause(row.summary),
+    details: `/admin/activity/${row.id}`,
   })),
 );
 </script>
@@ -66,9 +66,6 @@ const prepared = computed(() =>
       <template #cell-status="{ row }">
         <JobStatusTag :status="row.status" />
       </template>
-      <template #cell-triggerLabel="{ row }">
-        {{ row.triggerLabel }}
-      </template>
       <template #cell-targetLabel="{ row }">
         <NuxtLink v-if="row.targetPath" :to="row.targetPath">
           {{ row.targetLabel }}
@@ -78,36 +75,44 @@ const prepared = computed(() =>
       <template #cell-queuedAt="{ row }">
         {{ adminTime(row.queuedAt) }}
       </template>
-      <template #cell-startedAt="{ row }">
-        {{ row.startedAt ? adminTime(row.startedAt) : "—" }}
-      </template>
       <template #cell-finishedAt="{ row }">
         {{ row.finishedAt ? adminTime(row.finishedAt) : "—" }}
       </template>
       <template #cell-result="{ row }">
         <AppTag v-if="row.budgetPause" tone="yellow"> Paused by budget </AppTag>
         {{ " " }}{{ row.result }}
-        <span v-if="row.budgetPause" class="budget-reason">
+        <span v-if="row.budgetPause" class="job-note">
           — {{ row.budgetPause }}</span
         >
+        <span v-if="row.error" class="job-note job-error">
+          {{ row.error }}</span
+        >
       </template>
-      <template #cell-error="{ row }">
-        <details v-if="row.error" class="job-error">
-          <summary>Show error</summary>
-          <p>{{ row.error }}</p>
-        </details>
-        <template v-else>—</template>
+      <template #cell-details="{ row }">
+        <NuxtLink :to="row.details" data-testid="run-details">
+          Details<span class="visually-hidden">
+            for {{ row.kindLabel.toLowerCase() }} of {{ row.targetLabel }},
+            queued {{ adminTime(row.queuedAt) }}</span
+          >
+        </NuxtLink>
       </template>
     </DataTable>
   </div>
 </template>
 
 <style scoped>
-.budget-reason {
+.job-note {
   color: var(--color-ink-muted);
 }
 
-.job-error p {
-  margin: var(--space-1) 0 0;
+/* The detail page has the whole error; two lines are enough here. */
+.job-error {
+  display: -webkit-box;
+  margin-top: var(--space-1);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 </style>

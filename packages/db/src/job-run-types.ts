@@ -13,6 +13,7 @@ export const TERMINAL_JOB_STATUSES: readonly JobStatus[] = [
   "succeeded",
   "partial",
   "failed",
+  "cancelled",
 ];
 
 /** The key for the one active transcript scan at a time. */
@@ -87,6 +88,8 @@ export interface NewJobRun {
   /** Defaults to queued. Direct cron work can start as running. */
   status?: "queued" | "running";
   startedAt?: string | null;
+  /** The failed or partial run an admin retried with this one. */
+  retryOf?: string | null;
 }
 
 /** What completing a running job needs. */
