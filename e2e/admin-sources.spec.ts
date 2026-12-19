@@ -12,7 +12,7 @@ async function fillNewSource(page: Page, name: string): Promise<void> {
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Plugin").selectOption("example");
   await page
-    .getByLabel("Settings", { exact: true })
+    .getByRole("textbox", { name: "Settings", exact: true })
     .fill('{ "baseUrl": "https://example.org/" }');
   await page.getByRole("button", { name: "Add a body" }).click();
   await page.getByLabel("Scheme").fill("example:body");
@@ -105,7 +105,7 @@ test("the admin adds a source, fixes its settings and imports it", async ({
   );
 
   await page
-    .getByLabel("Settings", { exact: true })
+    .getByRole("textbox", { name: "Settings", exact: true })
     .fill('{ "baseUrl": "https://example.org" }');
   await page.getByRole("button", { name: "Add source" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
