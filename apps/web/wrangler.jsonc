@@ -29,6 +29,12 @@
   },
   "observability": {
     "enabled": true,
+    // Spans for each D1 query and subrequest, so a slow page shows where its
+    // time went. A tenth of requests is plenty to read from.
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1,
+    },
   },
   "d1_databases": [
     {
