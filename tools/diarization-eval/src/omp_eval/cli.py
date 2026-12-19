@@ -11,7 +11,8 @@ import typer
 
 from omp_eval import audio, report, safety, systems
 from omp_eval.formats import write_json
-from omp_eval.labels import LabelError, parse_audacity, write_references
+from omp_eval.kit import build_kit, build_review, reference_labels
+from omp_eval.labels import LabelError, write_references
 from omp_eval.manifest import Meeting, TestSet, load_testset
 from omp_eval.paths import Paths
 from omp_eval.run import merge_runs, run_system
@@ -129,7 +130,7 @@ def labels(
                 failed = True
             continue
         try:
-            parsed = parse_audacity(source.read_text(), offset=excerpt.start, source=str(source))
+            parsed = reference_labels(excerpt, paths)
         except LabelError as error:
             typer.echo(str(error), err=True)
             failed = True
@@ -166,3 +167,72 @@ def write_markdown() -> None:
 def main() -> None:
     """Runs the CLI."""
     app()
+
+
+@app.command()
+def captions(meetings: MeetingsArg = None, manifest: ManifestOpt = None) -> None:
+    """Saves existing captions as rough whole-meeting references (Zoom speakers, YouTube text)."""
+    from omp_eval import captions as caps
+    from omp_eval.formats import seglst_rows, write_rttm
+
+    testset, paths = _setup(manifest)
+    for meeting in _meetings(testset, meetings):
+        folder = paths.captions_dir(meeting.id)
+        folder.mkdir(parents=True, exist_ok=True)
+        found: list[str] = []
+        zoom_vtt = paths.audio_dir(meeting.id) / "zoom.vtt"
+        if zoom_vtt.exists():
+            turns, rows, ids = caps.zoom_turns(caps.parse_vtt(zoom_vtt.read_text()))
+            write_rttm(turns, meeting.id, folder / "zoom.rttm")
+            write_json(seglst_rows(rows, meeting.id), folder / "zoom.seglst.json")
+            (folder / "zoom.ref.txt").write_text(" ".join(r[3] for r in rows) + "\n")
+            # Zoom's labels can be names: this file stays in the working directory.
+            write_json(ids, folder / "zoom-speakers.json")
+            found.append(f"Zoom, {len(ids)} speaker labels")
+        if meeting.youtube_id:
+            vtt = next(iter(sorted(folder.glob("youtube-*.vtt"))), None)
+            vtt = vtt or caps.fetch_youtube_captions(meeting.youtube_id, folder)
+            if vtt:
+                words = caps.youtube_words(caps.parse_vtt(vtt.read_text()))
+                (folder / "youtube.ref.txt").write_text(" ".join(w.word for w in words) + "\n")
+                found.append(f"{vtt.stem}, {len(words)} words")
+        typer.echo(f"{meeting.id}: {'; '.join(found) or 'no captions'}")
+
+
+@app.command()
+def kit(
+    excerpts: Annotated[list[str] | None, typer.Argument(help="Excerpt IDs; default: all.")] = None,
+    baseline: Annotated[str, typer.Option(help="The system whose words pre-fill the labels.")] = "cohere",
+    manifest: ManifestOpt = None,
+) -> None:
+    """Builds each excerpt's labeling kit from the baseline's words and existing captions."""
+    testset, paths = _setup(manifest)
+    chosen = [testset.excerpt(e) for e in excerpts] if excerpts else list(testset.excerpts)
+    for excerpt in chosen:
+        typer.echo(f"{excerpt.id}: {build_kit(testset, excerpt, paths, baseline)}")
+
+
+@app.command()
+def review(
+    per_excerpt: Annotated[int, typer.Option(help="Clips per labeled excerpt.")] = 1,
+    manifest: ManifestOpt = None,
+) -> None:
+    """Cuts the listening clips for Hunter's spot check from the drafted labels."""
+    testset, paths = _setup(manifest)
+    clips = build_review(testset, paths, per_excerpt)
+    write_json(clips, paths.reference_dir / "review" / "clips.json")
+    minutes = sum(float(c["end"]) - float(c["start"]) for c in clips) / 60
+    typer.echo(f"{len(clips)} clips, {minutes:.1f} min: {paths.work / 'review'}")
+
+
+@app.command()
+def cost(
+    system: Annotated[str, typer.Argument(help="A system with runs, such as cohere.")] = "cohere",
+    manifest: ManifestOpt = None,
+) -> None:
+    """Writes results/<system>-cost.json (baseline.json for cohere) and prints its table."""
+    testset, paths = _setup(manifest)
+    summary = report.cost_summary(testset, paths, system)
+    name = "baseline.json" if system == "cohere" else f"{system}-cost.json"
+    write_json(summary, paths.results_dir / name)
+    typer.echo(report.cost_markdown(summary), nl=False)

@@ -80,11 +80,21 @@ def broken(path: str, value: Any) -> dict[str, Any]:
         broken("excerpts.0.start", "ten"),
         broken("excerpts.1.end", 2700),
         broken("excerpts.1.id", "bcc-vote"),
+        broken("meetings.1.audio", {"kind": "zoom", "url": "https://example.com/rec/share/x"}),
+        broken("meetings.0.caption_video_id", "nope"),
     ],
 )
 def test_rejects_bad_manifests(data: dict[str, Any]) -> None:
     with pytest.raises(ManifestError):
         parse_testset(data)
+
+
+def test_zoom_source_and_caption_video() -> None:
+    data = broken("meetings.1.audio", {"kind": "zoom", "url": "https://happyvalleyor.zoom.us/rec/share/aB-c.d_E"})
+    data["meetings"][1]["caption_video_id"] = "W6C4e6fhSNY"
+    meeting = parse_testset(data).meeting("council")
+    assert meeting.audio.kind == "zoom" and meeting.youtube_id == "W6C4e6fhSNY"
+    assert parse_testset(VALID).meeting("bcc").youtube_id == "W6C4e6fhSNY"
 
 
 def test_bad_json(tmp_path: Path) -> None:

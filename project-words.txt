@@ -49,8 +49,10 @@ happyvalleyor
 highbond
 hjkmnp
 HSTS
+huggingface
 ical
 jiwer
+jpac
 Kaen
 kbps
 Kysely
@@ -74,6 +76,7 @@ nclack
 NCPRD
 NCSD
 ncsdtv
+nemotron
 networkidle
 nosniff
 nostdin
@@ -84,6 +87,7 @@ oembed
 omtw
 opencivicdata
 openminutesproject
+osea
 otpauth
 oxfmt
 oxlint
@@ -94,6 +98,7 @@ pyannote
 pyproject
 pytest
 readpassphrase
+referer
 remoteip
 rttm
 rusage
@@ -121,9 +126,11 @@ typer
 TZOFFSETFROM
 TZOFFSETTO
 UCDZICB
+ufeff
 uidx
 unarchived
 uncaptioned
+unmute
 untick
 unticked
 unticking

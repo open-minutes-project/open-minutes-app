@@ -14,6 +14,7 @@ from omp_transcribe.worker import YOUTUBE_VIDEO_ID
 from omp_eval.paths import PROJECT_DIR
 
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+ZOOM_SHARE = re.compile(r"^https://(?:[\w-]+\.)?zoom\.us/rec/share/[\w.-]+$")
 CLOCK = re.compile(r"^(?:(\d+):)?([0-5]?\d):([0-5]\d(?:\.\d+)?)$")
 DEFAULT_PATH = PROJECT_DIR / "testset.json"
 
@@ -26,7 +27,7 @@ class ManifestError(ValueError):
 class AudioSource:
     """Where a meeting's audio comes from, the same two kinds the worker handles."""
 
-    kind: str  # "archive" or "youtube"
+    kind: str  # "archive" or "youtube", as the worker fetches; or "zoom" for Happy Valley
     url: str | None = None
     video_id: str | None = None
 
@@ -43,6 +44,12 @@ class Meeting:
     expected_speakers: int
     speaker_count_source: str
     duration_seconds: float | None = None
+    caption_video_id: str | None = None
+
+    @property
+    def youtube_id(self) -> str | None:
+        """The YouTube video whose captions serve as a rough text reference."""
+        return self.caption_video_id or self.audio.video_id
 
 
 @dataclass(frozen=True)
@@ -146,7 +153,12 @@ def _audio(data: Any, where: str) -> AudioSource:
         if "url" in data:
             raise ManifestError(f"{where}: a youtube source takes video_id, not url")
         return AudioSource(kind, video_id=video_id)
-    raise ManifestError(f"{where}.kind: expected archive or youtube, got {kind!r}")
+    if kind == "zoom":
+        url = data.get("url")
+        if not isinstance(url, str) or not ZOOM_SHARE.fullmatch(url) or "video_id" in data:
+            raise ManifestError(f"{where}: a zoom source needs a zoom.us/rec/share/ link")
+        return AudioSource(kind, url=url)
+    raise ManifestError(f"{where}.kind: expected archive, youtube or zoom, got {kind!r}")
 
 
 def parse_testset(data: Any) -> TestSet:
@@ -169,7 +181,7 @@ def parse_testset(data: Any) -> TestSet:
                 "expected_speakers",
                 "speaker_count_source",
             },
-            {"duration", "$comment"},
+            {"duration", "caption_video_id", "$comment"},
         )
         date = _text(raw, "date", where)
         try:
@@ -180,6 +192,11 @@ def parse_testset(data: Any) -> TestSet:
         if isinstance(count, bool) or not isinstance(count, int) or count < 1:
             raise ManifestError(f"{where}.expected_speakers: expected a positive whole number")
         duration = raw.get("duration")
+        captions = raw.get("caption_video_id")
+        if captions is not None and (
+            not isinstance(captions, str) or not YOUTUBE_VIDEO_ID.fullmatch(captions)
+        ):
+            raise ManifestError(f"{where}.caption_video_id: expected an 11-character video ID")
         meetings.append(
             Meeting(
                 id=_slug(raw, "id", where),
@@ -192,6 +209,7 @@ def parse_testset(data: Any) -> TestSet:
                 duration_seconds=None
                 if duration is None
                 else parse_time(duration, f"{where}.duration"),
+                caption_video_id=captions,
             )
         )
     by_id = {m.id: m for m in meetings}

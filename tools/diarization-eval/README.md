@@ -34,12 +34,15 @@ Large files stay out of the repository (ADR 0013). They live in the working
 directory, `~/Library/Caches/OpenMinutes/diarization-eval/`, or wherever
 `OMP_EVAL_DIR` points:
 
-| Path                       | What                                                                     |
-| -------------------------- | ------------------------------------------------------------------------ |
-| `audio/<meeting>/`         | The fetched source (`source` or `youtube.*`) and `full.wav`, 16 kHz mono |
-| `excerpts/<excerpt>.wav`   | Each excerpt, cut sample-exact from `full.wav`, for labeling             |
-| `runs/<system>/<meeting>/` | One system's output for one whole meeting (below)                        |
-| `model.lock`               | The one-model-at-a-time lock                                             |
+| Path                       | What                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `audio/<meeting>/`         | The fetched source (`source`, `youtube.*` or `zoom.mp4`, plus Zoom's `zoom.vtt`) and `full.wav`, 16 kHz mono |
+| `captions/<meeting>/`      | Existing captions and the rough references made from them (`omp-eval captions`)                              |
+| `kit/<excerpt>/`           | Each excerpt's labeling kit (`omp-eval kit`)                                                                 |
+| `review/`                  | Hunter's listening clips (`omp-eval review`)                                                                 |
+| `excerpts/<excerpt>.wav`   | Each excerpt, cut sample-exact from `full.wav`, for labeling                                                 |
+| `runs/<system>/<meeting>/` | One system's output for one whole meeting (below)                                                            |
+| `model.lock`               | The one-model-at-a-time lock                                                                                 |
 
 Committed here: `testset.json`, the hand labels and references in `reference/`,
 and scored summaries in `results/`. References use roles (`chair`,
@@ -62,16 +65,26 @@ Every run writes, in `runs/<system>/<meeting>/`:
 
 ## Commands
 
-| Command                                    | What it does                                                                               |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `omp-eval check`                           | Lock holder, memory pressure, whether the worker is mid-job, the machine                   |
-| `omp-eval prepare [MEETING…]`              | Fetch audio as the worker does, make `full.wav`, cut excerpt WAVs (skips what exists)      |
-| `omp-eval systems`                         | List registered model adapters                                                             |
-| `omp-eval run SYSTEM [MEETING…] [--wait]`  | Run one adapter on whole recordings under the lock, writing the files above                |
-| `omp-eval merge WORDS SPEAKERS [--name N]` | Give a transcriber's words the diarizer's speakers, as system `WORDS+SPEAKERS`             |
-| `omp-eval labels [EXCERPT…]`               | Check `reference/<excerpt>.txt` and write `.rttm`, `.seglst.json` and `.ref.txt` beside it |
-| `omp-eval score [--baseline cohere]`       | Score every run on every labeled excerpt; writes `results/summary.json`                    |
-| `omp-eval report`                          | Write `results/report.md`: every system against #147's bars, then each excerpt             |
+| Command                                    | What it does                                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `omp-eval check`                           | Lock holder, memory pressure, whether the worker is mid-job, the machine                              |
+| `omp-eval prepare [MEETING…]`              | Fetch audio as the worker does, make `full.wav`, cut excerpt WAVs (skips what exists)                 |
+| `omp-eval systems`                         | List registered model adapters                                                                        |
+| `omp-eval run SYSTEM [MEETING…] [--wait]`  | Run one adapter on whole recordings under the lock, writing the files above                           |
+| `omp-eval merge WORDS SPEAKERS [--name N]` | Give a transcriber's words the diarizer's speakers, as system `WORDS+SPEAKERS`                        |
+| `omp-eval labels [EXCERPT…]`               | Check `reference/<excerpt>.txt` and write `.rttm`, `.seglst.json` and `.ref.txt` beside it            |
+| `omp-eval captions [MEETING…]`             | Save existing captions as rough whole-meeting references: Zoom's speaker turns, YouTube's text        |
+| `omp-eval kit [EXCERPT…]`                  | Build each excerpt's labeling kit from the baseline's words and existing captions (see `LABELING.md`) |
+| `omp-eval review [--per-excerpt 1]`        | Cut Hunter's listening clips from the drafted labels; writes `reference/review/clips.json`            |
+| `omp-eval cost [SYSTEM]`                   | Time, RTF and peak memory per meeting; writes `results/baseline.json` for `cohere`                    |
+| `omp-eval score [--baseline cohere]`       | Score every run on every labeled excerpt; writes `results/summary.json`                               |
+| `omp-eval report`                          | Write `results/report.md`: every system against #147's bars, then each excerpt                        |
+
+Audio sources are `archive` (an MP3 URL) and `youtube` (a video ID), fetched
+with the worker's own code, plus `zoom` (a share link) for Happy Valley, whose
+recordings live only on Zoom. A meeting's `caption_video_id` names the YouTube
+video whose captions serve as a rough text reference when its audio comes from
+the Archive.
 
 Meeting and excerpt IDs come from `testset.json`, which is validated on every
 command: unknown fields, bad times, overlapping excerpts and malformed audio
@@ -84,7 +97,9 @@ omp-eval prepare
 omp-eval run cohere        # today's worker path, the baseline (#151)
 omp-eval run pyannote      # #154
 omp-eval merge cohere pyannote
-omp-eval labels            # once the hand labels are in (#152)
+omp-eval captions && omp-eval kit
+omp-eval labels            # once the labels are drafted (#152)
+omp-eval review            # Hunter's listening clips
 omp-eval score && omp-eval report
 ```
 
@@ -106,8 +121,9 @@ Systems run on full recordings; scoring crops to each excerpt's window.
   split if that ID changes between excerpts of one meeting, and an ID is shared
   if it is the main ID of two roles.
 
-### Hand labels
+### Reference labels
 
+`LABELING.md` explains how agents draft them and Hunter spot-checks them.
 `reference/<excerpt-id>.txt` is an Audacity label export: one
 `start<TAB>end<TAB>role: words` line per turn, times relative to the excerpt
 WAV. Labels may overlap where two people talk at once. A line without a

@@ -1,0 +1,78 @@
+{
+  "system": "cohere",
+  "model": {
+    "repo": "mlx-community/cohere-transcribe-2.0-8bit",
+    "revision": "062c60e1cbad7fdb2591235b569fb8ba6b709f8b"
+  },
+  "settings": {
+    "language": "en",
+    "transcript_mode": "verbatim",
+    "word_timestamps": true,
+    "chunk_seconds": 600
+  },
+  "machine": {
+    "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+    "python": "3.14.11",
+    "chip": "Apple M5 Pro",
+    "memory_bytes": 51539607552,
+    "macos": "27.3"
+  },
+  "meetings": [
+    {
+      "meeting": "clackamas-bcc-2026-12-10",
+      "audio_seconds": 3891.136,
+      "wall_seconds": 46.699,
+      "rtf": 0.012,
+      "peak_footprint_bytes": 12378118144,
+      "mlx_peak_bytes": 2856409176,
+      "worker_overlap": false,
+      "started_at": "2026-12-18T17:40:19-08:00"
+    },
+    {
+      "meeting": "clackamas-policy-2026-12-01",
+      "audio_seconds": 4527.566,
+      "wall_seconds": 54.061,
+      "rtf": 0.01194,
+      "peak_footprint_bytes": 13403347400,
+      "mlx_peak_bytes": 2852549030,
+      "worker_overlap": false,
+      "started_at": "2026-12-18T17:41:06-08:00"
+    },
+    {
+      "meeting": "happy-valley-council-2026-11-17",
+      "audio_seconds": 6951.616,
+      "wall_seconds": 81.777,
+      "rtf": 0.01176,
+      "peak_footprint_bytes": 13399824792,
+      "mlx_peak_bytes": 2877690748,
+      "worker_overlap": false,
+      "started_at": "2026-12-18T17:42:01-08:00"
+    },
+    {
+      "meeting": "c4-metro-2026-11-18",
+      "audio_seconds": 5315.93,
+      "wall_seconds": 66.028,
+      "rtf": 0.01242,
+      "peak_footprint_bytes": 13048355488,
+      "mlx_peak_bytes": 2848265519,
+      "worker_overlap": false,
+      "started_at": "2026-12-18T17:36:36-08:00"
+    },
+    {
+      "meeting": "nclack-school-board-2026-11-19",
+      "audio_seconds": 7561.067,
+      "wall_seconds": 93.338,
+      "rtf": 0.01234,
+      "peak_footprint_bytes": 14553586960,
+      "mlx_peak_bytes": 2850707781,
+      "worker_overlap": false,
+      "started_at": "2026-12-18T17:37:42-08:00"
+    }
+  ],
+  "total": {
+    "audio_seconds": 28247.315,
+    "wall_seconds": 341.903,
+    "rtf": 0.0121,
+    "peak_footprint_bytes": 14553586960
+  }
+}
