@@ -57,6 +57,7 @@ Introspector
 itertracks
 jiwer
 jpac
+JPACT
 Kaen
 kbps
 Kysely
@@ -74,6 +75,7 @@ meeteval
 memorystatus
 Milwaukie
 Minutespdf
+MPAC
 Multnomah
 NCES
 nclack
@@ -92,6 +94,7 @@ oembed
 omtw
 opencivicdata
 openminutesproject
+oregonmetro
 osea
 otpauth
 oxfmt

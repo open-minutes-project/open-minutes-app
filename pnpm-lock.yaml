@@ -193,6 +193,9 @@ importers:
       '@pma/source-example':
         specifier: workspace:*
         version: link:../../plugins/source-example
+      '@pma/source-legistar':
+        specifier: workspace:*
+        version: link:../../plugins/source-legistar
       '@pma/source-sdk':
         specifier: workspace:*
         version: link:../../plugins/source-sdk
