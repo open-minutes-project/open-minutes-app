@@ -19,8 +19,22 @@
     { "pattern": "www.openminutesproject.org", "custom_domain": true },
   ],
   "workers_dev": true,
+  // Run the Worker near D1 rather than near the visitor: a page makes many
+  // sequential queries, and from far-away data centers each one crossed the
+  // continent or an ocean (meeting pages took 0.1 s from Newark, 1.9 s from
+  // Portland, 2.2-2.6 s from Europe). Placement can take ~15 minutes to settle
+  // after a deploy. Static assets are still served from the visitor's edge.
+  "placement": {
+    "mode": "smart",
+  },
   "observability": {
     "enabled": true,
+    // Spans for each D1 query and outgoing call, so a slow page shows where its
+    // time went. A tenth of requests is plenty to read from.
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1,
+    },
   },
   "d1_databases": [
     {
