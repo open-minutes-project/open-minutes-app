@@ -29,7 +29,7 @@
   },
   "observability": {
     "enabled": true,
-    // Spans for each D1 query and subrequest, so a slow page shows where its
+    // Spans for each D1 query and outgoing call, so a slow page shows where its
     // time went. A tenth of requests is plenty to read from.
     "traces": {
       "enabled": true,
