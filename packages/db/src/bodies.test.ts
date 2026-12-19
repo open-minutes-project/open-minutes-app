@@ -40,6 +40,7 @@ describe("seed data", () => {
       "Metro",
       "North Clackamas School District",
       "City of Oregon City",
+      "City of Portland",
       "Portland Public Schools",
       "City of Vancouver",
       "City of Wilsonville",
