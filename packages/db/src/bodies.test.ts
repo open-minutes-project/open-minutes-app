@@ -27,9 +27,10 @@ afterAll(async () => {
 });
 
 describe("seed data", () => {
-  test("has the initial jurisdictions from docs/research/initial-bodies.md, then the CivicClerk cities", async () => {
+  test("has the initial jurisdictions, the seed bodies and the CivicClerk cities", async () => {
     const names = (await listJurisdictions(db)).map((j) => j.name);
     expect(names).toEqual([
+      "Beaverton School District",
       "Clackamas County",
       "Housing Authority of Clackamas County",
       "North Clackamas Parks and Recreation District",
@@ -39,6 +40,7 @@ describe("seed data", () => {
       "Metro",
       "North Clackamas School District",
       "City of Oregon City",
+      "Portland Public Schools",
       "City of Vancouver",
       "City of Wilsonville",
     ]);
