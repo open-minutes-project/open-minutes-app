@@ -36,6 +36,7 @@ describe("seed data", () => {
       "Water Environment Services",
       "City of Happy Valley",
       "Happy Valley Urban Renewal Agency",
+      "Metro",
       "North Clackamas School District",
     ]);
   });
