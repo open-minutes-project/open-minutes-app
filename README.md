@@ -123,6 +123,8 @@ To deploy from a laptop, export the same two values and run
 
 ## License
 
-Data: CC-BY. Government documents are linked, not copied or relicensed.
+Code: [GNU Affero General Public License v3.0 or later](LICENSE)
+(AGPL-3.0-or-later), as is the [plugins repository][pr]. Data: CC-BY. Government
+documents are linked, not copied or relicensed.
 
 [pr]: https://github.com/open-minutes-project/plugins

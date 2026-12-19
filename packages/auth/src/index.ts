@@ -220,7 +220,7 @@ export function authOptions(config: AuthConfig) {
     baseURL: config.baseURL,
     basePath: "/api/auth",
     secret: config.secret,
-    // The app's own Kysely instance (kysely-d1 dialect). D1 has no
+    // The app's own Kysely instance (`createDb` in @pma/db). D1 has no
     // interactive transactions, so Better Auth runs steps one at a time.
     database: { db: config.db, type: "sqlite", transaction: false },
     emailAndPassword: {
