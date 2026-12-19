@@ -165,6 +165,8 @@ export function useAuth(event: H3Event): Auth {
     secret,
     baseURL: getRequestURL(event).origin,
     sendSignInLink: ({ email, token }) => sendSignInLink(event, email, token),
+    // Catches a schema drift early in `nuxt dev`; too slow per request in prod.
+    validateSchema: import.meta.dev,
   });
 }
 
