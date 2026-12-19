@@ -27,17 +27,23 @@ afterAll(async () => {
 });
 
 describe("seed data", () => {
-  test("has the initial jurisdictions from docs/research/initial-bodies.md", async () => {
+  test("has the seeded jurisdictions", async () => {
     const names = (await listJurisdictions(db)).map((j) => j.name);
-    expect(names).toEqual([
-      "Clackamas County",
-      "Housing Authority of Clackamas County",
-      "North Clackamas Parks and Recreation District",
-      "Water Environment Services",
-      "City of Happy Valley",
-      "Happy Valley Urban Renewal Agency",
-      "North Clackamas School District",
-    ]);
+    // Each seeding migration adds places, so check for them, not the order.
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "Clackamas County",
+        "Housing Authority of Clackamas County",
+        "North Clackamas Parks and Recreation District",
+        "Water Environment Services",
+        "City of Happy Valley",
+        "Happy Valley Urban Renewal Agency",
+        "North Clackamas School District",
+        "Multnomah County",
+        "City of Gresham",
+        "Gresham Redevelopment Commission",
+      ]),
+    );
   });
 
   test("every body has a recorded legal basis", async () => {

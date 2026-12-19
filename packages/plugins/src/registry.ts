@@ -7,12 +7,12 @@ import boardbook from "@pma/source-boardbook";
 import clackamasCounty from "@pma/source-clackamas-county";
 import diligentCommunity from "@pma/source-diligent-community";
 import example from "@pma/source-example";
+import primegov from "@pma/source-primegov";
 import type { SourcePlugin } from "@pma/source-sdk";
 
 /** Every registered plugin. */
 export const plugins: ReadonlyMap<string, SourcePlugin<unknown>> = new Map(
-  [example, boardbook, clackamasCounty, diligentCommunity].map((p) => [
-    p.id,
-    p as SourcePlugin<unknown>,
-  ]),
+  [example, boardbook, clackamasCounty, diligentCommunity, primegov].map(
+    (p) => [p.id, p as SourcePlugin<unknown>],
+  ),
 );
