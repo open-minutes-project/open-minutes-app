@@ -4,6 +4,7 @@
  * admin pages validate settings against them.
  */
 import boardbook from "@pma/source-boardbook";
+import civicclerk from "@pma/source-civicclerk";
 import clackamasCounty from "@pma/source-clackamas-county";
 import diligentCommunity from "@pma/source-diligent-community";
 import example from "@pma/source-example";
@@ -11,8 +12,7 @@ import type { SourcePlugin } from "@pma/source-sdk";
 
 /** Every registered plugin. */
 export const plugins: ReadonlyMap<string, SourcePlugin<unknown>> = new Map(
-  [example, boardbook, clackamasCounty, diligentCommunity].map((p) => [
-    p.id,
-    p as SourcePlugin<unknown>,
-  ]),
+  [example, boardbook, civicclerk, clackamasCounty, diligentCommunity].map(
+    (p) => [p.id, p as SourcePlugin<unknown>],
+  ),
 );
