@@ -39,6 +39,7 @@ DTSTAMP
 DTSTART
 esbuild
 fchmod
+frombuffer
 gethostname
 getpid
 getrusage
@@ -51,6 +52,7 @@ hjkmnp
 HSTS
 huggingface
 ical
+itertracks
 jiwer
 jpac
 Kaen
@@ -81,6 +83,7 @@ networkidle
 nosniff
 nostdin
 nullary
+numpy
 nums
 nuxt
 oembed
@@ -121,6 +124,7 @@ tcpwer
 testpaths
 testset
 timespec
+torchcodec
 TOTP
 typer
 TZOFFSETFROM

@@ -34,15 +34,8 @@
             "roles": 11,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_02": [
-                "clerk",
-                "commissioner-1",
-                "commissioner-3"
-              ],
-              "SPEAKER_11": [
-                "commissioner-2",
-                "commissioner-4"
-              ]
+              "SPEAKER_02": ["clerk", "commissioner-1", "commissioner-3"],
+              "SPEAKER_11": ["commissioner-2", "commissioner-4"]
             },
             "consistent": false
           }
@@ -63,10 +56,7 @@
             "roles": 7,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_10": [
-                "counsel",
-                "staff-3"
-              ]
+              "SPEAKER_10": ["counsel", "staff-3"]
             },
             "consistent": false
           }
@@ -119,10 +109,7 @@
             "roles": 9,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_07": [
-                "staff-1",
-                "unknown-1"
-              ]
+              "SPEAKER_07": ["staff-1", "unknown-1"]
             },
             "consistent": false
           }
@@ -392,15 +379,8 @@
             "roles": 11,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_02": [
-                "clerk",
-                "commissioner-1",
-                "commissioner-3"
-              ],
-              "SPEAKER_11": [
-                "commissioner-2",
-                "commissioner-4"
-              ]
+              "SPEAKER_02": ["clerk", "commissioner-1", "commissioner-3"],
+              "SPEAKER_11": ["commissioner-2", "commissioner-4"]
             },
             "consistent": false
           }
@@ -421,10 +401,7 @@
             "roles": 7,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_10": [
-                "counsel",
-                "staff-3"
-              ]
+              "SPEAKER_10": ["counsel", "staff-3"]
             },
             "consistent": false
           }
@@ -477,10 +454,7 @@
             "roles": 9,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_07": [
-                "staff-1",
-                "unknown-1"
-              ]
+              "SPEAKER_07": ["staff-1", "unknown-1"]
             },
             "consistent": false
           }
@@ -750,15 +724,8 @@
             "roles": 11,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_02": [
-                "clerk",
-                "commissioner-1",
-                "commissioner-3"
-              ],
-              "SPEAKER_11": [
-                "commissioner-2",
-                "commissioner-4"
-              ]
+              "SPEAKER_02": ["clerk", "commissioner-1", "commissioner-3"],
+              "SPEAKER_11": ["commissioner-2", "commissioner-4"]
             },
             "consistent": false
           }
@@ -779,10 +746,7 @@
             "roles": 7,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_10": [
-                "counsel",
-                "staff-3"
-              ]
+              "SPEAKER_10": ["counsel", "staff-3"]
             },
             "consistent": false
           }
@@ -835,10 +799,7 @@
             "roles": 9,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_07": [
-                "staff-1",
-                "unknown-1"
-              ]
+              "SPEAKER_07": ["staff-1", "unknown-1"]
             },
             "consistent": false
           }
@@ -1183,15 +1144,8 @@
             "roles": 11,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_02": [
-                "clerk",
-                "commissioner-1",
-                "commissioner-3"
-              ],
-              "SPEAKER_11": [
-                "commissioner-2",
-                "commissioner-4"
-              ]
+              "SPEAKER_02": ["clerk", "commissioner-1", "commissioner-3"],
+              "SPEAKER_11": ["commissioner-2", "commissioner-4"]
             },
             "consistent": false
           }
@@ -1212,10 +1166,7 @@
             "roles": 7,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_10": [
-                "counsel",
-                "staff-3"
-              ]
+              "SPEAKER_10": ["counsel", "staff-3"]
             },
             "consistent": false
           }
@@ -1268,10 +1219,7 @@
             "roles": 9,
             "split_roles": [],
             "shared_ids": {
-              "SPEAKER_07": [
-                "staff-1",
-                "unknown-1"
-              ]
+              "SPEAKER_07": ["staff-1", "unknown-1"]
             },
             "consistent": false
           }

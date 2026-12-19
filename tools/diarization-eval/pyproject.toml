@@ -24,11 +24,7 @@ mlx = [
 ]
 # pyannote Community-1 (#154) and its PyTorch, kept out of the MLX
 # environment and the worker (`uv sync --extra pyannote`).
-pyannote = [
-  "pyannote.audio==4.2.0",
-  "torch==2.16.0",
-  "numpy>=2,<3",
-]
+pyannote = ["pyannote.audio==4.2.0", "torch==2.16.0", "numpy>=2,<3"]
 
 [project.scripts]
 omp-eval = "omp_eval.cli:app"
