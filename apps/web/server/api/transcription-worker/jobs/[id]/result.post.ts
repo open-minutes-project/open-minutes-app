@@ -1,20 +1,29 @@
 import { getHeldJob, saveMachineTranscript } from "@pma/db";
 import { z } from "zod";
 
+const modelName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .regex(/^[\w.@/:-]+$/u);
+
 const result = z.object({
   /** Such as `mlx-community/cohere-transcribe-2.0-8bit`. */
-  model: z
-    .string()
-    .trim()
-    .min(1)
-    .max(200)
-    .regex(/^[\w.@/:-]+$/u),
+  model: modelName,
+  /**
+   * The model that numbered the speakers, such as
+   * `pyannote/speaker-diarization-community-1`; absent without labels.
+   */
+  diarizer: modelName.optional(),
   segments: z
     .array(
       z.object({
         /** Milliseconds from the start of the recording. */
         start: z.int().min(0),
         text: z.string().max(5000),
+        /** Who is talking, 1, 2, … in order of first speech. */
+        speaker: z.int().min(1).max(1000).optional(),
       }),
     )
     .max(100_000),
@@ -60,6 +69,7 @@ export default defineEventHandler(
           : { audioSource: job.audioSource }),
         engine: "worker",
         model: parsed.data.model,
+        diarizer: parsed.data.diarizer ?? null,
         segments: parsed.data.segments,
       },
     );

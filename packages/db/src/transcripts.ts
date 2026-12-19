@@ -1,7 +1,7 @@
 /**
  * Transcripts: the parsed lines of transcript artifacts, the
  * Internet Archive caption lookups that create them, and the passages shown
- * on a meeting's transcript page.
+ * on a meeting's transcript page (built in `transcript-lines.ts`).
  */
 import { sql } from "kysely";
 
@@ -11,13 +11,13 @@ import type {
   CaptionCheckTable,
   TranscriptOrigin,
 } from "./schema.ts";
-
-/** One caption line. */
-export interface TranscriptSegment {
-  /** Milliseconds from the start of the recording. */
-  start: number;
-  text: string;
-}
+import {
+  readSegments,
+  storeSegments,
+  toPassages,
+  type TranscriptPassage,
+  type TranscriptSegment,
+} from "./transcript-lines.ts";
 
 /**
  * Stores a transcript artifact's lines, replacing any parsed from an earlier
@@ -40,9 +40,7 @@ export async function saveTranscript(
   },
 ): Promise<void> {
   const model = transcript.model ?? null;
-  const segments = JSON.stringify(
-    transcript.segments.map((s) => [s.start, s.text]),
-  );
+  const segments = storeSegments(transcript.segments);
   await db
     .insertInto("transcript")
     .values({
@@ -165,43 +163,6 @@ export async function recordCaptionCheck(
     .execute();
 }
 
-/** A stretch of a transcript, shown as one paragraph. */
-export interface TranscriptPassage {
-  /** Milliseconds from the start of the recording. */
-  start: number;
-  text: string;
-}
-
-/** Seconds of speech per paragraph on the transcript page. */
-const PASSAGE_SECONDS = 60;
-
-/**
- * Joins caption lines into paragraphs of about a minute each.
- * @param segments The lines, in order.
- * @param seconds Target length of a paragraph.
- * @returns The paragraphs, each starting where its first line starts.
- */
-export function toPassages(
-  segments: TranscriptSegment[],
-  seconds = PASSAGE_SECONDS,
-): TranscriptPassage[] {
-  const passages: TranscriptPassage[] = [];
-  let current: { start: number; lines: string[] } | null = null;
-  for (const segment of segments) {
-    if (!current || segment.start - current.start >= seconds * 1000) {
-      if (current) {
-        passages.push({ start: current.start, text: current.lines.join(" ") });
-      }
-      current = { start: segment.start, lines: [] };
-    }
-    current.lines.push(segment.text);
-  }
-  if (current) {
-    passages.push({ start: current.start, text: current.lines.join(" ") });
-  }
-  return passages;
-}
-
 /** One transcript of a meeting, ready to show. */
 export interface MeetingTranscript {
   artifactId: string;
@@ -254,11 +215,6 @@ export async function getMeetingTranscripts(
     model: row.model,
     sourceUrl: row.sourceUrl,
     retrievedAt: row.retrievedAt,
-    passages: toPassages(
-      (JSON.parse(row.segments) as [number, string][]).map(([start, text]) => ({
-        start,
-        text,
-      })),
-    ),
+    passages: toPassages(readSegments(row.segments)),
   }));
 }

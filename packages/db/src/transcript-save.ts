@@ -7,9 +7,10 @@
 import { recordArtifactVersion } from "./artifacts.ts";
 import type { Db } from "./index.ts";
 import type { TranscriptionEngine, TranscriptOrigin } from "./schema.ts";
+import type { TranscriptSegment } from "./transcript-lines.ts";
 import { finishTranscriptionJob, listVideosOf } from "./transcription.ts";
 import type { VideoRef } from "./transcription.ts";
-import { saveTranscript, type TranscriptSegment } from "./transcripts.ts";
+import { saveTranscript } from "./transcripts.ts";
 import { newTypeId } from "./typeid.ts";
 
 /** What saving a transcript needs. */
@@ -156,14 +157,16 @@ function vttTime(ms: number): string {
 }
 
 /**
- * Writes lines as WebVTT, each cue running until the next line starts.
+ * Writes lines as WebVTT, each cue running until the next line starts, with
+ * a voice span (`<v Speaker 2>`) on lines that have a speaker.
  * @param segments The lines, in order.
  * @returns The file's text.
  */
 export function toWebVtt(segments: TranscriptSegment[]): string {
   const cues = segments.map((s, i) => {
     const end = segments[i + 1]?.start ?? s.start + 5000;
-    return `${vttTime(s.start)} --> ${vttTime(Math.max(end, s.start))}\n${s.text}`;
+    const voice = s.speaker === undefined ? "" : `<v Speaker ${s.speaker}>`;
+    return `${vttTime(s.start)} --> ${vttTime(Math.max(end, s.start))}\n${voice}${s.text}`;
   });
   return `WEBVTT\n\n${cues.join("\n\n")}\n`;
 }
@@ -174,6 +177,8 @@ export interface MachineTranscriptBase {
   engine: TranscriptionEngine;
   model: string;
   segments: TranscriptSegment[];
+  /** The model that numbered the speakers, when the lines have them. */
+  diarizer?: string | null;
   /** The targeted transcription job run, when one requested it. */
   jobRunId?: string | null;
 }
@@ -243,6 +248,7 @@ export async function saveMachineTranscript(
           : { audioSource: "youtube" }),
         via: result.engine,
         model: result.model,
+        ...(result.diarizer ? { diarizer: result.diarizer } : {}),
       },
       sourceUrl: fromArchive
         ? archiveDownloadUrl(result.archiveItem, result.audioFile)

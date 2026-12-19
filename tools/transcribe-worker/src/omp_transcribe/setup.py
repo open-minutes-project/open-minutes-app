@@ -35,6 +35,8 @@ from omp_transcribe.install import (
 )
 from omp_transcribe.keychain import Keychain, KeychainError
 from omp_transcribe.site import SiteClient, SiteError, WorkerRevoked
+from omp_transcribe.speakers import MODEL as SPEAKER_MODEL
+from omp_transcribe.speakers import access_help, hf_token_file
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
@@ -58,6 +60,7 @@ def setup_worker(
     name: str,
     model: str,
     *,
+    speakers: bool = True,
     paths: LocalPaths | None = None,
     prerequisites: Prerequisites | None = None,
     keychain: Keychain | None = None,
@@ -67,12 +70,18 @@ def setup_worker(
     echo: Callable[[str], None] = print,
     runner: Runner = subprocess.run,
 ) -> SetupResult:
-    """Checks prerequisites, reuses or enrolls a credential, and installs launchd."""
+    """Checks prerequisites, reuses or enrolls a credential, and installs launchd.
+
+    With `speakers`, it also installs pyannote and downloads its gated model,
+    which needs a Hugging Face token saved by `hf auth login`.
+    """
     checked_site = normalize_site(site)
     checked_name = validate_worker_name(name)
     checked_model = validate_model(model)
     local = paths or LocalPaths.for_user()
     resolved_prerequisites = prerequisites or check_prerequisites()
+    if speakers and not hf_token_file(local.home).is_file():
+        raise SetupError(f"Speaker labels need a Hugging Face token. {access_help()}")
     wallet = keychain or Keychain()
 
     existing = wallet.get()
@@ -99,10 +108,32 @@ def setup_worker(
         remote_name = checked_name
         reauthorized = True
 
-    config = WorkerConfig(site=checked_site, name=remote_name, model=checked_model)
+    config = WorkerConfig(
+        site=checked_site,
+        name=remote_name,
+        model=checked_model,
+        diarizer=SPEAKER_MODEL if speakers else None,
+    )
     save_config(local.config_file, config)
     stop_agent(runner=runner)
-    executable = install_worker(local, resolved_prerequisites, runner=runner)
+    executable = install_worker(
+        local, resolved_prerequisites, speakers=speakers, runner=runner
+    )
+    if speakers:
+        echo(f"Downloading {SPEAKER_MODEL}…")
+        checked = runner(
+            [str(local.python), "-m", "omp_transcribe.speakers"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if checked.returncode != 0:
+            detail = (checked.stderr or checked.stdout or "").strip()[-500:]
+            raise SetupError(
+                "The worker is stopped: it couldn't load the speaker-label model. "
+                + (detail or access_help())
+                + " Then run setup again."
+            )
     local.log_file.parent.mkdir(parents=True, exist_ok=True)
     write_plist(
         local.launch_agent,
@@ -139,6 +170,7 @@ def status_report(
                 "Site: not configured",
                 "Worker: not configured",
                 "Model: not configured",
+                "Speaker labels: not configured",
                 "Credential: missing",
             ]
         )
@@ -148,6 +180,7 @@ def status_report(
             f"Site: {config.site}",
             f"Worker: {config.name}",
             f"Model: {config.model}",
+            f"Speaker labels: {config.diarizer or 'off'}",
         ]
     )
     wallet = keychain or Keychain()
