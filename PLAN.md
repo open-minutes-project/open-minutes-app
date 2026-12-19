@@ -199,6 +199,11 @@ Label transcripts as machine-generated and keep them distinct from official
 records. Store timestamps. Allow corrections later. Never store video anywhere:
 recordings are linked, and only transcript text is kept.
 
+Transcripts from the Mac worker carry anonymous speaker labels ("Speaker 1",
+"Speaker 2") from pyannote Community-1, stored with each line rather than in the
+text ([ADR 0017](docs/adr/0017-speaker-labels.md)). Naming the speakers is later
+work.
+
 ## Implementation
 
 - Repo: Mise + PNPM monorepo (`apps/web`, `workers/ingest`, `packages/db`, plus

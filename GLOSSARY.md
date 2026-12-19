@@ -70,6 +70,10 @@ calls it (for example "notes").
 origin: official, platform captions, or machine-generated. _Avoid_: Captions (as
 the general term)
 
+**Speaker label**: The number ("Speaker 2") a diarizer gives one voice in a
+machine **Transcript**, counted in order of first speech. It says who is talking
+apart from the others, not who they are. _Avoid_: Speaker name
+
 **Coverage**: Which expected **Artifacts** exist for each **Meeting** of a
 **Body**, and which are missing.
 

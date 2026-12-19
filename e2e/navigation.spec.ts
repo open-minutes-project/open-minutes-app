@@ -111,7 +111,7 @@ test("body directory pagination keeps filters and Clear filters resets them", as
     page.getByRole("checkbox", { name: "Include dissolved bodies" }),
   ).not.toBeChecked();
   await expect(page.getByRole("status")).toContainText(
-    "Showing 25 of 39 bodies.",
+    "Showing 25 of 48 bodies.",
   );
 });
 

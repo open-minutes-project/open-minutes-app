@@ -181,6 +181,9 @@ importers:
       '@pma/source-boardbook':
         specifier: workspace:*
         version: link:../../plugins/source-boardbook
+      '@pma/source-civicclerk':
+        specifier: workspace:*
+        version: link:../../plugins/source-civicclerk
       '@pma/source-clackamas-county':
         specifier: workspace:*
         version: link:../../plugins/source-clackamas-county
@@ -190,6 +193,9 @@ importers:
       '@pma/source-example':
         specifier: workspace:*
         version: link:../../plugins/source-example
+      '@pma/source-legistar':
+        specifier: workspace:*
+        version: link:../../plugins/source-legistar
       '@pma/source-primegov':
         specifier: workspace:*
         version: link:../../plugins/source-primegov

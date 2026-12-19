@@ -148,8 +148,10 @@ test("orders bodies by current name and returns only displayed fields", async ()
 });
 
 test("filters by body name, place name, and area name", async () => {
-  const body = await listBodyDirectory(db, { query: "planning commission" });
-  expect(body.rows.map((row) => row.name)).toEqual(["Planning Commission"]);
+  const body = await listBodyDirectory(db, { query: "urban renewal" });
+  expect(body.rows.map((row) => row.name)).toEqual([
+    "Urban Renewal Agency Board",
+  ]);
 
   const place = await listBodyDirectory(db, { query: "Happy Valley" });
   expect(place.rows.map((row) => row.name)).toEqual([

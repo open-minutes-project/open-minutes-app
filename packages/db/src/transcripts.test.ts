@@ -4,10 +4,14 @@ import {
   getMeetingTranscripts,
   listCaptionCandidates,
   newTypeId,
+  readSegments,
   recordCaptionCheck,
+  saveMachineTranscript,
   saveTranscript,
   search,
+  storeSegments,
   toPassages,
+  toWebVtt,
   type Db,
 } from "./index.ts";
 import { createTestDatabase } from "./testing.ts";
@@ -99,6 +103,45 @@ describe("toPassages", () => {
   test("returns nothing for no lines", () => {
     expect(toPassages([])).toEqual([]);
   });
+
+  test("keeps who said what when the lines have speakers", () => {
+    expect(
+      toPassages([
+        { start: 0, text: "Call the roll.", speaker: 1 },
+        { start: 2000, text: "Here.", speaker: 2 },
+        { start: 3000, text: "Present.", speaker: 2 },
+        { start: 61_000, text: "Next item.", speaker: 1 },
+      ]),
+    ).toEqual([
+      {
+        start: 0,
+        text: "Call the roll. Here. Present.",
+        turns: [
+          { speaker: 1, text: "Call the roll." },
+          { speaker: 2, text: "Here. Present." },
+        ],
+      },
+      {
+        start: 61_000,
+        text: "Next item.",
+        turns: [{ speaker: 1, text: "Next item." }],
+      },
+    ]);
+  });
+});
+
+describe("stored segments", () => {
+  test("keep a speaker only on lines that have one", () => {
+    const json = storeSegments([
+      { start: 0, text: "Hello." },
+      { start: 1000, text: "Hi.", speaker: 3 },
+    ]);
+    expect(json).toBe('[[0,"Hello."],[1000,"Hi.",3]]');
+    expect(readSegments(json)).toEqual([
+      { start: 0, text: "Hello." },
+      { start: 1000, text: "Hi.", speaker: 3 },
+    ]);
+  });
 });
 
 describe("caption candidates", () => {
@@ -186,5 +229,59 @@ describe("migration 20261214033858_youtube_ids_from_urls", () => {
     expect(JSON.parse(video.extras)).toMatchObject({
       youtubeId: "WihTFpJ9XLA",
     });
+  });
+});
+
+describe("speaker labels from a transcription worker", () => {
+  test("show as turns and stay out of the searchable text", async () => {
+    await saveMachineTranscript(
+      { db, now: () => now },
+      {
+        youtubeId: "WihTFpJ9XLA",
+        audioSource: "youtube",
+        engine: "worker",
+        model: "mlx-community/cohere-transcribe-2.0-8bit",
+        diarizer: "pyannote/speaker-diarization-community-1",
+        segments: [
+          { start: 0, text: "Call the roll, please.", speaker: 1 },
+          { start: 3000, text: "Commissioner Ortiz?", speaker: 2 },
+        ],
+      },
+    );
+    const machine = (await getMeetingTranscripts(db, meetingId)).find(
+      (t) => t.origin === "machine",
+    );
+    expect(machine?.passages).toEqual([
+      {
+        start: 0,
+        text: "Call the roll, please. Commissioner Ortiz?",
+        turns: [
+          { speaker: 1, text: "Call the roll, please." },
+          { speaker: 2, text: "Commissioner Ortiz?" },
+        ],
+      },
+    ]);
+    const artifact = await db
+      .selectFrom("artifact")
+      .select("extras")
+      .where("id", "=", machine!.artifactId)
+      .executeTakeFirstOrThrow();
+    expect(JSON.parse(artifact.extras)).toMatchObject({
+      diarizer: "pyannote/speaker-diarization-community-1",
+    });
+    expect((await search(db, { query: "Speaker" })).total).toBe(0);
+  });
+});
+
+describe("toWebVtt", () => {
+  test("labels each cue with its voice", () => {
+    expect(
+      toWebVtt([
+        { start: 0, text: "Hello.", speaker: 1 },
+        { start: 2000, text: "Hi." },
+      ]),
+    ).toBe(
+      "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\n<v Speaker 1>Hello.\n\n00:00:02.000 --> 00:00:07.000\nHi.\n",
+    );
   });
 });

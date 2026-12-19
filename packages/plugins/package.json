@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@pma/source-boardbook": "workspace:*",
+    "@pma/source-civicclerk": "workspace:*",
     "@pma/source-clackamas-county": "workspace:*",
     "@pma/source-diligent-community": "workspace:*",
     "@pma/source-example": "workspace:*",
+    "@pma/source-legistar": "workspace:*",
     "@pma/source-primegov": "workspace:*",
     "@pma/source-sdk": "workspace:*"
   },

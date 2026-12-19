@@ -99,6 +99,21 @@ test("the transcript comes first, each paragraph playing the recording", async (
   await expect(page.getByTestId("records")).not.toContainText("transcript");
 });
 
+test("speaker labels from the worker show who is talking", async ({ page }) => {
+  await page.goto(meetingPath, { waitUntil: "networkidle" });
+  const transcript = page.locator("#transcript");
+  const opening = transcript.locator(".meeting-transcript__passage").first();
+  await expect(opening.locator("p")).toHaveText([
+    /^Speaker 1:\s+Good morning\..* call the roll\?$/u,
+    /^Speaker 2:\s+All five commissioners are present\.$/u,
+  ]);
+  // The labels aren't part of the text, so finding them finds nothing.
+  await transcript.getByLabel("Find in the transcript").fill("speaker");
+  await expect(page.getByTestId("transcript-matches")).toHaveText(
+    "No paragraphs mention “speaker”.",
+  );
+});
+
 test("old transcript links and search hits open the meeting's transcript", async ({
   page,
 }) => {
