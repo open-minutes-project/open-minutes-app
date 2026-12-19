@@ -36,6 +36,13 @@ export interface AuthConfig {
    * are refused.
    */
   sendSignInLink?: SendSignInLink;
+  /**
+   * Compare the database with Better Auth's tables before the first query.
+   * Costs nine sequential D1 queries per instance, and the web app makes one
+   * per request, so it's on only in development. Off by default; the "auth
+   * schema" unit test checks the migrations either way.
+   */
+  validateSchema?: boolean;
 }
 
 /**
@@ -232,6 +239,7 @@ export function authOptions(config: AuthConfig) {
     advanced: {
       // Cloudflare sets this to the visitor's IP; used for rate limiting.
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+      database: { validateSchema: config.validateSchema ?? false },
     },
     telemetry: { enabled: false },
   } satisfies BetterAuthOptions;
