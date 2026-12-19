@@ -190,6 +190,9 @@ importers:
       '@pma/source-example':
         specifier: workspace:*
         version: link:../../plugins/source-example
+      '@pma/source-legistar':
+        specifier: workspace:*
+        version: link:../../plugins/source-legistar
       '@pma/source-sdk':
         specifier: workspace:*
         version: link:../../plugins/source-sdk
@@ -253,6 +256,19 @@ importers:
         version: 6.0.3
 
   plugins/source-example:
+    dependencies:
+      '@pma/source-sdk':
+        specifier: workspace:*
+        version: link:../source-sdk
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  plugins/source-legistar:
     dependencies:
       '@pma/source-sdk':
         specifier: workspace:*
