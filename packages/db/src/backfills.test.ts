@@ -77,6 +77,7 @@ it("seeds NCSD's history back to 2015", async () => {
   const rows = await fresh.db
     .selectFrom("source_backfill")
     .select(["source_id", "range_from", "range_to", "cursor", "status"])
+    .where("source_id", "=", sourceId)
     .execute();
   const source = await fresh.db
     .selectFrom("source")

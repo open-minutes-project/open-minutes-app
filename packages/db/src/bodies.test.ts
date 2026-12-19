@@ -27,9 +27,10 @@ afterAll(async () => {
 });
 
 describe("seed data", () => {
-  test("has the initial jurisdictions from docs/research/initial-bodies.md", async () => {
+  test("has the seeded jurisdictions", async () => {
     const names = (await listJurisdictions(db)).map((j) => j.name);
     expect(names).toEqual([
+      "Beaverton School District",
       "Clackamas County",
       "Housing Authority of Clackamas County",
       "North Clackamas Parks and Recreation District",
@@ -37,6 +38,7 @@ describe("seed data", () => {
       "City of Happy Valley",
       "Happy Valley Urban Renewal Agency",
       "North Clackamas School District",
+      "Portland Public Schools",
     ]);
   });
 
