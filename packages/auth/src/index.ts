@@ -232,6 +232,11 @@ export function authOptions(config: AuthConfig) {
     advanced: {
       // Cloudflare sets this to the visitor's IP; used for rate limiting.
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+      // Better Auth otherwise reads the schema of every auth table before the
+      // first query of each instance, and the web app builds one per request:
+      // nine sequential D1 queries (one refused by D1) on every session check.
+      // The "auth schema" unit test checks the migrations match instead.
+      database: { validateSchema: false },
     },
     telemetry: { enabled: false },
   } satisfies BetterAuthOptions;
