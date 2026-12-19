@@ -22,12 +22,18 @@ function d1(event: H3Event): CloudflareEnv["DB"] {
 
 /**
  * Typed Kysely instance for this request's D1 binding. Works in `nuxt dev`
- * (Nitro emulates bindings from `wrangler.jsonc`) and on Workers.
+ * (Nitro emulates bindings from `wrangler.jsonc`) and on Workers. One per
+ * request, so reads from different handlers in the same turn share a D1
+ * batch.
  * @param event The current request.
  * @returns A Kysely instance backed by the `DB` binding.
  */
 export function useDb(event: H3Event): Db {
-  return createDb(d1(event));
+  const cached = event.context.db as Db | undefined;
+  if (cached) return cached;
+  const db = createDb(d1(event));
+  event.context.db = db;
+  return db;
 }
 
 /**
