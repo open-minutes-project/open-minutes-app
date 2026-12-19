@@ -16,6 +16,7 @@ CALDESC
 CALNAME
 CALSCALE
 ccts
+civicclerk
 Clackamas
 codebook
 commenters
@@ -52,6 +53,7 @@ hjkmnp
 HSTS
 huggingface
 ical
+Introspector
 itertracks
 jiwer
 jpac
@@ -155,6 +157,7 @@ wayback
 WCAG
 webcal
 WEBVTT
+Wilsonville
 workerd
 youtu
 ytdl

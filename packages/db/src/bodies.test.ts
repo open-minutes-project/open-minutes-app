@@ -27,7 +27,7 @@ afterAll(async () => {
 });
 
 describe("seed data", () => {
-  test("has the initial jurisdictions from docs/research/initial-bodies.md", async () => {
+  test("has the initial jurisdictions from docs/research/initial-bodies.md, then the CivicClerk cities", async () => {
     const names = (await listJurisdictions(db)).map((j) => j.name);
     expect(names).toEqual([
       "Clackamas County",
@@ -38,6 +38,9 @@ describe("seed data", () => {
       "Happy Valley Urban Renewal Agency",
       "Metro",
       "North Clackamas School District",
+      "City of Oregon City",
+      "City of Vancouver",
+      "City of Wilsonville",
     ]);
   });
 
