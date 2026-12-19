@@ -126,9 +126,19 @@ def youtube_words(cues: list[Cue]) -> list[Word]:
 
 
 def fetch_youtube_captions(video_id: str, folder: Path) -> Path | None:
-    """Downloads a video's English captions (uploaded if any, else automatic) as VTT."""
+    """Downloads a video's English captions as VTT: uploaded ones and automatic ones.
+
+    Uploaded captions read better as a text reference, but only YouTube's automatic
+    captions mark speaker changes (`>>`), so both are kept when both exist.
+
+    @param video_id: The YouTube video ID.
+    @param folder: Where to save `youtube-uploaded.vtt` and `youtube-auto.vtt`.
+    @returns: The file to use as a text reference (uploaded if any), or None.
+    """
     template = folder / "captions.%(ext)s"
-    for flag in ("--write-subs", "--write-auto-subs"):
+    for flag, name in (("--write-subs", "youtube-uploaded.vtt"), ("--write-auto-subs", "youtube-auto.vtt")):
+        if (folder / name).exists():
+            continue
         subprocess.run(
             [
                 sys.executable,
@@ -150,7 +160,19 @@ def fetch_youtube_captions(video_id: str, folder: Path) -> Path | None:
         )
         found = sorted(folder.glob("captions.*.vtt"))
         if found:
-            target = folder / ("youtube-uploaded.vtt" if flag == "--write-subs" else "youtube-auto.vtt")
-            found[0].rename(target)
-            return target
+            found[0].rename(folder / name)
+        for extra in found[1:]:
+            extra.unlink()
+    return reference_vtt(folder)
+
+
+def reference_vtt(folder: Path) -> Path | None:
+    """The captions to use as a text reference: uploaded ones if any, else automatic.
+
+    @param folder: A meeting's captions folder.
+    @returns: The VTT file, or None.
+    """
+    for name in ("youtube-uploaded.vtt", "youtube-auto.vtt"):
+        if (folder / name).exists():
+            return folder / name
     return None

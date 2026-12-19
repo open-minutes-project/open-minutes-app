@@ -1,0 +1,87 @@
+0.013000	0.342000	clerk: moment.
+0.883000	1.503000	chair: All right.
+3.872000	8.622000	clerk: I just have a quick question about written testimony. We don't normally read written testimony, do we?
+8.703000	10.683000	chair: No. All right. It's filed with the minutes, though.
+10.703000	11.273000	clerk: Okay, thank you.
+12.553000	23.312000	chair: All right. And we'll now close the public communication portion. Portion, I'm sorry, and recess as a Board of County Commissioners convene as a Housing Authority of Clackamas County Board of County Commissioners. Gary.
+24.102000	35.243000	administrator: Next is the consent agenda for the Housing Authority of Clackamas County. Joining you online is Housing Resident Commissioner Ann Leenstra. One moment, please, while we bring her in the room.
+41.253000	42.102000	clerk: She has joined us.
+42.392000	44.783000	administrator: Okay, one moment, please. All right.
+44.783000	45.723000	clerk: Okay, got them all.
+45.842000	46.743000	chair: There you are. Welcome.
+47.102000	47.933000	commissioner-5: Good morning.
+47.973000	51.213000	administrator: Welcome, Commissioner Leenstra. Tony, would you please read the consent agenda?
+55.043000	77.493000	clerk: Good morning, Commissioners. Housing Authority Consent Agenda. There is one item. That item is approval to apply for the Resident Opportunity and Self Sufficiency Grant. Total grant value $490,831 for three years. Funding through the U.S. Department of Housing and Urban Development. No county general funds are involved. Mr. Chair, that concludes the list.
+78.283000	85.933000	chair: All right. Do any colleagues want to remove any item? Discussion? May I have a motion?
+87.513000	91.322000	commissioner-5: I move we approve the Housing Authority Consent Agenda.
+92.253000	92.773000	commissioner-2: Second.
+97.533000	110.793000	chair: Commissioner, uh, Ann Leenstra has moved to approve the Housing Authority Consent Agenda. It's been seconded by Commissioner Schrader. Is there any further discussion? Clerk, please call the poll.
+112.903000	113.653000	clerk: Commissioner West.
+116.223000	116.562000	commissioner-1: Aye.
+118.763000	119.493000	clerk: Commissioner Helm.
+119.923000	120.223000	commissioner-4: Aye.
+120.963000	121.743000	clerk: Commissioner Savas.
+122.092000	122.342000	commissioner-3: Aye.
+122.903000	123.613000	clerk: Commissioner Schrader.
+123.973000	124.263000	commissioner-2: Aye.
+124.533000	125.463000	clerk: Commissioner Leenstra.
+126.363000	126.662000	commissioner-5: Aye.
+127.113000	128.043000	clerk: Chair Roberts.
+128.433000	128.803000	chair: Aye.
+129.263000	131.312000	clerk: Motion passes six zero, Mr. Chair.
+131.943000	141.043000	chair: Thank you, and thank you again, Ann, very much. I will now adjourn as the Housing Authority Board and reconvene as the Board of County Commissioners. Gary.
+141.473000	146.363000	administrator: Next is the consent agenda for the Board of County Commissioners. Tony, would you please read the consent agenda?
+157.642000	374.483000	clerk: Clackamas County Consent Agenda. Elected officials, item one, approval of previous business meeting minutes for the Board of County Commissioners. Transportation and Development, item one, approval of a board order approving the transfer of two franchises from Waste Connections of Oregon Incorporated. And ABN Sanitary Service Incorporated, identified as areas 70-25-C and 70-17-C, to Hoodview Disposal and Recycling Incorporated. No county general funds are involved. Item two approval of business development grant award recommendations for capital and workforce development projects. Total grant value $600,000. Funding through county allocated Oregon Lottery dollars. No county general funds are involved. Item three, approval of an intergovernmental agreement between Clackamas County and the City of Lake Oswego relating to permitting and maintenance responsibility for and jurisdiction over a portion of Tamara Avenue known as County Road 2706 and DTD Road Number 21297. Total value $19,700 in a one time payment, funding through the Community Road Fund. No county general funds are involved. Item four, approval of an intergovernmental agreement between Clackamas County and the City of Lake Oswego relating to permitting and maintenance. Permitting and maintenance responsibility for and jurisdiction over a portion of Toma Road, also identified as Clackamas County Road 2242 and DTD Road Number 21035. No funds are involved. Health, Housing, Human Services Item One, Approval of Amendment Number Seven with Pharma Force Group LLC for Medicaid, Medicare, Third Party Administration and Claims Administration. Total agreement value $675,000 for five years, funding through Medicaid, Medicare service fees from Con. County contracted pharmacies, no county general funds are involved. Item two, approval to apply for the opioid settlement community grant funding provided by the Oregon Health Authority up to $500,000 for 24 months. No county general funds are involved. Item three, approval of amendment number one with Ant Farm for the Estacada Resource Center Day Center Housing Supportive Services. Amendment value $493,560.32. Total agreement value $1 million. $683,350.12 for 17 months. Funding through Oregon Housing and Community Services Department. No county general funds are involved. Item four approval of a personal services contract with Metropolitan Public Defender for legal services to low income families at risk of experiencing homelessness. Total contract value $150,000 for one year. Funding through Metro Supportive Housing Services Measure funds. No county general funds are involved. Item five approval of a board order to ratify a past agreement with Northwest Natural for the Northwest Natural Gas for the fiscal year 2025-2026 program year in the amount of $197,500. Total contract value is $285,000. Apologies, $287,500 for and no county general funds are involved. Item number six, approval of amendment number four to the subrecipient agreement with Senior Citizens Council of Clackamas County for Older Adult Services. Amendment value is $20,000. Total agreement value is increased to $600,100. For four years, funding through the Federal Older Americans Act. No county general funds are involved. Mr. Chair, that concludes the list.
+376.182000	382.463000	chair: Right. Do any colleagues wish to remove any item? Seeing none, may I have a motion?
+383.543000	385.832000	commissioner-4: I move to approve the consent agenda as read.
+386.072000	386.562000	commissioner-2: Second.
+388.003000	396.743000	chair: Commissioner Helm moved to approve the consent agenda. Agenda. It's been seconded by Commissioner Schrader. Any further discussion? Seeing none, Clerk, please call the poll.
+398.433000	399.173000	clerk: Commissioner West.
+404.513000	404.862000	commissioner-1: Aye.
+405.582000	406.463000	clerk: Commissioner Savas.
+406.872000	407.143000	commissioner-3: Aye.
+407.523000	408.253000	clerk: Commissioner Schrader?
+408.463000	408.783000	commissioner-2: Aye.
+409.072000	409.812000	clerk: Commissioner Helm.
+409.882000	410.153000	commissioner-4: Aye.
+410.553000	411.303000	clerk: Chair Roberts?
+411.622000	411.963000	chair: Aye.
+412.082000	414.053000	clerk: Motion passes 5-0, Mr. Chair.
+414.332000	420.943000	chair: Thank you. I'll now recess as the Board of County Commissioners and convene North Clackamas Parks and Recreation District. Gary.
+421.413000	427.622000	administrator: Next is the consent agenda for the North Clackamas Parks and Recreation District. Tony, would you please read the consent agenda?
+428.433000	453.572000	clerk: North Clackamas Parks and Recreation District consent agenda. One item approval of a professional services contract with Mayor Reed for the planning and design of park improvements at the Justice property. Contract value $590,461. Funding through Metro Community Choice Grant, Metro Local Share, and North Clackamas Parks and Recreation District System Development Charges from Zone 3. No county general funds are involved. Mr. Chair, that concludes the list.
+454.753000	461.503000	chair: Again, does anyone wish to remove any item from the consent agenda? Seeing none, may I have a motion?
+463.622000	467.223000	commissioner-4: I move to approve the North Clackamas Parks and Recreation District consent agenda.
+468.092000	468.892000	commissioner-2: I'll second that.
+470.263000	482.683000	chair: Director Helm has moved to approve the North Clackamas Parks and Recreation District consent agenda. It's been seconded by Commissioner Schrader. Any further discussion, comments? Seeing none, Clerk, will you please call the poll?
+483.713000	484.443000	clerk: Director West.
+486.303000	486.653000	commissioner-1: Aye.
+487.362000	488.293000	clerk: Director Savas.
+488.443000	488.703000	commissioner-3: Aye.
+490.043000	490.783000	clerk: Director Schrader.
+491.072000	491.443000	commissioner-2: Aye.
+492.213000	492.903000	clerk: Director Helm.
+493.193000	493.503000	commissioner-4: Aye.
+493.642000	494.423000	clerk: Chair Roberts.
+494.582000	495.053000	chair: Aye.
+495.642000	497.693000	clerk: Motion passes 5-0, Mr. Chair.
+498.403000	507.612000	chair: Thank you. I will now adjourn as the North Clackamas Parks and Rec District Board and convene as the Clackamas County Development Agency Board of Directors. Gary.
+508.203000	514.433000	administrator: Next is the consent agenda for the Development Agency of Clackamas County. Tony, would you please read the consent agenda?
+516.612000	530.283000	clerk: Development Agency Consent Agenda, one item. Approval of a disposition agreement with the Oregon Clinic for the sale of development agency property for $855,000. No county general funds are involved. Mr. Chair, that concludes the list.
+531.112000	536.543000	chair: All right. Again, anyone wish to remove anything? Comments? May I have a motion?
+537.683000	540.592000	commissioner-4: I move to approve the development agency consent agenda.
+541.062000	542.062000	commissioner-2: I will second that.
+542.493000	555.592000	chair: All right. Director Helm has moved to approve the development agency consent agenda, and Director Schrader has seconded that. Any further discussion or comments? Seeing none, Clerk, will you call the poll again?
+556.403000	557.112000	clerk: Director West.
+560.612000	560.973000	commissioner-1: Aye.
+561.733000	562.503000	clerk: Director Savas?
+562.783000	563.003000	commissioner-3: Aye.
+563.303000	564.003000	clerk: Director Schrader?
+564.392000	564.743000	commissioner-2: Aye.
+564.872000	565.513000	clerk: Director Helm?
+565.693000	565.993000	commissioner-4: Aye.
+566.163000	566.892000	clerk: Chair Roberts?
+566.983000	567.372000	chair: Aye.
+567.523000	569.392000	clerk: Motion passes 5-0, Mr. Chair.
+569.923000	576.612000	chair: Tony, thank you. I will now adjourn as the Development Agency Board reconvenes the Board of County Commissioners. Gary.
+577.013000	599.862000	administrator: Thank you. Next is County Administrator Update. That is me. I like to share great news of our employees and the work they do for the public during my updates. Today, I want to recognize the team from the Women, Infants, and Children Program, or WIC, W I C. It is a program in our Health, Housing, and Human Services Department. WIC provides low income women, infants, and children nutritious foods, breastfeeding

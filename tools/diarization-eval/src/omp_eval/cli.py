@@ -190,8 +190,7 @@ def captions(meetings: MeetingsArg = None, manifest: ManifestOpt = None) -> None
             write_json(ids, folder / "zoom-speakers.json")
             found.append(f"Zoom, {len(ids)} speaker labels")
         if meeting.youtube_id:
-            vtt = next(iter(sorted(folder.glob("youtube-*.vtt"))), None)
-            vtt = vtt or caps.fetch_youtube_captions(meeting.youtube_id, folder)
+            vtt = caps.fetch_youtube_captions(meeting.youtube_id, folder)
             if vtt:
                 words = caps.youtube_words(caps.parse_vtt(vtt.read_text()))
                 (folder / "youtube.ref.txt").write_text(" ".join(w.word for w in words) + "\n")

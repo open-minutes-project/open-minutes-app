@@ -54,7 +54,8 @@ def caption_hints(meeting: Meeting, paths: Paths, start: float, end: float) -> l
         for cue in parse_vtt(zoom.read_text()):
             if start <= cue.start < end:
                 hints.append(f"{cue.start - start:8.2f}  zoom  {cue.text}")
-    for vtt in sorted(folder.glob("youtube-*.vtt")):
+    # Only automatic captions mark speaker changes.
+    for vtt in sorted(folder.glob("youtube-auto.vtt")):
         words = youtube_words(parse_vtt(vtt.read_text()))
         for index, word in enumerate(words):
             # YouTube marks a new speaker with ">>"; show the words that follow.
