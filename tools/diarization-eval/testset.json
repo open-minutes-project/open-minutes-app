@@ -1,0 +1,16 @@
+{
+  "$comment": "The speaker-label test set (issue #147). Times are seconds or H:MM:SS from the recording's start. #151 adds the other meetings and the excerpts.",
+  "meetings": [
+    {
+      "id": "clackamas-bcc-2026-12-10",
+      "site_meeting_id": "meeting_01m9qme3znem1bp8e8a4z2dsxd",
+      "body": "Clackamas County Board of County Commissioners, business meeting",
+      "date": "2026-12-10",
+      "audio": { "kind": "youtube", "video_id": "W6C4e6fhSNY" },
+      "duration": "1:04:51",
+      "expected_speakers": 14,
+      "speaker_count_source": "Draft minutes: 6 board members, the county administrator, the clerk and 6 spoken public commenters (#148)."
+    }
+  ],
+  "excerpts": []
+}
