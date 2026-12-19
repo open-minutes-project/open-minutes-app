@@ -38,6 +38,7 @@ describe("seed data", () => {
       "Happy Valley Urban Renewal Agency",
       "Metro",
       "North Clackamas School District",
+      "City of Portland",
     ]);
   });
 

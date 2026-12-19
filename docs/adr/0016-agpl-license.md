@@ -17,6 +17,6 @@ someone run a modified copy as a service and keep the changes private.
 
 ## Consequences
 
-- Plugins and the SDK are AGPL, so plugins written for this app are covered
-  too, as the app imports them.
+- Plugins and the SDK are AGPL, so plugins written for this app are covered too,
+  as the app imports them.
 - Outside contributions are accepted under the same license.
