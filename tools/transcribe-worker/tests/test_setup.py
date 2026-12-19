@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import os
 import plistlib
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -82,6 +83,16 @@ class FakeSiteClient:
         return self.result
 
 
+@pytest.fixture(autouse=True)
+def hugging_face_login(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A token where `hf auth login` would save it, outside the real home."""
+    token = tmp_path / "hf-token"
+    token.write_text("hf_test", encoding="utf-8")
+    monkeypatch.delenv("HF_HOME", raising=False)
+    monkeypatch.setenv("HF_TOKEN_PATH", str(token))
+    return token
+
+
 def prerequisites() -> Prerequisites:
     return Prerequisites(
         uv=Path("/opt/homebrew/bin/uv"),
@@ -129,7 +140,11 @@ def test_setup_enrolls_once_and_stores_only_worker_token(tmp_path: Path) -> None
         site="https://openminutesproject.org",
         name="Hunter's Mac",
         model="mlx-community/cohere-transcribe-2.0-8bit",
+        diarizer="pyannote/speaker-diarization-community-1",
     )
+    assert any("pyannote.audio==4.2.0" in command for command in calls)
+    assert [str(paths.python), "-m", "omp_transcribe.speakers"] in calls
+    assert "hf_test" not in joined
     payload = plistlib.loads(paths.launch_agent.read_bytes())
     assert payload["ProgramArguments"] == [str(paths.executable.resolve()), "run"]
     assert not any("omtw_" in str(part) for command in calls for part in command)
@@ -328,3 +343,75 @@ def test_uninstall_stops_and_removes_local_state_and_credential(tmp_path: Path) 
     assert not paths.launch_agent.exists()
     assert wallet.token is None
     assert paths.log_file.exists()
+
+
+def test_setup_without_a_hugging_face_token_changes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HF_TOKEN_PATH", str(tmp_path / "missing"))
+    paths = LocalPaths.for_user(tmp_path)
+    runner, calls = install_runner(paths)
+    with pytest.raises(SetupError, match="hf auth login"):
+        setup_worker(
+            "https://openminutesproject.org",
+            "Hunter's Mac",
+            "mlx-community/cohere-transcribe-2.0-8bit",
+            paths=paths,
+            prerequisites=prerequisites(),
+            keychain=MemoryKeychain(),
+            device_client=FakeDevice(),
+            runner=runner,
+        )
+    assert calls == []
+    assert not paths.config_file.exists()
+
+
+def test_setup_with_no_speakers_skips_pyannote(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HF_TOKEN_PATH", str(tmp_path / "missing"))
+    paths = LocalPaths.for_user(tmp_path)
+    runner, calls = install_runner(paths)
+    setup_worker(
+        "https://openminutesproject.org",
+        "Hunter's Mac",
+        "mlx-community/cohere-transcribe-2.0-8bit",
+        speakers=False,
+        paths=paths,
+        prerequisites=prerequisites(),
+        keychain=MemoryKeychain("omtw_existing"),
+        site_client_factory=lambda _site, _token: FakeSiteClient(
+            WorkerIdentity("worker_1", "Hunter's Mac")
+        ),
+        runner=runner,
+    )
+    config = load_config(paths.config_file)
+    assert config is not None and config.diarizer is None
+    assert not any("pyannote.audio==4.2.0" in command for command in calls)
+    assert not any("omp_transcribe.speakers" in command for command in calls)
+
+
+def test_setup_stops_with_help_when_the_speaker_model_wont_load(tmp_path: Path) -> None:
+    paths = LocalPaths.for_user(tmp_path)
+    base, calls = install_runner(paths)
+
+    def runner(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        if "omp_transcribe.speakers" in command:
+            calls.append(command)
+            return subprocess.CompletedProcess(command, 1, "", "Couldn't load it: GatedRepoError.")
+        return base(command, **kwargs)
+
+    with pytest.raises(SetupError, match="GatedRepoError.*setup again"):
+        setup_worker(
+            "https://openminutesproject.org",
+            "Hunter's Mac",
+            "mlx-community/cohere-transcribe-2.0-8bit",
+            paths=paths,
+            prerequisites=prerequisites(),
+            keychain=MemoryKeychain("omtw_existing"),
+            site_client_factory=lambda _site, _token: FakeSiteClient(
+                WorkerIdentity("worker_1", "Hunter's Mac")
+            ),
+            runner=runner,
+        )
+    assert not any(command[:2] == ["launchctl", "bootstrap"] for command in calls)

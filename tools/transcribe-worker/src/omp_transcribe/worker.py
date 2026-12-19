@@ -18,6 +18,7 @@ from typing import Any, TextIO
 
 from omp_transcribe.config import USER_AGENT
 from omp_transcribe.site import LostJob, SiteClient, SiteError, WorkerRevoked
+from omp_transcribe.speakers import Diarizer, assign_speakers, number_speakers
 
 # A pause this long, in seconds, starts a new line; so does a sentence end or
 # a long line. Matches wordsToLines in workers/ingest/src/engines.ts.
@@ -86,11 +87,36 @@ def fetch_youtube(video_id: str, folder: Path) -> Path:
     return media[0]
 
 
+def ffmpeg_command() -> str:
+    """The ffmpeg the LaunchAgent names, else the one on the PATH."""
+    return os.environ.get("OMP_FFMPEG") or shutil.which("ffmpeg") or "ffmpeg"
+
+
+def to_wav(source: Path, target: Path) -> None:
+    """Converts a whole recording to one 16 kHz mono WAV, for the diarizer."""
+    subprocess.run(
+        [
+            ffmpeg_command(),
+            "-nostdin",
+            "-loglevel",
+            "error",
+            "-i",
+            str(source),
+            "-ac",
+            "1",
+            "-ar",
+            "16000",
+            str(target),
+        ],
+        check=True,
+    )
+
+
 def split_audio(source: Path, folder: Path, chunk_seconds: int) -> list[tuple[Path, float]]:
     """Converts audio to 16 kHz mono WAV chunks; returns each with its start in seconds."""
     if chunk_seconds <= 0:
         raise ValueError("chunk_seconds must be positive")
-    ffmpeg = os.environ.get("OMP_FFMPEG") or shutil.which("ffmpeg") or "ffmpeg"
+    ffmpeg = ffmpeg_command()
     pattern = folder / "chunk-%04d.wav"
     subprocess.run(
         [
@@ -122,7 +148,11 @@ def split_audio(source: Path, folder: Path, chunk_seconds: int) -> list[tuple[Pa
 
 
 def words_to_lines(words: list[dict[str, Any]]) -> list[tuple[float, str]]:
-    """Turns word timestamps into readable lines."""
+    """Turns word timestamps into readable lines.
+
+    A word marked `line` is already a whole line (a model gave no word times)
+    and stands alone.
+    """
     lines: list[tuple[float, str]] = []
     current: list[str] = []
     start = end = 0.0
@@ -132,6 +162,13 @@ def words_to_lines(words: list[dict[str, Any]]) -> list[tuple[float, str]]:
             continue
         word_start = float(word_data.get("start", end))
         word_end = float(word_data.get("end", end))
+        if word_data.get("line"):
+            if current:
+                lines.append((start, " ".join(current)))
+                current = []
+            lines.append((word_start, word))
+            end = word_end
+            continue
         if current and (
             word_start - end >= PAUSE_SECONDS
             or len(current) >= MAX_LINE_WORDS
@@ -153,23 +190,74 @@ def field(item: Any, name: str, default: Any = None) -> Any:
     return item.get(name, default) if isinstance(item, dict) else getattr(item, name, default)
 
 
-def result_lines(result: Any) -> list[tuple[float, str]]:
-    """Extracts lines from mlx-audio's result using words, segments, or plain text."""
+def result_words(result: Any) -> list[dict[str, Any]]:
+    """Extracts timed words from mlx-audio's result.
+
+    Without word times it falls back to segments, then plain text, each as one
+    word marked `line`.
+    """
     segments = field(result, "segments") or []
     words = [word for segment in segments for word in (field(segment, "words") or [])]
     if words:
-        return words_to_lines(
-            [word if isinstance(word, dict) else vars(word) for word in words]
-        )
+        out: list[dict[str, Any]] = []
+        end = 0.0
+        for word in words:
+            data = word if isinstance(word, dict) else vars(word)
+            start = float(data.get("start", end))
+            end = float(data.get("end", start))
+            out.append({"word": str(data.get("word", "")), "start": start, "end": end})
+        return out
     lines = [
-        (float(field(segment, "start", 0) or 0), str(field(segment, "text", "")).strip())
+        {
+            "word": str(field(segment, "text", "")).strip(),
+            "start": float(field(segment, "start", 0) or 0),
+            "end": float(field(segment, "end", 0) or field(segment, "start", 0) or 0),
+            "line": True,
+        }
         for segment in segments
     ]
-    lines = [line for line in lines if line[1]]
+    lines = [line for line in lines if line["word"]]
     if lines:
         return lines
     text = str(field(result, "text", "") or "").strip()
-    return [(0.0, text)] if text else []
+    return [{"word": text, "start": 0.0, "end": 0.0, "line": True}] if text else []
+
+
+def result_lines(result: Any) -> list[tuple[float, str]]:
+    """Extracts lines from mlx-audio's result using words, segments, or plain text."""
+    return words_to_lines(result_words(result))
+
+
+def build_lines(
+    words: list[dict[str, Any]], turns: list[Any] | None
+) -> list[dict[str, Any]]:
+    """The transcript's lines, with a speaker number on each when there are turns.
+
+    Words carry times in seconds from the start of the recording and the
+    `piece` of audio they came from. A line never spans two pieces or two
+    speakers.
+    """
+    speakers: list[int | None] = (
+        number_speakers(assign_speakers(words, turns))
+        if turns
+        else [None] * len(words)
+    )
+    lines: list[dict[str, Any]] = []
+    run: list[dict[str, Any]] = []
+    key: tuple[Any, int | None] | None = None
+    for word, speaker in zip([*words, None], [*speakers, None], strict=True):
+        next_key = None if word is None else (word.get("piece"), speaker)
+        if run and (word is None or next_key != key):
+            for start, text in words_to_lines(run):
+                line: dict[str, Any] = {"start": round(start * 1000), "text": text}
+                if key is not None and key[1] is not None:
+                    line["speaker"] = key[1]
+                lines.append(line)
+            run = []
+        if word is not None:
+            run.append(word)
+            key = next_key
+    return lines
 
 
 class Engine:
@@ -179,10 +267,12 @@ class Engine:
         self.name = model
         self.model: Any = None
 
-    def transcribe(self, path: Path, language: str) -> list[tuple[float, str]]:
-        """Transcribes one audio chunk, returning timestamped lines."""
+    def transcribe(self, path: Path, language: str) -> list[dict[str, Any]]:
+        """Transcribes one audio chunk, returning its words timed in seconds."""
         if self.name == "test-echo":  # For testing the protocol without a model.
-            return [(0.0, f"Test transcript of {path.name}.")]
+            return [
+                {"word": f"Test transcript of {path.name}.", "start": 0.0, "end": 0.0, "line": True}
+            ]
         if self.model is None:
             try:
                 from mlx_audio.stt import load
@@ -198,7 +288,7 @@ class Engine:
             transcript_mode="verbatim",
             word_timestamps=True,
         )
-        return result_lines(result)
+        return result_words(result)
 
 
 def keep_awake() -> subprocess.Popen[bytes] | None:
@@ -214,9 +304,10 @@ def run_job(
     job: dict[str, Any],
     chunk_seconds: int,
     *,
+    diarizer: Diarizer | None = None,
     log_fn: Callable[[str], None] = log,
 ) -> None:
-    """Downloads, transcribes, heartbeats, and saves one claimed job."""
+    """Downloads, labels speakers, transcribes, heartbeats, and saves one claimed job."""
     job_id = str(job["id"])
     source = job.get("audioSource", "archive")
     if source == "archive":
@@ -240,19 +331,47 @@ def run_job(
         else:
             media = folder / "audio"
             download(str(job["audioUrl"]), media)
+        turns = None
+        if diarizer is not None:
+            # The whole recording at once, so speaker numbers hold across pieces.
+            wav = folder / "audio.wav"
+            to_wav(media, wav)
+            media.unlink()
+            media = wav
+            started = time.monotonic()
+            try:
+                turns = diarizer.turns(wav)
+            except Exception as error:  # Labels are a bonus; the text still matters.
+                log_fn(f"Job {job_id}: no speaker labels ({type(error).__name__}: {error})")
+            else:
+                count = len({turn.speaker for turn in turns})
+                log_fn(
+                    f"Job {job_id}: {count} speakers in {time.monotonic() - started:.0f} s"
+                )
+            site.heartbeat(job_id)
         chunks = split_audio(media, folder, chunk_seconds)
         media.unlink()
-        lines: list[dict[str, Any]] = []
+        words: list[dict[str, Any]] = []
         for index, (path, offset) in enumerate(chunks, 1):
             started = time.monotonic()
-            for start, text in engine.transcribe(path, str(job.get("language", "en"))):
-                lines.append({"start": round((offset + start) * 1000), "text": text})
+            for word in engine.transcribe(path, str(job.get("language", "en"))):
+                words.append(
+                    {
+                        **word,
+                        "start": offset + float(word["start"]),
+                        "end": offset + float(word["end"]),
+                        "piece": index,
+                    }
+                )
             path.unlink()
             log_fn(
                 f"Job {job_id}: chunk {index}/{len(chunks)} in {time.monotonic() - started:.0f} s"
             )
             site.heartbeat(job_id)
-    answer = site.result(job_id, engine.name, lines)
+    lines = build_lines(words, turns)
+    answer = site.result(
+        job_id, engine.name, lines, diarizer=diarizer.name if turns else None
+    )
     meetings = answer.get("meetings", 0) if isinstance(answer, dict) else 0
     log_fn(f"Job {job_id}: saved {len(lines)} lines to {meetings} meetings")
 
@@ -271,12 +390,14 @@ def run_worker(
     chunk_minutes: int = 10,
     idle_minutes: float = 10,
     once: bool = False,
+    diarizer: Diarizer | None = None,
     sleep: Callable[[float], None] = time.sleep,
     keep_awake_fn: Callable[[], subprocess.Popen[bytes] | None] = keep_awake,
     log_fn: Callable[[str], None] = log,
 ) -> int:
     """Runs the foreground worker loop until stopped, one job, or revocation."""
-    log_fn(f"Worker started: {site.base}, model {engine.name}")
+    labels = f", speakers by {diarizer.name}" if diarizer else ", no speaker labels"
+    log_fn(f"Worker started: {site.base}, model {engine.name}{labels}")
     while True:
         try:
             job = site.claim()
@@ -302,7 +423,9 @@ def run_worker(
         awake = keep_awake_fn()
         revoked = False
         try:
-            run_job(site, engine, job, chunk_minutes * 60, log_fn=log_fn)
+            run_job(
+                site, engine, job, chunk_minutes * 60, diarizer=diarizer, log_fn=log_fn
+            )
         except WorkerRevoked:
             log_fn(_revoked_message())
             revoked = True

@@ -57,7 +57,7 @@ class LocalPaths:
 
     @property
     def config_file(self) -> Path:
-        """The user-only file holding site, name, and model (never a token)."""
+        """The user-only file holding site, name, and models (never a token)."""
         return self.app_dir / "config.json"
 
     @property
@@ -78,6 +78,8 @@ class WorkerConfig:
     site: str
     name: str
     model: str
+    # The speaker-label model, or None to transcribe without labels.
+    diarizer: str | None = None
 
 
 def normalize_site(site: str) -> str:
@@ -128,6 +130,7 @@ def load_config(path: Path) -> WorkerConfig | None:
             site=normalize_site(str(raw["site"])),
             name=validate_worker_name(str(raw["name"])),
             model=validate_model(str(raw["model"])),
+            diarizer=validate_model(str(raw["diarizer"])) if raw.get("diarizer") else None,
         )
     except FileNotFoundError:
         return None

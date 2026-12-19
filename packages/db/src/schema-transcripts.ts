@@ -8,7 +8,10 @@ import type { Generated } from "kysely";
 export interface TranscriptTable {
   artifact_id: string;
   artifact_version_id: string;
-  /** JSON array of `[startMs, text]`; see `TranscriptSegment`. */
+  /**
+   * JSON array of `[startMs, text]`, or `[startMs, text, speaker]` when a
+   * diarizer numbered the speakers; see `TranscriptSegment`.
+   */
   segments: string;
   updated_at: Generated<string>;
   /** The model that made a machine transcript; null for caption files. */
