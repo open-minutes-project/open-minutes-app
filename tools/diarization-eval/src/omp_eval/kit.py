@@ -177,7 +177,9 @@ def build_review(testset: TestSet, paths: Paths, per_excerpt: int = 1) -> list[d
 
 def apply_review(labels: list[Label], corrected: list[Label], start: float, end: float) -> list[Label]:
     """Replaces the agent's labels that lie inside a reviewed clip with Hunter's corrections."""
-    kept = [l for l in labels if not (l.start >= start and l.end <= end)]
+    # Times are rebuilt from text offsets, so allow for float rounding at the clip's edges.
+    slack = 0.001
+    kept = [l for l in labels if not (l.start >= start - slack and l.end <= end + slack)]
     return sorted(kept + corrected, key=lambda l: (l.start, l.end))
 
 

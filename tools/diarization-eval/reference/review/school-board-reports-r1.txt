@@ -1,0 +1,29 @@
+0.000000	1.599000	chair: All right. Thank you for your comments, April.
+1.680000	2.339000	chair: We appreciate it.
+4.490000	5.760000	chair: No, I'm not at this time.
+6.589000	7.440000	chair: This was, yeah.
+9.740000	12.130000	chair: No, this was an agenda item, just a statement.
+20.579000	24.030000	chair: All right. Next on our agenda is board, re board reports.
+24.369000	29.089000	chair: Customarily, board members report on their activity within the school district each month.
+29.420000	32.750000	chair: This time is set aside for each board member to share a report.
+33.200000	35.990000	chair: Director Di Pietrantonio, you're up.
+37.460000	47.880000	director-3: Thank you. Um, so I had the pleasure of attending the Harvest Festival at the Sabin Schellenberg Land Lab with Chair Benologa.
+48.220000	53.829000	director-3: Um, it's always awesome to see what those kids can do, and those cows are gigantic.
+53.829000	56.579000	director-3: So that was very impressive.
+57.050000	59.470000	director-3: Looks a lot different up close than it does driving by.
+59.869000	63.940000	director-3: Um, I also have attended two of our legislative agenda.
+64.090000	71.110000	director-3: Development committee meetings, as well as I had the privilege of attending the OSBA conference last weekend.
+71.110000	73.470000	director-3: It was actually incredible.
+73.480000	78.309000	director-3: I was very surprised at how much information I was able to take.
+78.340000	81.690000	director-3: Hopefully, we can use some of it somewhere.
+82.040000	92.540000	director-3: Um, and then I also had the privilege of attending the Nelson Wells game, which was outstanding, a nail biter, and look forward to Friday's game.
+94.400000	95.960000	chair: All right, thank you, Director Kemp.
+97.510000	106.240000	director-4: Yeah, um, sorry. Um, on the 11th, I attended the Stand for Children's, uh, lunch, and, um, it was very interesting.
+106.240000	111.809000	director-4: The title of the series was What Will It Take to Improve Educational Outcomes in Oregon?
+112.159000	117.670000	director-4: One of the things that stood out for me and the speakers was attendance, uh, getting our students to attend school.
+118.309000	122.099000	director-4: Um, the other The other one was, uh, last week.
+122.099000	130.309000	director-4: It was, uh, community conversations with, and it was about this, our school meals and nutrition services, and I was just totally impressed.
+130.309000	135.700000	director-4: I had no idea how much information's available there for parents to drill down into.
+136.369000	137.900000	director-4: It was pretty fascinating.
+138.290000	142.990000	director-4: Thank you. Um, and I've also attended legislative agenda meetings as well.
+144.020000	147.420000	chair: All right, thank you, um, Director McVay.

@@ -1,9 +1,9 @@
 # Labeling the reference excerpts
 
 The speaker-label comparison (#147) scores every candidate against reference
-labels for six 10-minute excerpts. Agents draft those labels (#152). Hunter then
-listens to a short sample and corrects it, so the scores don't rest only on text
-signals.
+labels for 10-minute excerpts (see `testset.json`). Agents draft those labels
+(#152). Hunter then listens to a short sample and corrects it, so the scores
+don't rest only on text signals.
 
 Agents can't hear the audio. They label from what the recording's words, the
 meeting's records and existing captions say about who is talking. That makes the
@@ -91,7 +91,7 @@ Expect about 30 to 60 minutes of work per 10-minute excerpt.
 
 ## Hunter's listening pass
 
-Once all six drafts are in, run `omp-eval review`. It picks one clip of about 2½
+Once all the drafts are in, run `omp-eval review`. It picks one clip of about 2½
 minutes per excerpt, the stretch with the most speaker changes, for about 15
 minutes in all. It also writes `reference/review/clips.json`. The clips are in
 `~/Library/Caches/OpenMinutes/diarization-eval/review/` with a `README.md`

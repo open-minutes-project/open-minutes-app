@@ -1,8 +1,8 @@
 0.753000	2.352000	chair: All right. Thank you for your comments, April.
 2.433000	3.092000	chair: We appreciate it.
-5.243000	6.513000	presenter-1: No, I'm not at this time.
-7.342000	8.193000	presenter-1: This was, yeah.
-10.493000	12.883000	presenter-1: No, this was an agenda item, just a statement.
+5.243000	6.513000	chair: No, I'm not at this time.
+7.342000	8.193000	chair: This was, yeah.
+10.493000	12.883000	chair: No, this was an agenda item, just a statement.
 21.332000	24.783000	chair: All right. Next on our agenda is board, re board reports.
 25.122000	29.842000	chair: Customarily, board members report on their activity within the school district each month.
 30.173000	33.503000	chair: This time is set aside for each board member to share a report.

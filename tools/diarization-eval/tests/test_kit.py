@@ -75,3 +75,10 @@ def test_build_review_cuts_clips_and_lists_them(setup: tuple[Paths, object]) -> 
     text = (paths.work / "review" / "m1-ex-r1.txt").read_text()
     assert parse_audacity(text)[1].role == "clerk"
     assert "m1-ex-r1" in (paths.work / "review" / "README.md").read_text()
+
+
+def test_review_tolerates_rounding_at_clip_edges() -> None:
+    drafted = labels((10.1 + 0.2, 12, "chair"), (12, 14, "clerk"))
+    fixed = labels((10.3, 12, "chair"), (12, 14, "commissioner-1"))
+    result = kit.apply_review(drafted, fixed, 10.3, 14)
+    assert [l.role for l in result] == ["chair", "commissioner-1"]
