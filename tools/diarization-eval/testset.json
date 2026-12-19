@@ -1,16 +1,109 @@
 {
-  "$comment": "The speaker-label test set (issue #147). Times are seconds or H:MM:SS from the recording's start. #151 adds the other meetings and the excerpts.",
+  "$comment": "The speaker-label test set (issue #147). Times are seconds or H:MM:SS from the recording's start.",
   "meetings": [
     {
       "id": "clackamas-bcc-2026-12-10",
       "site_meeting_id": "meeting_01m9qme3znem1bp8e8a4z2dsxd",
       "body": "Clackamas County Board of County Commissioners, business meeting",
       "date": "2026-12-10",
-      "audio": { "kind": "youtube", "video_id": "W6C4e6fhSNY" },
+      "audio": {
+        "kind": "youtube",
+        "video_id": "W6C4e6fhSNY"
+      },
       "duration": "1:04:51",
       "expected_speakers": 14,
-      "speaker_count_source": "Draft minutes: 6 board members, the county administrator, the clerk and 6 spoken public commenters (#148)."
+      "speaker_count_source": "Draft minutes: 6 board members, the county administrator, the clerk and 6 spoken public commenters (#148). Uncertain: county counsel (15 if they spoke)."
+    },
+    {
+      "id": "clackamas-policy-2026-12-01",
+      "site_meeting_id": "meeting_01m9sbggv5extsyc010mc3vmr0",
+      "body": "Clackamas County Board of County Commissioners, issues and updates and policy session",
+      "date": "2026-12-01",
+      "audio": {
+        "kind": "archive",
+        "url": "https://archive.org/download/cg_0838-Issues_Updates_Policy_Sessions_-_December_1_2026-f3wa0wPOseU/Issues_Updates_Policy_Sessions_-_December_1_2026-f3wa0wPOseU.mp3"
+      },
+      "duration": "1:15:28",
+      "caption_video_id": "f3wa0wPOseU",
+      "expected_speakers": 13,
+      "speaker_count_source": "No minutes; counted from the packet and the baseline transcript: 5 commissioners, the county administrator, the clerk, the NCPRD director, the recovery campus coordinator, the transportation director, 2 assistant county counsel on signature authority (one presents; the other may not speak) and the assistant county counsel on the PGE item. Uncertain: whether the second signature-authority counsel speaks, a staff member answering near 59:48, and a second recovery campus voice near 15:17."
+    },
+    {
+      "id": "happy-valley-council-2026-11-17",
+      "site_meeting_id": "meeting_01m9ra5nyaea3bwwstawcgkefx",
+      "body": "Happy Valley City Council, work session",
+      "date": "2026-11-17",
+      "audio": {
+        "kind": "zoom",
+        "url": "https://happyvalleyor.zoom.us/rec/share/iL_CxqljsMDf5bJNAclEfOZADyqA7d1EZ3a_jUwPHQhw1gT_0DbNYbM2Zh0oS9uD.lyIzgXpYF3jewMiv"
+      },
+      "duration": "1:55:51",
+      "expected_speakers": 16,
+      "speaker_count_source": "Approved minutes and the baseline transcript: 5 councilors (2 remote), the city manager, the capital program manager, the public works director, the owner's representative, 2 park designers, 4 public works facility designers and the city attorney (online). Uncertain: 4 other staff present and 1 more consultant who may not have spoken. Zoom's own transcript labels 12 room voices and 2 remote names."
+    },
+    {
+      "id": "c4-metro-2026-11-18",
+      "site_meeting_id": "meeting_01m9qnmppxeaqbwp3chprbts9a",
+      "body": "C4 Metro Subcommittee",
+      "date": "2026-11-18",
+      "audio": {
+        "kind": "archive",
+        "url": "https://archive.org/download/cg_0838-C4_Metro_Subcommittee_-_Nov._18_2026-Ed8FA4N3b98/C4_Metro_Subcommittee_-_Nov._18_2026-Ed8FA4N3b98.mp3"
+      },
+      "duration": "1:28:36",
+      "caption_video_id": "Ed8FA4N3b98",
+      "expected_speakers": 12,
+      "speaker_count_source": "No minutes; counted from the baseline transcript's hand-offs: the 2 co-chairs, 2 presenters, the staff member running slides, 3 mayors, 2 county commissioners, a city councilor, the Metro councilor and the transit member. Uncertain: whether 'John' is one of the mayors, and a presenter named Laura."
+    },
+    {
+      "id": "nclack-school-board-2026-11-19",
+      "site_meeting_id": "meeting_01m9qpnta8e0gav3rtb8x3q98f",
+      "body": "North Clackamas School Board",
+      "date": "2026-11-19",
+      "audio": {
+        "kind": "youtube",
+        "video_id": "EBaYfHx-PO8"
+      },
+      "duration": "2:06:01",
+      "expected_speakers": 20,
+      "speaker_count_source": "Approved minutes and the baseline transcript: 7 directors, 4 community commenters, the OSEA president, the chief of staff, the strategic planning consultant, the assistant superintendent, 2 teaching and learning directors and the chief of operations. Uncertain: the superintendent and the board secretary, who are listed as present."
     }
   ],
-  "excerpts": []
+  "excerpts": [
+    {
+      "id": "bcc-public-comment",
+      "meeting": "clackamas-bcc-2026-12-10",
+      "start": "13:00",
+      "end": "23:00",
+      "purpose": "Public comment: three commenters (one in the room, two on Zoom), with the chair between them; part of the over-8-speaker test (#148)."
+    },
+    {
+      "id": "bcc-votes",
+      "meeting": "clackamas-bcc-2026-12-10",
+      "start": "23:30",
+      "end": "33:30",
+      "purpose": "Four motions, each moved, seconded and decided by a roll call that the clerk calls, with the remote commissioner voting on Zoom: many short turns, where pyannote merged a motion and its second (#159)."
+    },
+    {
+      "id": "policy-presentation",
+      "meeting": "clackamas-policy-2026-12-01",
+      "start": "50:00",
+      "end": "1:00:00",
+      "purpose": "Policy session: the transportation director and assistant county counsel present, then commissioners ask questions. Long turns."
+    },
+    {
+      "id": "c4-jpac-discussion",
+      "meeting": "c4-metro-2026-11-18",
+      "start": "1:02:30",
+      "end": "1:12:30",
+      "purpose": "A body with no other transcript: mayors, commissioners, a Metro councilor and the transit member trade turns on JPAC coordination, mostly remote."
+    },
+    {
+      "id": "school-board-reports",
+      "meeting": "nclack-school-board-2026-11-19",
+      "start": "28:00",
+      "end": "38:00",
+      "purpose": "Board reports: each of the 7 directors in turn, the chair between them, then the chief of staff's introduction. YouTube's captions are a rough text check."
+    }
+  ]
 }

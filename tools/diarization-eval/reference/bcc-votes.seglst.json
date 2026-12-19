@@ -1,0 +1,611 @@
+[
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1410.013,
+    "end_time": 1410.342,
+    "words": "moment."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1410.883,
+    "end_time": 1411.503,
+    "words": "All right."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1413.872,
+    "end_time": 1418.622,
+    "words": "I just have a quick question about written testimony. We don't normally read written testimony, do we?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1418.703,
+    "end_time": 1420.683,
+    "words": "No. All right. It's filed with the minutes, though."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1420.703,
+    "end_time": 1421.273,
+    "words": "Okay, thank you."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1422.553,
+    "end_time": 1433.312,
+    "words": "All right. And we'll now close the public communication portion. Portion, I'm sorry, and recess as a Board of County Commissioners convene as a Housing Authority of Clackamas County Board of County Commissioners. Gary."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "administrator",
+    "start_time": 1434.102,
+    "end_time": 1445.243,
+    "words": "Next is the consent agenda for the Housing Authority of Clackamas County. Joining you online is Housing Resident Commissioner Ann Leenstra. One moment, please, while we bring her in the room."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1451.253,
+    "end_time": 1452.102,
+    "words": "She has joined us."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "administrator",
+    "start_time": 1452.392,
+    "end_time": 1454.783,
+    "words": "Okay, one moment, please. All right."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1454.783,
+    "end_time": 1455.723,
+    "words": "Okay, got them all."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1455.842,
+    "end_time": 1456.743,
+    "words": "There you are. Welcome."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-5",
+    "start_time": 1457.102,
+    "end_time": 1457.933,
+    "words": "Good morning."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "administrator",
+    "start_time": 1457.973,
+    "end_time": 1461.213,
+    "words": "Welcome, Commissioner Leenstra. Tony, would you please read the consent agenda?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1465.043,
+    "end_time": 1487.493,
+    "words": "Good morning, Commissioners. Housing Authority Consent Agenda. There is one item. That item is approval to apply for the Resident Opportunity and Self Sufficiency Grant. Total grant value $490,831 for three years. Funding through the U.S. Department of Housing and Urban Development. No county general funds are involved. Mr. Chair, that concludes the list."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1488.283,
+    "end_time": 1495.933,
+    "words": "All right. Do any colleagues want to remove any item? Discussion? May I have a motion?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-5",
+    "start_time": 1497.513,
+    "end_time": 1501.322,
+    "words": "I move we approve the Housing Authority Consent Agenda."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-2",
+    "start_time": 1502.253,
+    "end_time": 1502.773,
+    "words": "Second."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1507.533,
+    "end_time": 1520.793,
+    "words": "Commissioner, uh, Ann Leenstra has moved to approve the Housing Authority Consent Agenda. It's been seconded by Commissioner Schrader. Is there any further discussion? Clerk, please call the poll."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1522.903,
+    "end_time": 1523.653,
+    "words": "Commissioner West."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-1",
+    "start_time": 1526.223,
+    "end_time": 1526.562,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1528.763,
+    "end_time": 1529.493,
+    "words": "Commissioner Helm."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-4",
+    "start_time": 1529.923,
+    "end_time": 1530.223,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1530.963,
+    "end_time": 1531.743,
+    "words": "Commissioner Savas."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-3",
+    "start_time": 1532.092,
+    "end_time": 1532.342,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1532.903,
+    "end_time": 1533.613,
+    "words": "Commissioner Schrader."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-2",
+    "start_time": 1533.973,
+    "end_time": 1534.263,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1534.533,
+    "end_time": 1535.463,
+    "words": "Commissioner Leenstra."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-5",
+    "start_time": 1536.363,
+    "end_time": 1536.662,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1537.113,
+    "end_time": 1538.043,
+    "words": "Chair Roberts."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1538.433,
+    "end_time": 1538.803,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1539.263,
+    "end_time": 1541.312,
+    "words": "Motion passes six zero, Mr. Chair."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1541.943,
+    "end_time": 1551.043,
+    "words": "Thank you, and thank you again, Ann, very much. I will now adjourn as the Housing Authority Board and reconvene as the Board of County Commissioners. Gary."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "administrator",
+    "start_time": 1551.473,
+    "end_time": 1556.363,
+    "words": "Next is the consent agenda for the Board of County Commissioners. Tony, would you please read the consent agenda?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1567.642,
+    "end_time": 1784.483,
+    "words": "Clackamas County Consent Agenda. Elected officials, item one, approval of previous business meeting minutes for the Board of County Commissioners. Transportation and Development, item one, approval of a board order approving the transfer of two franchises from Waste Connections of Oregon Incorporated. And ABN Sanitary Service Incorporated, identified as areas 70-25-C and 70-17-C, to Hoodview Disposal and Recycling Incorporated. No county general funds are involved. Item two approval of business development grant award recommendations for capital and workforce development projects. Total grant value $600,000. Funding through county allocated Oregon Lottery dollars. No county general funds are involved. Item three, approval of an intergovernmental agreement between Clackamas County and the City of Lake Oswego relating to permitting and maintenance responsibility for and jurisdiction over a portion of Tamara Avenue known as County Road 2706 and DTD Road Number 21297. Total value $19,700 in a one time payment, funding through the Community Road Fund. No county general funds are involved. Item four, approval of an intergovernmental agreement between Clackamas County and the City of Lake Oswego relating to permitting and maintenance. Permitting and maintenance responsibility for and jurisdiction over a portion of Toma Road, also identified as Clackamas County Road 2242 and DTD Road Number 21035. No funds are involved. Health, Housing, Human Services Item One, Approval of Amendment Number Seven with Pharma Force Group LLC for Medicaid, Medicare, Third Party Administration and Claims Administration. Total agreement value $675,000 for five years, funding through Medicaid, Medicare service fees from Con. County contracted pharmacies, no county general funds are involved. Item two, approval to apply for the opioid settlement community grant funding provided by the Oregon Health Authority up to $500,000 for 24 months. No county general funds are involved. Item three, approval of amendment number one with Ant Farm for the Estacada Resource Center Day Center Housing Supportive Services. Amendment value $493,560.32. Total agreement value $1 million. $683,350.12 for 17 months. Funding through Oregon Housing and Community Services Department. No county general funds are involved. Item four approval of a personal services contract with Metropolitan Public Defender for legal services to low income families at risk of experiencing homelessness. Total contract value $150,000 for one year. Funding through Metro Supportive Housing Services Measure funds. No county general funds are involved. Item five approval of a board order to ratify a past agreement with Northwest Natural for the Northwest Natural Gas for the fiscal year 2025-2026 program year in the amount of $197,500. Total contract value is $285,000. Apologies, $287,500 for and no county general funds are involved. Item number six, approval of amendment number four to the subrecipient agreement with Senior Citizens Council of Clackamas County for Older Adult Services. Amendment value is $20,000. Total agreement value is increased to $600,100. For four years, funding through the Federal Older Americans Act. No county general funds are involved. Mr. Chair, that concludes the list."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1786.182,
+    "end_time": 1792.463,
+    "words": "Right. Do any colleagues wish to remove any item? Seeing none, may I have a motion?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-4",
+    "start_time": 1793.543,
+    "end_time": 1795.832,
+    "words": "I move to approve the consent agenda as read."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-2",
+    "start_time": 1796.072,
+    "end_time": 1796.562,
+    "words": "Second."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1798.003,
+    "end_time": 1806.743,
+    "words": "Commissioner Helm moved to approve the consent agenda. Agenda. It's been seconded by Commissioner Schrader. Any further discussion? Seeing none, Clerk, please call the poll."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1808.433,
+    "end_time": 1809.173,
+    "words": "Commissioner West."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-1",
+    "start_time": 1814.513,
+    "end_time": 1814.862,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1815.582,
+    "end_time": 1816.463,
+    "words": "Commissioner Savas."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-3",
+    "start_time": 1816.872,
+    "end_time": 1817.143,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1817.523,
+    "end_time": 1818.253,
+    "words": "Commissioner Schrader?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-2",
+    "start_time": 1818.463,
+    "end_time": 1818.783,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1819.072,
+    "end_time": 1819.812,
+    "words": "Commissioner Helm."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-4",
+    "start_time": 1819.882,
+    "end_time": 1820.153,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1820.553,
+    "end_time": 1821.303,
+    "words": "Chair Roberts?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1821.622,
+    "end_time": 1821.963,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1822.082,
+    "end_time": 1824.053,
+    "words": "Motion passes 5-0, Mr. Chair."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1824.332,
+    "end_time": 1830.943,
+    "words": "Thank you. I'll now recess as the Board of County Commissioners and convene North Clackamas Parks and Recreation District. Gary."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "administrator",
+    "start_time": 1831.413,
+    "end_time": 1837.622,
+    "words": "Next is the consent agenda for the North Clackamas Parks and Recreation District. Tony, would you please read the consent agenda?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1838.433,
+    "end_time": 1863.572,
+    "words": "North Clackamas Parks and Recreation District consent agenda. One item approval of a professional services contract with Mayor Reed for the planning and design of park improvements at the Justice property. Contract value $590,461. Funding through Metro Community Choice Grant, Metro Local Share, and North Clackamas Parks and Recreation District System Development Charges from Zone 3. No county general funds are involved. Mr. Chair, that concludes the list."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1864.753,
+    "end_time": 1871.503,
+    "words": "Again, does anyone wish to remove any item from the consent agenda? Seeing none, may I have a motion?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-4",
+    "start_time": 1873.622,
+    "end_time": 1877.223,
+    "words": "I move to approve the North Clackamas Parks and Recreation District consent agenda."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-2",
+    "start_time": 1878.092,
+    "end_time": 1878.892,
+    "words": "I'll second that."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1880.263,
+    "end_time": 1892.683,
+    "words": "Director Helm has moved to approve the North Clackamas Parks and Recreation District consent agenda. It's been seconded by Commissioner Schrader. Any further discussion, comments? Seeing none, Clerk, will you please call the poll?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1893.713,
+    "end_time": 1894.443,
+    "words": "Director West."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-1",
+    "start_time": 1896.303,
+    "end_time": 1896.653,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1897.362,
+    "end_time": 1898.293,
+    "words": "Director Savas."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-3",
+    "start_time": 1898.443,
+    "end_time": 1898.703,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1900.043,
+    "end_time": 1900.783,
+    "words": "Director Schrader."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-2",
+    "start_time": 1901.072,
+    "end_time": 1901.443,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1902.213,
+    "end_time": 1902.903,
+    "words": "Director Helm."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-4",
+    "start_time": 1903.193,
+    "end_time": 1903.503,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1903.642,
+    "end_time": 1904.423,
+    "words": "Chair Roberts."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1904.582,
+    "end_time": 1905.053,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1905.642,
+    "end_time": 1907.693,
+    "words": "Motion passes 5-0, Mr. Chair."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1908.403,
+    "end_time": 1917.612,
+    "words": "Thank you. I will now adjourn as the North Clackamas Parks and Rec District Board and convene as the Clackamas County Development Agency Board of Directors. Gary."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "administrator",
+    "start_time": 1918.203,
+    "end_time": 1924.433,
+    "words": "Next is the consent agenda for the Development Agency of Clackamas County. Tony, would you please read the consent agenda?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1926.612,
+    "end_time": 1940.283,
+    "words": "Development Agency Consent Agenda, one item. Approval of a disposition agreement with the Oregon Clinic for the sale of development agency property for $855,000. No county general funds are involved. Mr. Chair, that concludes the list."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1941.112,
+    "end_time": 1946.543,
+    "words": "All right. Again, anyone wish to remove anything? Comments? May I have a motion?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-4",
+    "start_time": 1947.683,
+    "end_time": 1950.592,
+    "words": "I move to approve the development agency consent agenda."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-2",
+    "start_time": 1951.062,
+    "end_time": 1952.062,
+    "words": "I will second that."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1952.493,
+    "end_time": 1965.592,
+    "words": "All right. Director Helm has moved to approve the development agency consent agenda, and Director Schrader has seconded that. Any further discussion or comments? Seeing none, Clerk, will you call the poll again?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1966.403,
+    "end_time": 1967.112,
+    "words": "Director West."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-1",
+    "start_time": 1970.612,
+    "end_time": 1970.973,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1971.733,
+    "end_time": 1972.503,
+    "words": "Director Savas?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-3",
+    "start_time": 1972.783,
+    "end_time": 1973.003,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1973.303,
+    "end_time": 1974.003,
+    "words": "Director Schrader?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-2",
+    "start_time": 1974.392,
+    "end_time": 1974.743,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1974.872,
+    "end_time": 1975.513,
+    "words": "Director Helm?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "commissioner-4",
+    "start_time": 1975.693,
+    "end_time": 1975.993,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1976.163,
+    "end_time": 1976.892,
+    "words": "Chair Roberts?"
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1976.983,
+    "end_time": 1977.372,
+    "words": "Aye."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "clerk",
+    "start_time": 1977.523,
+    "end_time": 1979.392,
+    "words": "Motion passes 5-0, Mr. Chair."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "chair",
+    "start_time": 1979.923,
+    "end_time": 1986.612,
+    "words": "Tony, thank you. I will now adjourn as the Development Agency Board reconvenes the Board of County Commissioners. Gary."
+  },
+  {
+    "session_id": "bcc-votes",
+    "speaker": "administrator",
+    "start_time": 1987.013,
+    "end_time": 2009.862,
+    "words": "Thank you. Next is County Administrator Update. That is me. I like to share great news of our employees and the work they do for the public during my updates. Today, I want to recognize the team from the Women, Infants, and Children Program, or WIC, W I C. It is a program in our Health, Housing, and Human Services Department. WIC provides low income women, infants, and children nutritious foods, breastfeeding"
+  }
+]

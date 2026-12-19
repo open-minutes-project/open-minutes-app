@@ -42,7 +42,7 @@ def source_file(folder: Path) -> Path | None:
         p
         for p in folder.glob("*")
         if p.is_file()
-        and (p.name == "source" or p.name.startswith("youtube."))
+        and (p.name == "source" or p.name.startswith(("youtube.", "zoom.mp4")))
         and not p.name.endswith((".part", ".ytdl"))
     )
     return found[0] if found else None
@@ -57,6 +57,11 @@ def fetch(meeting: Meeting, folder: Path) -> Path:
     if meeting.audio.kind == "youtube":
         assert meeting.audio.video_id
         return fetch_youtube(meeting.audio.video_id, folder)
+    if meeting.audio.kind == "zoom":
+        from omp_eval.zoom import fetch_recording
+
+        assert meeting.audio.url
+        return fetch_recording(meeting.audio.url, folder)
     assert meeting.audio.url
     target = folder / "source"
     partial = folder / "source.part"

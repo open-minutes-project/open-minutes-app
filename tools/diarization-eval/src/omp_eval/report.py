@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from omp_eval.labels import parse_audacity
+from omp_eval.kit import reference_labels
 from omp_eval.manifest import TestSet
 from omp_eval.paths import Paths
 from omp_eval.run import read_outputs, read_run
@@ -56,9 +56,7 @@ def score_system(system: str, testset: TestSet, paths: Paths) -> dict[str, Any] 
             label_file = paths.labels(excerpt.id)
             if not label_file.exists():
                 continue
-            labels = parse_audacity(
-                label_file.read_text(), offset=excerpt.start, source=str(label_file)
-            )
+            labels = reference_labels(excerpt, paths)
             scored = score_excerpt(labels, words, turns, excerpt.start, excerpt.end, excerpt.id)
             scored["meeting"] = meeting.id
             if "role_map" in scored:
@@ -238,3 +236,64 @@ def write_report(summary: dict[str, Any], folder: Path) -> Path:
     path = folder / "report.md"
     path.write_text(markdown(summary))
     return path
+
+
+def cost_summary(testset: TestSet, paths: Paths, system: str) -> dict[str, Any]:
+    """Time, RTF and peak memory per meeting for one system, from each run.json."""
+    rows: list[dict[str, Any]] = []
+    for meeting in testset.meetings:
+        folder = paths.run_dir(system, meeting.id)
+        if not (folder / "run.json").exists():
+            continue
+        run = read_run(folder)
+        peak = run.get("peak_memory") or {}
+        rows.append(
+            {
+                "meeting": meeting.id,
+                "audio_seconds": run["audio_seconds"],
+                "wall_seconds": run["wall_seconds"],
+                "rtf": run["rtf"],
+                "peak_footprint_bytes": peak.get("footprint_bytes"),
+                "mlx_peak_bytes": peak.get("mlx_peak_bytes"),
+                "worker_overlap": run.get("worker_overlap", False),
+                "started_at": run.get("started_at"),
+            }
+        )
+    first = read_run(paths.run_dir(system, rows[0]["meeting"])) if rows else {}
+    audio = sum(r["audio_seconds"] for r in rows)
+    wall = sum(r["wall_seconds"] for r in rows)
+    return {
+        "system": system,
+        "model": first.get("model"),
+        "settings": first.get("settings"),
+        "machine": first.get("machine"),
+        "meetings": rows,
+        "total": {
+            "audio_seconds": round(audio, 3),
+            "wall_seconds": round(wall, 3),
+            "rtf": round(wall / audio, 5) if audio else None,
+            "peak_footprint_bytes": max((r["peak_footprint_bytes"] or 0 for r in rows), default=None),
+        },
+    }
+
+
+def cost_markdown(summary: dict[str, Any]) -> str:
+    """A cost summary as a markdown table."""
+    out = [
+        "| Meeting | Audio | Wall time | RTF | Peak footprint | MLX peak | Worker overlap |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for r in summary["meetings"]:
+        mlx = r["mlx_peak_bytes"]
+        out.append(
+            f"| {r['meeting']} | {r['audio_seconds'] / 60:.1f} min | {r['wall_seconds']:.1f} s"
+            f" | {r['rtf']:.4f} | {(r['peak_footprint_bytes'] or 0) / GIB:.1f} GiB"
+            f" | {'–' if not mlx else f'{mlx / GIB:.1f} GiB'} | {'yes' if r['worker_overlap'] else 'no'} |"
+        )
+    t = summary["total"]
+    if summary["meetings"]:
+        out.append(
+            f"| **All** | {t['audio_seconds'] / 60:.1f} min | {t['wall_seconds']:.1f} s"
+            f" | {t['rtf']:.4f} | {(t['peak_footprint_bytes'] or 0) / GIB:.1f} GiB | | |"
+        )
+    return "\n".join(out) + "\n"

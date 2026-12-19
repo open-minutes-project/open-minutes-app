@@ -12,6 +12,8 @@ ignorePaths:
   - plugins/**
   # Video titles from the DistrictView dataset.
   - workers/ingest/data/**
+  # Meeting transcripts, labeled for the speaker-label evaluation.
+  - tools/diarization-eval/reference/**
 dictionaries:
   - project-words
 dictionaryDefinitions:

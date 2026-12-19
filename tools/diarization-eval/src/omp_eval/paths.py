@@ -46,6 +46,14 @@ class Paths:
         """One system's output for one meeting."""
         return self.work / "runs" / system / meeting
 
+    def captions_dir(self, meeting: str) -> Path:
+        """Existing captions and the rough references made from them."""
+        return self.work / "captions" / meeting
+
+    def kit_dir(self, excerpt: str) -> Path:
+        """One excerpt's labeling kit."""
+        return self.work / "kit" / excerpt
+
     def runs(self) -> Path:
         """All systems' outputs."""
         return self.work / "runs"

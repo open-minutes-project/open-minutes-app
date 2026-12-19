@@ -1,0 +1,35 @@
+0.000000	6.281000	chair: Right. Do any colleagues wish to remove any item? Seeing none, may I have a motion?
+7.361000	9.650000	commissioner-4: I move to approve the consent agenda as read.
+9.890000	10.380000	commissioner-2: Second.
+11.821000	20.561000	chair: Commissioner Helm moved to approve the consent agenda. Agenda. It's been seconded by Commissioner Schrader. Any further discussion? Seeing none, Clerk, please call the poll.
+22.251000	22.991000	clerk: Commissioner West.
+28.331000	28.680000	commissioner-1: Aye.
+29.400000	30.281000	clerk: Commissioner Savas.
+30.690000	30.961000	commissioner-3: Aye.
+31.341000	32.071000	clerk: Commissioner Schrader?
+32.281000	32.601000	commissioner-2: Aye.
+32.890000	33.630000	clerk: Commissioner Helm.
+33.700000	33.971000	commissioner-4: Aye.
+34.371000	35.121000	clerk: Chair Roberts?
+35.440000	35.781000	chair: Aye.
+35.900000	37.871000	clerk: Motion passes 5-0, Mr. Chair.
+38.150000	44.761000	chair: Thank you. I'll now recess as the Board of County Commissioners and convene North Clackamas Parks and Recreation District. Gary.
+45.231000	51.440000	administrator: Next is the consent agenda for the North Clackamas Parks and Recreation District. Tony, would you please read the consent agenda?
+52.251000	77.390000	clerk: North Clackamas Parks and Recreation District consent agenda. One item approval of a professional services contract with Mayor Reed for the planning and design of park improvements at the Justice property. Contract value $590,461. Funding through Metro Community Choice Grant, Metro Local Share, and North Clackamas Parks and Recreation District System Development Charges from Zone 3. No county general funds are involved. Mr. Chair, that concludes the list.
+78.571000	85.321000	chair: Again, does anyone wish to remove any item from the consent agenda? Seeing none, may I have a motion?
+87.440000	91.041000	commissioner-4: I move to approve the North Clackamas Parks and Recreation District consent agenda.
+91.910000	92.710000	commissioner-2: I'll second that.
+94.081000	106.501000	chair: Director Helm has moved to approve the North Clackamas Parks and Recreation District consent agenda. It's been seconded by Commissioner Schrader. Any further discussion, comments? Seeing none, Clerk, will you please call the poll?
+107.531000	108.261000	clerk: Director West.
+110.121000	110.471000	commissioner-1: Aye.
+111.180000	112.111000	clerk: Director Savas.
+112.261000	112.521000	commissioner-3: Aye.
+113.861000	114.601000	clerk: Director Schrader.
+114.890000	115.261000	commissioner-2: Aye.
+116.031000	116.721000	clerk: Director Helm.
+117.011000	117.321000	commissioner-4: Aye.
+117.460000	118.241000	clerk: Chair Roberts.
+118.400000	118.871000	chair: Aye.
+119.460000	121.511000	clerk: Motion passes 5-0, Mr. Chair.
+122.221000	131.430000	chair: Thank you. I will now adjourn as the North Clackamas Parks and Rec District Board and convene as the Clackamas County Development Agency Board of Directors. Gary.
+132.021000	138.251000	administrator: Next is the consent agenda for the Development Agency of Clackamas County. Tony, would you please read the consent agenda?
