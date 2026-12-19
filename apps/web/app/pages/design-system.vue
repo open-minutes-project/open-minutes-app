@@ -302,13 +302,23 @@ const rows: {
         passages: [
           {
             start: 0,
-            text: 'Good morning. This meeting will come to order.',
+            text: 'Good morning. This meeting will come to order. All five commissioners are present.',
             href: 'https://www.youtube.com/watch?v=example&t=0s',
+            turns: [
+              {
+                speaker: 1,
+                text: 'Good morning. This meeting will come to order.',
+              },
+              { speaker: 2, text: 'All five commissioners are present.' },
+            ],
           },
           {
             start: 65000,
             text: 'Is there a motion? The motion carries.',
             href: 'https://www.youtube.com/watch?v=example&t=65s',
+            turns: [
+              { speaker: 1, text: 'Is there a motion? The motion carries.' },
+            ],
           },
         ],
       },

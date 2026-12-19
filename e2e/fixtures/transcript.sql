@@ -1,5 +1,6 @@
 -- A machine transcript of the seeded Clackamas County business meeting's
--- recording, applied to the local database before end-to-end tests only.
+-- recording, with speaker labels as a transcription worker sends them,
+-- applied to the local database before end-to-end tests only.
 -- Production gets transcripts from imports, never from this file.
 INSERT
 OR IGNORE INTO artifact (id, meeting_id, type, title, origin, extras)
@@ -36,5 +37,5 @@ VALUES
   (
     'artifact_01m9nx1hnvfzzzzzzzzzzzzzzz',
     'artifact_version_01m9nx1hnvfzzzzzzzzzzzzzzz',
-    '[[0,"Good morning. This business meeting of the Board of County Commissioners will come to order."],[4000,"Would the clerk please call the roll?"],[65000,"We will now take up the intergovernmental agreement amendment with the housing authority."],[130000,"Is there a motion? It is moved and seconded. All in favor? The motion carries."]]'
+    '[[0,"Good morning. This business meeting of the Board of County Commissioners will come to order.",1],[4000,"Would the clerk please call the roll?",1],[8000,"All five commissioners are present.",2],[65000,"We will now take up the intergovernmental agreement amendment with the housing authority.",1],[130000,"Is there a motion? It is moved and seconded. All in favor? The motion carries.",1]]'
   );

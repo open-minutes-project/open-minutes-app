@@ -124,13 +124,23 @@ class SiteClient:
         """Extends the lease on a job this worker still holds."""
         self._request("POST", f"/jobs/{job_id}/heartbeat", {})
 
-    def result(self, job_id: str, model: str, lines: list[dict[str, Any]]) -> Any:
-        """Saves the machine transcript for every meeting with the recording."""
-        return self._request(
-            "POST",
-            f"/jobs/{job_id}/result",
-            {"model": model, "segments": lines},
-        )[1]
+    def result(
+        self,
+        job_id: str,
+        model: str,
+        lines: list[dict[str, Any]],
+        *,
+        diarizer: str | None = None,
+    ) -> Any:
+        """Saves the machine transcript for every meeting with the recording.
+
+        Lines may carry a `speaker` number; `diarizer` names the model that
+        found the speakers.
+        """
+        body: dict[str, Any] = {"model": model, "segments": lines}
+        if diarizer:
+            body["diarizer"] = diarizer
+        return self._request("POST", f"/jobs/{job_id}/result", body)[1]
 
     def fail(self, job_id: str, error: str) -> None:
         """Returns a job after a failure, or marks it failed after its retries."""

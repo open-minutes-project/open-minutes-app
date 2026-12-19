@@ -79,6 +79,7 @@ class FakeSite:
         self.heartbeats: list[str] = []
         self.results: list[tuple[str, str, list[dict[str, Any]]]] = []
         self.failures: list[tuple[str, str]] = []
+        self.diarizers: list[str | None] = []
 
     def claim(self) -> dict[str, Any] | None:
         item = self.claims.pop(0)
@@ -91,8 +92,16 @@ class FakeSite:
         if len(self.heartbeats) and isinstance(getattr(self, "heartbeat_error", None), Exception):
             raise getattr(self, "heartbeat_error")
 
-    def result(self, job_id: str, model: str, lines: list[dict[str, Any]]) -> Any:
+    def result(
+        self,
+        job_id: str,
+        model: str,
+        lines: list[dict[str, Any]],
+        *,
+        diarizer: str | None = None,
+    ) -> Any:
         self.results.append((job_id, model, lines))
+        self.diarizers.append(diarizer)
         return {"meetings": 1}
 
     def fail(self, job_id: str, error: str) -> None:

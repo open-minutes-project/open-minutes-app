@@ -10,7 +10,13 @@ export interface TranscriptEntry {
   retrievedAt: string;
   /** The model that made a machine transcript. */
   model?: string | null;
-  passages: { start: number; text: string; href: string | null }[];
+  passages: {
+    start: number;
+    text: string;
+    href: string | null;
+    /** Who said what, for a transcript with speaker labels. */
+    turns?: { speaker: number | null; text: string }[];
+  }[];
 }
 
 const props = defineProps<{
@@ -32,12 +38,6 @@ const props = defineProps<{
 const selected = defineModel<string | undefined>("selected");
 
 const locale = useLocale();
-
-/**
- * A short capitalized phrase before a colon, not crossing the end of a
- * sentence: maybe a speaker's name.
- */
-const candidateLabel = /(?:^|\s)([A-Z][^\s:.?!]*(?: [^\s:.?!]+){0,4}):\s/gu;
 
 /**
  * Words to find in the transcript; paragraphs holding all of them are shown
@@ -162,49 +162,10 @@ function keepFindInAddress(): void {
   );
 }
 
-/**
- * Speaker labels written into each transcript's text, such as "Speaker 3
- * (Committee):" in a Zoom transcript. A short capitalized phrase before a
- * colon counts only if it recurs, so a sentence with a colon isn't taken for
- * a speaker.
- */
-const speakers = computed(() => {
-  const counts = new Map<string, number>();
-  for (const p of active.value?.passages ?? []) {
-    for (const m of p.text.matchAll(candidateLabel)) {
-      counts.set(m[1]!, (counts.get(m[1]!) ?? 0) + 1);
-    }
-  }
-  const labels = [...counts]
-    .filter(([, n]) => n >= 3)
-    .map(([label]) => label)
-    .toSorted((x, y) => y.length - x.length)
-    .map((label) => label.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
-  return labels.length > 0
-    ? new RegExp(`(?:^|\\s)(${labels.join("|")}):\\s+`, "u")
-    : null;
-});
-
-/**
- * Splits a paragraph into turns at each speaker label, merging a speaker's
- * consecutive turns so the label shows only when the speaker changes.
- * @param text A paragraph.
- * @returns Each turn's speaker (null before any label) and words.
- */
-function turns(text: string): { speaker: string | null; text: string }[] {
-  const label = speakers.value;
-  const parts = label ? text.split(new RegExp(label, "gu")) : [text];
-  const out: { speaker: string | null; text: string }[] = [];
-  if (parts[0]!.trim()) out.push({ speaker: null, text: parts[0]!.trim() });
-  for (let i = 1; i < parts.length; i += 2) {
-    const speaker = parts[i]!;
-    const said = parts[i + 1]!.trim();
-    const last = out.at(-1);
-    if (last?.speaker === speaker) last.text += ` ${said}`;
-    else out.push({ speaker, text: said });
-  }
-  return out;
-}
+/** Speaker labels written into the active transcript's text, if any. */
+const speakers = computed(() =>
+  speakerLabelPattern(active.value?.passages ?? []),
+);
 
 /**
  * Points in a transcript to jump to: every 15 minutes, or every 30 for
@@ -451,7 +412,7 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
             >{{ formatOffset(p.start) }}</a
           >
           <div class="meeting-transcript__turns">
-            <p v-for="(turn, n) in turns(p.text)" :key="n">
+            <p v-for="(turn, n) in passageTurns(p, speakers)" :key="n">
               <strong v-if="turn.speaker">{{ turn.speaker }}:</strong>
               {{ " " }}
               <HighlightedText v-if="needle" :segments="segments(turn.text)" />
