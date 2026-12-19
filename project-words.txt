@@ -16,6 +16,7 @@ CALDESC
 CALNAME
 CALSCALE
 ccts
+civicclerk
 Clackamas
 codebook
 commenters
@@ -156,6 +157,7 @@ wayback
 WCAG
 webcal
 WEBVTT
+Wilsonville
 workerd
 youtu
 ytdl

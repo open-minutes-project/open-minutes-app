@@ -84,6 +84,7 @@ export * from "./transcription-queue.ts";
 export * from "./transcription-workers.ts";
 export * from "./transcript-save.ts";
 export * from "./transcript-status.ts";
+export * from "./transcript-lines.ts";
 export * from "./transcripts.ts";
 export * from "./typeid.ts";
 export * from "./video-backfill.ts";

@@ -20,6 +20,9 @@ INSTALL_SPEC = (
     f"{REPOSITORY_URL}@main#subdirectory=tools/transcribe-worker"
 )
 
+# pyannote's speaker labels, at the versions the trials ran (#147).
+SPEAKER_PACKAGES = ["pyannote.audio==4.2.0", "torch==2.16.0"]
+
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
 
@@ -91,9 +94,13 @@ def install_worker(
     prerequisites: Prerequisites,
     *,
     source: str | None = None,
+    speakers: bool = False,
     runner: Runner = subprocess.run,
 ) -> Path:
-    """Builds a stable virtual environment outside the checkout and uv caches."""
+    """Builds a stable virtual environment outside the checkout and uv caches.
+
+    With `speakers`, it adds pyannote.audio and PyTorch for speaker labels.
+    """
     paths.app_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(paths.app_dir, 0o700)
     uv = str(prerequisites.uv)
@@ -129,6 +136,12 @@ def install_worker(
         runner=runner,
         action="install mlx-audio",
     )
+    if speakers:
+        _run_checked(
+            [uv, "pip", "install", "--python", str(paths.python), *SPEAKER_PACKAGES],
+            runner=runner,
+            action="install pyannote.audio for speaker labels",
+        )
     executable = paths.executable
     if not executable.is_file():
         raise InstallError(f"The installed worker command wasn't created at {executable}")
