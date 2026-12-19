@@ -11,8 +11,8 @@ repository for them.
   (`packages/source-sdk`), with their git history, fixtures and tests. The SDK
   moved too because a public repository can't install a package from this
   private one, and plugin authors need it to build and test. The plugins
-  repository has its own CI, the same lint, format and spelling rules, and the
-  MIT license. Package names (`@pma/source-*`) didn't change.
+  repository has its own CI, the same lint, format and spelling rules, and
+  originally the MIT license (superseded by ADR 0016). Package names (`@pma/source-*`) didn't change.
 - **How the app gets it.** `pnpm plugins` (`scripts/plugins.ts`) checks the
   repository out into `plugins/` at the commit pinned in `plugins.json`, before
   `pnpm install`; CI does the same in every job. `plugins/` is gitignored, so
