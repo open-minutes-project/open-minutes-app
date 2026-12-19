@@ -1,0 +1,1724 @@
+{
+  "baseline": "cohere",
+  "bars": {
+    "der": "DER under 15% on the excerpts",
+    "cpwer": "cpWER within 5 points of plain WER",
+    "tcpwer": "tcpWER within 5 points of plain WER",
+    "wer": "WER no more than 1 point worse than the baseline",
+    "speakers": "Speaker count off by 2 or fewer",
+    "consistency": "Each person keeps one ID across a meeting",
+    "rtf": "Whole pipeline no more than 25% slower than the baseline",
+    "memory": "Leaves at least 4 GB free"
+  },
+  "references": [
+    "bcc-public-comment",
+    "bcc-votes",
+    "c4-jpac-discussion",
+    "policy-presentation",
+    "school-board-reports"
+  ],
+  "systems": {
+    "cohere": {
+      "system": "cohere",
+      "totals": {
+        "der": null,
+        "wer": 0.00226545842217484,
+        "cpwer": null,
+        "tcpwer": null,
+        "rtf": 0.012103911469107774,
+        "peak_footprint_bytes": 14553586960,
+        "memory_bytes": 51539607552,
+        "speakers_off_by": null,
+        "consistent": null,
+        "worker_overlap": false,
+        "excerpts_scored": 5
+      },
+      "meetings": {
+        "clackamas-bcc-2026-12-10": {
+          "wall_seconds": 46.699,
+          "audio_seconds": 3891.136,
+          "rtf": 0.012,
+          "peak_footprint_bytes": 12378118144,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false
+        },
+        "clackamas-policy-2026-12-01": {
+          "wall_seconds": 54.061,
+          "audio_seconds": 4527.566,
+          "rtf": 0.01194,
+          "peak_footprint_bytes": 13403347400,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false
+        },
+        "happy-valley-council-2026-11-17": {
+          "wall_seconds": 81.777,
+          "audio_seconds": 6951.616,
+          "rtf": 0.01176,
+          "peak_footprint_bytes": 13399824792,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false
+        },
+        "c4-metro-2026-11-18": {
+          "wall_seconds": 66.028,
+          "audio_seconds": 5315.93,
+          "rtf": 0.01242,
+          "peak_footprint_bytes": 13048355488,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false
+        },
+        "nclack-school-board-2026-11-19": {
+          "wall_seconds": 93.338,
+          "audio_seconds": 7561.067,
+          "rtf": 0.01234,
+          "peak_footprint_bytes": 14553586960,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false
+        }
+      },
+      "excerpts": [
+        {
+          "excerpt": "bcc-public-comment",
+          "seconds": 600.0,
+          "wer": {
+            "errors": 0,
+            "length": 1447,
+            "wer": 0.0
+          },
+          "meeting": "clackamas-bcc-2026-12-10"
+        },
+        {
+          "excerpt": "bcc-votes",
+          "seconds": 600.0,
+          "wer": {
+            "errors": 1,
+            "length": 1326,
+            "wer": 0.0007541478129713424
+          },
+          "meeting": "clackamas-bcc-2026-12-10"
+        },
+        {
+          "excerpt": "policy-presentation",
+          "seconds": 600.0,
+          "wer": {
+            "errors": 6,
+            "length": 1671,
+            "wer": 0.003590664272890485
+          },
+          "meeting": "clackamas-policy-2026-12-01"
+        },
+        {
+          "excerpt": "c4-jpac-discussion",
+          "seconds": 600.0,
+          "wer": {
+            "errors": 3,
+            "length": 1526,
+            "wer": 0.001965923984272608
+          },
+          "meeting": "c4-metro-2026-11-18"
+        },
+        {
+          "excerpt": "school-board-reports",
+          "seconds": 600.0,
+          "wer": {
+            "errors": 7,
+            "length": 1534,
+            "wer": 0.0045632333767926985
+          },
+          "meeting": "nclack-school-board-2026-11-19"
+        }
+      ],
+      "bars": {
+        "der": null,
+        "cpwer": null,
+        "tcpwer": null,
+        "wer": true,
+        "speakers": null,
+        "consistency": null,
+        "rtf": true,
+        "memory": true
+      }
+    },
+    "cohere+pyannote": {
+      "system": "cohere+pyannote",
+      "totals": {
+        "der": 0.08686244929824717,
+        "wer": 0.00226545842217484,
+        "cpwer": 0.042643923240938165,
+        "tcpwer": 0.05103944562899787,
+        "rtf": 0.03934904963533703,
+        "peak_footprint_bytes": 14553586960,
+        "memory_bytes": 51539607552,
+        "speakers_off_by": 2,
+        "consistent": false,
+        "worker_overlap": false,
+        "excerpts_scored": 5
+      },
+      "meetings": {
+        "clackamas-bcc-2026-12-10": {
+          "wall_seconds": 161.231,
+          "audio_seconds": 3891.136,
+          "rtf": 0.04144,
+          "peak_footprint_bytes": 12378118144,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 13,
+            "expected": 14,
+            "off_by": 1
+          },
+          "consistency": {
+            "roles": 11,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_02": [
+                "clerk",
+                "commissioner-1",
+                "commissioner-3"
+              ],
+              "SPEAKER_11": [
+                "commissioner-2",
+                "commissioner-4"
+              ]
+            },
+            "consistent": false
+          }
+        },
+        "clackamas-policy-2026-12-01": {
+          "wall_seconds": 175.585,
+          "audio_seconds": 4527.566,
+          "rtf": 0.03878,
+          "peak_footprint_bytes": 13403347400,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 11,
+            "expected": 13,
+            "off_by": 2
+          },
+          "consistency": {
+            "roles": 7,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_10": [
+                "counsel",
+                "staff-3"
+              ]
+            },
+            "consistent": false
+          }
+        },
+        "happy-valley-council-2026-11-17": {
+          "wall_seconds": 269.124,
+          "audio_seconds": 6951.616,
+          "rtf": 0.03871,
+          "peak_footprint_bytes": 13399824792,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 15,
+            "expected": 16,
+            "off_by": 1
+          }
+        },
+        "c4-metro-2026-11-18": {
+          "wall_seconds": 210.126,
+          "audio_seconds": 5315.93,
+          "rtf": 0.03953,
+          "peak_footprint_bytes": 13048355488,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 13,
+            "expected": 12,
+            "off_by": 1
+          },
+          "consistency": {
+            "roles": 5,
+            "split_roles": [],
+            "shared_ids": {},
+            "consistent": true
+          }
+        },
+        "nclack-school-board-2026-11-19": {
+          "wall_seconds": 295.439,
+          "audio_seconds": 7561.067,
+          "rtf": 0.03907,
+          "peak_footprint_bytes": 14553586960,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 20,
+            "expected": 20,
+            "off_by": 0
+          },
+          "consistency": {
+            "roles": 9,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_07": [
+                "staff-1",
+                "unknown-1"
+              ]
+            },
+            "consistent": false
+          }
+        }
+      },
+      "excerpts": [
+        {
+          "excerpt": "bcc-public-comment",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 566.3589999999998,
+            "missed": 86.38600000000008,
+            "false_alarm": 0.0,
+            "confusion": 0.1169999999999618,
+            "der": 0.15273527921336127,
+            "purity": 0.9992963983875102,
+            "coverage": 0.8474811147272633
+          },
+          "role_map": {
+            "clerk": {
+              "SPEAKER_02": 23.369999999999663,
+              "SPEAKER_07": 0.3669999999999618
+            },
+            "commenter-4": {
+              "SPEAKER_10": 175.0920000000001
+            },
+            "commenter-5": {
+              "SPEAKER_08": 94.6370000000004
+            },
+            "commenter-6": {
+              "SPEAKER_01": 189.42199999999957
+            }
+          },
+          "wer": {
+            "errors": 0,
+            "length": 1447,
+            "wer": 0.0
+          },
+          "cpwer": {
+            "errors": 4,
+            "length": 1447,
+            "cpwer": 0.0027643400138217
+          },
+          "tcpwer": {
+            "errors": 42,
+            "length": 1447,
+            "tcpwer": 0.02902557014512785
+          },
+          "meeting": "clackamas-bcc-2026-12-10"
+        },
+        {
+          "excerpt": "bcc-votes",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 469.4509999999989,
+            "missed": 33.279000000000906,
+            "false_alarm": 1.6549999999997453,
+            "confusion": 13.562999999998965,
+            "der": 0.10330577632170286,
+            "purity": 0.9190732566045549,
+            "coverage": 0.8887109986582928
+          },
+          "role_map": {
+            "clerk": {
+              "SPEAKER_02": 282.07899999999995,
+              "SPEAKER_11": 5.319999999999936,
+              "SPEAKER_03": 5.59900000000016,
+              "SPEAKER_04": 1.0170000000002801
+            },
+            "chair": {
+              "SPEAKER_03": 98.04499999999985,
+              "SPEAKER_02": 4.680999999999813,
+              "SPEAKER_11": 0.8489999999999327,
+              "SPEAKER_04": 2.4529999999999745
+            },
+            "administrator": {
+              "SPEAKER_04": 54.124000000000024,
+              "SPEAKER_11": 0.0340000000001055,
+              "SPEAKER_03": 0.8469999999997526,
+              "SPEAKER_02": 0.5950000000000273
+            },
+            "commissioner-5": {
+              "SPEAKER_03": 0.8279999999999745,
+              "SPEAKER_04": 0.0029999999999290594,
+              "SPEAKER_00": 3.769000000000233,
+              "SPEAKER_11": 0.2319999999999709,
+              "SPEAKER_02": 0.06700000000000728
+            },
+            "commissioner-2": {
+              "SPEAKER_00": 1.184999999999718,
+              "SPEAKER_11": 2.5799999999999272,
+              "SPEAKER_02": 0.3709999999998672
+            },
+            "commissioner-1": {
+              "SPEAKER_02": 1.3940000000000055,
+              "SPEAKER_03": 0.004999999999881766
+            },
+            "commissioner-4": {
+              "SPEAKER_11": 9.408999999999878,
+              "SPEAKER_00": 0.5709999999999127
+            },
+            "commissioner-3": {
+              "SPEAKER_02": 1.0010000000002037
+            }
+          },
+          "wer": {
+            "errors": 1,
+            "length": 1326,
+            "wer": 0.0007541478129713424
+          },
+          "cpwer": {
+            "errors": 179,
+            "length": 1326,
+            "cpwer": 0.13499245852187028
+          },
+          "tcpwer": {
+            "errors": 195,
+            "length": 1326,
+            "tcpwer": 0.14705882352941177
+          },
+          "meeting": "clackamas-bcc-2026-12-10"
+        },
+        {
+          "excerpt": "policy-presentation",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 531.1899999999982,
+            "missed": 15.26600000000144,
+            "false_alarm": 1.0859999999997854,
+            "confusion": 4.541999999999462,
+            "der": 0.039334324817863205,
+            "purity": 0.9755641146425007,
+            "coverage": 0.9652895268242077
+          },
+          "role_map": {
+            "chair": {
+              "SPEAKER_07": 12.674999999999727,
+              "SPEAKER_06": 0.694999999999709,
+              "SPEAKER_00": 0.31100000000014916,
+              "SPEAKER_08": 0.18899999999985084,
+              "SPEAKER_10": 0.07200000000011642
+            },
+            "administrator": {
+              "SPEAKER_06": 22.549999999999727,
+              "SPEAKER_05": 0.6300000000001091
+            },
+            "director-2": {
+              "SPEAKER_05": 279.1089999999999
+            },
+            "commissioner-3": {
+              "SPEAKER_08": 122.52099999999882,
+              "SPEAKER_03": 0.25300000000015643,
+              "SPEAKER_05": 0.8150000000005093
+            },
+            "counsel": {
+              "SPEAKER_10": 88.73399999999947,
+              "SPEAKER_08": 0.45499999999992724
+            },
+            "staff-3": {
+              "SPEAKER_07": 0.7699999999995271,
+              "SPEAKER_10": 3.354000000000269
+            },
+            "commissioner-2": {
+              "SPEAKER_02": 1.6669999999999163,
+              "SPEAKER_01": 0.2869999999998072
+            }
+          },
+          "wer": {
+            "errors": 6,
+            "length": 1671,
+            "wer": 0.003590664272890485
+          },
+          "cpwer": {
+            "errors": 63,
+            "length": 1671,
+            "cpwer": 0.03770197486535009
+          },
+          "tcpwer": {
+            "errors": 65,
+            "length": 1671,
+            "tcpwer": 0.03889886295631358
+          },
+          "meeting": "clackamas-policy-2026-12-01"
+        },
+        {
+          "excerpt": "c4-jpac-discussion",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 519.7399999999975,
+            "missed": 30.020000000001346,
+            "false_alarm": 0.6979999999998654,
+            "confusion": 5.394000000000688,
+            "der": 0.06948089429330448,
+            "purity": 0.9764199867459878,
+            "coverage": 0.9349073647667282
+          },
+          "role_map": {
+            "co-chair-1": {
+              "SPEAKER_10": 12.317000000000917,
+              "SPEAKER_12": 4.0659999999998035,
+              "SPEAKER_07": 1.5470000000000255
+            },
+            "co-chair-2": {
+              "SPEAKER_07": 242.5489999999986
+            },
+            "transit-member": {
+              "SPEAKER_04": 185.96899999999914,
+              "SPEAKER_10": 1.0370000000011714
+            },
+            "mayor-2": {
+              "SPEAKER_05": 70.89499999999862,
+              "SPEAKER_10": 0.1320000000005166
+            },
+            "metro-councilor": {
+              "SPEAKER_01": 16.100000000000364
+            }
+          },
+          "wer": {
+            "errors": 3,
+            "length": 1526,
+            "wer": 0.001965923984272608
+          },
+          "cpwer": {
+            "errors": 35,
+            "length": 1526,
+            "cpwer": 0.022935779816513763
+          },
+          "tcpwer": {
+            "errors": 40,
+            "length": 1526,
+            "tcpwer": 0.02621231979030144
+          },
+          "meeting": "c4-metro-2026-11-18"
+        },
+        {
+          "excerpt": "school-board-reports",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 468.64500000000044,
+            "missed": 20.55299999999943,
+            "false_alarm": 5.75200000000018,
+            "confusion": 3.6559999999990396,
+            "der": 0.06393112057100496,
+            "purity": 0.9461624933042615,
+            "coverage": 0.9552639472675029
+          },
+          "role_map": {
+            "chair": {
+              "SPEAKER_19": 161.82700000000136,
+              "SPEAKER_02": 0.49299999999993815,
+              "SPEAKER_18": 0.04599999999982174
+            },
+            "director-3": {
+              "SPEAKER_01": 49.17900000000009
+            },
+            "director-4": {
+              "SPEAKER_01": 0.15699999999992542,
+              "SPEAKER_15": 0.6070000000001983,
+              "SPEAKER_13": 39.69900000000007
+            },
+            "director-1": {
+              "SPEAKER_18": 24.829999999999927,
+              "SPEAKER_19": 0.0340000000001055
+            },
+            "director-5": {
+              "SPEAKER_08": 84.59699999999953
+            },
+            "director-2": {
+              "SPEAKER_15": 50.970999999999776,
+              "SPEAKER_13": 1.6520000000000437
+            },
+            "vice-chair": {
+              "SPEAKER_14": 62.65400000000045
+            },
+            "unknown-1": {
+              "SPEAKER_07": 3.638999999999669,
+              "SPEAKER_11": 1.2150000000001455
+            },
+            "staff-1": {
+              "SPEAKER_04": 0.4049999999992906,
+              "SPEAKER_07": 25.774000000000797
+            }
+          },
+          "wer": {
+            "errors": 7,
+            "length": 1534,
+            "wer": 0.0045632333767926985
+          },
+          "cpwer": {
+            "errors": 39,
+            "length": 1534,
+            "cpwer": 0.025423728813559324
+          },
+          "tcpwer": {
+            "errors": 41,
+            "length": 1534,
+            "tcpwer": 0.026727509778357236
+          },
+          "meeting": "nclack-school-board-2026-11-19"
+        }
+      ],
+      "bars": {
+        "der": true,
+        "cpwer": true,
+        "tcpwer": true,
+        "wer": true,
+        "speakers": true,
+        "consistency": false,
+        "rtf": false,
+        "memory": true
+      }
+    },
+    "cohere+pyannote-hint": {
+      "system": "cohere+pyannote-hint",
+      "totals": {
+        "der": 0.08686244929824717,
+        "wer": 0.00226545842217484,
+        "cpwer": 0.042643923240938165,
+        "tcpwer": 0.05103944562899787,
+        "rtf": 0.03910584067901675,
+        "peak_footprint_bytes": 14553586960,
+        "memory_bytes": 51539607552,
+        "speakers_off_by": 2,
+        "consistent": false,
+        "worker_overlap": false,
+        "excerpts_scored": 5
+      },
+      "meetings": {
+        "clackamas-bcc-2026-12-10": {
+          "wall_seconds": 153.628,
+          "audio_seconds": 3891.136,
+          "rtf": 0.03948,
+          "peak_footprint_bytes": 12378118144,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 13,
+            "expected": 14,
+            "off_by": 1
+          },
+          "consistency": {
+            "roles": 11,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_02": [
+                "clerk",
+                "commissioner-1",
+                "commissioner-3"
+              ],
+              "SPEAKER_11": [
+                "commissioner-2",
+                "commissioner-4"
+              ]
+            },
+            "consistent": false
+          }
+        },
+        "clackamas-policy-2026-12-01": {
+          "wall_seconds": 176.938,
+          "audio_seconds": 4527.566,
+          "rtf": 0.03908,
+          "peak_footprint_bytes": 13403347400,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 11,
+            "expected": 13,
+            "off_by": 2
+          },
+          "consistency": {
+            "roles": 7,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_10": [
+                "counsel",
+                "staff-3"
+              ]
+            },
+            "consistent": false
+          }
+        },
+        "happy-valley-council-2026-11-17": {
+          "wall_seconds": 268.362,
+          "audio_seconds": 6951.616,
+          "rtf": 0.0386,
+          "peak_footprint_bytes": 13399824792,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 15,
+            "expected": 16,
+            "off_by": 1
+          }
+        },
+        "c4-metro-2026-11-18": {
+          "wall_seconds": 210.14,
+          "audio_seconds": 5315.93,
+          "rtf": 0.03953,
+          "peak_footprint_bytes": 13048355488,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 13,
+            "expected": 12,
+            "off_by": 1
+          },
+          "consistency": {
+            "roles": 5,
+            "split_roles": [],
+            "shared_ids": {},
+            "consistent": true
+          }
+        },
+        "nclack-school-board-2026-11-19": {
+          "wall_seconds": 295.567,
+          "audio_seconds": 7561.067,
+          "rtf": 0.03909,
+          "peak_footprint_bytes": 14553586960,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 20,
+            "expected": 20,
+            "off_by": 0
+          },
+          "consistency": {
+            "roles": 9,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_07": [
+                "staff-1",
+                "unknown-1"
+              ]
+            },
+            "consistent": false
+          }
+        }
+      },
+      "excerpts": [
+        {
+          "excerpt": "bcc-public-comment",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 566.3589999999998,
+            "missed": 86.38600000000008,
+            "false_alarm": 0.0,
+            "confusion": 0.1169999999999618,
+            "der": 0.15273527921336127,
+            "purity": 0.9992963983875102,
+            "coverage": 0.8474811147272633
+          },
+          "role_map": {
+            "clerk": {
+              "SPEAKER_02": 23.369999999999663,
+              "SPEAKER_07": 0.3669999999999618
+            },
+            "commenter-4": {
+              "SPEAKER_10": 175.0920000000001
+            },
+            "commenter-5": {
+              "SPEAKER_08": 94.6370000000004
+            },
+            "commenter-6": {
+              "SPEAKER_01": 189.42199999999957
+            }
+          },
+          "wer": {
+            "errors": 0,
+            "length": 1447,
+            "wer": 0.0
+          },
+          "cpwer": {
+            "errors": 4,
+            "length": 1447,
+            "cpwer": 0.0027643400138217
+          },
+          "tcpwer": {
+            "errors": 42,
+            "length": 1447,
+            "tcpwer": 0.02902557014512785
+          },
+          "meeting": "clackamas-bcc-2026-12-10"
+        },
+        {
+          "excerpt": "bcc-votes",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 469.4509999999989,
+            "missed": 33.279000000000906,
+            "false_alarm": 1.6549999999997453,
+            "confusion": 13.562999999998965,
+            "der": 0.10330577632170286,
+            "purity": 0.9190732566045549,
+            "coverage": 0.8887109986582928
+          },
+          "role_map": {
+            "clerk": {
+              "SPEAKER_02": 282.07899999999995,
+              "SPEAKER_11": 5.319999999999936,
+              "SPEAKER_03": 5.59900000000016,
+              "SPEAKER_04": 1.0170000000002801
+            },
+            "chair": {
+              "SPEAKER_03": 98.04499999999985,
+              "SPEAKER_02": 4.680999999999813,
+              "SPEAKER_11": 0.8489999999999327,
+              "SPEAKER_04": 2.4529999999999745
+            },
+            "administrator": {
+              "SPEAKER_04": 54.124000000000024,
+              "SPEAKER_11": 0.0340000000001055,
+              "SPEAKER_03": 0.8469999999997526,
+              "SPEAKER_02": 0.5950000000000273
+            },
+            "commissioner-5": {
+              "SPEAKER_03": 0.8279999999999745,
+              "SPEAKER_04": 0.0029999999999290594,
+              "SPEAKER_00": 3.769000000000233,
+              "SPEAKER_11": 0.2319999999999709,
+              "SPEAKER_02": 0.06700000000000728
+            },
+            "commissioner-2": {
+              "SPEAKER_00": 1.184999999999718,
+              "SPEAKER_11": 2.5799999999999272,
+              "SPEAKER_02": 0.3709999999998672
+            },
+            "commissioner-1": {
+              "SPEAKER_02": 1.3940000000000055,
+              "SPEAKER_03": 0.004999999999881766
+            },
+            "commissioner-4": {
+              "SPEAKER_11": 9.408999999999878,
+              "SPEAKER_00": 0.5709999999999127
+            },
+            "commissioner-3": {
+              "SPEAKER_02": 1.0010000000002037
+            }
+          },
+          "wer": {
+            "errors": 1,
+            "length": 1326,
+            "wer": 0.0007541478129713424
+          },
+          "cpwer": {
+            "errors": 179,
+            "length": 1326,
+            "cpwer": 0.13499245852187028
+          },
+          "tcpwer": {
+            "errors": 195,
+            "length": 1326,
+            "tcpwer": 0.14705882352941177
+          },
+          "meeting": "clackamas-bcc-2026-12-10"
+        },
+        {
+          "excerpt": "policy-presentation",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 531.1899999999982,
+            "missed": 15.26600000000144,
+            "false_alarm": 1.0859999999997854,
+            "confusion": 4.541999999999462,
+            "der": 0.039334324817863205,
+            "purity": 0.9755641146425007,
+            "coverage": 0.9652895268242077
+          },
+          "role_map": {
+            "chair": {
+              "SPEAKER_07": 12.674999999999727,
+              "SPEAKER_06": 0.694999999999709,
+              "SPEAKER_00": 0.31100000000014916,
+              "SPEAKER_08": 0.18899999999985084,
+              "SPEAKER_10": 0.07200000000011642
+            },
+            "administrator": {
+              "SPEAKER_06": 22.549999999999727,
+              "SPEAKER_05": 0.6300000000001091
+            },
+            "director-2": {
+              "SPEAKER_05": 279.1089999999999
+            },
+            "commissioner-3": {
+              "SPEAKER_08": 122.52099999999882,
+              "SPEAKER_03": 0.25300000000015643,
+              "SPEAKER_05": 0.8150000000005093
+            },
+            "counsel": {
+              "SPEAKER_10": 88.73399999999947,
+              "SPEAKER_08": 0.45499999999992724
+            },
+            "staff-3": {
+              "SPEAKER_07": 0.7699999999995271,
+              "SPEAKER_10": 3.354000000000269
+            },
+            "commissioner-2": {
+              "SPEAKER_02": 1.6669999999999163,
+              "SPEAKER_01": 0.2869999999998072
+            }
+          },
+          "wer": {
+            "errors": 6,
+            "length": 1671,
+            "wer": 0.003590664272890485
+          },
+          "cpwer": {
+            "errors": 63,
+            "length": 1671,
+            "cpwer": 0.03770197486535009
+          },
+          "tcpwer": {
+            "errors": 65,
+            "length": 1671,
+            "tcpwer": 0.03889886295631358
+          },
+          "meeting": "clackamas-policy-2026-12-01"
+        },
+        {
+          "excerpt": "c4-jpac-discussion",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 519.7399999999975,
+            "missed": 30.020000000001346,
+            "false_alarm": 0.6979999999998654,
+            "confusion": 5.394000000000688,
+            "der": 0.06948089429330448,
+            "purity": 0.9764199867459878,
+            "coverage": 0.9349073647667282
+          },
+          "role_map": {
+            "co-chair-1": {
+              "SPEAKER_10": 12.317000000000917,
+              "SPEAKER_12": 4.0659999999998035,
+              "SPEAKER_07": 1.5470000000000255
+            },
+            "co-chair-2": {
+              "SPEAKER_07": 242.5489999999986
+            },
+            "transit-member": {
+              "SPEAKER_04": 185.96899999999914,
+              "SPEAKER_10": 1.0370000000011714
+            },
+            "mayor-2": {
+              "SPEAKER_05": 70.89499999999862,
+              "SPEAKER_10": 0.1320000000005166
+            },
+            "metro-councilor": {
+              "SPEAKER_01": 16.100000000000364
+            }
+          },
+          "wer": {
+            "errors": 3,
+            "length": 1526,
+            "wer": 0.001965923984272608
+          },
+          "cpwer": {
+            "errors": 35,
+            "length": 1526,
+            "cpwer": 0.022935779816513763
+          },
+          "tcpwer": {
+            "errors": 40,
+            "length": 1526,
+            "tcpwer": 0.02621231979030144
+          },
+          "meeting": "c4-metro-2026-11-18"
+        },
+        {
+          "excerpt": "school-board-reports",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 468.64500000000044,
+            "missed": 20.55299999999943,
+            "false_alarm": 5.75200000000018,
+            "confusion": 3.6559999999990396,
+            "der": 0.06393112057100496,
+            "purity": 0.9461624933042615,
+            "coverage": 0.9552639472675029
+          },
+          "role_map": {
+            "chair": {
+              "SPEAKER_19": 161.82700000000136,
+              "SPEAKER_02": 0.49299999999993815,
+              "SPEAKER_18": 0.04599999999982174
+            },
+            "director-3": {
+              "SPEAKER_01": 49.17900000000009
+            },
+            "director-4": {
+              "SPEAKER_01": 0.15699999999992542,
+              "SPEAKER_15": 0.6070000000001983,
+              "SPEAKER_13": 39.69900000000007
+            },
+            "director-1": {
+              "SPEAKER_18": 24.829999999999927,
+              "SPEAKER_19": 0.0340000000001055
+            },
+            "director-5": {
+              "SPEAKER_08": 84.59699999999953
+            },
+            "director-2": {
+              "SPEAKER_15": 50.970999999999776,
+              "SPEAKER_13": 1.6520000000000437
+            },
+            "vice-chair": {
+              "SPEAKER_14": 62.65400000000045
+            },
+            "unknown-1": {
+              "SPEAKER_07": 3.638999999999669,
+              "SPEAKER_11": 1.2150000000001455
+            },
+            "staff-1": {
+              "SPEAKER_04": 0.4049999999992906,
+              "SPEAKER_07": 25.774000000000797
+            }
+          },
+          "wer": {
+            "errors": 7,
+            "length": 1534,
+            "wer": 0.0045632333767926985
+          },
+          "cpwer": {
+            "errors": 39,
+            "length": 1534,
+            "cpwer": 0.025423728813559324
+          },
+          "tcpwer": {
+            "errors": 41,
+            "length": 1534,
+            "tcpwer": 0.026727509778357236
+          },
+          "meeting": "nclack-school-board-2026-11-19"
+        }
+      ],
+      "bars": {
+        "der": true,
+        "cpwer": true,
+        "tcpwer": true,
+        "wer": true,
+        "speakers": true,
+        "consistency": false,
+        "rtf": false,
+        "memory": true
+      }
+    },
+    "pyannote": {
+      "system": "pyannote",
+      "totals": {
+        "der": 0.08686244929824717,
+        "wer": null,
+        "cpwer": null,
+        "tcpwer": null,
+        "rtf": 0.02724513816622925,
+        "peak_footprint_bytes": 6245338376,
+        "memory_bytes": 51539607552,
+        "speakers_off_by": 2,
+        "consistent": false,
+        "worker_overlap": false,
+        "excerpts_scored": 5
+      },
+      "meetings": {
+        "clackamas-bcc-2026-12-10": {
+          "wall_seconds": 114.532,
+          "audio_seconds": 3891.136,
+          "rtf": 0.02943,
+          "peak_footprint_bytes": 5026613552,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 13,
+            "expected": 14,
+            "off_by": 1
+          },
+          "consistency": {
+            "roles": 11,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_02": [
+                "clerk",
+                "commissioner-1",
+                "commissioner-3"
+              ],
+              "SPEAKER_11": [
+                "commissioner-2",
+                "commissioner-4"
+              ]
+            },
+            "consistent": false
+          }
+        },
+        "clackamas-policy-2026-12-01": {
+          "wall_seconds": 121.524,
+          "audio_seconds": 4527.566,
+          "rtf": 0.02684,
+          "peak_footprint_bytes": 5166942608,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 11,
+            "expected": 13,
+            "off_by": 2
+          },
+          "consistency": {
+            "roles": 7,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_10": [
+                "counsel",
+                "staff-3"
+              ]
+            },
+            "consistent": false
+          }
+        },
+        "happy-valley-council-2026-11-17": {
+          "wall_seconds": 187.347,
+          "audio_seconds": 6951.616,
+          "rtf": 0.02695,
+          "peak_footprint_bytes": 5842013160,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 15,
+            "expected": 16,
+            "off_by": 1
+          }
+        },
+        "c4-metro-2026-11-18": {
+          "wall_seconds": 144.098,
+          "audio_seconds": 5315.93,
+          "rtf": 0.02711,
+          "peak_footprint_bytes": 5196630560,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 13,
+            "expected": 12,
+            "off_by": 1
+          },
+          "consistency": {
+            "roles": 5,
+            "split_roles": [],
+            "shared_ids": {},
+            "consistent": true
+          }
+        },
+        "nclack-school-board-2026-11-19": {
+          "wall_seconds": 202.101,
+          "audio_seconds": 7561.067,
+          "rtf": 0.02673,
+          "peak_footprint_bytes": 6245338376,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 20,
+            "expected": 20,
+            "off_by": 0
+          },
+          "consistency": {
+            "roles": 9,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_07": [
+                "staff-1",
+                "unknown-1"
+              ]
+            },
+            "consistent": false
+          }
+        }
+      },
+      "excerpts": [
+        {
+          "excerpt": "bcc-public-comment",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 566.3589999999998,
+            "missed": 86.38600000000008,
+            "false_alarm": 0.0,
+            "confusion": 0.1169999999999618,
+            "der": 0.15273527921336127,
+            "purity": 0.9992963983875102,
+            "coverage": 0.8474811147272633
+          },
+          "role_map": {
+            "clerk": {
+              "SPEAKER_02": 23.369999999999663,
+              "SPEAKER_07": 0.3669999999999618
+            },
+            "commenter-4": {
+              "SPEAKER_10": 175.0920000000001
+            },
+            "commenter-5": {
+              "SPEAKER_08": 94.6370000000004
+            },
+            "commenter-6": {
+              "SPEAKER_01": 189.42199999999957
+            }
+          },
+          "meeting": "clackamas-bcc-2026-12-10"
+        },
+        {
+          "excerpt": "bcc-votes",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 469.4509999999989,
+            "missed": 33.279000000000906,
+            "false_alarm": 1.6549999999997453,
+            "confusion": 13.562999999998965,
+            "der": 0.10330577632170286,
+            "purity": 0.9190732566045549,
+            "coverage": 0.8887109986582928
+          },
+          "role_map": {
+            "clerk": {
+              "SPEAKER_02": 282.07899999999995,
+              "SPEAKER_11": 5.319999999999936,
+              "SPEAKER_03": 5.59900000000016,
+              "SPEAKER_04": 1.0170000000002801
+            },
+            "chair": {
+              "SPEAKER_03": 98.04499999999985,
+              "SPEAKER_02": 4.680999999999813,
+              "SPEAKER_11": 0.8489999999999327,
+              "SPEAKER_04": 2.4529999999999745
+            },
+            "administrator": {
+              "SPEAKER_04": 54.124000000000024,
+              "SPEAKER_11": 0.0340000000001055,
+              "SPEAKER_03": 0.8469999999997526,
+              "SPEAKER_02": 0.5950000000000273
+            },
+            "commissioner-5": {
+              "SPEAKER_03": 0.8279999999999745,
+              "SPEAKER_04": 0.0029999999999290594,
+              "SPEAKER_00": 3.769000000000233,
+              "SPEAKER_11": 0.2319999999999709,
+              "SPEAKER_02": 0.06700000000000728
+            },
+            "commissioner-2": {
+              "SPEAKER_00": 1.184999999999718,
+              "SPEAKER_11": 2.5799999999999272,
+              "SPEAKER_02": 0.3709999999998672
+            },
+            "commissioner-1": {
+              "SPEAKER_02": 1.3940000000000055,
+              "SPEAKER_03": 0.004999999999881766
+            },
+            "commissioner-4": {
+              "SPEAKER_11": 9.408999999999878,
+              "SPEAKER_00": 0.5709999999999127
+            },
+            "commissioner-3": {
+              "SPEAKER_02": 1.0010000000002037
+            }
+          },
+          "meeting": "clackamas-bcc-2026-12-10"
+        },
+        {
+          "excerpt": "policy-presentation",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 531.1899999999982,
+            "missed": 15.26600000000144,
+            "false_alarm": 1.0859999999997854,
+            "confusion": 4.541999999999462,
+            "der": 0.039334324817863205,
+            "purity": 0.9755641146425007,
+            "coverage": 0.9652895268242077
+          },
+          "role_map": {
+            "chair": {
+              "SPEAKER_07": 12.674999999999727,
+              "SPEAKER_06": 0.694999999999709,
+              "SPEAKER_00": 0.31100000000014916,
+              "SPEAKER_08": 0.18899999999985084,
+              "SPEAKER_10": 0.07200000000011642
+            },
+            "administrator": {
+              "SPEAKER_06": 22.549999999999727,
+              "SPEAKER_05": 0.6300000000001091
+            },
+            "director-2": {
+              "SPEAKER_05": 279.1089999999999
+            },
+            "commissioner-3": {
+              "SPEAKER_08": 122.52099999999882,
+              "SPEAKER_03": 0.25300000000015643,
+              "SPEAKER_05": 0.8150000000005093
+            },
+            "counsel": {
+              "SPEAKER_10": 88.73399999999947,
+              "SPEAKER_08": 0.45499999999992724
+            },
+            "staff-3": {
+              "SPEAKER_07": 0.7699999999995271,
+              "SPEAKER_10": 3.354000000000269
+            },
+            "commissioner-2": {
+              "SPEAKER_02": 1.6669999999999163,
+              "SPEAKER_01": 0.2869999999998072
+            }
+          },
+          "meeting": "clackamas-policy-2026-12-01"
+        },
+        {
+          "excerpt": "c4-jpac-discussion",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 519.7399999999975,
+            "missed": 30.020000000001346,
+            "false_alarm": 0.6979999999998654,
+            "confusion": 5.394000000000688,
+            "der": 0.06948089429330448,
+            "purity": 0.9764199867459878,
+            "coverage": 0.9349073647667282
+          },
+          "role_map": {
+            "co-chair-1": {
+              "SPEAKER_10": 12.317000000000917,
+              "SPEAKER_12": 4.0659999999998035,
+              "SPEAKER_07": 1.5470000000000255
+            },
+            "co-chair-2": {
+              "SPEAKER_07": 242.5489999999986
+            },
+            "transit-member": {
+              "SPEAKER_04": 185.96899999999914,
+              "SPEAKER_10": 1.0370000000011714
+            },
+            "mayor-2": {
+              "SPEAKER_05": 70.89499999999862,
+              "SPEAKER_10": 0.1320000000005166
+            },
+            "metro-councilor": {
+              "SPEAKER_01": 16.100000000000364
+            }
+          },
+          "meeting": "c4-metro-2026-11-18"
+        },
+        {
+          "excerpt": "school-board-reports",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 468.64500000000044,
+            "missed": 20.55299999999943,
+            "false_alarm": 5.75200000000018,
+            "confusion": 3.6559999999990396,
+            "der": 0.06393112057100496,
+            "purity": 0.9461624933042615,
+            "coverage": 0.9552639472675029
+          },
+          "role_map": {
+            "chair": {
+              "SPEAKER_19": 161.82700000000136,
+              "SPEAKER_02": 0.49299999999993815,
+              "SPEAKER_18": 0.04599999999982174
+            },
+            "director-3": {
+              "SPEAKER_01": 49.17900000000009
+            },
+            "director-4": {
+              "SPEAKER_01": 0.15699999999992542,
+              "SPEAKER_15": 0.6070000000001983,
+              "SPEAKER_13": 39.69900000000007
+            },
+            "director-1": {
+              "SPEAKER_18": 24.829999999999927,
+              "SPEAKER_19": 0.0340000000001055
+            },
+            "director-5": {
+              "SPEAKER_08": 84.59699999999953
+            },
+            "director-2": {
+              "SPEAKER_15": 50.970999999999776,
+              "SPEAKER_13": 1.6520000000000437
+            },
+            "vice-chair": {
+              "SPEAKER_14": 62.65400000000045
+            },
+            "unknown-1": {
+              "SPEAKER_07": 3.638999999999669,
+              "SPEAKER_11": 1.2150000000001455
+            },
+            "staff-1": {
+              "SPEAKER_04": 0.4049999999992906,
+              "SPEAKER_07": 25.774000000000797
+            }
+          },
+          "meeting": "nclack-school-board-2026-11-19"
+        }
+      ],
+      "bars": {
+        "der": true,
+        "cpwer": null,
+        "tcpwer": null,
+        "wer": null,
+        "speakers": true,
+        "consistency": false,
+        "rtf": false,
+        "memory": true
+      }
+    },
+    "pyannote-hint": {
+      "system": "pyannote-hint",
+      "totals": {
+        "der": 0.08686244929824717,
+        "wer": null,
+        "cpwer": null,
+        "tcpwer": null,
+        "rtf": 0.027001929209908977,
+        "peak_footprint_bytes": 6235639072,
+        "memory_bytes": 51539607552,
+        "speakers_off_by": 2,
+        "consistent": false,
+        "worker_overlap": false,
+        "excerpts_scored": 5
+      },
+      "meetings": {
+        "clackamas-bcc-2026-12-10": {
+          "wall_seconds": 106.929,
+          "audio_seconds": 3891.136,
+          "rtf": 0.02748,
+          "peak_footprint_bytes": 5050190176,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 13,
+            "expected": 14,
+            "off_by": 1
+          },
+          "consistency": {
+            "roles": 11,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_02": [
+                "clerk",
+                "commissioner-1",
+                "commissioner-3"
+              ],
+              "SPEAKER_11": [
+                "commissioner-2",
+                "commissioner-4"
+              ]
+            },
+            "consistent": false
+          }
+        },
+        "clackamas-policy-2026-12-01": {
+          "wall_seconds": 122.877,
+          "audio_seconds": 4527.566,
+          "rtf": 0.02714,
+          "peak_footprint_bytes": 5175413160,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 11,
+            "expected": 13,
+            "off_by": 2
+          },
+          "consistency": {
+            "roles": 7,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_10": [
+                "counsel",
+                "staff-3"
+              ]
+            },
+            "consistent": false
+          }
+        },
+        "happy-valley-council-2026-11-17": {
+          "wall_seconds": 186.585,
+          "audio_seconds": 6951.616,
+          "rtf": 0.02684,
+          "peak_footprint_bytes": 5782506424,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 15,
+            "expected": 16,
+            "off_by": 1
+          }
+        },
+        "c4-metro-2026-11-18": {
+          "wall_seconds": 144.112,
+          "audio_seconds": 5315.93,
+          "rtf": 0.02711,
+          "peak_footprint_bytes": 5189421576,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 13,
+            "expected": 12,
+            "off_by": 1
+          },
+          "consistency": {
+            "roles": 5,
+            "split_roles": [],
+            "shared_ids": {},
+            "consistent": true
+          }
+        },
+        "nclack-school-board-2026-11-19": {
+          "wall_seconds": 202.229,
+          "audio_seconds": 7561.067,
+          "rtf": 0.02675,
+          "peak_footprint_bytes": 6235639072,
+          "memory_bytes": 51539607552,
+          "worker_overlap": false,
+          "speakers": {
+            "found": 20,
+            "expected": 20,
+            "off_by": 0
+          },
+          "consistency": {
+            "roles": 9,
+            "split_roles": [],
+            "shared_ids": {
+              "SPEAKER_07": [
+                "staff-1",
+                "unknown-1"
+              ]
+            },
+            "consistent": false
+          }
+        }
+      },
+      "excerpts": [
+        {
+          "excerpt": "bcc-public-comment",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 566.3589999999998,
+            "missed": 86.38600000000008,
+            "false_alarm": 0.0,
+            "confusion": 0.1169999999999618,
+            "der": 0.15273527921336127,
+            "purity": 0.9992963983875102,
+            "coverage": 0.8474811147272633
+          },
+          "role_map": {
+            "clerk": {
+              "SPEAKER_02": 23.369999999999663,
+              "SPEAKER_07": 0.3669999999999618
+            },
+            "commenter-4": {
+              "SPEAKER_10": 175.0920000000001
+            },
+            "commenter-5": {
+              "SPEAKER_08": 94.6370000000004
+            },
+            "commenter-6": {
+              "SPEAKER_01": 189.42199999999957
+            }
+          },
+          "meeting": "clackamas-bcc-2026-12-10"
+        },
+        {
+          "excerpt": "bcc-votes",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 469.4509999999989,
+            "missed": 33.279000000000906,
+            "false_alarm": 1.6549999999997453,
+            "confusion": 13.562999999998965,
+            "der": 0.10330577632170286,
+            "purity": 0.9190732566045549,
+            "coverage": 0.8887109986582928
+          },
+          "role_map": {
+            "clerk": {
+              "SPEAKER_02": 282.07899999999995,
+              "SPEAKER_11": 5.319999999999936,
+              "SPEAKER_03": 5.59900000000016,
+              "SPEAKER_04": 1.0170000000002801
+            },
+            "chair": {
+              "SPEAKER_03": 98.04499999999985,
+              "SPEAKER_02": 4.680999999999813,
+              "SPEAKER_11": 0.8489999999999327,
+              "SPEAKER_04": 2.4529999999999745
+            },
+            "administrator": {
+              "SPEAKER_04": 54.124000000000024,
+              "SPEAKER_11": 0.0340000000001055,
+              "SPEAKER_03": 0.8469999999997526,
+              "SPEAKER_02": 0.5950000000000273
+            },
+            "commissioner-5": {
+              "SPEAKER_03": 0.8279999999999745,
+              "SPEAKER_04": 0.0029999999999290594,
+              "SPEAKER_00": 3.769000000000233,
+              "SPEAKER_11": 0.2319999999999709,
+              "SPEAKER_02": 0.06700000000000728
+            },
+            "commissioner-2": {
+              "SPEAKER_00": 1.184999999999718,
+              "SPEAKER_11": 2.5799999999999272,
+              "SPEAKER_02": 0.3709999999998672
+            },
+            "commissioner-1": {
+              "SPEAKER_02": 1.3940000000000055,
+              "SPEAKER_03": 0.004999999999881766
+            },
+            "commissioner-4": {
+              "SPEAKER_11": 9.408999999999878,
+              "SPEAKER_00": 0.5709999999999127
+            },
+            "commissioner-3": {
+              "SPEAKER_02": 1.0010000000002037
+            }
+          },
+          "meeting": "clackamas-bcc-2026-12-10"
+        },
+        {
+          "excerpt": "policy-presentation",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 531.1899999999982,
+            "missed": 15.26600000000144,
+            "false_alarm": 1.0859999999997854,
+            "confusion": 4.541999999999462,
+            "der": 0.039334324817863205,
+            "purity": 0.9755641146425007,
+            "coverage": 0.9652895268242077
+          },
+          "role_map": {
+            "chair": {
+              "SPEAKER_07": 12.674999999999727,
+              "SPEAKER_06": 0.694999999999709,
+              "SPEAKER_00": 0.31100000000014916,
+              "SPEAKER_08": 0.18899999999985084,
+              "SPEAKER_10": 0.07200000000011642
+            },
+            "administrator": {
+              "SPEAKER_06": 22.549999999999727,
+              "SPEAKER_05": 0.6300000000001091
+            },
+            "director-2": {
+              "SPEAKER_05": 279.1089999999999
+            },
+            "commissioner-3": {
+              "SPEAKER_08": 122.52099999999882,
+              "SPEAKER_03": 0.25300000000015643,
+              "SPEAKER_05": 0.8150000000005093
+            },
+            "counsel": {
+              "SPEAKER_10": 88.73399999999947,
+              "SPEAKER_08": 0.45499999999992724
+            },
+            "staff-3": {
+              "SPEAKER_07": 0.7699999999995271,
+              "SPEAKER_10": 3.354000000000269
+            },
+            "commissioner-2": {
+              "SPEAKER_02": 1.6669999999999163,
+              "SPEAKER_01": 0.2869999999998072
+            }
+          },
+          "meeting": "clackamas-policy-2026-12-01"
+        },
+        {
+          "excerpt": "c4-jpac-discussion",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 519.7399999999975,
+            "missed": 30.020000000001346,
+            "false_alarm": 0.6979999999998654,
+            "confusion": 5.394000000000688,
+            "der": 0.06948089429330448,
+            "purity": 0.9764199867459878,
+            "coverage": 0.9349073647667282
+          },
+          "role_map": {
+            "co-chair-1": {
+              "SPEAKER_10": 12.317000000000917,
+              "SPEAKER_12": 4.0659999999998035,
+              "SPEAKER_07": 1.5470000000000255
+            },
+            "co-chair-2": {
+              "SPEAKER_07": 242.5489999999986
+            },
+            "transit-member": {
+              "SPEAKER_04": 185.96899999999914,
+              "SPEAKER_10": 1.0370000000011714
+            },
+            "mayor-2": {
+              "SPEAKER_05": 70.89499999999862,
+              "SPEAKER_10": 0.1320000000005166
+            },
+            "metro-councilor": {
+              "SPEAKER_01": 16.100000000000364
+            }
+          },
+          "meeting": "c4-metro-2026-11-18"
+        },
+        {
+          "excerpt": "school-board-reports",
+          "seconds": 600.0,
+          "diarization": {
+            "total": 468.64500000000044,
+            "missed": 20.55299999999943,
+            "false_alarm": 5.75200000000018,
+            "confusion": 3.6559999999990396,
+            "der": 0.06393112057100496,
+            "purity": 0.9461624933042615,
+            "coverage": 0.9552639472675029
+          },
+          "role_map": {
+            "chair": {
+              "SPEAKER_19": 161.82700000000136,
+              "SPEAKER_02": 0.49299999999993815,
+              "SPEAKER_18": 0.04599999999982174
+            },
+            "director-3": {
+              "SPEAKER_01": 49.17900000000009
+            },
+            "director-4": {
+              "SPEAKER_01": 0.15699999999992542,
+              "SPEAKER_15": 0.6070000000001983,
+              "SPEAKER_13": 39.69900000000007
+            },
+            "director-1": {
+              "SPEAKER_18": 24.829999999999927,
+              "SPEAKER_19": 0.0340000000001055
+            },
+            "director-5": {
+              "SPEAKER_08": 84.59699999999953
+            },
+            "director-2": {
+              "SPEAKER_15": 50.970999999999776,
+              "SPEAKER_13": 1.6520000000000437
+            },
+            "vice-chair": {
+              "SPEAKER_14": 62.65400000000045
+            },
+            "unknown-1": {
+              "SPEAKER_07": 3.638999999999669,
+              "SPEAKER_11": 1.2150000000001455
+            },
+            "staff-1": {
+              "SPEAKER_04": 0.4049999999992906,
+              "SPEAKER_07": 25.774000000000797
+            }
+          },
+          "meeting": "nclack-school-board-2026-11-19"
+        }
+      ],
+      "bars": {
+        "der": true,
+        "cpwer": null,
+        "tcpwer": null,
+        "wer": null,
+        "speakers": true,
+        "consistency": false,
+        "rtf": false,
+        "memory": true
+      }
+    }
+  }
+}
