@@ -1,7 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { Kysely } from "kysely";
-import { D1Dialect } from "kysely-d1";
 
+import { d1Dialect } from "./d1-dialect.ts";
 import type { Database } from "./schema.ts";
 
 export type * from "./schema.ts";
@@ -91,12 +91,14 @@ export * from "./video-backfill.ts";
 export type Db = Kysely<Database>;
 
 /**
- * Wraps a D1 binding in a typed Kysely instance.
+ * Wraps a D1 binding in a typed Kysely instance. Reads it runs in the same
+ * turn, such as under one `Promise.all`, go to D1 as one batch
+ * (`d1-dialect.ts`), so make one per request and share it.
  * @param database A D1 binding, such as `env.DB`.
  * @returns A Kysely instance typed with this package's schema.
  */
 export function createDb(database: D1Database): Db {
-  return new Kysely<Database>({ dialect: new D1Dialect({ database }) });
+  return new Kysely<Database>({ dialect: d1Dialect(database) });
 }
 
 /**
