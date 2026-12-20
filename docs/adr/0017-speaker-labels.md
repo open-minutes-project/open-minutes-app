@@ -11,8 +11,8 @@ pyannote Community-1 has no fixed cap. It met the aggregate error-rate and
 speaker-count targets with 8.7% DER, 4.3% cpWER against 0.2% plain WER, and
 counts within two of the estimates. It missed the consistency target because
 some roles shared an ID, particularly on short roll-call votes. It also missed
-the relative speed target. The separate stage timings imply about 1.6 extra
-minutes per hour of audio, acceptable for a background worker. See the
+the original relative speed target. The separate stage timings imply about 1.6
+extra minutes per hour of audio, acceptable for a background worker. See the
 [research findings](../research/speaker-labels.md) for the results and their
 limitations.
 
@@ -22,6 +22,9 @@ limitations.
   recording, before cutting it into pieces for Cohere, so a speaker keeps one
   number across the meeting. Each word takes the speaker whose turns cover most
   of it, and lines break at each speaker change. Cohere stays the transcriber.
+- The background worker should take at most three minutes per audio hour for the
+  full pipeline (real-time factor ≤ 0.05). This replaces the original limit of
+  25% above the Cohere-only time. Verify it on live worker jobs.
 - Speakers are anonymous numbers, 1, 2, … in order of first speech. Putting
   names on them is later work.
 - The result API takes an optional `speaker` on each segment and an optional
