@@ -22,8 +22,8 @@ does not rerun the models.
   labeled excerpts. Short turns, particularly roll-call votes and motions, may
   be attributed to the wrong voice. Check votes against the minutes.
 - Adding pyannote raises estimated processing time from 44 to 142 seconds per
-  audio hour, or 3.25 times the Cohere-only time. We propose a three-minute
-  budget per audio hour for the background worker.
+  audio hour, or 3.25 times the Cohere-only time. The approved target for the
+  full pipeline is at most three minutes per audio hour (RTF ≤ 0.05).
 - Nemotron's hard cap of eight speakers disqualifies it for every whole
   recording in this test. No separate small-body path is justified by these
   data. MOSS and VibeVoice were not run.
@@ -217,13 +217,14 @@ can separate the shortest turns.
 
 The original 25% allowance gives a diarizer just 10.9 seconds per audio hour on
 top of Cohere's 43.6 seconds. For a background queue, the time to process an
-hour of new recordings matters more than the ratio to a fast baseline. We
-propose **RTF ≤ 0.05**, or three minutes per audio hour. All five estimated
-times fit, even the slowest per audio hour (Clackamas BCC, RTF 0.0414 or 149
-seconds). That leaves about 31 seconds per audio hour for overhead on that
-recording. The target still needs approval and verification on real worker jobs.
-Check free memory on the smallest supported Mac and revisit throughput if a
-backlog develops.
+hour of new recordings matters more than the ratio to a fast baseline. The
+approved target of **RTF ≤ 0.05** replaces the 25% allowance. It gives the full
+pipeline up to three minutes per audio hour. All five estimated times fit, even
+the slowest per audio hour (Clackamas BCC, RTF 0.0414 or 149 seconds). That
+leaves about 31 seconds per audio hour for overhead on that recording. Verify
+the full pipeline on real worker jobs before claiming it meets the target. Check
+free memory on the smallest supported Mac and revisit throughput if a backlog
+develops.
 
 ## Reproduction and remaining checks
 
