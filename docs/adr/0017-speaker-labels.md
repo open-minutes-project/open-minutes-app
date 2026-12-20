@@ -7,13 +7,14 @@ commissioner from staff or a public commenter. The trials in #147
 (`tools/diarization-eval/results/report.md`) compared Nemotron 3 Diarization and
 pyannote Community-1 against hand-labeled excerpts of our own meetings. Nemotron
 caps a recording at 8 speakers, and Clackamas County meetings pass that.
-pyannote Community-1 has no fixed cap and met the aggregate error-rate and
-speaker-count bars: 8.7% DER, cpWER 4.3% against 0.2% plain WER, and counts off by
-2 or fewer. It missed the consistency bar because some roles share an ID,
-particularly on short roll-call votes. It also missed the relative speed bar
-(about 1.6 extra minutes per hour of audio), which is acceptable for a
-background worker. See the [research findings](../research/speaker-labels.md)
-for the results and their limitations.
+pyannote Community-1 has no fixed cap. It met the aggregate error-rate and
+speaker-count targets with 8.7% DER, 4.3% cpWER against 0.2% plain WER, and
+counts within two of the estimates. It missed the consistency target because
+some roles shared an ID, particularly on short roll-call votes. It also missed
+the relative speed target. The separate stage timings imply about 1.6 extra
+minutes per hour of audio, acceptable for a background worker. See the
+[research findings](../research/speaker-labels.md) for the results and their
+limitations.
 
 ## Decision
 
