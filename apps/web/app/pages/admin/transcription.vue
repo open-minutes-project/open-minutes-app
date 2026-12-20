@@ -169,7 +169,7 @@ async function revoke(workerId: string): Promise<void> {
     or <code>uninstall</code> in place of <code>setup</code> to check, follow,
     or remove the worker. See the
     <a
-      href="https://github.com/htunnicliff/public-meetings-app/tree/main/tools/transcribe-worker#readme"
+      href="https://github.com/open-minutes-project/open-minutes-app/tree/main/tools/transcribe-worker#readme"
       >worker guide</a
     >
     for options and operating details.

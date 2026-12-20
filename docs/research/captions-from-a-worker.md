@@ -4,8 +4,8 @@
 
 Spike for issue #35. Checked 2026-12-12. The throwaway prototype was a route in
 the web app
-([PR #64](https://github.com/htunnicliff/public-meetings-app/pull/64), commit
-`128e129`), run from the production Worker and then removed.
+([PR #64](https://github.com/open-minutes-project/open-minutes-app/pull/64),
+commit `128e129`), run from the production Worker and then removed.
 
 ## Recommendation
 
