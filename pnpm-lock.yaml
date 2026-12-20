@@ -32,6 +32,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@iconify-icons/lucide':
+        specifier: ^2.0.42
+        version: 2.0.42
+      '@iconify/vue':
+        specifier: ^5.0.6
+        version: 5.0.6(vue@3.5.47(typescript@6.0.3))
       '@pma/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -1080,6 +1086,17 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@iconify-icons/lucide@2.0.42':
+    resolution: {integrity: sha512-Dtt32dV13LZT+cc7cjN/KkW3iugzbLt3vZa1EksHDktvm1+N/BH5wSWPFBqA+iska0pu0Ptrcudv7pxfAarMdg==}
+
+  '@iconify/types@2.0.0':
+    resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
+
+  '@iconify/vue@5.0.6':
+    resolution: {integrity: sha512-Ed63Difh5rXCDC1XysRb2vP0f+sg4zG9tcQL5FJEvQZF9dVCBaq8NH13T6CUPrh0vXGxzajiuH5kU9tZfTZI3w==}
+    peerDependencies:
+      vue: '>=3.0.0'
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -5226,6 +5243,17 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@iconify-icons/lucide@2.0.42':
+    dependencies:
+      '@iconify/types': 2.0.0
+
+  '@iconify/types@2.0.0': {}
+
+  '@iconify/vue@5.0.6(vue@3.5.47(typescript@6.0.3))':
+    dependencies:
+      '@iconify/types': 2.0.0
+      vue: 3.5.47(typescript@6.0.3)
 
   '@img/colour@1.1.0': {}
 

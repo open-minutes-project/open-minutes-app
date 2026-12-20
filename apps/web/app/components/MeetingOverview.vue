@@ -8,7 +8,6 @@ import type { TranscriptStatus } from "./TranscriptStatusTag.vue";
 export type OverviewArtifact = StatedArtifact & {
   versions: (LinkedVersion & {
     stage: string | null;
-    mediaType: string | null;
   })[];
 };
 
@@ -28,7 +27,7 @@ interface Row {
   /** A section of this page. */
   section?: { href: string; label: string };
   /** A document at its publisher. */
-  document?: { links: DocumentLinks; label: string; format?: string };
+  document?: { links: DocumentLinks; label: string };
 }
 
 /**
@@ -44,7 +43,6 @@ function documentRow(id: string, label: string): Row["document"] {
   return {
     links: documentLinks(a.type, current),
     label,
-    format: formatName(current.mediaType),
   };
 }
 
@@ -114,7 +112,6 @@ const rows = computed<Row[]>(() => {
             <br /><DocumentLinks
               :links="row.document.links"
               :label="row.document.label"
-              :format="row.document.format"
             />
           </template>
         </dd>

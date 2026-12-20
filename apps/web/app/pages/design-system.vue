@@ -161,13 +161,13 @@ const rows: {
   </p>
 
   <h2>Links to external documents</h2>
-  <ul>
+  <ul class="record-list" role="list">
     <li>
       <DocumentLinks
         label="Agenda"
-        format="PDF"
         :links="
           documentLinks('agenda', {
+            mediaType: 'application/pdf',
             sourceUrl: 'https://www.clackamas.us/meetings/bcc/business',
             link: {
               status: 'ok',
@@ -182,9 +182,9 @@ const rows: {
     <li>
       <DocumentLinks
         label="Minutes"
-        format="PDF"
         :links="
           documentLinks('minutes', {
+            mediaType: 'application/pdf',
             sourceUrl: 'https://www.clackamas.us/gone.pdf',
             link: { status: 'broken', finalUrl: null, archiveUrl: null },
           })
@@ -193,9 +193,22 @@ const rows: {
     </li>
     <li>
       <DocumentLinks
-        label="Recording"
+        label="Staff report"
+        :links="
+          documentLinks('attachment', {
+            mediaType: 'text/plain',
+            sourceUrl: 'https://www.clackamas.us/report.txt',
+            link: null,
+          })
+        "
+      />
+    </li>
+    <li>
+      <DocumentLinks
+        label="Meeting recording"
         :links="
           documentLinks('video', {
+            mediaType: null,
             sourceUrl: 'https://www.youtube.com/watch?v=removed',
             link: {
               status: 'broken',
@@ -208,9 +221,21 @@ const rows: {
       />
     </li>
     <li>
+      <DocumentLinks
+        label="Public comment"
+        :links="
+          documentLinks('audio', {
+            mediaType: 'audio/mpeg',
+            sourceUrl: 'https://www.clackamas.us/comment.mp3',
+            link: null,
+          })
+        "
+      />
+    </li>
+    <li>
       <ExternalDocumentLink
-        href="https://www.youtube.com/@ClackamasCounty"
-        label="Recording"
+        href="https://www.clackamas.us/"
+        label="County website"
       />
     </li>
   </ul>
@@ -230,6 +255,7 @@ const rows: {
       <ExternalDocumentLink
         v-if="row.agendaUrl"
         :href="row.agendaUrl"
+        :kind="recordLinkKind('agenda', null, row.agendaUrl)"
         label="Agenda"
       />
       <span v-else class="text-muted">Not published</span>
@@ -278,10 +304,10 @@ const rows: {
                 id: 'example-doc',
                 label: 'Staff report',
                 links: documentLinks('attachment', {
+                  mediaType: 'application/pdf',
                   sourceUrl: 'https://www.clackamas.us/meetings/bcc/business',
                   link: null,
                 }),
-                format: 'PDF',
               },
             ],
             children: [],

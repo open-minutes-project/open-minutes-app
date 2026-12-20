@@ -217,6 +217,18 @@ dl {
   margin: 0 0 var(--space-2);
 }
 
+/* The leading icon occupies the marker space. Wrapped lines and metadata
+   start under the link text. */
+.record-list {
+  --record-indent: 1.25em;
+  padding-inline-start: var(--record-indent);
+  list-style: none;
+}
+
+.record-list .external-doc {
+  margin-inline-start: calc(-1 * var(--record-indent));
+}
+
 code {
   font-family: var(--font-mono);
   font-size: 0.9em;

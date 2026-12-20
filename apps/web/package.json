@@ -14,6 +14,8 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@iconify-icons/lucide": "^2.0.42",
+    "@iconify/vue": "^5.0.6",
     "@pma/auth": "workspace:*",
     "@pma/db": "workspace:*",
     "@pma/email": "workspace:*",

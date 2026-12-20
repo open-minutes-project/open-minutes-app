@@ -55,6 +55,7 @@ const rows = computed(() =>
     record: l.artifact.title ?? artifactLabel(l.artifact.type),
     status: l.status,
     url: l.url,
+    kind: recordLinkKind(l.artifact.type, null, l.url),
     meeting: `${l.meeting.title}, ${formatMeetingDate(l.meeting.startAt, l.meeting.timeZone, locale)}`,
     meetingPath: l.meetingPath,
     found: l.status === "moved" ? `Moved to ${l.finalUrl}` : (l.detail ?? ""),
@@ -117,7 +118,11 @@ const pressRows = computed(() =>
     row-header="record"
   >
     <template #cell-record="{ row }">
-      <ExternalDocumentLink :href="row.url" :label="row.record" />
+      <ExternalDocumentLink
+        :href="row.url"
+        :label="row.record"
+        :kind="row.kind"
+      />
       {{ " " }}
       <AppTag :tone="row.status === 'broken' ? 'red' : 'gray'">{{
         row.status === "broken" ? "Broken" : "Moved"
