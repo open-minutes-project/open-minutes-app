@@ -5,7 +5,7 @@
   "sortImports": true,
   "sortPackageJson": true,
   "ignorePatterns": [
-    ".claude/skills/**",
+    ".agents/skills/**",
     "skills-lock.json",
     "pnpm-lock.yaml",
     "plugins/**"

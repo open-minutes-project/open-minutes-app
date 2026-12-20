@@ -23,7 +23,7 @@
     "node": true,
     "es2024": true
   },
-  "ignorePatterns": [".claude/skills/**", "plugins/**"],
+  "ignorePatterns": [".agents/skills/**", "plugins/**"],
   "rules": {
     "jsdoc/require-param-type": "off",
     "jsdoc/require-returns-type": "off"
