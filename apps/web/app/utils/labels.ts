@@ -101,15 +101,73 @@ export function artifactLabel(type: string, stage?: string | null): string {
   return artifactTypeLabels[type] ?? type;
 }
 
+export type RecordLinkKind = "pdf" | "document" | "video" | "audio" | "link";
+
+const documentTypes = new Set([
+  "agenda",
+  "packet",
+  "minutes",
+  "attachment",
+  "transcript",
+]);
+
+/**
+ * Identifies a file from its publisher URL, ignoring query strings and fragments.
+ * @param url The version's source URL, before any archive substitution.
+ * @returns The file kind if the path has a known extension.
+ */
+function fileKind(url: string | null): RecordLinkKind | undefined {
+  if (!url) return undefined;
+  let path: string;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    return undefined;
+  }
+  if (/\.pdf$/iu.test(path)) return "pdf";
+  if (/\.(?:mp3|m4a|wav|ogg|opus|aac|flac)$/iu.test(path)) return "audio";
+  if (/\.(?:mp4|m4v|mov|webm|avi|mkv|mpeg)$/iu.test(path)) return "video";
+  if (/\.(?:docx?|xlsx?|pptx?|odt|ods|odp|rtf|txt|csv|vtt)$/iu.test(path))
+    return "document";
+  return undefined;
+}
+
+/**
+ * Recordings can be hosted on ordinary web pages. For other records the
+ * version's media type is more specific, even when its URL suggests otherwise.
+ * @param type The artifact type, if known.
+ * @param mediaType The version's stored MIME type.
+ * @param url The publisher's URL.
+ * @returns The kind of target for the primary link.
+ */
+export function recordLinkKind(
+  type: string | null,
+  mediaType: string | null,
+  url: string | null,
+): RecordLinkKind {
+  if (type === "video" || type === "audio") return type;
+  const mime = mediaType?.split(";", 1)[0]?.trim().toLowerCase();
+  if (mime === "application/pdf") return "pdf";
+  if (mime?.startsWith("video/")) return "video";
+  if (mime?.startsWith("audio/")) return "audio";
+  if (!mime) {
+    const kind = fileKind(url);
+    if (kind) return kind;
+  }
+  return type && documentTypes.has(type) ? "document" : "link";
+}
+
+const formatLabels: Partial<Record<RecordLinkKind, string>> = {
+  pdf: "PDF",
+  audio: "Audio",
+  video: "Video",
+};
+
 /**
  * Short file format name for a media type, shown next to document links.
  * @param mediaType Such as `application/pdf`.
  * @returns Such as "PDF", or `undefined` for web pages and unknown types.
  */
 export function formatName(mediaType: string | null): string | undefined {
-  if (!mediaType) return undefined;
-  if (mediaType === "application/pdf") return "PDF";
-  if (mediaType.startsWith("audio/")) return "Audio";
-  if (mediaType.startsWith("video/")) return "Video";
-  return undefined;
+  return formatLabels[recordLinkKind(null, mediaType, null)];
 }

@@ -62,6 +62,7 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
     "href",
     "https://youtu.be/WihTFpJ9XLA",
   );
+  await expect(records.locator('svg[data-kind="video"]')).toHaveCount(1);
 
   const item = page
     .locator("[id^=agenda_item_]")
@@ -70,11 +71,15 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
     })
     .last();
   await expect(item).toContainText("Topic: Zone change, File No. Z0155-26");
-  await expect(
-    item.getByRole("link", {
-      name: /Z0155-26\.pdf \(PDF, docs\.clackamas\.us\)/u,
-    }),
-  ).toBeVisible();
+  const attachment = item.getByRole("link", {
+    name: /Z0155-26\.pdf \(PDF, docs\.clackamas\.us\)/u,
+  });
+  await expect(attachment).toBeVisible();
+  await expect(attachment.locator("svg")).toHaveAttribute("data-kind", "pdf");
+  await expect(item.locator("ul > li").first()).toHaveCSS(
+    "list-style-type",
+    "none",
+  );
 });
 
 test("the transcript comes first, each paragraph playing the recording", async ({

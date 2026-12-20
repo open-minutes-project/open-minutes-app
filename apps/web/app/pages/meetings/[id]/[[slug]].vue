@@ -129,7 +129,6 @@ const records = computed(() =>
         record: artifactLabel(a.type, current.stage),
         links: documentLinks(a.type, current),
         origin: a.origin ? transcriptOriginLabels[a.origin] : null,
-        format: formatName(current.mediaType),
         retrieved: formatMeetingDate(
           current.link?.checkedAt ?? current.retrievedAt,
           m.value.timeZone,
@@ -217,7 +216,6 @@ const agenda = computed<AgendaEntry[]>(() => {
         id: a.id,
         label: a.title ?? artifactLabel(a.type),
         links: documentLinks(a.type, a.versions[0]!),
-        format: formatName(a.versions[0]!.mediaType),
       })),
       children: [],
     };
@@ -385,13 +383,14 @@ onMounted(() => {
             <h2>Other records</h2>
             <span class="meeting-section__count">{{ records.length }}</span>
           </summary>
-          <ul v-if="records.length" class="records" data-testid="records">
+          <ul
+            v-if="records.length"
+            class="record-list records"
+            role="list"
+            data-testid="records"
+          >
             <li v-for="row in records" :key="row.id">
-              <DocumentLinks
-                :links="row.links"
-                :label="row.record"
-                :format="row.format"
-              />
+              <DocumentLinks :links="row.links" :label="row.record" />
               <template v-if="row.origin">
                 {{ " " }}<AppTag tone="yellow">{{ row.origin }}</AppTag>
               </template>
@@ -405,7 +404,7 @@ onMounted(() => {
                     of {{ row.record }}</span
                   >
                 </summary>
-                <ul>
+                <ul class="record-list" role="list">
                   <li v-for="v in row.earlier" :key="v.id">
                     <DocumentLinks :links="v.links" :label="v.label" />
                   </li>
@@ -610,8 +609,6 @@ onMounted(() => {
 /* Leaves room between the toggle and the first link (target spacing). */
 .records {
   margin-top: var(--space-1);
-  padding: 0;
-  list-style: none;
 }
 
 .records > li {

@@ -6,7 +6,6 @@ export interface AgendaDocument {
   id: string;
   label: string;
   links: DocumentLinks;
-  format?: string;
 }
 
 /** One agenda entry. Sections hold their entries in `children`. */
@@ -68,13 +67,13 @@ defineProps<{ items: AgendaEntry[] }>();
       <p v-if="item.description" class="agenda-list__meta">
         {{ item.description }}
       </p>
-      <ul v-if="item.documents.length" class="agenda-list__documents">
+      <ul
+        v-if="item.documents.length"
+        class="record-list agenda-list__documents"
+        role="list"
+      >
         <li v-for="doc in item.documents" :key="doc.id">
-          <DocumentLinks
-            :links="doc.links"
-            :label="doc.label"
-            :format="doc.format"
-          />
+          <DocumentLinks :links="doc.links" :label="doc.label" />
         </li>
       </ul>
       <AgendaList v-if="item.children.length" :items="item.children" />
