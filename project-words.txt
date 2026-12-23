@@ -40,6 +40,7 @@ DTSTAMP
 DTSTART
 esbuild
 fchmod
+FIPS
 frombuffer
 gethostname
 getpid
@@ -86,6 +87,7 @@ NCSD
 ncsdtv
 nemotron
 networkidle
+NOCASE
 nosniff
 nostdin
 nullary
@@ -96,6 +98,7 @@ oembed
 omtw
 opencivicdata
 openminutesproject
+openpyxl
 oregonmetro
 osea
 otpauth

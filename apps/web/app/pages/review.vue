@@ -9,7 +9,7 @@ useHead({
 });
 
 const done: Record<string, string> = {
-  approve: "Approved and applied",
+  approve: "Approved",
   reject: "Rejected",
   close: "Marked as handled",
 };
@@ -30,7 +30,8 @@ function show(field: string, value: unknown, timeZone: string | null): string {
   <PageHeading title="Review">
     <p>
       Suggestions from contributors and problem reports from readers, oldest
-      first. Approving a change applies it and protects it from the next import.
+      first. Approving a tracking request leaves imports off until you enable a
+      source.
     </p>
   </PageHeading>
   <StatusNotice
@@ -46,12 +47,52 @@ function show(field: string, value: unknown, timeZone: string | null): string {
     :aria-labelledby="`${p.id}-title`"
   >
     <h2 :id="`${p.id}-title`">
-      {{ proposalKindLabels[p.kind] }}
+      {{ p.changes.censusId ? "Tracking request" : proposalKindLabels[p.kind] }}
       <template v-if="p.target">
         on <NuxtLink :to="p.target.path">{{ p.target.label }}</NuxtLink>
       </template>
     </h2>
-    <p class="text-muted">
+    <template v-if="p.requests.length">
+      <p>
+        <strong
+          >{{ directoryLabel(String(p.changes.name)) }},
+          {{ p.changes.state }}</strong
+        >
+        · {{ p.requests.length }}
+        {{ p.requests.length === 1 ? "requester" : "requesters" }}
+      </p>
+      <ul>
+        <li v-for="r in p.requests" :key="r.id">
+          <strong>{{ r.body }}</strong> ({{ r.requester }})
+          <p>
+            {{ r.note }}
+            <a
+              v-if="r.website"
+              :href="r.website"
+              rel="external noreferrer nofollow"
+              >Meeting website</a
+            >
+          </p>
+        </li>
+      </ul>
+      <p>
+        This decision applies to the requests shown above.
+        <NuxtLink
+          v-if="p.existingPlace"
+          :to="{ path: '/admin/sources', query: { place: p.existingPlace } }"
+          >Review existing sources</NuxtLink
+        >
+        <NuxtLink
+          v-else-if="p.canSetUp"
+          :to="{
+            path: '/admin/jurisdictions/new',
+            query: { census: String(p.changes.censusId) },
+          }"
+          >Review place details</NuxtLink
+        >
+      </p>
+    </template>
+    <p v-else class="text-muted">
       From {{ p.proposedBy.name || p.proposedBy.email }} ({{
         roleLabels[p.proposedBy.role] ?? p.proposedBy.role
       }}), {{ formatDate(p.createdAt.slice(0, 10), locale) }}
@@ -110,16 +151,18 @@ function show(field: string, value: unknown, timeZone: string | null): string {
     </dl>
 
     <ProposalAddition
-      v-else-if="['record', 'channel', 'place'].includes(p.kind)"
+      v-else-if="
+        !p.requests.length && ['record', 'channel', 'place'].includes(p.kind)
+      "
       :kind="p.kind"
       :changes="p.changes"
     />
 
-    <p v-if="p.kind !== 'press'">
+    <p v-if="!p.requests.length && p.kind !== 'press'">
       <strong>{{ p.kind === "report" ? "Report" : "Why" }}:</strong>
       {{ p.reason }}
     </p>
-    <p v-if="p.evidenceUrl && p.kind !== 'press'">
+    <p v-if="!p.requests.length && p.evidenceUrl && p.kind !== 'press'">
       <strong>Evidence:</strong>
       <a :href="p.evidenceUrl" rel="external noopener nofollow">{{
         p.evidenceUrl
@@ -127,10 +170,25 @@ function show(field: string, value: unknown, timeZone: string | null): string {
     </p>
 
     <form :action="`/review/${p.id}`" method="post" class="decide">
+      <input
+        v-if="p.requests.length"
+        type="hidden"
+        name="requests"
+        :value="
+          p.requests
+            .slice(1)
+            .map((r) => r.id)
+            .join(',')
+        "
+      />
       <FormField
         label="Note"
         optional
-        hint="Needed to reject. Emailed to the contributor."
+        :hint="
+          p.changes.censusId
+            ? 'Needed to reject. Shown in the reader’s account.'
+            : 'Needed to reject. Emailed to the contributor.'
+        "
         :error="
           route.query.error === 'note' && route.query.id === p.id
             ? 'Say why it\'s rejected'
@@ -172,6 +230,10 @@ function show(field: string, value: unknown, timeZone: string | null): string {
 </template>
 
 <style scoped>
+.proposal {
+  overflow-wrap: anywhere;
+}
+
 .proposal h2 {
   margin-top: 0;
   font-size: var(--text-lg);

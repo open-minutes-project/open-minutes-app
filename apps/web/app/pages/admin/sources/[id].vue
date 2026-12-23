@@ -169,13 +169,20 @@ const channelColumns = [
       >
     </nav>
 
+    <p v-if="!source.enabled">
+      Imports are off.
+      <NuxtLink :to="{ query: { tab: 'settings' } }"
+        >Enable imports in Settings</NuxtLink
+      >
+      to run this source.
+    </p>
     <section v-if="tab === 'overview'" aria-labelledby="overview-heading">
       <h2 id="overview-heading">Overview</h2>
       <p class="actions">
         <button
           type="button"
           class="button"
-          :disabled="importing"
+          :disabled="importing || !source.enabled"
           @click="startImport"
         >
           Import now
@@ -221,6 +228,7 @@ const channelColumns = [
       :source-id="source.id"
       :earliest-date="source.earliestDate"
       :backfills="source.backfills"
+      :enabled="source.enabled"
       @changed="() => refresh()"
     />
 

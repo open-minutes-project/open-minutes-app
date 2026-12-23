@@ -96,6 +96,9 @@ test("the admin adds a source, fixes its settings and imports it", async ({
   await expectAccessible(page);
 
   const name = `E2E source ${Date.now()}`;
+  const schedule = page.getByLabel("Enable imports and run on schedule");
+  await expect(schedule).not.toBeChecked();
+  await schedule.check();
   await fillNewSource(page, name);
   await page.getByRole("button", { name: "Add source" }).click();
 
@@ -135,4 +138,53 @@ test("admin source APIs refuse visitors", async ({ request }) => {
     { data: { from: "2020-01-01", to: "2020-12-31" } },
   );
   expect(backfill.status()).toBe(401);
+});
+
+test("an unmapped source can be saved off and cannot import", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await signInAsAdmin(page, "/admin/sources");
+  const data = {
+    pluginId: "example",
+    name: `Unmapped test ${Date.now()}`,
+    config: '{"baseUrl":"https://example.org"}',
+    enabled: true,
+    lookbackDays: 30,
+    lookaheadDays: 60,
+    alertAfterRuns: 3,
+    expectsMeetings: true,
+    bodies: [],
+    titleRules: [{ titleIncludes: "ignore", bodyId: "" }],
+  };
+  const rejected = await page.request.post("/api/admin/sources", { data });
+  expect(rejected.status()).toBe(422);
+  expect(await rejected.text()).toContain("Select a public body");
+  const shadowed = await page.request.post("/api/admin/sources", {
+    data: {
+      ...data,
+      titleRules: [
+        { titleIncludes: "board", bodyId: "" },
+        { titleIncludes: "School Board", bodyId: "body_ignored" },
+      ],
+    },
+  });
+  expect(shadowed.status()).toBe(422);
+  expect(await shadowed.text()).toContain("hidden by an earlier rule");
+  const saved = await page.request.post("/api/admin/sources", {
+    data: { ...data, enabled: false },
+  });
+  expect(saved.status()).toBe(201);
+  const { id } = (await saved.json()) as { id: string };
+  const path = `/api/admin/sources/${id}`;
+  expect((await page.request.post(path + "/import")).status()).toBe(409);
+  expect(
+    (
+      await page.request.post(path + "/backfills", {
+        data: { from: "2024-01-01", to: "2024-02-01" },
+      })
+    ).status(),
+  ).toBe(409);
+  await page.goto(`/admin/sources/${id}`);
+  await expect(page.getByRole("button", { name: "Import now" })).toBeDisabled();
 });

@@ -12,6 +12,7 @@ import {
 } from "@playwright/test";
 
 import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
+import { signInByLink } from "./reader-helpers.ts";
 
 const meetingId = "meeting_01m9nx1hnafqv8dves3c34zq0m";
 const meetingPath = `/meetings/${meetingId}/business-meeting-2026-12-03`;
@@ -28,29 +29,6 @@ test.describe.configure({ mode: "serial" });
 
 /** The contributor's cookies, kept so later steps skip the per-address sign-in limit. */
 let contributorState: Awaited<ReturnType<BrowserContext["storageState"]>>;
-
-/**
- * Signs in by email link. The e2e server keeps links instead of sending
- * them, and serves the latest at `/api/e2e/sign-in-token`.
- * @param page The page.
- * @param address The address to sign in with.
- * @returns Nothing; ends on the account page.
- */
-async function signInByLink(page: Page, address: string): Promise<void> {
-  await page.goto("/sign-in");
-  await page.getByLabel("Email address").fill(address);
-  await page.getByRole("button", { name: "Email me a link" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Check your email" }),
-  ).toBeVisible();
-  const response = await page.request.get(
-    `/api/e2e/sign-in-token?email=${encodeURIComponent(address)}`,
-  );
-  const { token } = (await response.json()) as { token: string };
-  await page.goto(`/sign-in/confirm?token=${encodeURIComponent(token)}`);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/account$/u);
-}
 
 test("visitors see Report a problem, which asks them to sign in", async ({
   page,
@@ -120,7 +98,9 @@ test("an admin makes the reader a contributor", async ({ page }) => {
   const row = page.getByRole("row").filter({ hasText: email });
   await expect(row).toContainText("I go to every county meeting.");
   await row.getByRole("button", { name: "Make contributor" }).click();
-  await expect(page.getByRole("status")).toContainText("now a contributor");
+  await expect(page.getByRole("main").getByRole("status")).toContainText(
+    "now a contributor",
+  );
 });
 
 test("a contributor suggests a change, and it waits for review", async ({
@@ -228,7 +208,7 @@ test("an admin approves the change and handles the report", async ({
     .getByRole("article")
     .filter({ hasText: "Public Services Building, Room 1" });
   await card.getByRole("button", { name: "Approve" }).click();
-  await expect(page.getByText("Approved and applied")).toBeVisible();
+  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
   const report = page
     .getByRole("article")
     .filter({ hasText: "The video link is broken." });
@@ -239,7 +219,7 @@ test("an admin decides the other suggestions", async ({ page }) => {
   await signInAsAdmin(page, "/review");
   const channel = page.getByRole("article").filter({ hasText: channelId });
   await channel.getByRole("button", { name: "Approve" }).click();
-  await expect(page.getByText("Approved and applied")).toBeVisible();
+  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
   const record = page
     .getByRole("article")
     .filter({ hasText: "e2e-minutes.pdf" });

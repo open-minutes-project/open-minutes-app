@@ -72,7 +72,10 @@ function pageLink(page: number) {
         </h1>
         <p v-if="found.total === 0" class="lede">
           Nothing matched. Try fewer words, or untick a filter in the search
-          bar.
+          bar. Looking for a government?
+          <NuxtLink :to="{ path: '/find', query: { q } }"
+            >Find a place called “{{ q }}”</NuxtLink
+          >.
         </p>
         <ol
           v-else

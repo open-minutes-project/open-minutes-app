@@ -16,9 +16,9 @@ difficult:
 
 ## Audience
 
-- The public, read-only, at <https://openminutesproject.org>. Stable URLs and
-  IDs, an accessible UI, and later a documented API. Public editing may come
-  later; see Data Model for what is designed for now.
+- Anyone can read records, search and browse places at
+  <https://openminutesproject.org>. Readers can request coverage and report
+  problems. Contributors can suggest changes for review (ADR 0012).
 - Coverage started with a few bodies in Clackamas County, Oregon (see
   [docs/research/initial-bodies.md](docs/research/initial-bodies.md)). The
   platform is built to serve public bodies anywhere in the US, set up by
@@ -47,10 +47,25 @@ Outcomes, not features:
 - Nothing in core assumes one state's laws, time zone or citation style
 - The data model fits a wide variety of public bodies and meeting structures
 
+## What maturity requires
+
+- Discover governments in all 50 states and DC. Show actual coverage and accept
+  requests for named bodies. Build or enable an individual source only on
+  request or explicit opt-in. Keep platform detection, mapping suggestions and
+  scheduling separate (ADR 0018).
+- Make finding, reading and following meetings work at phone widths, by keyboard
+  and with assistive technology. Expose missing records, import failures and
+  provenance. Preserve original links and human corrections.
+- Trace a decision from its matter to agenda items, motions and published
+  outcomes across meetings. Keep the evidence for each outcome visible.
+- Identify public officials in transcripts where evidence supports attribution.
+  Preserve anonymous labels for uncertain speakers and private commenters.
+- Publish documented, versioned read APIs with stable identifiers and bounded
+  results. Exercise upgrades, recovery and cost limits in repeatable checks.
+
 ## Non-goals (for now)
 
-- Decision tracking (designed for, not built; see Data Model)
-- Public editing, contributor accounts, and moderation
+- Public edits without review and automatic tracking of discovered sources
 - Translation (interface and content)
 - Commercial API access
 - Hosting or archiving video
@@ -320,8 +335,8 @@ tool became part of a nonprofit.
 
 ## Decisions
 
-- **Public use**: read-only first. Editing, accounts, and moderation later, if
-  at all.
+- **Public use** includes reading records without an account and requesting
+  tracking or proposing improvements with the appropriate role (ADR 0012).
 - **Constraints**: $25/month and 1 hour/week are reference targets; they would
   change under a nonprofit.
 - **Which bodies**: inclusive, limited to bodies subject to open meeting laws.

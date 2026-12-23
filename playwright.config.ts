@@ -26,8 +26,10 @@ export default defineConfig({
   // Serves the production build (`pnpm build` first) in workerd via
   // `wrangler dev`, against a local D1 with migrations applied and an admin.
   webServer: {
+    timeout: 120_000,
     command: [
       "pnpm --filter @pma/web migrate:local",
+      "pnpm directory:load",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/bodies.sql",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/transcript.sql",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/reading.sql",

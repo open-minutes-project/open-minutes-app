@@ -6,6 +6,7 @@
 import type { CompiledQuery } from "kysely";
 
 import type { Db } from "./index.ts";
+import { chunk, D1_MAX_PARAMETERS } from "./limits.ts";
 import type { TitleRule } from "./title-rules.ts";
 import { newTypeId } from "./typeid.ts";
 
@@ -35,16 +36,22 @@ export interface SourceInput {
  * @param input The source's fields.
  * @param options Which source to edit (omit to add one) and the time.
  * @param options.id The source to edit.
+ * @param options.mappingsOnly Keep all settings including the live enabled flag.
  * @param options.now The current time, as ISO 8601.
  * @returns The source's ID and the statements to run.
  */
 export function buildSaveSource(
   db: Db,
   input: SourceInput,
-  options: { id?: string | undefined; now: string },
+  options: { id?: string | undefined; now: string; mappingsOnly?: boolean },
 ): { id: string; statements: CompiledQuery[] } {
   const id = options.id ?? newTypeId("source");
+  const mappings = {
+    title_rules: JSON.stringify(input.titleRules),
+    updated_at: options.now,
+  };
   const fields = {
+    ...mappings,
     plugin_id: input.pluginId,
     name: input.name,
     config: input.config,
@@ -53,33 +60,21 @@ export function buildSaveSource(
     lookahead_days: input.lookaheadDays,
     alert_after_runs: input.alertAfterRuns,
     expects_meetings: input.expectsMeetings ? 1 : 0,
-    title_rules: JSON.stringify(input.titleRules),
-    updated_at: options.now,
   };
   const statements: CompiledQuery[] = [
     options.id
-      ? db.updateTable("source").set(fields).where("id", "=", id).compile()
+      ? db
+          .updateTable("source")
+          .set(options.mappingsOnly ? mappings : fields)
+          .where("id", "=", id)
+          .compile()
       : db
           .insertInto("source")
           .values({ id, ...fields, created_at: options.now })
           .compile(),
     db.deleteFrom("source_body").where("source_id", "=", id).compile(),
+    ...bodyMappings(db, id, input.bodies),
   ];
-  if (input.bodies.length > 0) {
-    statements.push(
-      db
-        .insertInto("source_body")
-        .values(
-          input.bodies.map((b) => ({
-            source_id: id,
-            scheme: b.scheme,
-            value: b.value,
-            body_id: b.bodyId,
-          })),
-        )
-        .compile(),
-    );
-  }
   return { id, statements };
 }
 
@@ -101,4 +96,35 @@ export async function getBodyLastVerifiedAt(
     .where("sb.body_id", "=", bodyId)
     .executeTakeFirst();
   return row?.lastVerifiedAt ?? null;
+}
+
+/**
+ * Split mappings into writes under the D1 parameter limit.
+ * @param db Database.
+ * @param id Source ID.
+ * @param rows Mappings for the source.
+ * @returns Compiled inserts for the same transaction.
+ */
+function bodyMappings(
+  db: Db,
+  id: string,
+  rows: SourceInput["bodies"],
+): CompiledQuery[] {
+  const statements: CompiledQuery[] = [];
+  for (const bodies of chunk(rows, Math.floor(D1_MAX_PARAMETERS / 4))) {
+    statements.push(
+      db
+        .insertInto("source_body")
+        .values(
+          bodies.map((b) => ({
+            source_id: id,
+            scheme: b.scheme,
+            value: b.value,
+            body_id: b.bodyId,
+          })),
+        )
+        .compile(),
+    );
+  }
+  return statements;
 }

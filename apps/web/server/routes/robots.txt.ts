@@ -11,6 +11,7 @@ const disallowed = [
   "/sign-in",
   "/subscriptions",
   "/*/suggest",
+  "/request-tracking",
   "/report",
 ];
 

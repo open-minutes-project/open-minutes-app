@@ -45,7 +45,7 @@ const form = reactive<SourceFormValue>(
       pluginId: "",
       name: "",
       config: "{}",
-      enabled: true,
+      enabled: false,
       lookbackDays: 30,
       lookaheadDays: 60,
       alertAfterRuns: 3,
@@ -91,7 +91,11 @@ async function submit(): Promise<void> {
       props.sourceId
         ? `/api/admin/sources/${props.sourceId}`
         : "/api/admin/sources",
-      { method: props.sourceId ? "PUT" : "POST", body: form },
+      {
+        method: props.sourceId ? "PUT" : "POST",
+        body: form,
+        headers: { "x-source-section": props.section ?? "all" },
+      },
     );
     saved.value = true;
     emit("saved", result.id);
@@ -130,7 +134,7 @@ async function submit(): Promise<void> {
       </div>
       <div class="field field--check">
         <input :id="`${id}-enabled`" v-model="form.enabled" type="checkbox" />
-        <label :for="`${id}-enabled`">Import on schedule</label>
+        <label :for="`${id}-enabled`">Enable imports and run on schedule</label>
       </div>
       <div class="field-row">
         <div class="field">

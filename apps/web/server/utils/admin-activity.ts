@@ -90,7 +90,7 @@ async function importRetry(
 ): Promise<ManualJobSpec> {
   const source = await db
     .selectFrom("source")
-    .select("id")
+    .select(["id", "enabled"])
     .where("id", "=", sourceId)
     .executeTakeFirst();
   if (!source) {
@@ -99,6 +99,11 @@ async function importRetry(
       statusMessage: "This run's source no longer exists.",
     });
   }
+  if (!source.enabled)
+    throw createError({
+      statusCode: 409,
+      statusMessage: "Enable this source before retrying its import.",
+    });
   return {
     kind: "import",
     targetId: sourceId,

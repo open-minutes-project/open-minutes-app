@@ -23,6 +23,18 @@ export default defineEventHandler(async (event): Promise<{ id: string }> => {
     throw createError({ statusCode: 404, statusMessage: "No such source" });
   }
   const input = await readSourceInput(event);
+  if (getHeader(event, "x-source-section") === "mappings") {
+    if (input.enabled !== (existing.enabled === 1)) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: "Source status changed",
+        data: {
+          issues: ["The source was changed. Refresh before saving mappings."],
+        },
+      });
+    }
+    return { id: await saveSource(event, input, id, [], true) };
+  }
   const audit =
     input.enabled === (existing.enabled === 1)
       ? []

@@ -161,6 +161,16 @@ describe("getSourceDetail", () => {
 });
 
 describe("buildSaveSource", () => {
+  test("saves more than one D1 statement of mappings atomically", async () => {
+    const bodies = Array.from({ length: 26 }, (_, index) => ({
+      scheme: "example:body",
+      value: String(index),
+      bodyId: hacc,
+    }));
+    const id = await save({ bodies });
+    expect((await getSourceDetail(db, id))?.bodies).toHaveLength(26);
+  });
+
   test("replaces an existing source's settings and mappings", async () => {
     await save(
       {

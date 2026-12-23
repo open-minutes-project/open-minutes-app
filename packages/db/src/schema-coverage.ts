@@ -28,3 +28,26 @@ export interface ArtifactRuleTable {
   valid_from: string | null;
   valid_to: string | null;
 }
+
+/** The reference government behind a coverage request (ADR 0018). */
+export interface DirectoryTable {
+  id: Generated<number>;
+  source: Generated<"census">;
+  census_id: string;
+  verified_division_id: string | null;
+  name: string;
+  kind: JurisdictionClassification;
+  state: string;
+  county_area: string | null;
+  county_fips: string | null;
+  place_fips: string | null;
+  function_name: string | null;
+  website: string | null;
+  active: number;
+  parent_id: string | null;
+  parent_name: string | null;
+  words: string;
+  release: number;
+  retired: Generated<number>;
+  jurisdiction_id: string | null;
+}

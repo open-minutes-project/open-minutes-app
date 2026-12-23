@@ -81,8 +81,11 @@ function pageLink(target: number) {
   <AppBreadcrumbs :items="[{ label: 'Home', to: '/' }, { label: 'Bodies' }]" />
   <PageHeading title="Public bodies">
     <p>
-      Every public body tracked here, in one alphabetical list. Search by body
+      Every public body listed here, in one alphabetical list. Search by body
       name, place or area to find the one you need.
+      <NuxtLink :to="{ path: '/find', query: { q } }"
+        >Find a place or request tracking</NuxtLink
+      >.
     </p>
   </PageHeading>
 
