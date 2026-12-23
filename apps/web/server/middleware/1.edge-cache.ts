@@ -23,7 +23,9 @@ export default defineEventHandler(async (event) => {
   const nitroApp = useNitroApp();
   const response = await serveFromEdgeCache({
     request,
+    buildId: useRuntimeConfig(event).app.buildId,
     cache: {
+      delete: (key) => defaultCache.delete(key),
       match: (key) => defaultCache.match(key),
       put: (key, value) => defaultCache.put(key, value),
     },
