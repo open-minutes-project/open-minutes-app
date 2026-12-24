@@ -27,6 +27,7 @@ INSERT OR IGNORE INTO artifact (id, meeting_id, type, title, sequence, origin) V
   ('artifact_01ma30ev37eqba81wqvevbavwv', 'meeting_01ma30ev32f53sa6pvbbhawn7c', 'transcript', 'Speech recognition', 1, 'machine');
 
 INSERT OR IGNORE INTO artifact_version (id, artifact_id, source_url, retrieved_at, media_type) VALUES
+  ('artifact_version_01ma30ev37e1jsp2rv111n1y91', 'artifact_01ma30ev33fvs8je1br23tmqvd', 'https://example.org/e2e/worksheet.txt', '2026-11-09T09:00:00Z', 'text/plain'),
   ('artifact_version_01ma30ev37e1jsp2rv111n1y92', 'artifact_01ma30ev33fvs8je1br23tmqvd', 'https://example.org/e2e/worksheet.pdf', '2026-11-11T09:00:00Z', 'application/pdf'),
   ('artifact_version_01ma30ev37em98jerxgbjdc60y', 'artifact_01ma30ev37eh0tktdtpq7e79wr', 'https://example.org/e2e/policy.vtt', '2026-11-11T09:00:00Z', 'text/vtt'),
   ('artifact_version_01ma30ev37ex182rvap6k54c8w', 'artifact_01ma30ev37fyf8kr8w9gxwwyys', 'https://example.org/e2e/policy.mp3', '2026-11-12T09:00:00Z', 'text/vtt'),

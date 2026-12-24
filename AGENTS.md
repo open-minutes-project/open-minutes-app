@@ -5,6 +5,17 @@ for the domain terms, and the ADRs in [docs/adr](docs/adr) for decisions already
 made. The GitHub issues are the work queue. [README.md](README.md) covers setup
 and commands.
 
+## Agent skills
+
+Find project skills in [.agents/skills](.agents/skills). To use a skill by name,
+read `.agents/skills/<name>/SKILL.md` and follow its instructions. Resolve
+linked resources relative to that file. Use skills marked “Only on explicit
+request” only when the user asks for them. If delegation is unavailable, work
+through the same steps sequentially and keep each task's findings separate.
+
+When refreshing skills from the sources in `skills-lock.json`, preserve local
+instructions and check for tool-specific files before committing.
+
 ## Done means green
 
 Before pushing, run what CI runs: `pnpm check`, `pnpm typecheck`, `pnpm test`,

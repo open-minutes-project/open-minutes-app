@@ -4,7 +4,7 @@ language: en-US
 useGitignore: true
 ignorePaths:
   - .git/**
-  - .claude/skills/**
+  - .agents/skills/**
   - pnpm-lock.yaml
   - skills-lock.json
   - .gitignore

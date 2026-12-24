@@ -54,6 +54,7 @@ hjkmnp
 HSTS
 huggingface
 ical
+Iconify
 Introspector
 itertracks
 jiwer

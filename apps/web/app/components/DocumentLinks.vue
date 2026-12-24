@@ -5,14 +5,17 @@ defineProps<{
   links: DocumentLinks;
   /** What the document is, such as "Agenda". */
   label: string;
-  /** File format, such as "PDF". */
-  format?: string;
 }>();
 </script>
 
 <template>
   <span class="document-links">
-    <ExternalDocumentLink :href="links.href" :label="label" :format="format" />
+    <ExternalDocumentLink
+      :href="links.href"
+      :label="label"
+      :format="links.format"
+      :kind="links.kind"
+    />
     <template v-if="links.problem">
       {{ " " }}<AppTag tone="red">{{ links.problem }}</AppTag>
     </template>

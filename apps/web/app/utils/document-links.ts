@@ -5,9 +5,12 @@
  * its place.
  */
 
+import { formatName, recordLinkKind, type RecordLinkKind } from "./labels";
+
 /** The parts of a version the links depend on. */
 export interface LinkedVersion {
   sourceUrl: string;
+  mediaType: string | null;
   link: {
     status: "unchecked" | "ok" | "moved" | "broken";
     finalUrl: string | null;
@@ -17,6 +20,8 @@ export interface LinkedVersion {
 
 /** The links to show, first the one to follow. */
 export interface DocumentLinks {
+  kind: RecordLinkKind;
+  format: string | undefined;
   /** The link to follow. */
   href: string;
   /** Shown when the publisher's link is broken, such as "Link broken". */
@@ -37,21 +42,30 @@ export function documentLinks(
   type: string,
   version: LinkedVersion,
 ): DocumentLinks {
-  const { link } = version;
+  const { link, mediaType, sourceUrl } = version;
+  const record = {
+    kind: recordLinkKind(type, mediaType, sourceUrl),
+    format: formatName(mediaType),
+  };
   const archive = link?.archiveUrl ?? null;
   if (link?.status !== "broken") {
     const href =
-      link?.status === "moved" && link.finalUrl
-        ? link.finalUrl
-        : version.sourceUrl;
-    return { href, problem: null, archiveHref: archive, originalHref: null };
+      link?.status === "moved" && link.finalUrl ? link.finalUrl : sourceUrl;
+    return {
+      ...record,
+      href,
+      problem: null,
+      archiveHref: archive,
+      originalHref: null,
+    };
   }
-  const href = archive ?? version.sourceUrl;
+  const href = archive ?? sourceUrl;
   return {
+    ...record,
     href,
     problem:
       type === "video" || type === "audio" ? "Taken down" : "Link broken",
     archiveHref: null,
-    originalHref: href === version.sourceUrl ? null : version.sourceUrl,
+    originalHref: href === sourceUrl ? null : sourceUrl,
   };
 }

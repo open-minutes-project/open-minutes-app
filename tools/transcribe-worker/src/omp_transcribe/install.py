@@ -14,7 +14,7 @@ from pathlib import Path
 
 from omp_transcribe.config import LABEL, LocalPaths
 
-REPOSITORY_URL = "https://github.com/htunnicliff/public-meetings-app.git"
+REPOSITORY_URL = "https://github.com/open-minutes-project/open-minutes-app.git"
 INSTALL_SPEC = (
     "omp-transcribe @ git+"
     f"{REPOSITORY_URL}@main#subdirectory=tools/transcribe-worker"
