@@ -32,6 +32,7 @@ describe("seed data", () => {
     // Each seeding migration adds places, so check for them, not the order.
     expect(names).toEqual(
       expect.arrayContaining([
+        "Beaverton School District",
         "Clackamas County",
         "Housing Authority of Clackamas County",
         "North Clackamas Parks and Recreation District",
@@ -41,6 +42,8 @@ describe("seed data", () => {
         "Metro",
         "North Clackamas School District",
         "City of Oregon City",
+        "City of Portland",
+        "Portland Public Schools",
         "City of Vancouver",
         "City of Wilsonville",
         "Multnomah County",

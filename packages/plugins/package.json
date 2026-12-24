@@ -16,6 +16,7 @@
     "@pma/source-diligent-community": "workspace:*",
     "@pma/source-example": "workspace:*",
     "@pma/source-legistar": "workspace:*",
+    "@pma/source-portland-gov": "workspace:*",
     "@pma/source-primegov": "workspace:*",
     "@pma/source-sdk": "workspace:*"
   },

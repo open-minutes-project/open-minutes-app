@@ -9,6 +9,7 @@ import clackamasCounty from "@pma/source-clackamas-county";
 import diligentCommunity from "@pma/source-diligent-community";
 import example from "@pma/source-example";
 import legistar from "@pma/source-legistar";
+import portlandGov from "@pma/source-portland-gov";
 import primegov from "@pma/source-primegov";
 import type { SourcePlugin } from "@pma/source-sdk";
 
@@ -21,6 +22,7 @@ export const plugins: ReadonlyMap<string, SourcePlugin<unknown>> = new Map(
     clackamasCounty,
     diligentCommunity,
     legistar,
+    portlandGov,
     primegov,
   ].map((p) => [p.id, p as SourcePlugin<unknown>]),
 );

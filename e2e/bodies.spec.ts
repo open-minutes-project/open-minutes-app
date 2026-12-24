@@ -16,10 +16,10 @@ test("a visitor browses from the home page to a body", async ({ page }) => {
   const table = page.getByRole("table", { name: "All public bodies" });
   await expect(table.getByRole("rowheader")).toHaveCount(25);
   await expect(page.getByRole("status")).toContainText(
-    "Showing 25 of 48 bodies.",
+    "Showing 25 of 56 bodies.",
   );
   const pager = page.getByRole("navigation", { name: "Body directory pages" });
-  await expect(pager).toContainText("Page 1 of 2");
+  await expect(pager).toContainText("Page 1 of 3");
   await expect(pager.getByText("Previous page")).toHaveAttribute(
     "aria-disabled",
     "true",
