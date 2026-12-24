@@ -10,6 +10,7 @@ import diligentCommunity from "@pma/source-diligent-community";
 import example from "@pma/source-example";
 import legistar from "@pma/source-legistar";
 import portlandGov from "@pma/source-portland-gov";
+import primegov from "@pma/source-primegov";
 import type { SourcePlugin } from "@pma/source-sdk";
 
 /** Every registered plugin. */
@@ -22,5 +23,6 @@ export const plugins: ReadonlyMap<string, SourcePlugin<unknown>> = new Map(
     diligentCommunity,
     legistar,
     portlandGov,
+    primegov,
   ].map((p) => [p.id, p as SourcePlugin<unknown>]),
 );

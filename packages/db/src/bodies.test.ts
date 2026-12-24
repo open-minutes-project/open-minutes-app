@@ -27,24 +27,30 @@ afterAll(async () => {
 });
 
 describe("seed data", () => {
-  test("has the initial jurisdictions, the seed bodies and the CivicClerk cities", async () => {
+  test("has the seeded jurisdictions", async () => {
     const names = (await listJurisdictions(db)).map((j) => j.name);
-    expect(names).toEqual([
-      "Beaverton School District",
-      "Clackamas County",
-      "Housing Authority of Clackamas County",
-      "North Clackamas Parks and Recreation District",
-      "Water Environment Services",
-      "City of Happy Valley",
-      "Happy Valley Urban Renewal Agency",
-      "Metro",
-      "North Clackamas School District",
-      "City of Oregon City",
-      "City of Portland",
-      "Portland Public Schools",
-      "City of Vancouver",
-      "City of Wilsonville",
-    ]);
+    // Each seeding migration adds places, so check for them, not the order.
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "Beaverton School District",
+        "Clackamas County",
+        "Housing Authority of Clackamas County",
+        "North Clackamas Parks and Recreation District",
+        "Water Environment Services",
+        "City of Happy Valley",
+        "Happy Valley Urban Renewal Agency",
+        "Metro",
+        "North Clackamas School District",
+        "City of Oregon City",
+        "City of Portland",
+        "Portland Public Schools",
+        "City of Vancouver",
+        "City of Wilsonville",
+        "Multnomah County",
+        "City of Gresham",
+        "Gresham Redevelopment Commission",
+      ]),
+    );
   });
 
   test("every body has a recorded legal basis", async () => {

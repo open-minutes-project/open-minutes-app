@@ -46,6 +46,7 @@ getpid
 getrusage
 getuid
 granularities
+GRDC
 HACC
 happyvalleyor
 highbond
@@ -102,6 +103,7 @@ oxfmt
 oxlint
 Popolo
 prerendered
+primegov
 PRODID
 pyannote
 pyproject
