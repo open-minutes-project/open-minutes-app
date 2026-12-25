@@ -42,8 +42,8 @@ export async function requestTracking(
   input: TrackingInput,
 ): Promise<boolean> {
   const result = await sql<{ id: string }>`
-    INSERT INTO proposal (id,kind,target_id,changes,reason,evidence_url,proposed_by,created_at)
-    SELECT ${newTypeId("proposal")},'place','census_' || census_id,
+    INSERT INTO proposal (id,decision_event_id,kind,target_id,changes,reason,evidence_url,proposed_by,created_at)
+    SELECT ${newTypeId("proposal")},${newTypeId("audit_event")},'place','census_' || census_id,
       json_object('censusId',census_id,'body',${input.body},'name',name,'state',upper(state)),
       ${input.note || "Please track this public body."},${input.website || null},${input.userId},${input.now}
     FROM jurisdiction_directory
@@ -78,19 +78,7 @@ export function buildTrackingDecision(
     now: string;
   },
 ) {
-  // Both statements use the same pending rows inside one D1 batch. If the
-  // request was withdrawn or already reviewed, neither statement touches it.
-  const auditIds = Object.fromEntries(
-    decision.ids.map((id) => [id, newTypeId("audit_event")]),
-  );
-  const pending = sql<boolean>`kind = 'place' AND target_id = ${targetId}
-    AND status = 'pending' AND id IN (SELECT key FROM json_each(${JSON.stringify(auditIds)}))`;
   return [
-    sql`INSERT INTO audit_event (id,actor_id,actor_role,action,target_id,proposal_id,note,at)
-      SELECT json_extract(${JSON.stringify(auditIds)}, '$.' || id), ${decision.actor.id},
-        ${decision.actor.role}, ${"tracking." + decision.status}, target_id,
-        id, ${decision.note}, ${decision.now}
-      FROM proposal WHERE ${pending}`.compile(db),
     db
       .updateTable("proposal")
       .set({
@@ -99,7 +87,14 @@ export function buildTrackingDecision(
         reviewed_at: decision.now,
         review_note: decision.note,
       })
-      .where(pending)
+      .where("kind", "=", "place")
+      .where("target_id", "=", targetId)
+      .where("status", "=", "pending")
+      .where(
+        "id",
+        "in",
+        sql<string>`(SELECT value FROM json_each(${JSON.stringify(decision.ids)}))`,
+      )
       .compile(),
   ];
 }

@@ -2,6 +2,7 @@
 import { sql } from "kysely";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
+import { buildSuspend } from "./accounts.ts";
 import { directoryWords } from "./directory-text.ts";
 import { findPlaces } from "./directory.ts";
 import { countProposals, listProposals } from "./proposals.ts";
@@ -245,4 +246,38 @@ test("problem reports and tracking requests share one atomic allowance", async (
     }),
   ]);
   expect(submissions.filter(Boolean)).toHaveLength(1);
+});
+
+test("suspension audits each automatically rejected request with its own ID", async () => {
+  const { db, d1 } = testDb;
+  const now = "2026-12-27T11:00:00Z";
+  const pending = await listProposals(db, {
+    proposedBy: "reader",
+    kind: "place",
+    status: "pending",
+  });
+  expect(pending.length).toBeGreaterThan(0);
+  const suspend = buildSuspend(
+    db,
+    "reader",
+    "Test",
+    { id: "reviewer", role: "admin" },
+    now,
+  );
+  await d1.batch(suspend.map((s) => d1.prepare(s.sql).bind(...s.parameters)));
+  const events = await db
+    .selectFrom("audit_event")
+    .selectAll()
+    .where("action", "=", "tracking.rejected")
+    .where("at", "=", now)
+    .execute();
+  expect(events.map((e) => e.proposal_id).toSorted()).toEqual(
+    pending.map((p) => p.id).toSorted(),
+  );
+  for (const event of events) {
+    expect(event.id).not.toBe(
+      event.proposal_id!.replace("proposal_", "audit_event_"),
+    );
+    expect(event.actor_id).toBe("reviewer");
+  }
 });

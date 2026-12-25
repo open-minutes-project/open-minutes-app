@@ -41,3 +41,18 @@ WHEN NEW.jurisdiction_id IS NOT NULL AND OLD.jurisdiction_id IS NOT NULL
 BEGIN
   SELECT RAISE(ABORT, 'This listing already has a place');
 END;
+
+-- Reserve an independent TypeID when a request arrives. This lets SQLite
+-- log each decision in the same write, including bulk rejections during
+-- suspension and withdrawals racing with review. The timestamp is the actual
+-- decision time, regardless of when the identifier was allocated.
+ALTER TABLE proposal ADD COLUMN decision_event_id TEXT;
+CREATE TRIGGER tracking_decision_log AFTER UPDATE OF status ON proposal
+WHEN OLD.kind = 'place' AND OLD.target_id GLOB 'census_*'
+  AND OLD.status = 'pending' AND NEW.status IN ('approved','rejected','closed','withdrawn')
+BEGIN
+  INSERT INTO audit_event (id, actor_id, actor_role, action, target_id, proposal_id, note, at)
+  SELECT OLD.decision_event_id, id, role, 'tracking.' || NEW.status,
+    NEW.target_id, NEW.id, NEW.review_note, NEW.reviewed_at
+  FROM auth_user WHERE id=coalesce(NEW.reviewed_by,NEW.proposed_by);
+END;
