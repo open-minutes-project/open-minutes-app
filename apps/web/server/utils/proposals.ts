@@ -3,6 +3,7 @@ import {
   buildMeetingEdit,
   countProposals,
   createProposal,
+  submitReport,
   changedMeetingFields,
   meetingFieldValues,
   type MeetingChanges,
@@ -169,15 +170,16 @@ export async function reportProblem(
   targetId: string,
   note: string,
 ): Promise<void> {
-  await checkLimits(event, user, "report");
-  await createProposal(useDb(event), {
-    kind: "report",
+  const saved = await submitReport(useDb(event), {
+    userId: user.id,
     targetId,
-    changes: {},
-    base: {},
-    reason: note,
-    evidenceUrl: null,
-    proposedBy: user.id,
+    note,
     now: new Date().toISOString(),
+    dailyLimit: LIMITS.reportsPerDay,
   });
+  if (!saved)
+    throw createError({
+      statusCode: 429,
+      statusMessage: "You've reached today's limit. Try again tomorrow.",
+    });
 }

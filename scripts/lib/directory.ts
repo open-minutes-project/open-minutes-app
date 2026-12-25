@@ -153,6 +153,7 @@ export function directorySql(snapshot: Buffer, version: string): string {
 
 interface DirectoryStatus {
   version: string | null;
+  marker: string | null;
   year: number | null;
   total: number;
   active: number;
@@ -168,6 +169,7 @@ interface DirectoryStatus {
 function status(args: string[]): DirectoryStatus {
   const command = `SELECT
     (SELECT value FROM app_meta WHERE key='directory_version') AS version,
+    (SELECT value FROM app_meta WHERE key='directory_release') AS marker,
     (SELECT group_concat(id || '=' || enabled, ',' ORDER BY id) FROM source) AS sources,
     max(release) AS year, count(*) AS total, sum(active) AS active, count(DISTINCT state) AS states
     FROM jurisdiction_directory WHERE retired=0`;
@@ -193,6 +195,7 @@ function report(
 ): void {
   if (
     after.version !== version ||
+    after.marker !== String(after.year) ||
     after.total < 90000 ||
     after.states !== states.length ||
     after.sources !== before.sources
@@ -205,7 +208,7 @@ function report(
     "",
     `Census ${after.year} · ${after.total} listings in all 50 states and DC · ${after.active} active · ${after.total - after.active} dormant`,
     "",
-    `Snapshot \`${version.slice(0, 12)}\` ${before.version === version ? "already loaded" : "loaded"}. Source IDs and scheduling flags unchanged.`,
+    `Snapshot \`${version.slice(0, 12)}\` ${before === after ? "already loaded" : "loaded"}. Source IDs and scheduling flags unchanged.`,
     "",
   ].join("\n");
   console.log(summary);
@@ -235,7 +238,7 @@ export function loadDirectory(remote: boolean): void {
   const flags = remote ? ["--remote", "--config", deployConfig] : ["--local"];
   const args = ["d1", "execute", "DB", ...flags];
   const before = status(args);
-  if (before.version === version)
+  if (before.version === version && before.marker === String(before.year))
     return report(before, before, version, remote);
   const file = join(import.meta.dirname, `directory-${process.pid}.sql`);
   try {

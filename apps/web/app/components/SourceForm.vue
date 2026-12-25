@@ -18,6 +18,7 @@ export interface SourceFormValue {
 const props = defineProps<{
   /** The source to edit; omit to add one. */
   sourceId?: string;
+  editVersion?: number;
   initial?: SourceFormValue;
   /**
    * Which fields to show on a source's tabbed page: its settings, or its
@@ -56,6 +57,7 @@ const form = reactive<SourceFormValue>(
   ),
 );
 
+const revision = ref(props.editVersion ?? 0);
 const issues = ref<string[]>([]);
 const saved = ref(false);
 const pending = ref(false);
@@ -94,9 +96,13 @@ async function submit(): Promise<void> {
       {
         method: props.sourceId ? "PUT" : "POST",
         body: form,
-        headers: { "x-source-section": props.section ?? "all" },
+        headers: {
+          "x-source-section": props.section ?? "all",
+          "if-match": `"${revision.value}"`,
+        },
       },
     );
+    revision.value += 1;
     saved.value = true;
     emit("saved", result.id);
   } catch (caught) {

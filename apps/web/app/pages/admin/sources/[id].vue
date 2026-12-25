@@ -241,6 +241,7 @@ const channelColumns = [
       <SourceForm
         :source-id="source.id"
         :initial="initial"
+        :edit-version="source.editVersion"
         section="settings"
         @saved="() => refresh()"
       />
@@ -251,6 +252,7 @@ const channelColumns = [
       <SourceForm
         :source-id="source.id"
         :initial="initial"
+        :edit-version="source.editVersion"
         section="mappings"
         @saved="() => refresh()"
       />

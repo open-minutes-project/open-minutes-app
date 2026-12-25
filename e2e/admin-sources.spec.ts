@@ -188,3 +188,42 @@ test("an unmapped source can be saved off and cannot import", async ({
   await page.goto(`/admin/sources/${id}`);
   await expect(page.getByRole("button", { name: "Import now" })).toBeDisabled();
 });
+
+test("a stale settings form cannot resume a source or undo its body mappings", async ({
+  page,
+}) => {
+  await signInAsAdmin(page, "/admin/sources");
+  const data = {
+    pluginId: "example",
+    name: `Revision test ${Date.now()}`,
+    config: '{"baseUrl":"https://example.org"}',
+    enabled: true,
+    lookbackDays: 30,
+    lookaheadDays: 60,
+    alertAfterRuns: 3,
+    expectsMeetings: true,
+    bodies: [
+      {
+        scheme: "example:body",
+        value: "kept",
+        bodyId: "body_01m9nvzyrnf25txmsjrdjbrec4",
+      },
+    ],
+  };
+  const created = await page.request.post("/api/admin/sources", { data });
+  expect(created.status()).toBe(201);
+  const { id } = (await created.json()) as { id: string };
+  const path = `/api/admin/sources/${id}`;
+  const headers = { "if-match": '"0"', "x-source-section": "settings" };
+  const paused = await page.request.put(path, {
+    headers,
+    data: { ...data, enabled: false, bodies: [] },
+  });
+  expect(paused.status()).toBe(200);
+  expect((await page.request.put(path, { headers, data })).status()).toBe(409);
+  expect(await (await page.request.get(path)).json()).toMatchObject({
+    editVersion: 1,
+    enabled: false,
+    bodies: [{ value: "kept" }],
+  });
+});

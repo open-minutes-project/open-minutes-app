@@ -5,6 +5,7 @@ import {
   matchTitleRule,
   parseTypeId,
   type SourceInput,
+  type SourceDetail,
 } from "@pma/db";
 import { checkSourceConfig, plugins, type ConfigCheck } from "@pma/plugins";
 import type { H3Event } from "h3";
@@ -142,9 +143,13 @@ async function checkBodies(
 /**
  * Reads and validates a source from the admin form.
  * @param event The current request.
+ * @param current Use stored mappings on the settings tab.
  * @returns The source, with settings valid for its plugin.
  */
-export async function readSourceInput(event: H3Event): Promise<SourceInput> {
+export async function readSourceInput(
+  event: H3Event,
+  current?: SourceDetail,
+): Promise<SourceInput> {
   const parsed = sourceForm.safeParse(await readBody(event));
   if (!parsed.success) {
     reject(
@@ -154,6 +159,10 @@ export async function readSourceInput(event: H3Event): Promise<SourceInput> {
     );
   }
   const input = parsed.data;
+  if (current) {
+    input.bodies = current.bodies;
+    input.titleRules = current.titleRules;
+  }
   for (const [index, rule] of input.titleRules.entries()) {
     if (
       rule.bodyId &&
@@ -187,7 +196,9 @@ export async function readSourceInput(event: H3Event): Promise<SourceInput> {
  * @param event The current request.
  * @param input The validated source.
  * @param id The source to edit; omit to add one.
- * @param mappingsOnly Leave settings and activation unchanged on the bodies tab.
+ * @param edit Which tab and version the admin submitted.
+ * @param edit.section Fields to save.
+ * @param edit.editVersion Version sent by the form.
  * @param extra More statements to run in the same batch, such as an audit.
  * @returns The source's ID.
  */
@@ -196,15 +207,32 @@ export async function saveSource(
   input: SourceInput,
   id?: string,
   extra: readonly CompiledQuery[] = [],
-  mappingsOnly = false,
+  edit?: { section: "settings" | "mappings"; editVersion: number },
 ): Promise<string> {
   const plan = buildSaveSource(useDb(event), input, {
     id,
-    mappingsOnly,
+    ...edit,
     now: new Date().toISOString(),
   });
-  await runBatch(event, [...plan.statements, ...extra]);
+  try {
+    await runBatch(event, [...plan.statements, ...extra]);
+  } catch (error) {
+    if (String(error).includes("Stale source edit")) staleSource();
+    throw error;
+  }
   return plan.id;
+}
+
+/**
+ * Stop an old form from undoing another admin's changes.
+ * @returns Never.
+ */
+export function staleSource(): never {
+  throw createError({
+    statusCode: 409,
+    statusMessage: "Source changed",
+    data: { issues: ["This source changed. Refresh the page before saving."] },
+  });
 }
 
 /**

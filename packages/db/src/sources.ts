@@ -139,6 +139,7 @@ export interface SourceBodyMapping {
 
 /** One source with everything its admin page edits and shows. */
 export interface SourceDetail {
+  editVersion: number;
   id: string;
   pluginId: string;
   name: string;
@@ -203,6 +204,7 @@ export async function getSourceDetail(
       "plugin_id as pluginId",
       "name",
       "config",
+      "edit_version as editVersion",
       "enabled",
       "lookback_days as lookbackDays",
       "lookahead_days as lookaheadDays",

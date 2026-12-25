@@ -6,7 +6,11 @@ import { directoryWords } from "./directory-text.ts";
 import { findPlaces } from "./directory.ts";
 import { countProposals, listProposals } from "./proposals.ts";
 import { createTestDatabase, type TestDatabase } from "./testing.ts";
-import { buildTrackingDecision, requestTracking } from "./tracking.ts";
+import {
+  buildTrackingDecision,
+  requestTracking,
+  submitReport,
+} from "./tracking.ts";
 
 let testDb: TestDatabase;
 
@@ -126,6 +130,7 @@ test("deciding a place together keeps the reviewer note and other readers’ his
     note: "No published records found.",
   });
   await d1.batch(changes.map((c) => d1.prepare(c.sql).bind(...c.parameters)));
+  await d1.batch(changes.map((c) => d1.prepare(c.sql).bind(...c.parameters)));
   const decisions = await db
     .selectFrom("proposal")
     .select(["proposed_by", "status", "review_note"])
@@ -147,7 +152,11 @@ test("deciding a place together keeps the reviewer note and other readers’ his
       .where("action", "=", "tracking.rejected")
       .orderBy("proposal_id")
       .execute(),
-  ).toEqual(queued.map((p) => ({ proposal_id: p.id })));
+  ).toEqual(
+    queued
+      .map((p) => ({ proposal_id: p.id }))
+      .toSorted((a, b) => a.proposal_id.localeCompare(b.proposal_id)),
+  );
 });
 
 test("only an enabled source can make a linked place tracked", async () => {
@@ -213,3 +222,27 @@ async function twoRequests(census: string, now: string): Promise<void> {
     }),
   );
 }
+
+test("problem reports and tracking requests share one atomic allowance", async () => {
+  const { db } = testDb;
+  const allowance = {
+    userId: "reader",
+    dailyLimit: 1,
+    now: "2026-12-26T11:00:00Z",
+  };
+  const submissions = await Promise.all([
+    submitReport(db, {
+      ...allowance,
+      targetId: "body_01m9nvzyrnf25txmsjrdjbrec4",
+      note: "Correction",
+    }),
+    requestTracking(db, {
+      ...allowance,
+      census: "999999",
+      body: "Board",
+      website: "",
+      note: "",
+    }),
+  ]);
+  expect(submissions.filter(Boolean)).toHaveLength(1);
+});

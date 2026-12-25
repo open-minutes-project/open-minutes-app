@@ -41,17 +41,3 @@ WHEN NEW.jurisdiction_id IS NOT NULL AND OLD.jurisdiction_id IS NOT NULL
 BEGIN
   SELECT RAISE(ABORT, 'This listing already has a place');
 END;
-
--- One terminal decision per tracking request. Reuse that proposal's UUID
--- under the audit prefix. Only changed rows produce an audit event, even if
--- a reader withdraws between rendering the queue and submitting a decision.
-CREATE TRIGGER tracking_decision_log AFTER UPDATE OF status ON proposal
-WHEN OLD.kind = 'place' AND OLD.target_id GLOB 'census_*'
-  AND OLD.status = 'pending' AND NEW.status IN ('approved','rejected','closed')
-  AND NEW.reviewed_by IS NOT NULL
-BEGIN
-  INSERT INTO audit_event (id, actor_id, actor_role, action, target_id, proposal_id, note, at)
-  SELECT 'audit_event_' || substr(NEW.id,10), id, role, 'tracking.' || NEW.status,
-    NEW.target_id, NEW.id, NEW.review_note, NEW.reviewed_at
-  FROM auth_user WHERE id=NEW.reviewed_by;
-END;
