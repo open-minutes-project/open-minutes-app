@@ -18,6 +18,7 @@ export interface SourceFormValue {
 const props = defineProps<{
   /** The source to edit; omit to add one. */
   sourceId?: string;
+  editVersion?: number;
   initial?: SourceFormValue;
   /**
    * Which fields to show on a source's tabbed page: its settings, or its
@@ -45,7 +46,7 @@ const form = reactive<SourceFormValue>(
       pluginId: "",
       name: "",
       config: "{}",
-      enabled: true,
+      enabled: false,
       lookbackDays: 30,
       lookaheadDays: 60,
       alertAfterRuns: 3,
@@ -56,6 +57,7 @@ const form = reactive<SourceFormValue>(
   ),
 );
 
+const revision = ref(props.editVersion ?? 0);
 const issues = ref<string[]>([]);
 const saved = ref(false);
 const pending = ref(false);
@@ -91,8 +93,16 @@ async function submit(): Promise<void> {
       props.sourceId
         ? `/api/admin/sources/${props.sourceId}`
         : "/api/admin/sources",
-      { method: props.sourceId ? "PUT" : "POST", body: form },
+      {
+        method: props.sourceId ? "PUT" : "POST",
+        body: form,
+        headers: {
+          "x-source-section": props.section ?? "all",
+          "if-match": `"${revision.value}"`,
+        },
+      },
     );
+    revision.value += 1;
     saved.value = true;
     emit("saved", result.id);
   } catch (caught) {
@@ -130,7 +140,7 @@ async function submit(): Promise<void> {
       </div>
       <div class="field field--check">
         <input :id="`${id}-enabled`" v-model="form.enabled" type="checkbox" />
-        <label :for="`${id}-enabled`">Import on schedule</label>
+        <label :for="`${id}-enabled`">Enable imports and run on schedule</label>
       </div>
       <div class="field-row">
         <div class="field">

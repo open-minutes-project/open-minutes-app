@@ -1,6 +1,8 @@
 import type { SessionUser } from "@pma/auth";
 import {
   buildDecision,
+  buildTrackingDecision,
+  isTrackingRequest,
   buildMeetingEdit,
   buildSavePressItem,
   listProposals,
@@ -212,6 +214,7 @@ const decisionStatus = {
  * @param id The proposal.
  * @param decision What they decided.
  * @param note Why; required to reject.
+ * @param ids Visible tracking request IDs.
  * @returns Nothing.
  */
 export async function decideProposal(
@@ -220,27 +223,25 @@ export async function decideProposal(
   id: string,
   decision: Decision,
   note: string,
+  ids: string[],
 ): Promise<void> {
   const db = useDb(event);
-  const [proposal] = await listProposals(db, { id });
-  if (!proposal) {
-    throw createError({ statusCode: 404, statusMessage: "No such proposal" });
-  }
-  if (proposal.status !== "pending") {
-    throw createError({
-      statusCode: 409,
-      statusMessage: "Someone has already decided this one",
-    });
-  }
-  if (decision === "reject" && !note) {
-    throw createError({
-      statusCode: 422,
-      statusMessage: "Say why it's rejected",
-    });
-  }
+  const proposal = await pendingReview(db, id, decision, note);
   const actor = actorOf(reviewer);
   const now = new Date().toISOString();
   const status = decisionStatus[decision];
+  if (isTrackingRequest(proposal)) {
+    return runBatch(
+      event,
+      buildTrackingDecision(db, proposal.targetId, {
+        ids: [id, ...ids.slice(0, 99)],
+        status,
+        actor,
+        now,
+        note: note || null,
+      }),
+    );
+  }
   const close = buildDecision(
     db,
     { id: proposal.id, targetId: proposal.targetId },
@@ -260,4 +261,37 @@ export async function decideProposal(
   }
   await runBatch(event, [...close, ...apply]);
   await emailDecision(event, proposal, true, note || null);
+}
+
+/**
+ * Validate a decision and reject stale submissions.
+ * @param db Current database.
+ * @param id Review item.
+ * @param decision Requested outcome.
+ * @param note Reviewer's explanation.
+ * @returns The open proposal.
+ */
+async function pendingReview(
+  db: ReturnType<typeof useDb>,
+  id: string,
+  decision: Decision,
+  note: string,
+) {
+  const [proposal] = await listProposals(db, { id });
+  if (!proposal) {
+    throw createError({ statusCode: 404, statusMessage: "No such proposal" });
+  }
+  if (proposal.status !== "pending") {
+    throw createError({
+      statusCode: 409,
+      statusMessage: "Someone has already decided this one",
+    });
+  }
+  if (decision === "reject" && !note) {
+    throw createError({
+      statusCode: 422,
+      statusMessage: "Say why it's rejected",
+    });
+  }
+  return proposal;
 }

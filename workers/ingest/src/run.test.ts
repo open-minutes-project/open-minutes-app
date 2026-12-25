@@ -45,6 +45,16 @@ async function meetingId(ref: string): Promise<string> {
   return row.id;
 }
 
+it("does not contact a publisher if a queued source was disabled", async () => {
+  await h.db
+    .updateTable("source")
+    .set({ enabled: 0 })
+    .where("id", "=", h.sourceId)
+    .execute();
+  await expect(importDecember()).rejects.toThrow("Source is disabled");
+  expect(h.blobs.size).toBe(0);
+});
+
 describe("runImport", () => {
   it("makes the example plugin's meetings appear on body and meeting pages", async () => {
     const summary = await importDecember();

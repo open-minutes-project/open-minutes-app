@@ -1,4 +1,4 @@
-import { OpenBackfillError, parseTypeId, startBackfill } from "@pma/db";
+import { OpenBackfillError, startBackfill } from "@pma/db";
 
 /**
  * Starts a backfill of a source's history between two dates, newest first,
@@ -12,16 +12,7 @@ export default defineEventHandler(
     const admin = event.context.admin ?? (await requireAdmin(event));
     const db = useDb(event);
     const id = getRouterParam(event, "id") ?? "";
-    const source = parseTypeId(id, "source")
-      ? await db
-          .selectFrom("source")
-          .select("id")
-          .where("id", "=", id)
-          .executeTakeFirst()
-      : undefined;
-    if (!source) {
-      throw createError({ statusCode: 404, statusMessage: "No such source" });
-    }
+    await requireEnabledSource(event, id);
     const now = new Date();
     const range = checkBackfillRange(
       await readBody(event),
@@ -38,7 +29,7 @@ export default defineEventHandler(
     let backfillId: string;
     try {
       backfillId = await startBackfill(d1, db, {
-        sourceId: source.id,
+        sourceId: id,
         range: { from: range.from, to: range.to },
         actor: actorOf(admin),
         now: now.toISOString(),

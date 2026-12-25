@@ -13,6 +13,13 @@ identified by its Open Civic Data division ID. _Avoid_: Area, region, geography
 a county, a city, a school district, or a special district. _Avoid_: Government
 (alone), agency, municipality
 
+**Directory listing** means a government identified by its Census unit ID. A
+listing can link to a **Jurisdiction** even when meeting imports are off.
+
+**Tracking request** means a reader's request to follow a named **Body** in a
+**Directory listing**. Reviewing the request and enabling a **Source** are
+separate decisions.
+
 **Body**: A group that holds **Meetings** under open meeting law, such as a
 council, board, commission or committee. Belongs to one **Jurisdiction**.
 _Avoid_: Organization, committee (as the general term), group
@@ -117,8 +124,8 @@ record until enough **Sources** share them to deserve a real field.
 ## People and contributions
 
 **Reader**: Someone signed in by email link. Sees their email updates in one
-place and can report problems. Email updates themselves need no account.
-_Avoid_: User, member, subscriber (for the account)
+place and can report problems or request tracking. Email updates themselves need
+no account. _Avoid_: User, member, subscriber (for the account)
 
 **Contributor**: A **Reader** an admin trusts to suggest changes. Their changes
 wait for an admin. _Avoid_: Editor, volunteer (as a role)

@@ -7,6 +7,8 @@ import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
 // against WCAG 2.2 A and AA in CI.
 const pages = [
   { name: "home", path: "/" },
+  { name: "national directory", path: "/find" },
+  { name: "place results", path: "/find?q=Kansas+City&state=mo" },
   { name: "design system", path: "/design-system" },
   { name: "jurisdiction list", path: "/jurisdictions" },
   { name: "body directory", path: "/bodies" },
@@ -134,5 +136,20 @@ test("admin device page has no detectable WCAG 2.2 AA violations", async ({
       name: "Approve a transcription worker",
     }),
   ).toBeVisible();
+  await expectAccessible(page);
+});
+
+test("the private tracking request form works in both themes", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await signInAsAdmin(page, "/admin");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/request-tracking?census=186236");
+  await expect(page.getByLabel("Public body")).toBeVisible();
+  await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.getByLabel("Public body")).toBeVisible();
   await expectAccessible(page);
 });

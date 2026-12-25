@@ -28,6 +28,7 @@ function memoryCache(): EdgeCacheStore & { entries: Map<string, Response> } {
   const entries = new Map<string, Response>();
   return {
     entries,
+    delete: (key) => Promise.resolve(entries.delete(key)),
     match: (key) => Promise.resolve(entries.get(key)?.clone()),
     put: (key, response) => {
       entries.set(key, response);
@@ -56,6 +57,7 @@ const all = (paths: string[], kind: ReturnType<typeof edgeCacheKind>) =>
 const pages = [
   "/",
   "/search",
+  "/find",
   "/jurisdictions",
   "/bodies",
   "/jurisdictions/7/happy-valley",
@@ -68,6 +70,7 @@ const pages = [
 
 const data = [
   "/api/site",
+  "/api/directory",
   "/api/bodies",
   "/api/meetings/9",
   "/api/bodies/3/meetings",
@@ -83,6 +86,8 @@ const uncached = [
   "/meetings/9/suggest",
   "/places/suggest",
   "/account",
+  "/request-tracking",
+  "/api/tracking",
   "/admin",
   "/admin/sources",
   "/review",
@@ -116,7 +121,7 @@ describe("edgeCacheKind", () => {
  * @returns The key, if cached.
  */
 const key = (headers?: Record<string, string>) =>
-  edgeCachePlan(get("/search?q=budget", headers))?.key;
+  edgeCachePlan(get("/search?q=budget", headers), "test")?.key;
 
 describe("edgeCachePlan", () => {
   it("keys pages by URL, picked locale and theme", () => {
@@ -128,18 +133,21 @@ describe("edgeCachePlan", () => {
     expect(us).toContain("q=budget");
   });
 
-  it("keys data by URL alone", () => {
+  it("ignores locale for data within a build", () => {
     expect(
-      edgeCachePlan(get("/api/meetings/9", { "accept-language": "de" }))?.key,
-    ).toBe(edgeCachePlan(get("/api/meetings/9"))?.key);
+      edgeCachePlan(get("/api/meetings/9", { "accept-language": "de" }), "test")
+        ?.key,
+    ).toBe(edgeCachePlan(get("/api/meetings/9"), "test")?.key);
   });
 
   it("skips signed-in visitors and anything but GET", () => {
     const session = { cookie: "theme=dark; better-auth.session_token=abc" };
-    expect(edgeCachePlan(get("/", session))).toBeNull();
-    expect(edgeCachePlan(get("/", { authorization: "Bearer x" }))).toBeNull();
+    expect(edgeCachePlan(get("/", session), "test")).toBeNull();
+    expect(
+      edgeCachePlan(get("/", { authorization: "Bearer x" }), "test"),
+    ).toBeNull();
     const post = new Request(`${origin}/`, { method: "POST" });
-    expect(edgeCachePlan(post)).toBeNull();
+    expect(edgeCachePlan(post, "test")).toBeNull();
   });
 });
 
@@ -159,6 +167,7 @@ function setup() {
   const serve = async (request = get("/")) => {
     const response = await serveFromEdgeCache({
       request,
+      buildId: "test",
       cache,
       render: () => {
         renders += 1;
@@ -244,3 +253,30 @@ describe("serveFromEdgeCache storage", () => {
     expect(t.renders()).toBe(0);
   });
 });
+
+it("isolates cached pages and results by build", () => {
+  for (const path of ["/find?q=budget", "/api/directory?q=budget"]) {
+    expect(edgeCachePlan(get(path), "old")).not.toEqual(
+      edgeCachePlan(get(path), "new"),
+    );
+  }
+});
+
+it.each(["private, max-age=120", "NO-STORE", "public, no-cache"])(
+  "evicts a stale public copy after a refresh marked %s",
+  async (policy) => {
+    const t = setup();
+    await t.serve();
+    t.advance(freshForSeconds * 1000);
+    t.replyWith(() => new Response("outage", { status: 503 }));
+    await t.serve();
+    t.replyWith(
+      () =>
+        new Response("restricted", { headers: { "cache-control": policy } }),
+    );
+    expect(await (await t.serve())?.text()).toBe("render 1");
+    expect(t.cache.entries.size).toBe(0);
+    expect(await (await t.serve())?.text()).toBe("restricted");
+    expect(t.cache.entries.size).toBe(0);
+  },
+);

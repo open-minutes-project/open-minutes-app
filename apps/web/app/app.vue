@@ -51,4 +51,7 @@ useSeoMeta({
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
+  <ClientOnly>
+    <NuxtRouteAnnouncer atomic />
+  </ClientOnly>
 </template>

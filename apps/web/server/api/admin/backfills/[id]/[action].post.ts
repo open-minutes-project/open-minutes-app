@@ -26,6 +26,8 @@ export default defineEventHandler(
     if (!backfill) {
       throw createError({ statusCode: 404, statusMessage: "No such backfill" });
     }
+    if (action === "resume")
+      await requireEnabledSource(event, backfill.source_id);
     const { d1 } = jobQueueBindings(event);
     let status;
     try {

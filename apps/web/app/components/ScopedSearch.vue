@@ -140,7 +140,13 @@ const placeholder = computed(() =>
 
 <template>
   <!-- A plain GET form: ticked filters are sent, unticked ones are not. -->
-  <form class="scoped-search" action="/search" method="get" role="search">
+  <form
+    class="scoped-search"
+    action="/search"
+    method="get"
+    role="search"
+    aria-label="Meeting records"
+  >
     <div class="scoped-search__bar">
       <svg
         class="scoped-search__icon"

@@ -46,6 +46,7 @@ const pagePaths = new Set([
   "/jurisdictions",
   "/bodies",
   "/search",
+  "/find",
   "/design-system",
 ]);
 
@@ -62,6 +63,7 @@ const dataApis = new Set([
   "people",
   "press",
   "search",
+  "directory",
 ]);
 
 /** How a request is cached, or `null` when it isn't. */
@@ -72,6 +74,7 @@ export interface EdgeCachePlan {
 
 /** The subset of the Cache API this module uses. */
 export interface EdgeCacheStore {
+  delete(key: string): Promise<boolean>;
   match(key: string): Promise<Response | undefined>;
   put(key: string, response: Response): Promise<void>;
 }
@@ -119,9 +122,13 @@ function cookies(header: string | null): Map<string, string> {
 /**
  * Decides whether a request may be answered from the edge cache, and its key.
  * @param request The incoming request's method, URL and headers.
+ * @param buildId Nuxt build owning the assets and API shapes.
  * @returns The plan, or `null` to render it as usual.
  */
-export function edgeCachePlan(request: Request): EdgeCachePlan | null {
+export function edgeCachePlan(
+  request: Request,
+  buildId: string,
+): EdgeCachePlan | null {
   if (request.method !== "GET") return null;
   if (request.headers.has("authorization")) return null;
   const url = new URL(request.url);
@@ -133,7 +140,7 @@ export function edgeCachePlan(request: Request): EdgeCachePlan | null {
     kind === "page"
       ? `${pickLocale(request.headers.get("accept-language"))}~${parseTheme(jar.get(themeCookie))}`
       : "data";
-  url.searchParams.set("__edge", variant);
+  url.searchParams.set("__edge", `${buildId}~${variant}`);
   return { key: url.href };
 }
 
@@ -143,7 +150,10 @@ export function edgeCachePlan(request: Request): EdgeCachePlan | null {
  * @returns True for a 200 that sets no cookie.
  */
 function storable(response: Response): boolean {
-  return response.status === 200 && !response.headers.has("set-cookie");
+  if (response.status !== 200 || response.headers.has("set-cookie"))
+    return false;
+  const policy = response.headers.get("cache-control") ?? "";
+  return !/(?:^|,)\s*(?:private|no-store|no-cache)\s*(?:$|,|=)/iu.test(policy);
 }
 
 /**
@@ -196,6 +206,7 @@ function toServed(
  */
 export async function serveFromEdgeCache(options: {
   request: Request;
+  buildId: string;
   cache: EdgeCacheStore;
   render: () => Promise<Response>;
   waitUntil: (promise: Promise<unknown>) => void;
@@ -203,7 +214,7 @@ export async function serveFromEdgeCache(options: {
 }): Promise<Response | null> {
   const { request, cache, render, waitUntil } = options;
   const now = options.now ?? Date.now;
-  const plan = edgeCachePlan(request);
+  const plan = edgeCachePlan(request, options.buildId);
   if (!plan) return null;
 
   /**
@@ -212,7 +223,13 @@ export async function serveFromEdgeCache(options: {
    * @returns Nothing; a failed write is skipped.
    */
   const keep = async (rendered: Response): Promise<void> => {
-    if (!storable(rendered)) return;
+    if (!storable(rendered)) {
+      // Evict removed or newly private pages, but tolerate outages.
+      if (rendered.status < 500 && rendered.status !== 429) {
+        await cache.delete(plan.key).catch(() => {});
+      }
+      return;
+    }
     await cache.put(plan.key, toStored(rendered, now())).catch(() => {});
   };
 
