@@ -180,3 +180,20 @@ async function rejectsUnconfirmedSource(admin: Page): Promise<void> {
   expect(attempt.status()).toBe(422);
   expect(await attempt.text()).toContain("Confirm that this source");
 }
+
+test("existing Gresham and Multnomah County records have unique directory links", async ({
+  request,
+}) => {
+  const [city, county] = await Promise.all([
+    request.get("/api/directory?q=Gresham&state=or&kind=city"),
+    request.get("/api/directory?q=Multnomah&state=or&kind=county"),
+  ]);
+  expect(await city.json()).toMatchObject({
+    total: 1,
+    rows: [{ censusId: "173685", tracking: 1, name: "City of Gresham" }],
+  });
+  expect(await county.json()).toMatchObject({
+    total: 1,
+    rows: [{ censusId: "173621", tracking: 1, name: "Multnomah County" }],
+  });
+});

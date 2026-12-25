@@ -20,14 +20,31 @@ export async function signInAsAdmin(
   next: string,
   attemptsLeft = 3,
 ): Promise<void> {
-  await page.goto(`/admin/sign-in?next=${next}`, {
+  await page.goto(`/admin/sign-in?next=${encodeURIComponent(next)}`, {
     waitUntil: "networkidle",
   });
+  await submitAdminSignIn(page, next, attemptsLeft);
+}
+
+/**
+ * Submit the sign-in form already open, including device authorization.
+ * @param page The sign-in form.
+ * @param next The full return path.
+ * @param attemptsLeft Tries before giving up on the test rate limit.
+ * @returns Nothing.
+ */
+export async function submitAdminSignIn(
+  page: Page,
+  next: string,
+  attemptsLeft = 3,
+): Promise<void> {
   await page.getByLabel("Email").fill(e2eAdmin.email);
   await page.getByLabel("Password").fill(e2eAdmin.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   const outcome = await Promise.race([
-    page.waitForURL((url) => url.pathname === next).then(() => "in" as const),
+    page
+      .waitForURL((url) => url.pathname + url.search === next)
+      .then(() => "in" as const),
     page
       .getByText("Too many attempts")
       .waitFor()

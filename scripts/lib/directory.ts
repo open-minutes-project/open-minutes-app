@@ -8,9 +8,11 @@ import { states } from "../../packages/legal/src/states.ts";
 import { deployConfig, wrangler } from "./wrangler.ts";
 
 // Verified against the original seeds, never inferred from a shared division.
-// The county's housing authority, parks, water and Happy Valley renewal agency
+// The county's housing authority, parks, water and the two renewal agencies
 // have no independent listing. The finder includes them from our own records.
 const links = {
+  "173621": "jurisdiction_01ma7gabc6fca9y7cxjmc04cwg",
+  "173685": "jurisdiction_01ma7gabcaepp9kgaxr9zbyg1q",
   "173610": "jurisdiction_01m9nvzyrmf25txmqrqmgdywqe",
   "133206": "jurisdiction_01m9nvzyrnf25txmrzxhw4x8wk",
   "210852": "jurisdiction_01m9nvzyrnf25txmsddt6hycpa",
