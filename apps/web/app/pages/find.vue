@@ -165,6 +165,11 @@ if (show !== "all") {
     <p v-if="!found.total">
       No places match. Try a shorter name, remove the type or choose another
       state.
+      <NuxtLink
+        v-if="q && state"
+        :to="findPath({ ...filters, state: '', page: 1 })"
+        >Search every state for “{{ q }}”</NuxtLink
+      >
       <NuxtLink v-if="show === 'all' && can('propose')" to="/places/suggest"
         >Suggest a missing place</NuxtLink
       >

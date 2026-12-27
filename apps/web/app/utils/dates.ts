@@ -91,6 +91,41 @@ export function formatMeetingTime(
   }).format(new Date(instant));
 }
 
+/** A meeting's local start in pieces, for a calendar-style date block. */
+export interface MeetingDateParts {
+  /** Such as `"Dec"`. */
+  month: string;
+  /** Such as `"3"`. */
+  day: string;
+  /** Weekday and time, such as `"Thursday, 10:00 AM PST"`. */
+  time: string;
+  /** Such as `"2026"`. */
+  year: string;
+}
+
+/**
+ * Splits a meeting's local start, for a date block with its time beside it.
+ * @param instant UTC ISO 8601.
+ * @param timeZone The meeting's IANA time zone.
+ * @param locale From `useLocale()`.
+ * @returns Each piece, written the locale's way.
+ */
+export function meetingDateParts(
+  instant: string,
+  timeZone: string,
+  locale: string,
+): MeetingDateParts {
+  const at = new Date(instant);
+  const write = (options: Intl.DateTimeFormatOptions) =>
+    formatter(locale, { ...options, timeZone }).format(at);
+  return {
+    month: write({ month: "short" }),
+    day: write({ day: "numeric" }),
+    time: `${write({ weekday: "long" })}, ${write({ hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`,
+    year: write({ year: "numeric" }),
+  };
+}
+
 /**
  * A moment, such as when an import ran: in the body's time zone on public
  * pages, in the operator's (`runtimeConfig.public.adminTimeZone`) in admin.

@@ -28,6 +28,12 @@ test("a picked place shows its county's meetings and can be changed", async ({
     near(page).locator('a[href^="/meetings/"]').first(),
   ).toBeVisible();
 
+  // The finder starts from the same place.
+  const finder = page.getByRole("search", { name: "Places" });
+  const finderState = finder.getByLabel("State");
+  await expect(finderState).toHaveValue("or");
+  await expect(finder.getByPlaceholder("Try Happy Valley")).toBeVisible();
+
   await page.getByRole("button", { name: "Change place" }).click();
   await expect(page.getByLabel("Your state")).toBeFocused();
   await page.getByLabel("Your state").selectOption("tx");
@@ -39,6 +45,8 @@ test("a picked place shows its county's meetings and can be changed", async ({
   await expect(
     near(page).getByRole("link", { name: "Find Austin" }),
   ).toHaveAttribute("href", "/find?q=Austin&state=tx");
+  await expect(finderState).toHaveValue("tx");
+  await expect(finder.getByPlaceholder("Try Austin")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Change place" }),
   ).toBeFocused();
@@ -61,6 +69,43 @@ test("a pick outlives the page until it's forgotten", async ({
   await expect(near(page)).not.toContainText("the place you picked");
   const cookies = await context.cookies();
   expect(cookies.map((c) => c.name)).not.toContain("place");
+});
+
+test("the finder keeps a state chosen before the location is known", async ({
+  page,
+}) => {
+  const answer = Promise.withResolvers<void>();
+  await page.route("**/api/nearby", async (route) => {
+    await answer.promise;
+    await route.fulfill({
+      json: {
+        place: { state: "or", city: "Bend" },
+        picked: false,
+        scope: "state",
+        total: 0,
+        places: [],
+        upcoming: [],
+        recent: [],
+      },
+    });
+  });
+  await page.goto("/");
+  const finder = page.getByRole("search", { name: "Places" });
+  await finder.getByLabel("State").selectOption("mo");
+  answer.resolve();
+  await expect(finder.getByPlaceholder("Try Bend")).toBeVisible();
+  await expect(finder.getByLabel("State")).toHaveValue("mo");
+});
+
+test("a search that finds nothing in one state offers every state", async ({
+  page,
+}) => {
+  await page.goto("/find?q=Kansas+City&state=or");
+  await page.getByRole("link", { name: "Search every state" }).click();
+  await expect(page).toHaveURL(/\/find\?q=Kansas(?:\+|%20)City$/u);
+  await expect(
+    page.getByRole("heading", { name: "City of Kansas City" }).first(),
+  ).toBeVisible();
 });
 
 test("an unknown location asks for a state", async ({ page }) => {

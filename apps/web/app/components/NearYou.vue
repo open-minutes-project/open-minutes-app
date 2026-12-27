@@ -8,11 +8,7 @@ import { states } from "@pma/legal";
 
 import { findPath } from "../../shared/utils/find-query.ts";
 
-const { data, error, refresh } = useFetch("/api/nearby", {
-  key: "nearby",
-  server: false,
-  lazy: true,
-});
+const { data, error, refresh } = useNearby();
 const locale = useLocale();
 const saved = useCookie<string | null>(placeCookie, {
   maxAge: placeMaxAge,
@@ -31,12 +27,52 @@ const title = computed(() => {
     ? `Near ${city}, ${stateName.value}`
     : `Meetings in ${stateName.value}`;
 });
-const lists = computed(() =>
-  [
+/** Past this far away, a month and day alone could mean another year's. */
+const yearNeededMs = 300 * 24 * 60 * 60 * 1000;
+const lists = computed(() => {
+  const now = Date.now();
+  return [
     { label: "Coming up", meetings: near.value?.upcoming ?? [] },
     { label: "Recent", meetings: near.value?.recent ?? [] },
-  ].filter((list) => list.meetings.length > 0),
+  ]
+    .filter((list) => list.meetings.length > 0)
+    .map(({ label, meetings }) => ({
+      label,
+      meetings: meetings.map((m) => {
+        const { month, day, time, year } = meetingDateParts(
+          m.startAt,
+          m.timeZone,
+          locale,
+        );
+        return Object.assign({}, m, {
+          month,
+          day,
+          time:
+            Math.abs(Date.parse(m.startAt) - now) < yearNeededMs
+              ? time
+              : `${time} (${year})`,
+          date: formatMeetingDate(m.startAt, m.timeZone, locale),
+        });
+      }),
+    }));
+});
+/** The next meeting going ahead, the one marked in yellow. */
+const nextId = computed(
+  () => near.value?.upcoming.find((m) => m.status !== "cancelled")?.id,
 );
+
+const note = computed(() => {
+  if (!data.value && !error.value) return "Looking for meetings near you…";
+  if (!near.value) return "Pick a state to see its public meetings here.";
+  return near.value.picked
+    ? "Showing the place you picked."
+    : "A guess from your internet connection, so it may be wrong.";
+});
+/** What we don't cover yet: the visitor's city, or their whole state. */
+const missing = computed(() => {
+  if (near.value?.scope !== "state") return null;
+  return near.value.place.city ?? (near.value.total ? null : stateName.value);
+});
 
 const editing = ref(false);
 const saving = ref(false);
@@ -79,37 +115,29 @@ async function submit(): Promise<void> {
 
 <template>
   <section class="near" aria-labelledby="near-title">
-    <h2 id="near-title">{{ title }}</h2>
-    <p v-if="!data && !error" class="near__note">
-      Looking for meetings near you…
-    </p>
-    <template v-else>
-      <p v-if="near" class="near__note">
-        <span role="status">{{
-          near.picked
-            ? "Showing the place you picked."
-            : "We guessed this from your internet connection, so it may be wrong."
-        }}</span>
-        <button
-          v-if="!editing"
-          ref="change"
-          type="button"
-          class="near__change"
-          @click="edit"
-        >
-          Change place
-        </button>
-      </p>
-      <p v-else class="near__note">
-        Pick a state to see its public meetings here.
-      </p>
-
-      <form
-        v-if="editing || !near"
-        class="finder"
-        aria-label="Your place"
-        @submit.prevent="submit"
+    <header class="near__head">
+      <div>
+        <h2 id="near-title">{{ title }}</h2>
+        <p class="near__note" role="status">{{ note }}</p>
+      </div>
+      <button
+        v-if="near && !editing"
+        ref="change"
+        type="button"
+        class="button button--secondary"
+        @click="edit"
       >
+        Change place
+      </button>
+    </header>
+
+    <form
+      v-if="editing || (!near && (data || error))"
+      class="near__form"
+      aria-label="Your place"
+      @submit.prevent="submit"
+    >
+      <div class="finder">
         <div class="finder__field">
           <label for="near-state">Your state</label>
           <select id="near-state" ref="stateField" v-model="state" required>
@@ -129,17 +157,10 @@ async function submit(): Promise<void> {
             autocomplete="address-level2"
           />
         </div>
+      </div>
+      <div class="near__actions">
         <button type="submit" class="button" :disabled="saving">
           Show meetings
-        </button>
-        <button
-          v-if="near?.picked"
-          type="button"
-          class="button button--secondary"
-          :disabled="saving"
-          @click="use(null)"
-        >
-          Guess my location
         </button>
         <button
           v-if="near"
@@ -149,77 +170,115 @@ async function submit(): Promise<void> {
         >
           Cancel
         </button>
-      </form>
+        <button
+          v-if="near?.picked"
+          type="button"
+          class="near__guess"
+          :disabled="saving"
+          @click="use(null)"
+        >
+          Guess my location
+        </button>
+      </div>
+    </form>
 
-      <template v-if="near">
-        <p v-if="near.scope === 'state' && near.place.city">
-          We don’t track meetings around {{ near.place.city }} yet.
-          <NuxtLink
-            :to="findPath({ query: near.place.city, state: near.place.state })"
-            >Find {{ near.place.city }} to request coverage</NuxtLink
-          >.
-          <template v-if="near.total">
-            These are from elsewhere in {{ stateName }}.
-          </template>
+    <!-- The shape of the answer while it loads. -->
+    <div v-if="!data && !error" class="near__waiting" aria-hidden="true">
+      <span v-for="n in 3" :key="n" />
+    </div>
+
+    <template v-if="near">
+      <div v-if="missing && !editing" class="near__missing">
+        <p>
+          We don’t track meetings {{ near.place.city ? "around" : "in" }}
+          {{ missing }} yet. You can request coverage of any council, board or
+          commission there.
         </p>
-        <p v-else-if="!near.total">
-          We don’t track meetings in {{ stateName }} yet.
-          <NuxtLink :to="findPath({ state: near.place.state })"
-            >Find your local government to request coverage</NuxtLink
-          >.
-        </p>
-        <div v-if="lists.length" class="near__lists">
-          <div v-for="list in lists" :key="list.label">
-            <h3>{{ list.label }}</h3>
-            <ul class="near__meetings">
-              <li v-for="m in list.meetings" :key="m.id">
-                <NuxtLink :to="m.path">{{ m.title }}</NuxtLink>
-                <MeetingStatusTag
-                  v-if="m.status === 'cancelled' || m.status === 'rescheduled'"
-                  :status="m.status"
-                />
-                <span class="near__detail">{{ m.body }}, {{ m.place }}</span>
-                <time :datetime="m.startAt" class="near__detail">{{
-                  formatMeetingTime(m.startAt, m.timeZone, locale)
-                }}</time>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <p v-if="near.total" class="near__places">
-          <span>Places we track:</span>
-          <NuxtLink v-for="p in near.places" :key="p.id" :to="p.path">{{
-            p.name
-          }}</NuxtLink>
-          <NuxtLink
-            v-if="near.total > near.places.length || near.scope === 'local'"
-            :to="findPath({ show: 'places', state: near.place.state })"
-            >All in {{ stateName }}</NuxtLink
-          >
-        </p>
-      </template>
+        <NuxtLink
+          class="button"
+          :to="
+            findPath({
+              query: near.place.city ?? '',
+              state: near.place.state,
+            })
+          "
+          >Find {{ near.place.city ?? "your local government" }}</NuxtLink
+        >
+      </div>
+
+      <p v-if="missing && near.total" class="near__elsewhere">
+        Elsewhere in {{ stateName }}
+      </p>
+      <div v-for="list in lists" :key="list.label" class="near__list">
+        <h3>{{ list.label }}</h3>
+        <ul>
+          <li v-for="m in list.meetings" :key="m.id" class="meeting">
+            <span
+              class="meeting__date"
+              :class="{ 'meeting__date--next': m.id === nextId }"
+              aria-hidden="true"
+            >
+              <span>{{ m.month }}</span>
+              <strong>{{ m.day }}</strong>
+            </span>
+            <div>
+              <NuxtLink :to="m.path" class="meeting__link"
+                >{{ m.body
+                }}<span class="visually-hidden"
+                  >, {{ m.title }}, {{ m.date }}</span
+                ></NuxtLink
+              >
+              <MeetingStatusTag
+                v-if="m.status === 'cancelled' || m.status === 'rescheduled'"
+                :status="m.status"
+              />
+              <p>{{ m.title }}, {{ m.place }}</p>
+              <p>
+                <time :datetime="m.startAt">{{ m.time }}</time>
+              </p>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div v-if="near.total" class="near__places">
+        <h3>Places we track</h3>
+        <ul>
+          <li v-for="p in near.places" :key="p.id">
+            <NuxtLink :to="p.path">{{ p.name }}</NuxtLink>
+          </li>
+          <li v-if="near.total > near.places.length || near.scope === 'local'">
+            <NuxtLink
+              :to="findPath({ show: 'places', state: near.place.state })"
+              >All in {{ stateName }}</NuxtLink
+            >
+          </li>
+        </ul>
+      </div>
     </template>
   </section>
 </template>
 
 <style scoped>
-/* Last on the page, so that filling it in moves only the footer. */
 .near {
-  margin-top: var(--space-6);
-  padding-top: var(--space-3);
-  border-top: var(--border-strong);
+  min-width: 0;
 }
 
-/* It takes a script to fill this in. */
-@media (scripting: none) {
-  .near {
-    display: none;
-  }
+.near__head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.near__head .button {
+  flex: none;
 }
 
 .near h2 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-xl);
+  margin: 0 0 0.25rem;
+  font-size: var(--text-2xl);
 }
 
 .near h3 {
@@ -227,53 +286,153 @@ async function submit(): Promise<void> {
   font-size: var(--text-base);
 }
 
-.near__note,
-.near__detail,
-.near__places {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+.near p {
+  margin: 0;
 }
 
-.near__change {
-  min-height: 1.5rem;
-  padding: 0 var(--space-1);
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.near__lists {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: var(--space-3) var(--space-5);
-}
-
-.near__meetings {
+.near ul {
   margin: 0;
   padding: 0;
   max-width: none;
   list-style: none;
 }
 
-.near__meetings li {
+.near li {
   margin: 0;
-  padding-block: var(--space-1);
-  border-top: 1px solid var(--color-border);
+}
+
+.near .near__note {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.near__form,
+.near__missing {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper-muted);
+}
+
+.near__form .finder {
+  margin-bottom: var(--space-2);
+}
+
+.near__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.near__guess {
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-decoration-color: var(--color-link-underline);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.near__missing p {
+  margin-bottom: var(--space-2);
+}
+
+.near .near__elsewhere {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-heading);
+}
+
+.near__list {
+  margin-bottom: var(--space-4);
+}
+
+.near__waiting {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.near__waiting span {
+  height: 3.75rem;
+  border-radius: var(--radius);
+  background: var(--color-paper-muted);
+}
+
+.meeting {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  padding-block: 0.625rem;
   overflow-wrap: anywhere;
 }
 
-.near__detail {
-  display: block;
+/* A page from a desk calendar; the next meeting's is highlighted. */
+.meeting__date {
+  display: grid;
+  align-content: center;
+  align-self: start;
+  min-height: 3.75rem;
+  border-radius: var(--radius);
+  background: var(--color-paper-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-label);
+  line-height: 1.2;
+  text-align: center;
 }
 
-.near__places {
+.meeting__date strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-heading);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.meeting__date--next {
+  background: var(--color-highlight);
+  color: var(--color-on-highlight);
+}
+
+.meeting__link {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: 1.35;
+}
+
+.meeting__link + .tag {
+  margin-left: var(--space-1);
+}
+
+.meeting p {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.near__places ul {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  margin-top: var(--space-3);
-  max-width: none;
+  gap: 0.375rem var(--space-3);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 46rem) {
+  /* Keeps the links below out of view until the answer is in. */
+  .near {
+    min-height: 20rem;
+  }
+}
+
+/* It takes a script to fill this in. */
+@media (scripting: none) {
+  .near {
+    display: none;
+  }
 }
 </style>

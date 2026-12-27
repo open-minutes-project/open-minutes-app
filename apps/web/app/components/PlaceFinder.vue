@@ -3,8 +3,41 @@ import { states } from "@pma/legal";
 
 import type { FindQuery } from "../../shared/utils/find-query.ts";
 
-/** `filters` fills in the form; `compact` leaves out the less used fields. */
-defineProps<{ filters?: FindQuery; compact?: boolean }>();
+/**
+ * `filters` fills in the form; `compact` leaves out the less used fields;
+ * `near` starts it from the visitor's own place, once that's known.
+ */
+const props = defineProps<{
+  filters?: FindQuery;
+  compact?: boolean;
+  near?: NearbyPlace | null;
+}>();
+
+const placeholder = computed(() => {
+  if (!props.near) return "Try Kansas City";
+  return props.near.city ? `Try ${props.near.city}` : "Try a city or county";
+});
+
+// Set on the element, not bound, so a state the visitor chose is kept, even
+// one chosen before the page's scripts loaded.
+const stateField = useTemplateRef("stateField");
+let suggested = "";
+watch(
+  () => props.near?.state,
+  (state = "") => {
+    const field = stateField.value;
+    if (!field || field.value !== suggested) return;
+    field.value = state;
+    suggested = state;
+  },
+  { flush: "post" },
+);
+onMounted(() => {
+  const field = stateField.value;
+  if (!field || !props.near || field.value) return;
+  suggested = props.near.state;
+  field.value = suggested;
+});
 </script>
 
 <template>
@@ -29,12 +62,12 @@ defineProps<{ filters?: FindQuery; compact?: boolean }>();
         type="search"
         :value="filters?.query"
         maxlength="200"
-        placeholder="Try Kansas City"
+        :placeholder="placeholder"
       />
     </div>
     <div class="finder__field">
       <label for="place-state">State</label>
-      <select id="place-state" name="state">
+      <select id="place-state" ref="stateField" name="state">
         <option value="">All states and DC</option>
         <option
           v-for="s in states"
