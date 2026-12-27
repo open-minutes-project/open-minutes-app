@@ -6,6 +6,7 @@ Ahrefs
 apos
 Aspose
 autoincrement
+backchannel
 bestaudio
 biglocalnews
 boardbook
@@ -16,6 +17,7 @@ CALDESC
 CALNAME
 CALSCALE
 ccts
+cimd
 civicclerk
 Clackamas
 codebook
@@ -35,6 +37,7 @@ diarizing
 districtview
 dochub
 domhandler
+dpop
 DTEND
 DTSTAMP
 DTSTART
@@ -78,6 +81,7 @@ meeteval
 memorystatus
 Milwaukie
 Minutespdf
+modelcontextprotocol
 MPAC
 Multnomah
 NCES
@@ -104,6 +108,7 @@ osea
 otpauth
 oxfmt
 oxlint
+PKCE
 Popolo
 prerendered
 primegov

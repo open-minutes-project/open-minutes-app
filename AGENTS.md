@@ -60,6 +60,10 @@ same on every push.
   Contributors' changes are `proposal` rows an admin approves at `/review`;
   every change by a person is an append-only `audit_event`, and a changed
   meeting field is locked in `field_provenance` so imports keep it.
+- Admin MCP server (ADR 0019): `apps/web/server/routes/mcp.ts`, with its tools
+  in `apps/web/server/mcp/`. A tool calls an existing API route through
+  `useAdminApi` and holds no rules of its own; add the route first. Sign-in is
+  `packages/auth/src/mcp.ts`, apart from `createAuth`.
 - `packages/feeds`: iCalendar and RSS builders for each body's feeds, served
   from `apps/web/server/routes/bodies/[id]/`. Pure functions, so unit-tested.
 - `packages/email`: the `EmailSender` interface (Cloudflare Email Service

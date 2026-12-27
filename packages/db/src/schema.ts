@@ -8,6 +8,9 @@ import type {
   AuditEventTable,
   AuthAccountTable,
   AuthDeviceCodeTable,
+  AuthOauthClientTable,
+  AuthOauthConsentTable,
+  AuthOauthRefreshTokenTable,
   AuthRateLimitTable,
   AuthSessionTable,
   AuthTwoFactorTable,
@@ -235,6 +238,9 @@ export interface Database {
   auth_two_factor: AuthTwoFactorTable;
   auth_account: AuthAccountTable;
   auth_device_code: AuthDeviceCodeTable;
+  auth_oauth_client: AuthOauthClientTable;
+  auth_oauth_consent: AuthOauthConsentTable;
+  auth_oauth_refresh_token: AuthOauthRefreshTokenTable;
   auth_verification: AuthVerificationTable;
   auth_rate_limit: AuthRateLimitTable;
   body: BodyTable;

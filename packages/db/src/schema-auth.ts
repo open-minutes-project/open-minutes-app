@@ -95,6 +95,32 @@ export interface AuthDeviceCodeTable {
   scope: string | null;
 }
 
+/** An app that has signed in to the admin MCP server (columns we read). */
+export interface AuthOauthClientTable {
+  id: string;
+  /** For most clients, the address of the document that describes them. */
+  client_id: string;
+  name: string | null;
+  uri: string | null;
+}
+
+/** An admin's approval of one client; deleting it disconnects the client. */
+export interface AuthOauthConsentTable {
+  id: string;
+  client_id: string;
+  user_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A client's refresh token, hashed (columns we read). */
+export interface AuthOauthRefreshTokenTable {
+  id: string;
+  client_id: string;
+  user_id: string;
+  created_at: string;
+}
+
 export type ProposalKind =
   | "meeting"
   | "press"
