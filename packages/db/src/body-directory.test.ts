@@ -164,6 +164,16 @@ test("filters by body name, place name, and area name", async () => {
   expect(area.rows.map((row) => row.name)).toEqual(["School Board"]);
 });
 
+test("filters by the state and type of the body's place", async () => {
+  const query = "Happy Valley";
+  const total = async (filter: { state?: string; kind?: string }) =>
+    (await listBodyDirectory(db, { query, ...filter })).total;
+  expect(await total({ state: "or" })).toBe(3);
+  expect(await total({ state: "wa" })).toBe(0);
+  expect(await total({ state: "or", kind: "city" })).toBe(2);
+  expect(await total({ kind: "special_district" })).toBe(1);
+});
+
 test("requires every search word to match, in any order and case", async () => {
   const found = await listBodyDirectory(db, { query: "PLANNING happy" });
   expect(found.rows.map((row) => row.name)).toEqual(["Planning Commission"]);

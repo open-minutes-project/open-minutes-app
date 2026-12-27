@@ -6,9 +6,10 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 const pages = [
   "/",
-  "/bodies",
-  "/bodies?q=ZZ+E2E&dissolved=1&page=2",
-  "/jurisdictions",
+  "/find?q=Clackamas",
+  "/find?show=bodies",
+  "/find?show=bodies&q=ZZ+E2E&dissolved=1&page=2",
+  "/find?show=places",
   "/jurisdictions/jurisdiction_01m9nvzyrmf25txmqrqmgdywqe/clackamas-county",
   "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
   "/bodies/body_01m9nvzyrnf25txmvrys5agerp/school-board",
@@ -37,18 +38,7 @@ test("the header stays short on a scoped page", async ({ page }) => {
 });
 
 test("tables become one card per row, each cell labelled", async ({ page }) => {
-  await page.goto("/jurisdictions");
-  const table = page.getByRole("table", { name: "All places" });
-  await expect(table.getByRole("columnheader").first()).not.toBeInViewport();
-  const label = await table
-    .getByRole("cell")
-    .first()
-    .evaluate((cell) => getComputedStyle(cell, "::before").content);
-  expect(label).toBe('"Type"');
-});
-
-test("the body directory uses cards on a phone", async ({ page }) => {
-  await page.goto("/bodies");
+  await page.goto("/find?show=bodies");
   const table = page.getByRole("table", { name: "All public bodies" });
   await expect(table.getByRole("columnheader").first()).not.toBeInViewport();
   const label = await table

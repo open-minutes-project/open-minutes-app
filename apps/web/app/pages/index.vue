@@ -50,7 +50,7 @@ const examples = ["budget", "data center", "public hearing"];
   <ul class="tasks">
     <li>
       <h2>
-        <NuxtLink to="/bodies" class="task__link"
+        <NuxtLink to="/find?show=bodies" class="task__link"
           >Browse public bodies</NuxtLink
         >
       </h2>
@@ -58,7 +58,7 @@ const examples = ["budget", "data center", "public hearing"];
         Find meetings by council, board or commission. See which dates have
         agendas, minutes and recordings.
       </p>
-      <NuxtLink to="/jurisdictions">Browse by place</NuxtLink>
+      <NuxtLink to="/find?show=places">Browse by place</NuxtLink>
     </li>
     <li>
       <h2>

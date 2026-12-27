@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { states } from "@pma/legal";
 
-defineProps<{ q?: string; state?: string; kind?: string; compact?: boolean }>();
+import type { FindQuery } from "../../shared/utils/find-query.ts";
+
+/** `filters` fills in the form; `compact` leaves out the less used fields. */
+defineProps<{ filters?: FindQuery; compact?: boolean }>();
 </script>
 
 <template>
@@ -10,15 +13,21 @@ defineProps<{ q?: string; state?: string; kind?: string; compact?: boolean }>();
     action="/find"
     method="get"
     role="search"
-    aria-label="Places"
+    aria-label="Places and public bodies"
   >
+    <input
+      v-if="filters && filters.show !== 'all'"
+      type="hidden"
+      name="show"
+      :value="filters.show"
+    />
     <div class="finder__field places__name">
-      <label for="place-q">Place or district name</label>
+      <label for="place-q">Place or public body</label>
       <input
         id="place-q"
         name="q"
         type="search"
-        :value="q"
+        :value="filters?.query"
         maxlength="200"
         placeholder="Try Kansas City"
       />
@@ -31,28 +40,37 @@ defineProps<{ q?: string; state?: string; kind?: string; compact?: boolean }>();
           v-for="s in states"
           :key="s.code"
           :value="s.code"
-          :selected="s.code === state"
+          :selected="s.code === filters?.state"
         >
           {{ s.name }}
         </option>
       </select>
     </div>
     <div v-if="!compact" class="finder__field">
-      <label for="place-kind">Type</label>
+      <label for="place-kind">Type of place</label>
       <select id="place-kind" name="kind">
         <option value="">Any type</option>
         <option
           v-for="(label, code) in jurisdictionKindLabels"
           :key="code"
           :value="code"
-          :selected="code === kind"
+          :selected="code === filters?.kind"
         >
           {{ label }}
         </option>
       </select>
     </div>
+    <label v-if="filters?.show === 'bodies'" class="places__check">
+      <input
+        name="dissolved"
+        type="checkbox"
+        value="1"
+        :checked="filters.includeDissolved"
+      />
+      Include dissolved bodies
+    </label>
     <button type="submit" class="button">
-      Find a place
+      Find
       <svg
         aria-hidden="true"
         width="18"
@@ -87,7 +105,16 @@ defineProps<{ q?: string; state?: string; kind?: string; compact?: boolean }>();
   flex: 2 1 19rem;
 }
 
-.places :is(input, select, button) {
+.places__check {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 3rem;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.places :is(input:not([type="checkbox"]), select, button) {
   min-height: 3rem;
   font-size: 1rem;
   padding-inline: 0.875rem;

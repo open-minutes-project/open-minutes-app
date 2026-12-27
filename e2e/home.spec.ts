@@ -21,7 +21,7 @@ test("the first browsing task opens the public body directory", async ({
     "Browse public bodies",
     "Search the records",
   ]);
-  await expect(tasks.first()).toHaveAttribute("href", "/bodies");
+  await expect(tasks.first()).toHaveAttribute("href", "/find?show=bodies");
   await expect(page.getByRole("link", { name: "Browse places" })).toHaveCount(
     0,
   );

@@ -8,7 +8,7 @@ const schoolDistrictPath = `/jurisdictions/${schoolDistrict}/north-clackamas-sch
 test("a sole-body place leads with the place name and keeps its body name", async ({
   page,
 }) => {
-  await page.goto("/bodies?q=North+Clackamas+School+District");
+  await page.goto("/find?show=bodies&q=North+Clackamas+School+District");
   const table = page.getByRole("table", { name: "Matching public bodies" });
   const row = table.getByRole("row", {
     name: /North Clackamas School District\s+School Board/u,

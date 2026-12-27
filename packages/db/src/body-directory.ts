@@ -2,6 +2,7 @@
 import { sql } from "kysely";
 
 import { activeBodyCountInPlace, isSoleActiveBody } from "./body-sole.ts";
+import { placeState } from "./directory.ts";
 import type { Db } from "./index.ts";
 import type { BodyClassification } from "./schema.ts";
 
@@ -12,6 +13,10 @@ export const bodyDirectoryPageSize = 25;
 export interface BodyDirectoryParams {
   /** Words that must each match the body, place or area name. */
   query?: string;
+  /** Two-letter code of the state the body's place is in. */
+  state?: string;
+  /** Type of place, such as `city`. */
+  kind?: string;
   /** Include bodies with a dissolution date. Defaults to false. */
   includeDissolved?: boolean;
   /** 1-based page number. Defaults to 1. */
@@ -53,7 +58,7 @@ interface BodyDirectoryQueryRow {
 /**
  * Builds the filtered directory query and normalizes its page number.
  * @param db The database.
- * @param params Search, dissolved choice and page.
+ * @param params Search, place filters, dissolved choice and page.
  * @returns The matching query and normalized 1-based page.
  */
 function bodyDirectoryMatches(db: Db, params: BodyDirectoryParams = {}) {
@@ -70,14 +75,21 @@ function bodyDirectoryMatches(db: Db, params: BodyDirectoryParams = {}) {
   let matching = db
     .selectFrom("body as b")
     .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
-    .innerJoin("division as d", "d.id", "j.division_id")
+    .innerJoin("division as area", "area.id", "j.division_id")
+    .leftJoin("jurisdiction_directory as d", (join) =>
+      join.onRef("d.jurisdiction_id", "=", "j.id").on("d.retired", "=", 0),
+    )
     .leftJoin("body as p", "p.id", "b.parent_id");
   if (!params.includeDissolved) {
     matching = matching.where("b.dissolution_date", "is", null);
   }
+  if (params.state) matching = matching.where(placeState, "=", params.state);
+  if (params.kind) {
+    matching = matching.where(sql`j.classification`, "=", params.kind);
+  }
   for (const word of words) {
     matching = matching.where(
-      sql<boolean>`instr(lower(b.name || ' ' || j.name || ' ' || d.name), ${word}) > 0`,
+      sql<boolean>`instr(lower(b.name || ' ' || j.name || ' ' || area.name), ${word}) > 0`,
     );
   }
   return { matching, page };

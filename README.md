@@ -80,13 +80,16 @@ Each Worker's `wrangler.jsonc` points its `migrations_dir` there.
 
 ## National directory
 
-Search at `/find`. For the same public data as JSON, use
+Search places and public bodies at `/find`; `?show=bodies` lists every public
+body here and `?show=places` every place with records here (`/bodies` and
+`/jurisdictions` redirect to them). For the same places as JSON, use
 `GET /api/directory?q=Kansas+City&state=mo&kind=city&page=1`. The query, state
-(two-letter code), type and one-based page are optional. Results include the
-release year, total, page size (25), page and rows. Each row has a Census ID or
-local jurisdiction ID, a path for a linked place and a numeric tracking flag (1
-when an enabled source maps to a body). This endpoint serves the finder. Its
-response contains no request history.
+(two-letter code), type and one-based page are optional, and `show=places` keeps
+only places with records here. Results include the release year, total, page
+size (25), page and rows. Each row has a Census ID or local jurisdiction ID, a
+path for a linked place and a numeric tracking flag (1 when an enabled source
+maps to a body). This endpoint serves the finder. Its response contains no
+request history.
 
 The pinned [2026 Census Bureau Government Units Listing][census] covers all 50
 states and DC. The four government sheets contribute 93,052 records, including

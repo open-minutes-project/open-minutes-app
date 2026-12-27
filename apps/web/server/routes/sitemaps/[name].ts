@@ -1,8 +1,15 @@
 import { listSitemapDirectory, listSitemapMeetings } from "@pma/db";
 import { buildSitemap, type SitemapUrl } from "@pma/feeds";
 
+import { findPath } from "../../../shared/utils/find-query.ts";
+
 /** The site's own pages that aren't records. */
-const staticPaths = ["/", "/jurisdictions"];
+const staticPaths = [
+  "/",
+  findPath(),
+  findPath({ show: "bodies" }),
+  findPath({ show: "places" }),
+];
 
 /**
  * One sitemap from the index (`/sitemap.xml`): `directory.xml` for the site's

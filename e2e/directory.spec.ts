@@ -12,11 +12,11 @@ test.describe("national finder without JavaScript", () => {
     await page.goto("/");
     const places = page.getByRole("search", { name: "Places" });
     await expect(places.getByLabel("State").locator("option")).toHaveCount(52);
-    await places.getByLabel("Place or district name").fill("Kansas City");
+    await places.getByLabel("Place or public body").fill("Kansas City");
     await places.getByLabel("State").selectOption("mo");
-    await places.getByRole("button", { name: "Find a place" }).click();
+    await places.getByRole("button", { name: "Find", exact: true }).click();
     await expect(page.getByLabel("State")).toHaveValue("mo");
-    await expect(page.getByLabel("Place or district name")).toHaveValue(
+    await expect(page.getByLabel("Place or public body")).toHaveValue(
       "Kansas City",
     );
     const result = page.getByRole("listitem").filter({
@@ -54,6 +54,55 @@ test.describe("national finder without JavaScript", () => {
       page.getByRole("link", { name: /Request tracking/u }),
     ).toHaveCount(0);
   });
+});
+
+test("one search finds bodies and places, then lists every matching body", async ({
+  page,
+}) => {
+  await page.goto("/find?q=Clackamas&state=or");
+  await expect(page.getByRole("main").getByRole("status")).toContainText(
+    /\d+ public bodies and\s+\d+ places\s+matching “Clackamas” in Oregon/u,
+  );
+  await expect(
+    page.getByRole("main").getByRole("heading", { level: 2 }),
+  ).toHaveText(["Public bodies", "Places"]);
+  await page.getByRole("link", { name: /See all \d+ public bodies/u }).click();
+  await expect(page).toHaveURL("/find?show=bodies&q=Clackamas&state=or");
+  await expect(
+    page.getByRole("table", { name: "Matching public bodies" }),
+  ).toBeVisible();
+});
+
+test("a body's name finds it even when no place matches", async ({ page }) => {
+  await page.goto("/find?q=C4+Metro+Subcommittee");
+  await expect(
+    page.getByRole("link", { name: "C4 Metro Subcommittee" }),
+  ).toBeVisible();
+  await expect(page.getByText(/No places match/u)).toBeVisible();
+});
+
+test("the lists the finder replaced redirect with their filters", async ({
+  request,
+}) => {
+  const moved = [
+    ["/bodies", "/find?show=bodies"],
+    [
+      "/bodies?q=ZZ+E2E&dissolved=1&page=2",
+      "/find?show=bodies&q=ZZ+E2E&dissolved=1&page=2",
+    ],
+    ["/jurisdictions", "/find?show=places"],
+    [
+      "/jurisdictions?find=housing&kind=city",
+      "/find?show=places&q=housing&kind=city",
+    ],
+  ] as const;
+  const responses = await Promise.all(
+    moved.map(([from]) => request.get(from, { maxRedirects: 0 })),
+  );
+  expect(responses.map((r) => r.status())).toEqual(moved.map(() => 301));
+  expect(responses.map((r) => r.headers().location)).toEqual(
+    moved.map(([, to]) => to),
+  );
 });
 
 test("the public API omits requests and the form requires a session", async ({

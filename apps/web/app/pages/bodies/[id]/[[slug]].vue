@@ -200,7 +200,7 @@ function nameSpan(name: {
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Bodies', to: '/bodies' },
+        { label: 'Bodies', to: '/find?show=bodies' },
         { label: displayName },
       ]"
     />

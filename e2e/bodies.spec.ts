@@ -8,7 +8,7 @@ const happyValleyPath = `/jurisdictions/${happyValley}/city-of-happy-valley`;
 test("a visitor browses from the home page to a body", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Browse public bodies" }).click();
-  await expect(page).toHaveURL(/\/bodies$/u);
+  await expect(page).toHaveURL(/\/find\?show=bodies$/u);
   await expect(
     page.getByRole("heading", { level: 1, name: "Public bodies" }),
   ).toBeVisible();
@@ -59,7 +59,7 @@ test("a visitor browses from the home page to a body", async ({ page }) => {
 test("the directory distinguishes similarly named bodies by type and place", async ({
   page,
 }) => {
-  await page.goto("/bodies?q=Happy+Valley");
+  await page.goto("/find?show=bodies&q=Happy+Valley");
   await expect(
     page.getByRole("heading", { level: 1, name: "Public bodies" }),
   ).toBeVisible();
@@ -141,7 +141,7 @@ test("the public body API returns one bounded page with canonical links", async 
 test("the directory links a subcommittee to its parent body", async ({
   page,
 }) => {
-  await page.goto("/bodies?q=C4");
+  await page.goto("/find?show=bodies&q=C4");
   const table = page.getByRole("table", { name: "Matching public bodies" });
   const metro = table.getByRole("row", { name: /C4 Metro Subcommittee/u });
   await expect(
@@ -154,25 +154,29 @@ test("the directory links a subcommittee to its parent body", async ({
 test("the directory links to places as a secondary way in", async ({
   page,
 }) => {
-  await page.goto("/bodies");
-  await page.getByRole("link", { name: "Browse places" }).click();
-  await expect(page).toHaveURL(/\/jurisdictions$/u);
+  await page.goto("/find?show=bodies");
+  await page
+    .getByRole("link", { name: "Browse places with public bodies" })
+    .click();
+  await expect(page).toHaveURL(/\/find\?show=places$/u);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Places" }),
+    page.getByRole("heading", { level: 1, name: "Places with public bodies" }),
   ).toBeVisible();
 });
 
 test("an empty directory explains what to try and offers places", async ({
   page,
 }) => {
-  await page.goto("/bodies?q=nothing+matches+this");
+  await page.goto("/find?show=bodies&q=nothing+matches+this");
   await expect(page.getByRole("main").getByRole("status")).toContainText(
     "Showing 0 of 0 bodies.",
   );
   await expect(
     page.getByText(/No bodies match\. Try fewer or different words/u),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Browse places" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Browse places with public bodies" }),
+  ).toBeVisible();
 });
 
 test("an acting body links the body whose members meet as it", async ({
@@ -216,15 +220,14 @@ test("a body page says when its records were last verified", async ({
 });
 
 test("the list of places can be narrowed by name", async ({ page }) => {
-  await page.goto("/jurisdictions", { waitUntil: "networkidle" });
-  await page.getByLabel("Name or area").fill("housing");
-  await page.getByRole("button", { name: "Show" }).click();
-  await expect(page).toHaveURL(/find=housing/u);
-  const table = page.getByRole("table", { name: "Matching places" });
-  await expect(table.getByRole("rowheader")).toHaveText([
-    "Housing Authority of Clackamas County",
-  ]);
+  await page.goto("/find?show=places", { waitUntil: "networkidle" });
+  await page.getByLabel("Place or public body").fill("housing");
+  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await expect(page).toHaveURL(/show=places&q=housing/u);
+  await expect(
+    page.getByRole("main").getByRole("heading", { level: 3 }),
+  ).toHaveText(["Housing Authority of Clackamas County"]);
   await expect(page.getByRole("main").getByRole("status")).toContainText(
-    "Showing 1 of",
+    "1 place",
   );
 });

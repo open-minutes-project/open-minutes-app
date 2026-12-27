@@ -263,7 +263,7 @@ onMounted(() => {
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Bodies', to: '/bodies' },
+        { label: 'Bodies', to: '/find?show=bodies' },
         ...(convening ? [{ label: convening.name, to: convening.path }] : []),
         { label: date },
       ]"

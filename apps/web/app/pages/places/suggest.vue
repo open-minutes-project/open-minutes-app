@@ -40,7 +40,7 @@ useHead({
           ]
         : [
             { label: 'Home', to: '/' },
-            { label: 'Places', to: '/jurisdictions' },
+            { label: 'Places', to: '/find?show=places' },
             { label: heading },
           ]
     "

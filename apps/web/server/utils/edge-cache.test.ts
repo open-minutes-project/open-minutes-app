@@ -58,8 +58,6 @@ const pages = [
   "/",
   "/search",
   "/find",
-  "/jurisdictions",
-  "/bodies",
   "/jurisdictions/7/happy-valley",
   "/bodies/3/city-council",
   "/bodies/3/coverage",
@@ -83,6 +81,9 @@ const data = [
 ];
 
 const uncached = [
+  // Redirects to the finder.
+  "/bodies",
+  "/jurisdictions",
   "/meetings/9/suggest",
   "/places/suggest",
   "/account",
