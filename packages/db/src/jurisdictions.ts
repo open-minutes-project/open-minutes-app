@@ -7,6 +7,8 @@
 import { profileFor, stateDivisionId } from "@pma/legal";
 import { sql, type CompiledQuery } from "kysely";
 
+import { buildAuditEvent } from "./audit.ts";
+import type { EditContext } from "./edit-utils.ts";
 import type { Db } from "./index.ts";
 import type {
   BodyClassification,
@@ -84,18 +86,16 @@ function divisionStatements(db: Db, input: JurisdictionInput): CompiledQuery[] {
  * presumed basis citing it for each governing body. Presumed means not
  * verified: `verified_at` stays empty until someone checks.
  * @param db The database, for building queries.
- * @param input The place.
- * @param bodyIds Each body's new ID, in input order.
+ * @param stateId The state's division ID.
+ * @param governing The new governing bodies' IDs.
  * @returns The statements, none when the state has no profile.
  */
 function legalBasisStatements(
   db: Db,
-  input: JurisdictionInput,
-  bodyIds: string[],
+  stateId: string,
+  governing: string[],
 ): CompiledQuery[] {
-  const stateId = stateDivisionId(input.state);
   const profile = profileFor(stateId);
-  const governing = bodyIds.filter((_, i) => input.bodies[i]?.governing);
   if (!profile || governing.length === 0) return [];
   const citation = profile.governingBodyCitation ?? profile.act.citation;
   return [
@@ -200,7 +200,11 @@ export function buildAddJurisdiction(
         })
         .compile(),
     ),
-    ...legalBasisStatements(db, input, bodyIds),
+    ...legalBasisStatements(
+      db,
+      stateDivisionId(input.state),
+      bodyIds.filter((_, i) => input.bodies[i]?.governing),
+    ),
   ];
   if (!input.source) return { jurisdictionId, sourceId: null, statements };
   const source = sourceStatements(db, input.source, input.bodies, bodyIds, now);
@@ -208,5 +212,71 @@ export function buildAddJurisdiction(
     jurisdictionId,
     sourceId: source.id,
     statements: [...statements, ...source.statements],
+  };
+}
+
+/** A body to add to a place that's already here. */
+export interface AddBodyInput {
+  jurisdictionId: string;
+  name: string;
+  classification: BodyClassification;
+  /** Presume it's subject to the state's act as a governing body. */
+  governing: boolean;
+  url: string | null;
+}
+
+/** Why a body can't be added. */
+export type AddBodyProblem = "no_place" | "duplicate";
+
+/**
+ * Builds the statements that add one body to an existing place, audited.
+ * Map it to a source separately to import its meetings.
+ * @param db The database.
+ * @param input The body.
+ * @param context Who is adding it, and when.
+ * @returns The new ID and statements, or why it can't be added.
+ */
+export async function buildAddBody(
+  db: Db,
+  input: AddBodyInput,
+  context: Pick<EditContext, "actor" | "now">,
+): Promise<
+  { id: string; statements: CompiledQuery[] } | { problem: AddBodyProblem }
+> {
+  const [place, duplicate] = await Promise.all([
+    db
+      .selectFrom("jurisdiction")
+      .select("division_id")
+      .where("id", "=", input.jurisdictionId)
+      .executeTakeFirst(),
+    db
+      .selectFrom("body")
+      .select("id")
+      .where("jurisdiction_id", "=", input.jurisdictionId)
+      .where(sql`lower(name)`, "=", input.name.toLowerCase())
+      .executeTakeFirst(),
+  ]);
+  if (!place) return { problem: "no_place" };
+  if (duplicate) return { problem: "duplicate" };
+  const id = newTypeId("body");
+  const { governing, jurisdictionId, ...fields } = input;
+  // The state, from an ID such as `ocd-division/country:us/state:or/place:x`.
+  const stateId = place.division_id.split("/").slice(0, 3).join("/");
+  return {
+    id,
+    statements: [
+      db
+        .insertInto("body")
+        .values({ id, jurisdiction_id: jurisdictionId, ...fields })
+        .compile(),
+      ...legalBasisStatements(db, stateId, governing ? [id] : []),
+      buildAuditEvent(db, {
+        action: "body.create",
+        targetId: id,
+        actor: context.actor,
+        after: { jurisdictionId, governing, ...fields },
+        now: context.now,
+      }),
+    ],
   };
 }

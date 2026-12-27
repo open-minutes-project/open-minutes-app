@@ -16,6 +16,7 @@
   "dependencies": {
     "@iconify-icons/lucide": "^2.0.42",
     "@iconify/vue": "^5.0.6",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@pma/auth": "workspace:*",
     "@pma/db": "workspace:*",
     "@pma/email": "workspace:*",

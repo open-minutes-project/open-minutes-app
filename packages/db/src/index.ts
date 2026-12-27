@@ -43,6 +43,7 @@ export * from "./job-run-queries.ts";
 export * from "./job-run-steps.ts";
 export * from "./job-run-types.ts";
 export * from "./job-runs.ts";
+export * from "./mcp-connections.ts";
 export * from "./meeting-detail.ts";
 export * from "./meeting-admin-edits.ts";
 export * from "./meeting-admin-form.ts";

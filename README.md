@@ -134,6 +134,21 @@ again for the same email resets the password and signs out every session. How
 Better Auth's tables fit with the migrations is in
 [ADR 0007](docs/adr/0007-auth-schema-in-app-migrations.md).
 
+## Admin MCP server
+
+AI apps such as Claude can use the admin tools through the MCP server at
+`https://openminutesproject.org/mcp`. Add that address to the app as a custom
+connector; it sends you to `/admin/connect` to sign in and allow it. In Claude
+Code:
+
+```sh
+claude mcp add --transport http open-minutes https://openminutesproject.org/mcp
+```
+
+See or disconnect your apps at `/admin/connections`.
+[ADR 0019](docs/adr/0019-admin-mcp-server.md) covers how it works and what it
+leaves out.
+
 ## Deploy
 
 Pushes to `main` deploy from GitHub Actions. The deploy job needs:

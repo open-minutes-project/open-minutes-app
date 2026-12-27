@@ -5,14 +5,17 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./admin-sql": "./src/admin-sql.ts"
+    "./admin-sql": "./src/admin-sql.ts",
+    "./mcp": "./src/mcp.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/cimd": "^1.7.32",
+    "@better-auth/mcp": "^1.7.32",
     "@pma/db": "workspace:*",
-    "better-auth": "^1.7.30"
+    "better-auth": "^1.7.32"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",
