@@ -17,6 +17,8 @@ useStructuredData(() => ({
   },
 }));
 
+const { data: nearby } = useNearby();
+
 const examples = ["budget", "data center", "public hearing"];
 </script>
 
@@ -40,45 +42,50 @@ const examples = ["budget", "data center", "public hearing"];
   </section>
 
   <section class="lookup" aria-label="National directory">
-    <PlaceFinder compact />
+    <PlaceFinder compact :near="nearby?.place" />
     <p>
       Check coverage or request tracking across all 50 states and DC.
       <NuxtLink to="/find">Browse by state</NuxtLink>
     </p>
   </section>
 
-  <ul class="tasks">
-    <li>
-      <h2>
-        <NuxtLink to="/find?show=bodies" class="task__link"
-          >Browse public bodies</NuxtLink
-        >
-      </h2>
-      <p>
-        Find meetings by council, board or commission. See which dates have
-        agendas, minutes and recordings.
-      </p>
-      <NuxtLink to="/find?show=places">Browse by place</NuxtLink>
-    </li>
-    <li>
-      <h2>
-        <NuxtLink to="/search" class="task__link">Search the records</NuxtLink>
-      </h2>
-      <p>
-        Look up a topic or name in agendas, minutes and transcripts. Jump
-        straight to the matching passage.
-      </p>
-      <div class="examples">
-        Try
-        <NuxtLink
-          v-for="q in examples"
-          :key="q"
-          :to="{ path: '/search', query: { q } }"
-          >{{ q }}</NuxtLink
-        >
-      </div>
-    </li>
-  </ul>
+  <div class="local">
+    <NearYou />
+    <ul class="tasks">
+      <li>
+        <h2>
+          <NuxtLink to="/find?show=bodies" class="task__link"
+            >Browse public bodies</NuxtLink
+          >
+        </h2>
+        <p>
+          Find meetings by council, board or commission. See which dates have
+          agendas, minutes and recordings.
+        </p>
+        <NuxtLink to="/find?show=places">Browse by place</NuxtLink>
+      </li>
+      <li>
+        <h2>
+          <NuxtLink to="/search" class="task__link"
+            >Search the records</NuxtLink
+          >
+        </h2>
+        <p>
+          Look up a topic or name in agendas, minutes and transcripts. Jump
+          straight to the matching passage.
+        </p>
+        <div class="examples">
+          Try
+          <NuxtLink
+            v-for="q in examples"
+            :key="q"
+            :to="{ path: '/search', query: { q } }"
+            >{{ q }}</NuxtLink
+          >
+        </div>
+      </li>
+    </ul>
+  </div>
 </template>
 
 <style scoped>
@@ -137,11 +144,20 @@ const examples = ["budget", "data center", "public hearing"];
   font-size: var(--text-sm);
 }
 
+/* What's near the visitor leads; the ways to browse wait beside it, so
+   filling it in moves nothing but the footer. */
+.local {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  margin-top: var(--space-5);
+}
+
 .tasks {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-5);
-  margin: var(--space-6) 0 0;
+  gap: var(--space-4);
+  align-content: start;
+  margin: 0;
   padding: 0;
   max-width: none;
   list-style: none;
@@ -152,6 +168,14 @@ const examples = ["budget", "data center", "public hearing"];
   padding-top: var(--space-3);
   border-top: var(--border-strong);
   font-size: var(--text-sm);
+}
+
+/* Beside the local section, the first heading lines up with its heading. */
+@media (min-width: 46.01rem) {
+  .tasks li:first-child {
+    padding-top: 0.375rem;
+    border-top: 0;
+  }
 }
 
 .tasks h2 {
@@ -179,7 +203,12 @@ const examples = ["budget", "data center", "public hearing"];
 }
 
 @media (max-width: 46rem) {
-  .tasks,
+  .local {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    margin-top: var(--space-4);
+  }
+
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
@@ -200,10 +229,6 @@ const examples = ["budget", "data center", "public hearing"];
 
   .hero__lede {
     margin-bottom: var(--space-3);
-  }
-
-  .tasks {
-    margin-top: var(--space-4);
   }
 }
 </style>

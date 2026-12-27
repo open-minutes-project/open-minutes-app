@@ -58,6 +58,8 @@ declare module "h3" {
       env: CloudflareEnv;
       context: ExecutionContext;
     };
+    /** Cloudflare's details of the request, such as its estimated location. */
+    cf?: IncomingRequestCfProperties;
     /** Set by `server/middleware/admin.ts` on `/api/admin/` requests. */
     admin?: SessionUser;
     /** The signed-in user, once `getSessionUser` has looked; null if none. */

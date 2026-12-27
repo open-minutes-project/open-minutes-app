@@ -73,11 +73,15 @@ function matches(filter: PlaceFilter, words: string[]) {
  * @param column The outer query's jurisdiction ID column.
  * @returns A SQLite boolean.
  */
-export function trackingFor(column: "jurisdictionId" | "jurisdiction_id") {
+export function trackingFor(
+  column: "jurisdictionId" | "jurisdiction_id" | "j.id",
+) {
   const id = sql.ref(
-    column === "jurisdictionId"
-      ? "filtered.jurisdictionId"
-      : "jurisdiction_directory.jurisdiction_id",
+    {
+      jurisdictionId: "filtered.jurisdictionId",
+      jurisdiction_id: "jurisdiction_directory.jurisdiction_id",
+      "j.id": "j.id",
+    }[column],
   );
   return sql<number>`CASE WHEN ${id} IS NULL THEN 0 ELSE EXISTS (
     SELECT 1 FROM body b WHERE b.jurisdiction_id=${id} AND (

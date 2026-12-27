@@ -41,8 +41,11 @@ same on every push.
   served from Cloudflare's edge cache, stale-while-revalidate
   (`server/utils/edge-cache.ts`, keyed by URL, picked locale and theme). A
   public page or API listed in `edgeCacheKind` must read nothing else from the
-  request; anything per-visitor stays off that list. In-app navigation uses View
-  Transitions (styles at the end of `main.css`).
+  request; anything per-visitor stays off that list. The home page's meetings
+  near the visitor (`NearYou.vue`) are fetched by the browser from the uncached
+  `/api/nearby`, which reads the `place` cookie or `request.cf`; no page reads
+  either. In-app navigation uses View Transitions (styles at the end of
+  `main.css`).
 - SEO: public pages set a `description` with `useSeoMeta` and, for records,
   schema.org data with `useStructuredData()`; `app.vue` sets canonical and Open
   Graph defaults. Record pages are listed in the sitemaps

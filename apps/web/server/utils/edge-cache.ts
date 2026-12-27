@@ -14,6 +14,7 @@
  * Pure apart from the cache it's given, so it is unit-tested.
  */
 import { pickLocale } from "../../shared/utils/locale.ts";
+import { placeCookie } from "../../shared/utils/nearby.ts";
 import { parseTheme, themeCookie } from "../../shared/utils/theme.ts";
 
 /** Seconds a cached copy is served without a background refresh. */
@@ -34,8 +35,11 @@ const storedAtHeader = "x-edge-stored-at";
 /** The rendered response's own Cache-Control, restored when served. */
 const originCacheControlHeader = "x-edge-origin-cache-control";
 
-/** Cookies that don't make a visitor's pages their own. */
-const sharedCookies = new Set([themeCookie]);
+/**
+ * Cookies that don't make a visitor's pages their own. The theme is part of a
+ * page's key; the place is read only by `/api/nearby`, which is never cached.
+ */
+const sharedCookies = new Set([themeCookie, placeCookie]);
 
 /** Top-level sections of public pages: `/{section}/{id}[/{slug or view}]`. */
 const pageSections = new Set(["jurisdictions", "bodies", "meetings", "people"]);

@@ -6,6 +6,7 @@ import {
   inputDateTime,
   formatMeetingTime,
   formatTimestamp,
+  meetingDateParts,
 } from "./dates.ts";
 
 /**
@@ -57,5 +58,16 @@ describe("inputDateTime", () => {
       date: "2027-06-30",
       time: "20:30",
     });
+  });
+});
+
+it("splits a meeting's start in its own time zone", () => {
+  expect(
+    meetingDateParts("2027-01-01T02:30:00Z", "America/Los_Angeles", "en-US"),
+  ).toEqual({
+    month: "Dec",
+    day: "31",
+    time: "Thursday, 6:30 PM PST",
+    year: "2026",
   });
 });
