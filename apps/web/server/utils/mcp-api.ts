@@ -56,7 +56,9 @@ export function useAdminApi(event: H3Event, admin: SessionUser): CallApi {
         headers: { "content-type": "application/json", ...headers },
         body: body === undefined ? undefined : JSON.stringify(body),
         host: hostname,
-        protocol,
+        // Without the colon `URL` gives it, or the site's own HTTPS redirect
+        // answers instead of the API.
+        protocol: protocol.replace(":", ""),
         // Nitro copies `_platform` onto the inner request's context: the same
         // bindings, the admin for `getSessionUser`, and the flag that skips
         // the edge cache so an admin sees current data. Only code in this
