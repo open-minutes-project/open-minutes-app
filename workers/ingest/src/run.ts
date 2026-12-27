@@ -194,6 +194,8 @@ export async function runImport(
     .selectAll()
     .where("id", "=", request.sourceId)
     .executeTakeFirstOrThrow();
+  // A queued message may arrive after an admin switched the source off.
+  if (!source.enabled && !replay) throw new Error("Source is disabled");
   const { range, runId, plugin, resolveError } = await beginImport(
     deps,
     source,

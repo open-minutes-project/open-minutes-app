@@ -136,13 +136,6 @@ watch(
     open.value = false;
   },
 );
-
-/** Ends the session and returns to the public site. */
-async function signOut(): Promise<void> {
-  // Better Auth requires a JSON body, even an empty one.
-  await $fetch("/api/auth/sign-out", { method: "POST", body: {} });
-  await navigateTo("/");
-}
 </script>
 
 <template>
@@ -175,13 +168,14 @@ async function signOut(): Promise<void> {
           </li>
         </ul>
       </div>
-      <button
-        type="button"
-        class="admin-nav__sign-out button button--secondary"
-        @click="signOut"
-      >
-        Sign out
-      </button>
+      <form action="/sign-out" method="post">
+        <button
+          type="submit"
+          class="admin-nav__sign-out button button--secondary"
+        >
+          Sign out
+        </button>
+      </form>
     </div>
   </nav>
 </template>

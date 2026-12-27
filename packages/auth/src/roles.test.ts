@@ -12,6 +12,7 @@ const everyone: Record<string, { role: string } | null> = {
 describe("can", () => {
   test.each<[Action, string[]]>([
     ["alerts:manage", ["reader", "contributor", "admin"]],
+    ["tracking:request", ["reader", "contributor", "admin"]],
     ["report", ["reader", "contributor", "admin"]],
     ["contributor:request", ["reader"]],
     ["propose", ["contributor", "admin"]],

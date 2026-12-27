@@ -21,6 +21,13 @@ export default defineEventHandler(async (event) => {
   if (decision === "reject" && !note) {
     return sendRedirect(event, `/review?error=note&id=${id}#${id}`, 303);
   }
-  await decideProposal(event, user, id, decision, note);
+  await decideProposal(
+    event,
+    user,
+    id,
+    decision,
+    note,
+    form.requests?.split(",") ?? [],
+  );
   return sendRedirect(event, `/review?done=${decision}`, 303);
 });

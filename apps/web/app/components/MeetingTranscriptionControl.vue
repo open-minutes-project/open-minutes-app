@@ -70,6 +70,10 @@ watch(allowed, async (isAllowed) => {
   if (isAllowed && !state.value) await refresh();
 });
 
+const ready = ref(false);
+onMounted(() => {
+  ready.value = true;
+});
 const requesting = ref(false);
 const statusMessage = ref("");
 const requestError = ref("");
@@ -225,7 +229,7 @@ async function requestTranscription(): Promise<void> {
       v-if="state.eligible && !active"
       type="button"
       class="button"
-      :disabled="requesting"
+      :disabled="!ready || requesting"
       data-testid="request-transcription"
       @click="requestTranscription"
     >

@@ -15,7 +15,7 @@ test("a visitor browses from the home page to a body", async ({ page }) => {
 
   const table = page.getByRole("table", { name: "All public bodies" });
   await expect(table.getByRole("rowheader")).toHaveCount(25);
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.getByRole("main").getByRole("status")).toContainText(
     "Showing 25 of 56 bodies.",
   );
   const pager = page.getByRole("navigation", { name: "Body directory pages" });
@@ -166,7 +166,7 @@ test("an empty directory explains what to try and offers places", async ({
   page,
 }) => {
   await page.goto("/bodies?q=nothing+matches+this");
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.getByRole("main").getByRole("status")).toContainText(
     "Showing 0 of 0 bodies.",
   );
   await expect(
@@ -224,5 +224,7 @@ test("the list of places can be narrowed by name", async ({ page }) => {
   await expect(table.getByRole("rowheader")).toHaveText([
     "Housing Authority of Clackamas County",
   ]);
-  await expect(page.getByRole("status")).toContainText("Showing 1 of");
+  await expect(page.getByRole("main").getByRole("status")).toContainText(
+    "Showing 1 of",
+  );
 });

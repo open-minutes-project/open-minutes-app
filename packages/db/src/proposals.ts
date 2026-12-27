@@ -2,7 +2,7 @@
  * Proposals (ADR 0012): changes contributors ask for and problems readers
  * report, which wait for an admin.
  */
-import type { CompiledQuery, Selectable } from "kysely";
+import { sql, type SqlBool, type CompiledQuery, type Selectable } from "kysely";
 
 import { buildAuditEvent, type Actor } from "./audit.ts";
 import type { Db } from "./index.ts";
@@ -83,7 +83,17 @@ export async function countProposals(
         .as("pending"),
     ])
     .where("proposed_by", "=", userId)
-    .where("kind", "in", kinds)
+    .where((eb) =>
+      kinds.includes("report")
+        ? eb.or([
+            eb("kind", "in", kinds),
+            sql<SqlBool>`target_id GLOB 'census_*'`,
+          ])
+        : eb.and([
+            eb("kind", "in", kinds),
+            sql<SqlBool>`target_id NOT GLOB 'census_*'`,
+          ]),
+    )
     .executeTakeFirstOrThrow();
   return { recent: Number(row.recent ?? 0), pending: Number(row.pending ?? 0) };
 }
@@ -109,20 +119,26 @@ export interface ProposalView {
  * @param db The database.
  * @param filter Which to list.
  * @param filter.status Only this status.
+ * @param filter.forSetup Pending or approved requests for setup.
  * @param filter.proposedBy Only this person's.
  * @param filter.kind Only this kind.
+ * @param filter.targetId Only this record or directory listing.
  * @param filter.id Only this one.
  * @param filter.limit At most this many.
+ * @param filter.offset Skip earlier results for account history.
  * @returns The proposals.
  */
 export async function listProposals(
   db: Db,
   filter: {
     status?: ProposalStatus | undefined;
+    forSetup?: boolean;
     proposedBy?: string | undefined;
     kind?: ProposalKind | undefined;
+    targetId?: string | undefined;
     id?: string | undefined;
     limit?: number | undefined;
+    offset?: number;
   },
 ): Promise<ProposalView[]> {
   const rows = await db
@@ -134,6 +150,9 @@ export async function listProposals(
       "u.email as user_email",
       "u.role as user_role",
     ])
+    .$if(Boolean(filter.forSetup), (q) =>
+      q.where("p.status", "in", ["pending", "approved"]),
+    )
     .$if(filter.status !== undefined, (q) =>
       q.where("p.status", "=", filter.status!),
     )
@@ -141,10 +160,14 @@ export async function listProposals(
       q.where("p.proposed_by", "=", filter.proposedBy!),
     )
     .$if(filter.kind !== undefined, (q) => q.where("p.kind", "=", filter.kind!))
+    .$if(filter.targetId !== undefined, (q) =>
+      q.where("p.target_id", "=", filter.targetId!),
+    )
     .$if(filter.id !== undefined, (q) => q.where("p.id", "=", filter.id!))
     .orderBy("p.created_at", filter.proposedBy ? "desc" : "asc")
     .orderBy("p.id")
     .limit(filter.limit ?? 200)
+    .offset(filter.offset ?? 0)
     .execute();
   return rows.map((row) => toProposalView(row));
 }

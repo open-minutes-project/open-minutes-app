@@ -8,6 +8,7 @@ import type { BackfillSummary } from "@pma/db";
 
 const props = defineProps<{
   sourceId: string;
+  enabled: boolean;
   /** Routine runs never list before this date. */
   earliestDate: string | null;
   backfills: BackfillSummary[];
@@ -155,7 +156,7 @@ async function act(
             v-else
             type="button"
             class="button button--secondary"
-            :disabled="busy"
+            :disabled="busy || !enabled"
             @click="act(b.id, 'resume')"
           >
             Resume
@@ -173,7 +174,7 @@ async function act(
     </ul>
     <p v-else>No backfills yet.</p>
 
-    <form v-if="!open" class="start" @submit.prevent="start">
+    <form v-if="!open && enabled" class="start" @submit.prevent="start">
       <h3>Import older meetings</h3>
       <div v-if="issues.length" class="backfill__error" role="alert">
         <ul>

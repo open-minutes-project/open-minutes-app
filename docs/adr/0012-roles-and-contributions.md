@@ -20,7 +20,7 @@ can.
 | Role            | Who                                          | Can                                                                                                               |
 | --------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | **public**      | Anyone, not signed in                        | Read everything, search, use feeds, subscribe to email alerts (double opt-in, as today).                          |
-| **reader**      | Signed in with an email link                 | See and manage all their alerts on one page; report a problem on a page; ask to become a contributor.             |
+| **reader**      | Signed in with an email link                 | See and manage all their alerts on one page; report a problem, request tracking or ask to become a contributor.   |
 | **contributor** | A reader an admin promoted                   | Propose changes (below). Each waits for an admin. Sees the state of their own proposals.                          |
 | **admin**       | Promoted by another admin, or `admin:create` | Everything: approve or reject proposals, edit directly, manage people's roles, and the tools in `/admin` (below). |
 
@@ -76,6 +76,11 @@ on, where the control appears.
    page): a name and an address for its meetings page. An admin finishes it in
    the existing Add a government flow; nothing is fetched until then.
 5. **Suggest a recording channel** for a public body.
+
+Readers may request tracking for a listed government (`tracking:request`).
+Requests share the report allowance. The place proposal uses a `census_` target
+and carries the body name. Only the requester and admins see the request or
+decision. See [ADR 0018](0018-national-discovery.md).
 
 Readers can **report a problem** on any meeting or public body page: a short
 note, no field changes. Reports land in the same queue.

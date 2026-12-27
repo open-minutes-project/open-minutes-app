@@ -33,6 +33,7 @@ export function afterSignInPath(next: unknown): string {
 export function isSignedInPath(path: string): boolean {
   return (
     path === "/account" ||
+    path === "/request-tracking" ||
     path === "/report" ||
     path === "/press/suggest" ||
     path === "/records/suggest" ||

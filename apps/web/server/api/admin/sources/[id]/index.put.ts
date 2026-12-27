@@ -1,30 +1,31 @@
-import { buildAuditEvent, parseTypeId } from "@pma/db";
+import { buildAuditEvent, getSourceDetail } from "@pma/db";
 
 /**
- * Replaces a source's settings and body mappings. Its settings must pass the
- * plugin's `configSchema`. Turning a source off or on is audited, so the
- * Schedule page can say who paused it.
- * @param event The current request; `id` is a source TypeID.
+ * Save the submitted tab. A paused source can only be resumed in Settings
+ * using a current revision and its real body mappings.
+ * @param event The current admin request.
  * @returns The source's ID.
  */
 export default defineEventHandler(async (event): Promise<{ id: string }> => {
-  // Set by server/middleware/admin.ts; checked again in case it's bypassed.
   const admin = event.context.admin ?? (await requireAdmin(event));
   const id = getRouterParam(event, "id") ?? "";
   const db = useDb(event);
-  const existing =
-    parseTypeId(id, "source") &&
-    (await db
-      .selectFrom("source")
-      .select(["id", "enabled"])
-      .where("id", "=", id)
-      .executeTakeFirst());
-  if (!existing) {
+  const current = await getSourceDetail(db, id);
+  if (!current) {
     throw createError({ statusCode: 404, statusMessage: "No such source" });
   }
-  const input = await readSourceInput(event);
+  const { editVersion } = current;
+  const section = getHeader(event, "x-source-section");
+  if (section !== "mappings" && section !== "settings") staleSource();
+  if (getHeader(event, "if-match") !== `"${editVersion}"`) staleSource();
+  const input = await readSourceInput(
+    event,
+    section === "settings" ? current : undefined,
+  );
+  if (section === "mappings" && input.enabled !== current.enabled)
+    staleSource();
   const audit =
-    input.enabled === (existing.enabled === 1)
+    input.enabled === current.enabled
       ? []
       : [
           buildAuditEvent(db, {
@@ -34,5 +35,7 @@ export default defineEventHandler(async (event): Promise<{ id: string }> => {
             now: new Date().toISOString(),
           }),
         ];
-  return { id: await saveSource(event, input, id, audit) };
+  return {
+    id: await saveSource(event, input, id, audit, { section, editVersion }),
+  };
 });

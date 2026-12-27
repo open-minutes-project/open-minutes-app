@@ -28,6 +28,8 @@ jobs:
       - run: pnpm plugins
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      - name: Census government sheet mapping and validation
+        run: python3 -m unittest discover -s tools/directory
       - name: Python worker tests
         run:
           uv run --project tools/transcribe-worker --frozen pytest

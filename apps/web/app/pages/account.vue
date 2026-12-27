@@ -1,7 +1,9 @@
 <script setup lang="ts">
 const locale = useLocale();
 const route = useRoute();
-const { data: account } = await useFetch("/api/account");
+const { data: account } = await useFetch("/api/account", {
+  query: computed(() => ({ history: route.query.history ?? "1" })),
+});
 
 useHead({
   title: "Your account",
@@ -31,6 +33,16 @@ const whyError = computed(() =>
       <p>An admin will look at it. It's listed below.</p>
     </StatusNotice>
 
+    <StatusNotice
+      v-if="route.query.sent === 'tracking'"
+      title="Tracking request received"
+    >
+      <p>
+        You can follow its progress or withdraw it under
+        <a href="#suggestions">your suggestions and reports</a>. Tracking starts
+        only after an admin sets up a source.
+      </p>
+    </StatusNotice>
     <h2 id="alerts">Your email updates</h2>
     <template v-if="account.alerts.length">
       <ul class="alerts">
@@ -92,10 +104,16 @@ const whyError = computed(() =>
       </form>
     </template>
 
-    <template v-if="account.proposals.length || account.canPropose">
+    <template
+      v-if="account.proposals.length || account.canPropose || account.page > 1"
+    >
       <h2 id="suggestions">Your suggestions and reports</h2>
       <p v-if="!account.proposals.length">
-        None yet. Look for "Improve this page" at the foot of meeting pages.
+        <template v-if="account.page > 1">No requests on this page.</template>
+        <template v-else
+          >None yet. Look for "Improve this page" at the foot of meeting
+          pages.</template
+        >
       </p>
       <DataTable
         v-else
@@ -108,7 +126,9 @@ const whyError = computed(() =>
         :rows="
           account.proposals.map((p) => ({
             ...p,
-            what: proposalKindLabels[p.kind],
+            what: p.request
+              ? 'Tracking request for ' + p.request
+              : proposalKindLabels[p.kind],
             sent: formatDate(p.createdAt.slice(0, 10), locale),
           }))
         "
@@ -133,6 +153,30 @@ const whyError = computed(() =>
           </form>
         </template>
       </DataTable>
+      <nav
+        v-if="account.hasOlder || account.page > 1"
+        aria-label="Suggestion history"
+        class="history"
+      >
+        <NuxtLink
+          v-if="account.page > 1"
+          :to="{
+            path: '/account',
+            query: { history: account.page - 1 },
+            hash: '#suggestions',
+          }"
+          >Newer requests</NuxtLink
+        >
+        <NuxtLink
+          v-if="account.hasOlder"
+          :to="{
+            path: '/account',
+            query: { history: account.page + 1 },
+            hash: '#suggestions',
+          }"
+          >Older requests</NuxtLink
+        >
+      </nav>
       <form
         v-if="account.canPropose"
         action="/account/notifications"
@@ -147,7 +191,7 @@ const whyError = computed(() =>
         <p>
           {{
             account.notifyDecisions
-              ? "We email you when an admin decides on a suggestion."
+              ? "We email you about suggestion decisions. Tracking requests update here only."
               : "We don't email you about decisions."
           }}
           <button type="submit" class="link-button">
@@ -164,6 +208,11 @@ const whyError = computed(() =>
 </template>
 
 <style scoped>
+.history {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
 .alerts {
   max-width: 48rem;
   padding: 0;

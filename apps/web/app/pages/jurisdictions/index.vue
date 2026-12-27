@@ -51,8 +51,10 @@ const filtered = computed(() => Boolean(find.value || kind.value));
   <AppBreadcrumbs :items="[{ label: 'Home', to: '/' }, { label: 'Places' }]" />
   <PageHeading title="Places">
     <p>
-      The places whose public bodies are tracked here. Special districts with a
-      shared board are listed on their own.
+      The places with public bodies listed here. For more places,
+      <NuxtLink :to="{ path: '/find', query: { q: find, kind } }"
+        >search all 50 states and DC</NuxtLink
+      >.
     </p>
   </PageHeading>
 

@@ -7,7 +7,7 @@
  *    the first deploy, so its ID never has to be copied into the repo.
  * 2. Writes `wrangler.deploy.json` (gitignored) for each Worker with that ID
  *    filled in.
- * 3. Applies pending migrations to the remote database.
+ * 3. Applies pending migrations and refreshes changed directory data.
  * 4. Creates the R2 buckets and queue the ingest Worker uses, if missing. This
  *    needs the token's "Workers R2 Storage: Edit" and "Queues: Edit"; if it
  *    fails, nothing new is deployed.
@@ -28,6 +28,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { loadDirectory } from "./lib/directory.ts";
 import { ensureTurnstile } from "./lib/turnstile.ts";
 import {
   deploymentOrder,
@@ -75,6 +76,7 @@ for (const db of databases) {
   ]);
 }
 
+loadDirectory(true);
 ensureResources(ingestDir);
 writeDeployConfig(false, ingestDir);
 

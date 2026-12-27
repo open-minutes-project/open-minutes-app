@@ -112,6 +112,7 @@ export type ProposalStatus =
 
 /** A change a contributor asks for, or a problem a reader reports. */
 export interface ProposalTable {
+  decision_event_id: Generated<string | null>;
   id: string;
   kind: ProposalKind;
   /** The record it's about: any TypeID. */

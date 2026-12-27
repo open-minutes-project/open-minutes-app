@@ -6,9 +6,8 @@ import {
   type Page,
 } from "@playwright/test";
 
-import { e2eAdmin } from "../playwright.config.ts";
 import { openAdminPage } from "./admin-edits-helpers.ts";
-import { expectAccessible } from "./admin-helpers.ts";
+import { expectAccessible, submitAdminSignIn } from "./admin-helpers.ts";
 
 /** The CLI's fixed Better Auth client ID. */
 export const WORKER_CLIENT_ID = "open-minutes-transcription-worker";
@@ -106,14 +105,7 @@ export async function signInThroughDeviceFlow(
   expect(new URL(page.url()).searchParams.get("next")).toBe(
     `/admin/device?user_code=${code.user_code}`,
   );
-  await page.getByLabel("Email").fill(e2eAdmin.email);
-  await page.getByLabel("Password").fill(e2eAdmin.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(
-    (url) =>
-      url.pathname === "/admin/device" &&
-      url.searchParams.get("user_code") === code.user_code,
-  );
+  await submitAdminSignIn(page, `/admin/device?user_code=${code.user_code}`);
   return await page.context().storageState();
 }
 

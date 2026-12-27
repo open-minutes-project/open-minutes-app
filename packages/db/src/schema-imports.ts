@@ -6,6 +6,7 @@ import type { Generated } from "kysely";
 
 /** One configured way of collecting data: a plugin plus its settings. */
 export interface SourceTable {
+  edit_version: Generated<number>;
   id: string;
   plugin_id: string;
   name: string;

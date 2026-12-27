@@ -5,6 +5,11 @@ const route = useRoute();
 const { viewer, can } = useViewer();
 
 const links = computed(() => [
+  {
+    label: "Places",
+    to: "/find",
+    sections: ["/find", "/jurisdictions", "/request-tracking"],
+  },
   { label: "Bodies", to: "/bodies", sections: ["/bodies"] },
   { label: "Search", to: "/search", sections: ["/search"] },
   ...(can("review")
@@ -56,11 +61,7 @@ function current(sections: string[]): boolean {
         {{ siteName }}
       </NuxtLink>
       <ScopedSearch class="site-header__search" />
-      <nav
-        class="site-header__nav"
-        :class="{ 'site-header__nav--many': links.length > 3 }"
-        aria-label="Main"
-      >
+      <nav class="site-header__nav" aria-label="Main">
         <NuxtLink
           v-for="link in links"
           :key="link.to"
@@ -175,20 +176,20 @@ function current(sections: string[]): boolean {
   }
 }
 
-/* Phones: an admin's extra links wrap rather than run off the screen. */
+/* Give the main links a row above the record search on phones. */
 @media (max-width: 40rem) {
   .site-header__inner {
-    padding-block: 0.625rem 0.75rem;
+    grid-template-areas: "name" "nav" "search";
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 0.875rem;
+    gap: 0.375rem;
   }
 
   .site-header__nav {
-    flex-wrap: nowrap;
+    justify-content: flex-start;
+    flex-wrap: wrap;
     gap: 0.25rem 0.875rem;
     white-space: nowrap;
-  }
-
-  .site-header__nav--many {
-    flex-wrap: wrap;
   }
 }
 </style>

@@ -35,10 +35,7 @@ function choose(event: SubmitEvent): void {
     apply();
     return;
   }
-  // Cross-fades the old colors into the new (styles in main.css).
-  root.classList.add("theme-change");
-  const transition = document.startViewTransition(apply);
-  void transition.finished.finally(() => root.classList.remove("theme-change"));
+  document.startViewTransition(apply);
 }
 </script>
 

@@ -49,7 +49,7 @@ test("pages outside any place have no filters in the search bar", async ({
   await expect(search.getByRole("checkbox")).toHaveCount(0);
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveText(["Bodies", "Search", "Sign in"]);
+  ).toHaveText(["Places", "Bodies", "Search", "Sign in"]);
 });
 
 test("the body directory form submits without JavaScript", async ({ page }) => {

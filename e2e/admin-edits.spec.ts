@@ -136,7 +136,7 @@ test("an admin edits a jurisdiction and its old slug redirects", async ({
     ),
   );
   const newPath = new URL(page.url()).pathname;
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.getByRole("main").getByRole("status")).toContainText(
     "Saved. The change is live",
   );
   await expect(page.getByRole("heading", { level: 1 })).toContainText(newName);
@@ -167,7 +167,7 @@ test("an admin edits a body and cannot choose a descendant as parent", async ({
     ),
   );
   const newPath = new URL(page.url()).pathname;
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.getByRole("main").getByRole("status")).toContainText(
     "Saved. The change is live",
   );
   await expect(page.getByRole("heading", { level: 1 })).toContainText(newName);

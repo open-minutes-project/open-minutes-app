@@ -32,7 +32,8 @@ with tools pinned by mise.
    every source plugin) into `plugins/` at the commit pinned in `plugins.json`,
    then `pnpm install`
 3. `pnpm --filter @pma/web migrate:local` to create the local D1 database
-   (stored under `apps/web/.wrangler/`).
+   (stored under `apps/web/.wrangler/`). Then run `pnpm directory:load` to load
+   the national directory into local D1.
 4. `cp apps/web/.dev.vars.example apps/web/.dev.vars` for the local auth secret.
 5. `pnpm admin:create --email you@example.org --name "Your Name"` to make a
    local admin (it asks for a password).
@@ -77,13 +78,53 @@ Each Worker's `wrangler.jsonc` points its `migrations_dir` there.
 - Apply to production: done by the deploy (below). To run it by hand, use
   `pnpm deploy:web`, which resolves the database ID first.
 
+## National directory
+
+Search at `/find`. For the same public data as JSON, use
+`GET /api/directory?q=Kansas+City&state=mo&kind=city&page=1`. The query, state
+(two-letter code), type and one-based page are optional. Results include the
+release year, total, page size (25), page and rows. Each row has a Census ID or
+local jurisdiction ID, a path for a linked place and a numeric tracking flag (1
+when an enabled source maps to a body). This endpoint serves the finder. Its
+response contains no request history.
+
+The pinned [2026 Census Bureau Government Units Listing][census] covers all 50
+states and DC. The four government sheets contribute 93,052 records, including
+419 dormant units. Pension systems and mailing addresses are excluded. There is
+no nationwide list of individual boards here. See
+[ADR 0018](docs/adr/0018-national-discovery.md) for linking, requests and opt-in
+rules.
+
+### Annual refresh
+
+1. Download the [Census archive][census]. For 2026 the original ZIP has SHA-256
+   `175d1346edcf374a9cf28b7d5d61b5b65395732bdaa6488e0bad0f106e368b1d`.
+2. From the repository root, replace the path and year in
+   `uv run --with openpyxl==3.1.5 python tools/directory/prepare.py gov_units_2026.zip 2026`.
+   A local XLSX works too. This overwrites only the compressed reference data
+   after validating sheet headers, state coverage and unique IDs.
+3. Compare counts, new and missing units and the reviewed links in
+   `scripts/lib/directory.ts` with the published release. Adjust the expected
+   totals in its test after review. Run `pnpm directory:load` locally after
+   migrations, then `pnpm test` and the browser suite. Commit the snapshot.
+   Neither CI nor production needs to fetch the archive.
+4. The deploy checks the snapshot digest after D1 migrations. A changed file
+   triggers one transactional D1 file import, which can briefly pause database
+   access. An unchanged snapshot is skipped. Actions records the totals and
+   compares source IDs and schedule flags before and after the load. To revert a
+   data release, restore the previous snapshot in Git and redeploy. Local edits
+   and links survive a refresh.
+
+[census]:
+  https://www2.census.gov/programs-surveys/gus/datasets/2026/gov_units_2026.zip
+
 ## Admin sign-in
 
-The owner signs in at `/admin/sign-in`. There is no public sign-up: accounts are
-made with `pnpm admin:create`, which hashes the password and writes the account
-straight into D1. Add `--remote` to create the production admin. It needs
-wrangler pointed at the account CI deploys to: export `CLOUDFLARE_ACCOUNT_ID`
-(the repo variable's value), then either `wrangler login` or export
+The owner signs in at `/admin/sign-in`. Admin accounts are made with
+`pnpm admin:create`, which hashes the password and writes the account straight
+into D1. Add `--remote` to create the production admin. It needs wrangler
+pointed at the account CI deploys to: export `CLOUDFLARE_ACCOUNT_ID` (the repo
+variable's value), then either `wrangler login` or export
 `CLOUDFLARE_API_TOKEN`. Without the account ID, wrangler may search another
 account you belong to and report that the database doesn't exist. Running it
 again for the same email resets the password and signs out every session. How

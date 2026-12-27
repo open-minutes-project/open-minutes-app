@@ -16,7 +16,7 @@ import type {
   ProposalTable,
   RateCounterTable,
 } from "./schema-auth.ts";
-import type { ArtifactRuleTable } from "./schema-coverage.ts";
+import type { ArtifactRuleTable, DirectoryTable } from "./schema-coverage.ts";
 import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
 import type {
   ImportRunTable,
@@ -250,6 +250,7 @@ export interface Database {
   import_run: ImportRunTable;
   job_run: JobRunTable;
   jurisdiction: JurisdictionTable;
+  jurisdiction_directory: DirectoryTable;
   legal_authority: LegalAuthorityTable;
   link_check: LinkCheckTable;
   matter: MatterTable;

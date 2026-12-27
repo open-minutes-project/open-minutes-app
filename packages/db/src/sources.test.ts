@@ -161,6 +161,16 @@ describe("getSourceDetail", () => {
 });
 
 describe("buildSaveSource", () => {
+  test("saves more than one D1 statement of mappings atomically", async () => {
+    const bodies = Array.from({ length: 26 }, (_, index) => ({
+      scheme: "example:body",
+      value: String(index),
+      bodyId: hacc,
+    }));
+    const id = await save({ bodies });
+    expect((await getSourceDetail(db, id))?.bodies).toHaveLength(26);
+  });
+
   test("replaces an existing source's settings and mappings", async () => {
     await save(
       {
@@ -193,5 +203,29 @@ describe("getBodyLastVerifiedAt", () => {
     expect(
       await getBodyLastVerifiedAt(db, "body_01m9pa0000000000000000000z"),
     ).toBeNull();
+  });
+});
+
+test("conflicting saves roll back the entire source edit", async () => {
+  const id = await save({
+    bodies: [{ scheme: "test", value: "keep", bodyId: bcc }],
+  });
+  const source = await getSourceDetail(db, id);
+  const edit = (section: "settings" | "mappings") => {
+    const plan = buildSaveSource(
+      db,
+      { ...source!, bodies: [], enabled: false },
+      { id, now, section, editVersion: 0 },
+    );
+    return d1.batch(
+      plan.statements.map((s) => d1.prepare(s.sql).bind(...s.parameters)),
+    );
+  };
+  await edit("settings");
+  await expect(edit("mappings")).rejects.toThrow("Stale source edit");
+  expect(await getSourceDetail(db, id)).toMatchObject({
+    enabled: false,
+    editVersion: 1,
+    bodies: [{ value: "keep" }],
   });
 });

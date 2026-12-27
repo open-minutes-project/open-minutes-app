@@ -26,6 +26,8 @@ export * from "./body-sole.ts";
 export * from "./contributed-records.ts";
 export * from "./coverage.ts";
 export * from "./coverage-assess.ts";
+export * from "./directory.ts";
+export * from "./tracking.ts";
 export * from "./email-log.ts";
 export * from "./edit-utils.ts";
 export * from "./jurisdiction-edits.ts";

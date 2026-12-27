@@ -18,7 +18,7 @@ export default defineNuxtConfig({
   },
   css: ["~/assets/css/main.css"],
   experimental: {
-    // In-app navigation cross-fades the page under a header that stays put
+    // In-app navigation cross-fades the viewport in place
     // (styles in main.css). Nuxt skips it when the device asks for reduced
     // motion; full page loads use CSS cross-document transitions instead.
     viewTransition: true,
@@ -41,6 +41,7 @@ export default defineNuxtConfig({
     "/review/**": { headers: noindex, appLayout: "admin" },
     "/sign-in/**": { headers: noindex },
     "/subscriptions/**": { headers: noindex },
+    "/request-tracking": { headers: noindex },
     "/report": { headers: noindex },
     "/**/suggest": { headers: noindex },
   },
