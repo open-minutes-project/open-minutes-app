@@ -89,6 +89,7 @@ const uncached = [
   "/account",
   "/request-tracking",
   "/api/tracking",
+  "/api/nearby",
   "/admin",
   "/admin/sources",
   "/review",
@@ -139,6 +140,10 @@ describe("edgeCachePlan", () => {
       edgeCachePlan(get("/api/meetings/9", { "accept-language": "de" }), "test")
         ?.key,
     ).toBe(edgeCachePlan(get("/api/meetings/9"), "test")?.key);
+  });
+
+  it("shares pages between visitors who picked different places", () => {
+    expect(key({ cookie: "place=or~Happy%20Valley" })).toBe(key());
   });
 
   it("skips signed-in visitors and anything but GET", () => {

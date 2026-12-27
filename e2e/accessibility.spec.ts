@@ -85,6 +85,23 @@ for (const colorScheme of ["light", "dark"] as const) {
   }
 }
 
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`home page's place section and form are accessible (${colorScheme})`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await context.addCookies([
+      { name: "place", value: "or~Happy%20Valley", url: baseURL! },
+    ]);
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Change place" }).click();
+    await expect(page.getByLabel("Your state")).toBeVisible();
+    await expectAccessible(page);
+  });
+}
+
 test("skip link is the first stop and moves focus to the main content", async ({
   page,
 }) => {

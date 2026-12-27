@@ -51,6 +51,7 @@ export * from "./meeting-transcription.ts";
 export * from "./meeting-edits.ts";
 export * from "./meetings.ts";
 export * from "./nav.ts";
+export * from "./nearby.ts";
 export * from "./notices.ts";
 export * from "./people.ts";
 export * from "./plugin-versions.ts";

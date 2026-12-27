@@ -79,6 +79,8 @@ const examples = ["budget", "data center", "public hearing"];
       </div>
     </li>
   </ul>
+
+  <NearYou />
 </template>
 
 <style scoped>
