@@ -162,6 +162,32 @@ for a single source with `POST /api/admin/sources/{id}/import`.
 To deploy from a laptop, export the same two values and run
 `pnpm build && pnpm deploy:web`.
 
+## Pull request previews
+
+Each pull request gets its own copy of the web app, a
+[Cloudflare Worker Preview](https://developers.cloudflare.com/workers/previews/),
+updated on every push. Open it with **View deployment** on the pull request. The
+address, `pr-<number>-public-meetings.<account-subdomain>.workers.dev`, is
+public but not indexed by search engines.
+
+A preview has its own D1 database, `public-meetings-pr-<number>`, with the pull
+request's migrations, the national directory and the browser tests' sample
+meetings. It can't reach production's data. Email, the import queue and the
+ingest Worker aren't connected, so sign-in links, imports and the plugin editor
+don't work there, and changes to the ingest Worker aren't previewed.
+
+`.github/workflows/preview.yml` runs `scripts/preview.ts` with the deploy job's
+secret and variable. If `CLOUDFLARE_API_TOKEN` is stored in the `production`
+environment instead of the repository, add it to the `preview` environment too.
+Pull requests from forks get no preview, since they can't read the secret.
+Closing a pull request deletes its preview and database. If you edit a migration
+that a preview has already applied, close the pull request, wait for the Preview
+workflow to finish, then reopen it to start from an empty database.
+
+Previews don't start from a copy of production's database: it holds subscribers'
+email addresses, accounts and sessions, and a preview is public and runs code
+that hasn't been reviewed.
+
 ## License
 
 Code: [GNU Affero General Public License v3.0 or later](LICENSE)

@@ -127,6 +127,10 @@ same on every push.
   `src/sources.test.ts` checks each against its plugin's settings schema. Tests
   use `src/test-harness.ts` (in-memory D1 and R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
+- `scripts/preview.ts`: deploys each pull request's web app as a Cloudflare
+  Worker Preview with its own D1 database (`.github/workflows/preview.yml`). A
+  Preview gets only the bindings in the `previews` block of
+  `apps/web/wrangler.jsonc`; never point one at a production resource.
 
 ## Migrations
 

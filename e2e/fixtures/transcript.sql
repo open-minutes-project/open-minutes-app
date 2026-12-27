@@ -1,6 +1,6 @@
 -- A machine transcript of the seeded Clackamas County business meeting's
 -- recording, with speaker labels as a transcription worker sends them,
--- applied to the local database before end-to-end tests only.
+-- applied to test databases and pull request Previews only.
 -- Production gets transcripts from imports, never from this file.
 INSERT
 OR IGNORE INTO artifact (id, meeting_id, type, title, origin, extras)

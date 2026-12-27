@@ -19,6 +19,8 @@
     { "pattern": "www.openminutesproject.org", "custom_domain": true },
   ],
   "workers_dev": true,
+  // Lets each pull request's Preview have a workers.dev URL.
+  "preview_urls": true,
   // Run the Worker near D1 rather than near the visitor: a page makes many
   // sequential queries, and from far-away data centers each one crossed the
   // continent or an ocean (meeting pages took 0.1 s from Newark, 1.9 s from
@@ -80,5 +82,15 @@
         "queue": "public-meetings-imports",
       },
     ],
+  },
+  // Pull request Previews (scripts/preview.ts), which are public. They inherit
+  // no bindings from production: the script adds a D1 database for the pull
+  // request, and email, the import queue and the ingest Worker are left out on
+  // purpose, since those would act on production.
+  "previews": {
+    "vars": {
+      "TRANSCRIBE_DAY_MINUTES": "150",
+      "TRANSCRIBE_MONTH_MINUTES": "4500",
+    },
   },
 }

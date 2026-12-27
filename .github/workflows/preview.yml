@@ -1,0 +1,72 @@
+name: Preview
+
+on:
+  pull_request:
+  # Cleanup runs main's copy of the code: `pull_request` workflows don't start
+  # for a pull request with merge conflicts, which would leave its Preview and
+  # database behind.
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: read
+
+# One run at a time per pull request, never cut short, so a deploy can't finish
+# after the cleanup. A newer push replaces a run that is still waiting.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+env:
+  WRANGLER_HIDE_BANNER: "true"
+
+jobs:
+  deploy:
+    name: Deploy preview
+    # Forks can't read the Cloudflare token.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Puts a "View deployment" link on the pull request.
+    environment:
+      name: preview
+      url: ${{ steps.preview.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      # The SDK and plugins live in their own repository (plugins.json).
+      - run: pnpm plugins
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - id: preview
+        run: pnpm preview:deploy "$PR_NUMBER"
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+  delete:
+    name: Delete preview
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: preview
+      deployment: false
+    steps:
+      # The base branch, never the pull request's code.
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: pnpm plugins
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm preview:delete "$PR_NUMBER"
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

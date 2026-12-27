@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-interface D1Binding {
+export interface D1Binding {
   binding: string;
   database_name: string;
   database_id?: string;
@@ -18,7 +18,7 @@ interface D1ListEntry {
   uuid: string;
 }
 
-const webDir = join(import.meta.dirname, "..", "..", "apps", "web");
+export const webDir = join(import.meta.dirname, "..", "..", "apps", "web");
 export const ingestDir = join(
   import.meta.dirname,
   "..",
@@ -89,7 +89,7 @@ export function wrangler(
  * @param name The database name.
  * @returns Its ID, or `undefined` if there is none.
  */
-function findDatabaseId(name: string): string | undefined {
+export function findDatabaseId(name: string): string | undefined {
   const list = JSON.parse(
     wrangler(["d1", "list", "--json"], { capture: true }),
   ) as D1ListEntry[] | undefined;
@@ -116,8 +116,23 @@ function parseJsonc(text: string): Record<string, unknown> {
  * @param dir The Worker's directory.
  * @returns The parsed config.
  */
-function readConfig(dir: string): Record<string, unknown> {
+export function readConfig(dir: string): Record<string, unknown> {
   return parseJsonc(readFileSync(join(dir, "wrangler.jsonc"), "utf8"));
+}
+
+/**
+ * Writes a Worker's resolved config to `wrangler.deploy.json`.
+ * @param dir The Worker's directory.
+ * @param config The config.
+ */
+export function writeConfig(
+  dir: string,
+  config: Record<string, unknown>,
+): void {
+  writeFileSync(
+    join(dir, deployConfig),
+    `${JSON.stringify(config, undefined, 2)}\n`,
+  );
 }
 
 /**
@@ -196,12 +211,25 @@ export function ensureResources(dir: string): void {
 }
 
 /**
+ * Finds a D1 database by name, creating it if it's missing.
+ * @param name The database name.
+ * @returns Its ID, or `undefined` if it couldn't be created.
+ */
+export function ensureDatabase(name: string): string | undefined {
+  const id = findDatabaseId(name);
+  if (id) return id;
+  console.log(`Creating D1 database "${name}"…`);
+  wrangler(["d1", "create", name]);
+  return findDatabaseId(name);
+}
+
+/**
  * Explains a missing database. The usual cause is wrangler pointing at a
  * different account from the one CI deploys to, so name the account searched.
  * @param name The database name.
  * @returns A message that says how to point wrangler at the right account.
  */
-function missingDatabaseMessage(name: string): string {
+export function missingDatabaseMessage(name: string): string {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID;
   return [
     `No D1 database named "${name}" in ${account ? `account ${account}` : "the account wrangler chose"}.`,
@@ -229,20 +257,14 @@ export function writeDeployConfig(
   const config = readConfig(dir);
   const databases = (config.d1_databases ?? []) as D1Binding[];
   for (const db of databases) {
-    let id = findDatabaseId(db.database_name);
-    if (!id && create) {
-      console.log(`Creating D1 database "${db.database_name}"…`);
-      wrangler(["d1", "create", db.database_name]);
-      id = findDatabaseId(db.database_name);
-    }
+    const id = create
+      ? ensureDatabase(db.database_name)
+      : findDatabaseId(db.database_name);
     if (!id) {
       throw new Error(missingDatabaseMessage(db.database_name));
     }
     db.database_id = id;
   }
-  writeFileSync(
-    join(dir, deployConfig),
-    `${JSON.stringify(config, undefined, 2)}\n`,
-  );
+  writeConfig(dir, config);
   return databases;
 }

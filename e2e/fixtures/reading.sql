@@ -1,6 +1,6 @@
 -- Meetings for the meeting page's overview, agenda states, transcript
--- versions and agenda timestamps (#133-#135). Applied to the local database
--- before end-to-end tests only. All three belong to a test-only body and are
+-- versions and agenda timestamps (#133-#135). Applied to test databases
+-- and pull request Previews only. All three belong to a test-only body and are
 -- invented, not public records.
 --
 -- 1. A packet but no extracted agenda items, with captions and a computer

@@ -1,5 +1,5 @@
 -- Extra bodies for the public body directory's pagination and dissolved
--- states. Applied to the local database before end-to-end tests only.
+-- states. Applied to test databases and pull request Previews only.
 INSERT OR IGNORE INTO body (
   id, jurisdiction_id, name, classification, dissolution_date
 ) VALUES
