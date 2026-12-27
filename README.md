@@ -121,6 +121,37 @@ for a single source with `POST /api/admin/sources/{id}/import`.
 To deploy from a laptop, export the same two values and run
 `pnpm build && pnpm deploy:web`.
 
+### Previews
+
+Every pull request gets a **Worker Preview**: an isolated, production-like
+deployment of the web app on its own `workers.dev` URL
+(`pr-<n>-public-meetings.<account-subdomain>.workers.dev`), commented on the PR
+by the `preview` job in `.github/workflows/ci.yml`. Previews are public but send
+`X-Robots-Tag: noindex`, so they stay out of search indexes. They share one
+preview database (`public-meetings-preview`) and queue
+(`public-meetings-imports-preview`), both created by CI and isolated from
+production; the preview's `DB` and `IMPORT_QUEUE` bindings point at them (the
+`previews` block in `apps/web/wrangler.jsonc`). The preview has no `INGEST`
+service binding (a service binding from a preview would reach the _deployed_
+ingest Worker) and no email binding, so the admin plugin editor answers its
+clear 503 and sign-in links are logged instead of sent.
+
+To run a preview locally, export the same two values as the deploy, then:
+
+```sh
+pnpm build
+pnpm preview --pr 123   # deploys pr-123 and prints its URL
+```
+
+`pnpm preview` looks up or creates the preview database and queue, applies all
+migrations, seeds the database from the e2e fixtures, and creates the e2e admin
+(the credentials are public in `playwright.config.ts`), so a preview looks like
+the e2e server and its admin can be signed into. Delete a preview with
+`pnpm exec wrangler preview delete --name pr-123 --skip-confirmation`. The
+ingest Worker is out of scope for previews: its `fetch()` answers 404 and its
+Cron and Queue triggers can't target a Preview, so its code is unit-tested and a
+branch that needs to exercise it runs `wrangler dev` locally.
+
 ## License
 
 Code: [GNU Affero General Public License v3.0 or later](LICENSE)

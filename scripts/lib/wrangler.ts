@@ -1,3 +1,4 @@
+// eslint-disable max-lines
 /**
  * Helpers for scripts that run wrangler against the app's Workers (the web
  * app and the ingest Worker) and their D1 database, R2 bucket and queue,
@@ -11,6 +12,11 @@ interface D1Binding {
   binding: string;
   database_name: string;
   database_id?: string;
+}
+
+interface QueueProducer {
+  binding: string;
+  queue: string;
 }
 
 interface D1ListEntry {
@@ -245,4 +251,115 @@ export function writeDeployConfig(
     `${JSON.stringify(config, undefined, 2)}\n`,
   );
   return databases;
+}
+
+/**
+ * The Worker Preview name for a pull request: one preview per PR number,
+ * stable across pushes and one-to-one with the PR for cleanup (issue #189).
+ * @param number The pull request number.
+ * @returns The preview name, such as `pr-123`.
+ */
+export function previewName(number: number): string {
+  return `pr-${number}`;
+}
+
+/**
+ * The web app's Worker Preview settings, from the `previews` block in
+ * `apps/web/wrangler.jsonc` (issue #189).
+ * @returns The D1 bindings and queue producers the preview uses.
+ */
+function previewBindings(): {
+  databases: D1Binding[];
+  queues: QueueProducer[];
+} {
+  const previews = readConfig(webDir).previews as
+    | {
+        d1_databases?: D1Binding[];
+        queues?: { producers?: QueueProducer[] };
+      }
+    | undefined;
+  return {
+    databases: previews?.d1_databases ?? [],
+    queues: previews?.queues?.producers ?? [],
+  };
+}
+
+/**
+ * Looks up or creates the Worker Preview resources the `previews` block names:
+ * the shared preview D1 database and the preview queue. Mirrors
+ * `ensureResources` for the preview bindings, so the preview's database and
+ * queue exist before `wrangler preview` resolves them by name.
+ * @returns The D1 bindings, with IDs.
+ */
+export function ensurePreviewResources(): D1Binding[] {
+  const { databases, queues } = previewBindings();
+  for (const db of databases) {
+    let id = findDatabaseId(db.database_name);
+    if (!id) {
+      console.log(`Creating D1 database "${db.database_name}"…`);
+      wrangler(["d1", "create", db.database_name]);
+      id = findDatabaseId(db.database_name);
+    }
+    if (!id) {
+      throw new Error(missingDatabaseMessage(db.database_name));
+    }
+    db.database_id = id;
+  }
+  for (const { queue: name } of queues) {
+    if (!exists(["queues", "info", name])) {
+      console.log(`Creating queue "${name}"…`);
+      wrangler(["queues", "create", name]);
+    }
+  }
+  return databases;
+}
+
+/**
+ * Writes `wrangler.deploy.json` for a Worker Preview, with the preview D1
+ * database's ID filled in (the queue is resolved by name at deploy time).
+ * @returns The D1 bindings, with IDs.
+ */
+export function writePreviewDeployConfig(): D1Binding[] {
+  const databases = ensurePreviewResources();
+  const config = readConfig(webDir);
+  writeFileSync(
+    join(webDir, deployConfig),
+    `${JSON.stringify(config, undefined, 2)}\n`,
+  );
+  return databases;
+}
+
+/**
+ * Deploys the web app's Worker Preview named `pr-<number>` (issue #189) and
+ * returns its URL. Expects `pnpm build` to have run first.
+ * @param number The pull request number.
+ * @returns The preview URL.
+ */
+export function createPreview(number: number): string {
+  const name = previewName(number);
+  writePreviewDeployConfig();
+  const output = wrangler(["preview", "--name", name, "--json"], {
+    capture: true,
+  });
+  // Parse from the first `{`, so any banner or log line before the JSON is
+  // ignored.
+  const { preview_urls: urls } = JSON.parse(
+    output.slice(output.indexOf("{")),
+  ) as {
+    preview_urls?: string[];
+  };
+  const url = urls?.[0];
+  if (!url) {
+    throw new Error(`wrangler preview for "${name}" returned no URL`);
+  }
+  return url;
+}
+
+/**
+ * Deletes the web app's Worker Preview named `pr-<number>` (issue #189).
+ * @param number The pull request number.
+ */
+export function deletePreview(number: number): void {
+  const name = previewName(number);
+  wrangler(["preview", "delete", "--name", name, "--skip-confirmation"]);
 }

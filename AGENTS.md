@@ -127,6 +127,13 @@ same on every push.
   `src/sources.test.ts` checks each against its plugin's settings schema. Tests
   use `src/test-harness.ts` (in-memory D1 and R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
+- `scripts/preview.ts`: deploys a Worker Preview of the web app for a pull
+  request (issue #189); the `preview` job in `.github/workflows/ci.yml` runs it
+  and comments the preview URL on the PR. The preview's bindings (a shared
+  `public-meetings-preview` D1 database and `public-meetings-imports-preview`
+  queue, no `INGEST` service or email binding) live in the `previews` block of
+  `apps/web/wrangler.jsonc`; `scripts/lib/wrangler.ts` resolves them and runs
+  `wrangler preview`. The ingest Worker is out of scope for previews.
 
 ## Migrations
 

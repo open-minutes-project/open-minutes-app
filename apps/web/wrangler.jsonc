@@ -81,4 +81,54 @@
       },
     ],
   },
+  // Worker Previews (issue #189): each pull request deploys its own preview of
+  // this Worker to a workers.dev URL (pr-<n>-public-meetings.<sub>.workers.dev),
+  // commented on the PR by the `preview` CI job. Previews don't inherit the
+  // production settings above, so the bindings they need are listed here.
+  // scripts/preview.ts resolves the D1 and queue names to IDs before running
+  // `wrangler preview` (the deploy config keeps them by name).
+  "previews": {
+    // Same vars as production: the notice-sender address and the transcription
+    // budgets the admin pages read.
+    "vars": {
+      "NOTICES_FROM": "meetings@notify.openminutesproject.org",
+      "TRANSCRIBE_DAY_MINUTES": "150",
+      "TRANSCRIBE_MONTH_MINUTES": "4500",
+    },
+    // A shared preview database, isolated from production. All previews share
+    // it (the admin area is the only write path, so two reviewers won't
+    // collide in practice); a branch that needs isolation overrides this.
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "public-meetings-preview",
+        "migrations_dir": "../../packages/db/migrations",
+      },
+    ],
+    // Point the import queue at a preview queue, not the production one: a
+    // preview click on "run import now" must not queue a message the
+    // production ingest Worker runs. Nothing consumes the preview queue.
+    "queues": {
+      "producers": [
+        {
+          "binding": "IMPORT_QUEUE",
+          "queue": "public-meetings-imports-preview",
+        },
+      ],
+    },
+    // Omitted on purpose:
+    // - services: a service binding from a preview always calls the *deployed*
+    //   Worker, so INGEST would reach the production ingest Worker. Without
+    //   it, the admin plugin editor answers its clear 503 instead.
+    // - send_email: sendAndLog never throws, so a send from a preview logs a
+    //   failure instead of emailing real people from a preview origin.
+    // - Turnstile secrets: with no keys, passesTurnstile passes (the same path
+    //   local dev and e2e take), so admin sign-in works without a bot check
+    //   whose origin isn't in the site key.
+    // - routes, cron triggers, queue consumers: they target production.
+  },
+  // Previews get a workers.dev URL (pr-<n>-public-meetings.<sub>.workers.dev);
+  // those URLs already send X-Robots-Tag: noindex. The next production deploy
+  // applies this.
+  "preview_urls": true,
 }
