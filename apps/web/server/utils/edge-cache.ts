@@ -41,14 +41,7 @@ const sharedCookies = new Set([themeCookie]);
 const pageSections = new Set(["jurisdictions", "bodies", "meetings", "people"]);
 
 /** Single public pages. */
-const pagePaths = new Set([
-  "/",
-  "/jurisdictions",
-  "/bodies",
-  "/search",
-  "/find",
-  "/design-system",
-]);
+const pagePaths = new Set(["/", "/search", "/find", "/design-system"]);
 
 /** Files for crawlers. */
 const dataPaths = new Set(["/robots.txt", "/sitemap.xml"]);
@@ -91,13 +84,13 @@ export function edgeCacheKind(path: string): "page" | "data" | null {
   }
   const segments = path.split("/").slice(1);
   if (segments.some((s) => s === "" || s === "suggest")) return null;
-  const [first, second, , fourth] = segments;
+  const [first, second] = segments;
   if (first === "api") {
     return second && dataApis.has(second) && segments.length <= 4
       ? "data"
       : null;
   }
-  if (first && pageSections.has(first) && segments.length <= 3 && !fourth) {
+  if (first && second && pageSections.has(first) && segments.length <= 3) {
     // Feeds (`calendar.ics`, `feed.xml`) read nothing from the visitor.
     return /\.(?:ics|xml)$/u.test(path) ? "data" : "page";
   }

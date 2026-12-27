@@ -49,19 +49,20 @@ test("pages outside any place have no filters in the search bar", async ({
   await expect(search.getByRole("checkbox")).toHaveCount(0);
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveText(["Places", "Bodies", "Search", "Sign in"]);
+  ).toHaveText(["Find", "Search", "Sign in"]);
 });
 
 test("the body directory form submits without JavaScript", async ({ page }) => {
-  await page.goto("/bodies");
-  await page.getByLabel("Name or place").fill("ZZ E2E");
+  await page.goto("/find?show=bodies");
+  await page.getByLabel("Place or public body").fill("ZZ E2E");
   await page
     .getByRole("checkbox", { name: "Include dissolved bodies" })
     .check();
-  await page.getByRole("button", { name: "Show", exact: true }).click();
+  await page.getByRole("button", { name: "Find", exact: true }).click();
 
   const url = new URL(page.url());
-  expect(url.pathname).toBe("/bodies");
+  expect(url.pathname).toBe("/find");
+  expect(url.searchParams.get("show")).toBe("bodies");
   expect(url.searchParams.get("q")).toBe("ZZ E2E");
   expect(url.searchParams.get("dissolved")).toBe("1");
   await expect(page.getByRole("status")).toContainText(
@@ -81,7 +82,7 @@ test("the body directory form submits without JavaScript", async ({ page }) => {
 test("body directory pagination keeps filters and Clear filters resets them", async ({
   page,
 }) => {
-  await page.goto("/bodies?q=ZZ+E2E&dissolved=1");
+  await page.goto("/find?show=bodies&q=ZZ+E2E&dissolved=1");
   await page.getByRole("link", { name: "Next page" }).click();
 
   const url = new URL(page.url());
@@ -105,8 +106,8 @@ test("body directory pagination keeps filters and Clear filters resets them", as
   );
 
   await page.getByRole("link", { name: "Clear filters" }).click();
-  await expect(page).toHaveURL(/\/bodies$/u);
-  await expect(page.getByLabel("Name or place")).toHaveValue("");
+  await expect(page).toHaveURL(/\/find\?show=bodies$/u);
+  await expect(page.getByLabel("Place or public body")).toHaveValue("");
   await expect(
     page.getByRole("checkbox", { name: "Include dissolved bodies" }),
   ).not.toBeChecked();
@@ -118,7 +119,7 @@ test("body directory pagination keeps filters and Clear filters resets them", as
 test("a page past the last body result returns to the last valid page with filters", async ({
   page,
 }) => {
-  await page.goto("/bodies?q=ZZ+E2E&dissolved=1&page=50");
+  await page.goto("/find?show=bodies&q=ZZ+E2E&dissolved=1&page=50");
 
   await expect(page.getByRole("status")).toContainText(
     "Showing 0 of 28 bodies.",

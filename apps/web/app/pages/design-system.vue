@@ -268,7 +268,7 @@ const rows: {
       {
         label: 'Jurisdiction',
         value: 'Clackamas County',
-        to: '/jurisdictions',
+        to: '/find?show=places',
       },
       { label: 'Kind', value: 'Board' },
       { label: 'Dissolved', value: null },
@@ -288,7 +288,7 @@ const rows: {
         number: 'II',
         title: 'Housing Authority consent agenda',
         description: 'Routine items approved in one motion.',
-        body: { name: 'Housing Authority', path: '/jurisdictions' },
+        body: { name: 'Housing Authority', path: '/find?show=places' },
         matter: null,
         documents: [],
         children: [

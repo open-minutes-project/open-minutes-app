@@ -6,11 +6,10 @@ const { viewer, can } = useViewer();
 
 const links = computed(() => [
   {
-    label: "Places",
+    label: "Find",
     to: "/find",
-    sections: ["/find", "/jurisdictions", "/request-tracking"],
+    sections: ["/find", "/jurisdictions", "/bodies", "/request-tracking"],
   },
-  { label: "Bodies", to: "/bodies", sections: ["/bodies"] },
   { label: "Search", to: "/search", sections: ["/search"] },
   ...(can("review")
     ? [

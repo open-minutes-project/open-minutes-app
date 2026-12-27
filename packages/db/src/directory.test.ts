@@ -78,6 +78,19 @@ test("ranks exact names first and filters by state without losing local-only pla
   expect(local.rows[0]?.name).toBe("Water Environment Services");
 });
 
+test("can leave out listings that have no local place", async () => {
+  const { db } = testDb;
+  const kansas = { q: "Kansas City", localOnly: true };
+  expect((await findPlaces(db, kansas)).total).toBe(0);
+  const local = await findPlaces(db, { localOnly: true });
+  const { count } = await db
+    .selectFrom("jurisdiction")
+    .select((eb) => eb.fn.countAll<number>().as("count"))
+    .executeTakeFirstOrThrow();
+  expect(local.total).toBe(count);
+  expect(local.rows.every((row) => row.jurisdictionId)).toBe(true);
+});
+
 test("a request is private, limited and idempotent and creates no source", async () => {
   const { db } = testDb;
   const now = "2026-12-23T10:30:00Z";

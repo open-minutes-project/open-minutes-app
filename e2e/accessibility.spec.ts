@@ -9,12 +9,13 @@ const pages = [
   { name: "home", path: "/" },
   { name: "national directory", path: "/find" },
   { name: "place results", path: "/find?q=Kansas+City&state=mo" },
+  { name: "body and place results", path: "/find?q=Clackamas" },
   { name: "design system", path: "/design-system" },
-  { name: "jurisdiction list", path: "/jurisdictions" },
-  { name: "body directory", path: "/bodies" },
+  { name: "jurisdiction list", path: "/find?show=places" },
+  { name: "body directory", path: "/find?show=bodies" },
   {
     name: "body directory filtered",
-    path: "/bodies?q=ZZ+E2E&dissolved=1&page=2",
+    path: "/find?show=bodies&q=ZZ+E2E&dissolved=1&page=2",
   },
   {
     name: "jurisdiction",

@@ -4,7 +4,7 @@ import {
   type BodyDirectoryRow,
 } from "@pma/db";
 
-import { parseBodyDirectoryQuery } from "../../../shared/utils/body-directory-query.ts";
+import { parseFindQuery } from "../../../shared/utils/find-query.ts";
 
 interface BodyDirectoryApiRow extends Omit<
   BodyDirectoryRow,
@@ -49,13 +49,13 @@ function toApiRow(row: BodyDirectoryRow): BodyDirectoryApiRow {
 
 /**
  * One bounded page of public bodies, ordered by current name. `q` searches
- * body, place and area names; `dissolved=1` includes dissolved bodies; `page`
- * selects a 1-based page of 25.
+ * body, place and area names; `state` and `kind` narrow by place; `dissolved=1`
+ * includes dissolved bodies; `page` selects a 1-based page of 25.
  * @param event The current request.
  * @returns Matching rows with canonical paths, plus the total and page.
  */
 export default defineEventHandler(async (event) => {
-  const query = parseBodyDirectoryQuery(getQuery(event));
+  const query = parseFindQuery(getQuery(event));
   const found = await listBodyDirectory(useDb(event), query);
   return {
     total: found.total,

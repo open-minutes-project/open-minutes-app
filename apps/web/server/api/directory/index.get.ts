@@ -1,21 +1,23 @@
 import { findPlaces, getMeta } from "@pma/db";
 
+import { parseFindQuery } from "../../../shared/utils/find-query.ts";
+
 /**
  * Looks up government names without enabling tracking or reading viewer state.
- * @param event Public name, state, type and page filters.
+ * @param event Public name, state, type and page filters; `show=places`
+ *   keeps only places with records here.
  * @returns One page with canonical paths where we have coverage.
  */
 export default defineEventHandler(async (event) => {
-  const params = getQuery(event);
-  const value = (key: string) =>
-    typeof params[key] === "string" ? params[key].trim() : "";
+  const filters = parseFindQuery(getQuery(event));
   const db = useDb(event);
   const [page, release] = await Promise.all([
     findPlaces(db, {
-      q: value("q"),
-      state: value("state").toLowerCase(),
-      kind: value("kind"),
-      page: Number(value("page")),
+      q: filters.query,
+      state: filters.state,
+      kind: filters.kind,
+      page: filters.page,
+      localOnly: filters.show === "places",
     }),
     getMeta(db, "directory_release"),
   ]);

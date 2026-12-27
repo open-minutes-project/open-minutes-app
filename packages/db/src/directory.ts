@@ -9,6 +9,8 @@ export interface PlaceFilter {
   state?: string;
   kind?: string;
   page?: number;
+  /** Leave out reference listings that have no local place. */
+  localOnly?: boolean;
 }
 
 interface PlaceRow {
@@ -24,6 +26,13 @@ interface PlaceRow {
   parent: string | null;
   tracking: number;
 }
+
+/**
+ * A place's state, for queries joining `jurisdiction AS j` with its listing,
+ * `jurisdiction_directory AS d`. Local-only places use their division ID.
+ */
+export const placeState = sql<string>`coalesce(d.state,CASE WHEN j.division_id LIKE '%/district:dc%' THEN 'dc'
+        ELSE substr(j.division_id,instr(j.division_id,'/state:')+7,2) END)`;
 
 /**
  * Match the Census index or the current local name. The union keeps each
@@ -45,11 +54,10 @@ function matches(filter: PlaceFilter, words: string[]) {
     SELECT census_id AS censusId, NULL AS jurisdictionId, name, kind, state,
       county_area AS countyArea, function_name AS activity, website,
       active, parent_name AS parent, words
-    FROM jurisdiction_directory WHERE jurisdiction_id IS NULL AND retired = 0 AND ${lookup}
+    FROM jurisdiction_directory WHERE jurisdiction_id IS NULL AND retired = 0 AND ${filter.localOnly ? sql`0` : lookup}
     UNION ALL
     SELECT d.census_id, j.id, j.name, j.classification,
-      coalesce(d.state,CASE WHEN j.division_id LIKE '%/district:dc%' THEN 'dc'
-        ELSE substr(j.division_id,instr(j.division_id,'/state:')+7,2) END),
+      ${placeState},
       d.county_area, d.function_name, d.website, coalesce(d.active,1), d.parent_name, coalesce(d.words,lower(j.name))
     FROM jurisdiction AS j LEFT JOIN jurisdiction_directory AS d ON d.jurisdiction_id = j.id AND d.retired = 0
     ${term ? sql`WHERE (${local}) OR d.${lookup}` : sql``}

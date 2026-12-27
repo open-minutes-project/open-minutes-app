@@ -60,12 +60,16 @@ test("a meeting page describes itself for search and link previews", async ({
 test("the public body directory has its own search description", async ({
   page,
 }) => {
-  await page.goto("/bodies");
+  await page.goto("/find?show=bodies");
   const description = await page
     .locator('meta[name="description"]')
     .getAttribute("content");
   expect(description).toMatch(/Browse every public body/u);
   expect(await page.title()).toBe("Public bodies | Open Minutes Project");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://openminutesproject.org/find?show=bodies",
+  );
 });
 
 test("private pages ask not to be indexed", async ({ request }) => {

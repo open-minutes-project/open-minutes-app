@@ -1,24 +1,44 @@
 <script setup lang="ts">
 import { states } from "@pma/legal";
 
+import {
+  findParams,
+  findPath,
+  parseFindQuery,
+  type FindView,
+} from "../../shared/utils/find-query.ts";
+
+// Each search is its own page, so the filters never change after setup.
 definePageMeta({ key: (route) => route.fullPath });
-const route = useRoute();
+const { siteUrl } = useRuntimeConfig().public;
 const { can } = useViewer();
 const locale = useLocale();
-const value = (key: string) => {
-  const v = route.query[key];
-  return typeof v === "string" ? v.trim() : "";
-};
-const filters = {
-  q: value("q").slice(0, 200),
-  state: value("state").toLowerCase(),
-  kind: value("kind"),
-};
-const filtered = Boolean(filters.q || filters.state || filters.kind);
-const { data: found, error } = await useFetch("/api/directory", {
-  query: { ...filters, page: value("page") || "1" },
-  immediate: filtered,
-});
+const filters = parseFindQuery(useRoute().query);
+const { show, query: q, state, kind, includeDissolved } = filters;
+const filtered = Boolean(q || state || kind || includeDissolved);
+const everything = show === "all" && filtered;
+
+/** Bodies shown above the places, with a link to the rest. */
+const bodyPreviewSize = 5;
+
+const [
+  { data: found, error: placesError },
+  { data: bodies, error: bodiesError },
+] = await Promise.all([
+  useFetch("/api/directory", {
+    query: findParams(filters),
+    immediate: everything || show === "places",
+  }),
+  useFetch("/api/bodies", {
+    query: findParams({ ...filters, page: 1 }),
+    immediate: everything,
+    transform: ({ total, rows }) => ({
+      total,
+      rows: rows.slice(0, bodyPreviewSize),
+    }),
+  }),
+]);
+const error = computed(() => placesError.value ?? bodiesError.value);
 if (import.meta.server && error.value) {
   setResponseStatus(503);
   useResponseHeader("cache-control").value = "no-store";
@@ -26,36 +46,82 @@ if (import.meta.server && error.value) {
 const pageCount = computed(() =>
   found.value ? Math.ceil(found.value.total / found.value.pageSize) : 0,
 );
-const pageLink = (page: number) => ({
-  path: "/find",
-  query: { ...filters, page },
-});
-const description =
-  "Find local governments and school districts across all 50 states and DC. Check meeting coverage or request a public body.";
-useHead({ title: "Find a place" });
+const pageLink = (page: number) => findPath({ ...filters, page });
+
+/** Each view's title, breadcrumb and search description. */
+const views: Record<FindView, { title: string; description: string }> = {
+  all: {
+    title: "Find a place or public body",
+    description:
+      "Find local governments, school districts and their public bodies across all 50 states and DC. Check meeting coverage or request a public body.",
+  },
+  bodies: {
+    title: "Public bodies",
+    description:
+      "Browse every public body tracked here by name, place and type, from city councils and county boards to school boards, commissions and committees.",
+  },
+  places: {
+    title: "Places with public bodies",
+    description:
+      "Cities, counties and districts, the bodies that govern them, and every meeting found for each.",
+  },
+};
+const { title, description } = views[show];
+useHead({ title });
 useSeoMeta({ description, ogDescription: description });
+if (show !== "all") {
+  // The canonical address drops the query, which is what names these lists.
+  const canonical = `${siteUrl}${findPath({ show })}`;
+  useHead({ link: [{ rel: "canonical", href: canonical }] });
+  useSeoMeta({ ogUrl: canonical });
+}
 </script>
 
 <template>
-  <PageHeading title="Find a place">
-    <p v-if="!filtered">
-      Search local governments and school districts across all 50 states and DC.
-      You can request coverage for a council, board or commission where we don’t
-      track meetings yet.
+  <AppBreadcrumbs
+    v-if="show !== 'all'"
+    :items="[
+      { label: 'Home', to: '/' },
+      { label: 'Find', to: '/find' },
+      { label: title },
+    ]"
+  />
+  <PageHeading :title="title">
+    <p v-if="show === 'bodies'">
+      Every council, board, commission and committee listed here, in one
+      alphabetical list.
+    </p>
+    <p v-else-if="show === 'places'">
+      The places with public bodies listed here.
+    </p>
+    <p v-else-if="!filtered">
+      Search local governments, school districts and their public bodies across
+      all 50 states and DC. You can request coverage for a council, board or
+      commission where we don’t track meetings yet.
     </p>
   </PageHeading>
-  <PlaceFinder v-bind="filters" />
+  <PlaceFinder :filters="filters" />
   <p class="tools">
-    <NuxtLink v-if="filtered" to="/find">Clear filters</NuxtLink>
-    <NuxtLink to="/bodies">Browse public bodies</NuxtLink>
+    <NuxtLink v-if="filtered" :to="findPath({ show })">Clear filters</NuxtLink>
+    <NuxtLink v-if="show !== 'all'" :to="findPath({ query: q, state, kind })"
+      >Search all 50 states and DC</NuxtLink
+    >
+    <NuxtLink v-if="show !== 'bodies'" :to="findPath({ show: 'bodies' })"
+      >Browse public bodies</NuxtLink
+    >
+    <NuxtLink v-if="show !== 'places'" :to="findPath({ show: 'places' })"
+      >Browse places with public bodies</NuxtLink
+    >
+    <NuxtLink v-if="show === 'places' && can('propose')" to="/places/suggest"
+      >Suggest a missing place</NuxtLink
+    >
   </p>
-  <template v-if="!filtered">
+  <BodyDirectory v-if="show === 'bodies'" :filters="filters" />
+  <template v-else-if="show === 'all' && !filtered">
     <h2>Browse by state</h2>
     <ul class="states">
       <li v-for="s in states" :key="s.code">
-        <NuxtLink :to="{ path: '/find', query: { state: s.code } }">{{
-          s.name
-        }}</NuxtLink>
+        <NuxtLink :to="findPath({ state: s.code })">{{ s.name }}</NuxtLink>
       </li>
     </ul>
   </template>
@@ -64,16 +130,42 @@ useSeoMeta({ description, ogDescription: description });
   </p>
   <template v-else-if="found">
     <p role="status" class="count">
+      <template v-if="bodies?.total">
+        {{ bodies.total.toLocaleString(locale) }}
+        {{ bodies.total === 1 ? "public body" : "public bodies" }} and
+      </template>
       {{ found.total.toLocaleString(locale) }}
       {{ found.total === 1 ? "place" : "places" }}
-      <template v-if="filters.q"> matching “{{ filters.q }}”</template>
-      <template v-if="filters.state">
-        in {{ stateNames.get(filters.state) ?? filters.state }}</template
-      >
+      <template v-if="q"> matching “{{ q }}”</template>
+      <template v-if="state"> in {{ stateNames.get(state) ?? state }}</template>
     </p>
+    <template v-if="bodies?.rows.length && found.page === 1">
+      <h2>Public bodies</h2>
+      <ul class="places">
+        <li v-for="row in bodies.rows" :key="row.id" class="place">
+          <div>
+            <p class="place__context">
+              {{ bodyKindLabels[row.classification] ?? row.classification }} ·
+              {{ row.jurisdiction.name }}
+            </p>
+            <h3>
+              <NuxtLink :to="row.path">{{ row.name }}</NuxtLink>
+            </h3>
+          </div>
+        </li>
+      </ul>
+      <p v-if="bodies.total > bodies.rows.length">
+        <NuxtLink :to="findPath({ ...filters, show: 'bodies', page: 1 })"
+          >See all {{ bodies.total.toLocaleString(locale) }} public
+          bodies</NuxtLink
+        >
+      </p>
+    </template>
+    <h2>Places</h2>
     <p v-if="!found.total">
-      Try a shorter name, remove the type or choose another state.
-      <NuxtLink v-if="can('propose')" to="/places/suggest"
+      No places match. Try a shorter name, remove the type or choose another
+      state.
+      <NuxtLink v-if="show === 'all' && can('propose')" to="/places/suggest"
         >Suggest a missing place</NuxtLink
       >
     </p>
@@ -95,10 +187,10 @@ useSeoMeta({ description, ogDescription: description });
               · County area of {{ directoryLabel(row.countyArea) }}</template
             >
           </p>
-          <h2>
+          <h3>
             <NuxtLink v-if="row.path" :to="row.path">{{ row.name }}</NuxtLink>
             <template v-else>{{ directoryLabel(row.name) }}</template>
-          </h2>
+          </h3>
           <p
             v-if="row.activity || row.parent || row.website"
             class="place__detail"
@@ -172,7 +264,7 @@ useSeoMeta({ description, ogDescription: description });
       >
     </nav>
   </template>
-  <p class="source">
+  <p v-if="show === 'all'" class="source">
     This directory combines our local records with the
     <a
       href="https://www.census.gov/data/datasets/2026/econ/gus/public-use-files.html"
@@ -236,7 +328,7 @@ useSeoMeta({ description, ogDescription: description });
   overflow-wrap: anywhere;
 }
 
-.place h2 {
+.place h3 {
   margin: 0.25rem 0 0;
   font-size: var(--text-xl);
 }
