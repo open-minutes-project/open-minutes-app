@@ -158,6 +158,7 @@ onMounted(() => {
 <style scoped>
 .places {
   --finder-field-basis: 12rem;
+  --select-inset: 0.875rem;
   gap: var(--space-2);
 }
 
@@ -184,6 +185,9 @@ onMounted(() => {
 .places :is(input:not([type="checkbox"]), select, button) {
   min-height: 3rem;
   font-size: var(--text-base);
+}
+
+.places :is(input:not([type="checkbox"]), button) {
   padding-inline: 0.875rem;
 }
 

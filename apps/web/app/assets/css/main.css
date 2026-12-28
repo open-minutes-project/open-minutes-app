@@ -379,6 +379,34 @@ a:focus-visible {
   font-size: var(--text-sm);
 }
 
+/*
+ * Selects draw their own arrow, as far from the right edge as the text is from
+ * the left. A form that changes the inset sets `--select-inset`.
+ */
+:where(select) {
+  padding-inline: var(--select-inset, 0.625rem)
+    calc(2 * var(--select-inset, 0.625rem) + 0.625rem);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%),
+    linear-gradient(-45deg, transparent 50%, currentcolor 50%);
+  background-position:
+    right calc(var(--select-inset, 0.625rem) + 0.3125rem) center,
+    right var(--select-inset, 0.625rem) center;
+  background-repeat: no-repeat;
+  background-size: 0.3125rem 0.3125rem;
+  text-overflow: ellipsis;
+  appearance: none;
+}
+
+/* Forced colors drop the drawn arrow, so the browser's own comes back. */
+@media (forced-colors: active) {
+  :where(select) {
+    padding-inline-end: var(--select-inset, 0.625rem);
+    background-image: none;
+    appearance: auto;
+  }
+}
+
 :where(input[type="checkbox"], input[type="radio"]) {
   width: 1rem;
   height: 1rem;
@@ -417,6 +445,11 @@ a:focus-visible {
   border: var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--color-paper);
+}
+
+/* A form's card is about as wide as its fields. */
+.card--form {
+  max-width: 42rem;
 }
 
 .card > :last-child {

@@ -90,50 +90,12 @@ test("nothing loads from the publisher until it's asked to play", async ({
   await expect(playLink(page)).toBeFocused();
 });
 
-test("how recordings play is behind an info icon", async ({ page }) => {
-  await page.goto(work, { waitUntil: "networkidle" });
-  const icon = player(page).getByRole("button", {
-    name: "About playing recordings",
-  });
-  const link = player(page).getByRole("link", { name: "How recordings play" });
-  await expect(link).toBeHidden();
-
-  await icon.hover();
-  await expect(link).toBeVisible();
-  // The link can be reached without the note closing on the way.
-  await link.hover();
-  await expect(link).toBeVisible();
-  await page.mouse.move(0, 0);
-  await expect(link).toBeHidden();
-
-  await icon.focus();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Tab");
-  await expect(link).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(link).toBeHidden();
-  await expect(icon).toBeFocused();
-});
-
-test("a tap opens and closes the info note", async ({ browser }) => {
-  const context = await browser.newContext({
-    hasTouch: true,
-    viewport: { width: 320, height: 640 },
-  });
-  const page = await context.newPage();
-  await page.goto(work, { waitUntil: "networkidle" });
-  const icon = player(page).getByRole("button", {
-    name: "About playing recordings",
-  });
-  const link = player(page).getByRole("link", { name: "How recordings play" });
-  await icon.tap();
-  await expect(link).toBeInViewport({ ratio: 1 });
-  await page.getByRole("heading", { name: "Transcript" }).first().tap();
-  await expect(link).toBeHidden();
-  await icon.tap();
-  await link.tap();
+test("how recordings play is linked beside the play button", async ({
+  page,
+}) => {
+  await page.goto(work);
+  await player(page).getByRole("link", { name: "How recordings play" }).click();
   await expect(page).toHaveURL(/\/privacy#recordings$/u);
-  await context.close();
 });
 
 test("a transcript's times play the recording it was made from", async ({

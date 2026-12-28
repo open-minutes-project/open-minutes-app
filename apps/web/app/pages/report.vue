@@ -29,7 +29,7 @@ useHead({
         or a missing record. An admin reads every report.
       </p>
     </PageHeading>
-    <form class="card" action="/proposals/report" method="post">
+    <form class="card card--form" action="/proposals/report" method="post">
       <input type="hidden" name="about" :value="target.id" />
       <FormField
         label="What's wrong?"

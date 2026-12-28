@@ -12,7 +12,7 @@ import {
 } from "@playwright/test";
 
 import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
-import { signInByLink } from "./reader-helpers.ts";
+import { finishSignInByLink, signInByLink } from "./reader-helpers.ts";
 
 const meetingId = "meeting_01m9nx1hnafqv8dves3c34zq0m";
 const meetingPath = `/meetings/${meetingId}/business-meeting-2026-12-03`;
@@ -39,7 +39,38 @@ test("visitors see Report a problem, which asks them to sign in", async ({
   await expect(improve.getByRole("link")).toHaveText(["Report a problem"]);
   await improve.getByRole("link", { name: "Report a problem" }).click();
   await expect(page).toHaveURL(/\/sign-in\?next=/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Sign in to report a problem",
+  );
   await expectAccessible(page);
+
+  // Signing in leads to the report, and so does asking again after a used link.
+  // Its own address, since each may ask for only a few links an hour.
+  await finishSignInByLink(page, `e2e-report-${Date.now()}@example.org`);
+  await expect(page).toHaveURL(
+    new RegExp(`/report\\?about=${meetingId}$`, "u"),
+  );
+  await page.goto(
+    `/sign-in/confirm?token=used&next=${encodeURIComponent(`/report?about=${meetingId}`)}`,
+  );
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("has expired or was already used")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Sign in to report a problem",
+  );
+});
+
+test("signing in never leads to another site", async ({ page }) => {
+  for (const next of ["//evil.example", "https://evil.example", "/\\evil"]) {
+    // oxlint-disable-next-line no-await-in-loop -- one page, one at a time
+    await page.goto(
+      `/sign-in/confirm?token=x&next=${encodeURIComponent(next)}`,
+    );
+    // oxlint-disable-next-line no-await-in-loop
+    await expect(page.locator('input[name="callbackURL"]')).toHaveValue(
+      "/account",
+    );
+  }
 });
 
 test("writes refuse visitors", async ({ request }) => {

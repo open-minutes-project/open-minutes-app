@@ -1,7 +1,10 @@
 <script setup lang="ts">
 const route = useRoute();
-const next = computed(() => String(route.query.next ?? "/account"));
-const error = computed(() => String(route.query.error ?? ""));
+const next = computed(() => safeNext(route.query.next));
+const purpose = computed(() => signInPurpose(next.value));
+const title = computed(() =>
+  purpose.value ? `Sign in to ${purpose.value}` : "Sign in",
+);
 const { data: turnstile } = await useFetch("/api/turnstile");
 const siteKey = computed(() => turnstile.value?.siteKey ?? null);
 
@@ -13,8 +16,14 @@ const messages: Record<string, string> = {
   check: "The check that you're not a bot didn't finish. Try again.",
 };
 
+/** Better Auth names a bad link in its own codes, such as `INVALID_TOKEN`. */
+const error = computed(() => {
+  const code = String(route.query.error ?? "");
+  return code ? (messages[code] ?? messages.link) : undefined;
+});
+
 useHead({
-  title: "Sign in",
+  title: () => title.value,
   meta: [{ name: "robots", content: "noindex" }],
   // Cloudflare Turnstile, only when it's set up (ADR 0012).
   script: () =>
@@ -31,18 +40,22 @@ useHead({
 </script>
 
 <template>
-  <PageHeading title="Sign in">
-    <p>
+  <PageHeading :title="title">
+    <p v-if="purpose">
+      We'll email you a link to sign in, and it opens the form you asked for.
+      There's no password.
+    </p>
+    <p v-else>
       We'll email you a link to sign in. There's no password. Signing in lets
       you see all your email updates in one place and report problems on pages.
     </p>
   </PageHeading>
-  <form class="card" action="/sign-in/link" method="post">
+  <form class="card card--form" action="/sign-in/link" method="post">
     <input type="hidden" name="next" :value="next" />
     <FormField
       label="Email address"
       hint="Use the address you get email updates at, if you have any. We never show or share it."
-      :error="messages[error]"
+      :error="error"
     >
       <template #default="field">
         <input
@@ -71,3 +84,10 @@ useHead({
     <NuxtLink to="/admin/sign-in">sign in with a password</NuxtLink>.
   </p>
 </template>
+
+<style scoped>
+/* The same room as below a form field. */
+.cf-turnstile {
+  margin-bottom: var(--space-3);
+}
+</style>

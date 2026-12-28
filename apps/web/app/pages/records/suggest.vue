@@ -39,7 +39,7 @@ useHead({
         <template v-if="!isEdit">An admin checks it first.</template>
       </p>
     </PageHeading>
-    <form class="card" action="/proposals/record" method="post">
+    <form class="card card--form" action="/proposals/record" method="post">
       <input type="hidden" name="about" :value="target.id" />
       <FormField label="What is it?" :error="error('type')">
         <template #default="f">

@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+
+import { safeNext, signInPurpose } from "./safe-next.ts";
+
+describe("where to go after signing in", () => {
+  it.each([
+    "/report?about=meeting_01m9nx1hnafqv8dves3c34zq0m",
+    "/press/suggest?about=body_1&url=https%3A%2F%2F127.0.0.1%2F1",
+    "/account#suggestions",
+  ])("keeps %s", (next) => {
+    expect(safeNext(next)).toBe(next);
+    expect(safeNext(safeNext(next))).toBe(next);
+  });
+
+  it.each([
+    undefined,
+    "",
+    ["/report"],
+    "report",
+    "https://evil.example/",
+    "//evil.example",
+    "///evil.example",
+    "/\\evil.example",
+    "/\t/evil.example",
+    "/\n/evil.example",
+    "/a/..//evil.example",
+    "/%2f/evil.example",
+    "javascript:alert(1)",
+  ])("sends %j to the account page", (next) => {
+    expect(safeNext(next)).toBe("/account");
+  });
+});
+
+describe("what signing in is for", () => {
+  it("names the reports and tracking requests only", () => {
+    expect(signInPurpose("/report?about=x")).toBe("report a problem");
+    expect(signInPurpose("/request-tracking?census=1")).toBe(
+      "request tracking",
+    );
+    expect(signInPurpose("/account")).toBeNull();
+    expect(signInPurpose("/reports")).toBeNull();
+  });
+});
