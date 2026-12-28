@@ -139,8 +139,8 @@ export async function proposePlace(
 }
 
 /**
- * Builds the statements that apply an approved record or channel suggestion
- * in the proposer's name. An approved place adds nothing by itself: the
+ * Builds the statements that apply an approved record, channel or speakers
+ * suggestion in the proposer's name. An approved place adds nothing by itself: the
  * admin sets it up from `/admin/jurisdictions/new`.
  * @param event The current request.
  * @param proposal The proposal.
@@ -148,12 +148,12 @@ export async function proposePlace(
  * @param now The time, ISO 8601.
  * @returns The statements.
  */
-export function buildAdditionApproval(
+export async function buildAdditionApproval(
   event: H3Event,
   proposal: ProposalView,
   actor: { id: string; role: string },
   now: string,
-): CompiledQuery[] {
+): Promise<CompiledQuery[]> {
   const db = useDb(event);
   const context = {
     actor,
@@ -162,6 +162,14 @@ export function buildAdditionApproval(
     now,
   };
   const c = proposal.changes;
+  if (proposal.kind === "speakers") {
+    return await buildSpeakersApproval(event, c, {
+      actor,
+      proposal: { id: proposal.id, proposedBy: proposal.proposedBy.id },
+      note: proposal.reason,
+      now,
+    });
+  }
   if (proposal.kind === "record") {
     return buildAddRecordLink(
       db,

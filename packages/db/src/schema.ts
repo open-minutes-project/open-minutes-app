@@ -55,6 +55,7 @@ import type {
   CaptionCheckTable,
   TranscriptionJobTable,
   TranscriptionWorkerTable,
+  TranscriptSpeakerTable,
   TranscriptTable,
   VideoBackfillTable,
 } from "./schema-transcripts.ts";
@@ -286,6 +287,7 @@ export interface Database {
   source_body: SourceBodyTable;
   source_cache: SourceCacheTable;
   transcript: TranscriptTable;
+  transcript_speaker: TranscriptSpeakerTable;
   transcription_job: TranscriptionJobTable;
   transcription_worker: TranscriptionWorkerTable;
   video_backfill: VideoBackfillTable;

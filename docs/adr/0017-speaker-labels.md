@@ -32,8 +32,8 @@ limitations.
 - The background worker should take at most three minutes per audio hour for the
   full pipeline (real-time factor ≤ 0.05). This replaces the original limit of
   25% above the Cohere-only time. Verify it on live worker jobs.
-- Speakers are anonymous numbers, 1, 2, … in order of first speech. Putting
-  names on them is later work.
+- Speakers are anonymous numbers, 1, 2, … in order of first speech.
+  [ADR 0021](0021-speaker-names.md) puts names on them.
 - The result API takes an optional `speaker` on each segment and an optional
   `diarizer` model name. `transcript.segments` stores `[startMs, text, speaker]`
   for a labeled line and `[startMs, text]` otherwise, so older rows and workers
