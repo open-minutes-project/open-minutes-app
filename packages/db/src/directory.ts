@@ -24,6 +24,10 @@ interface PlaceRow {
   website: string | null;
   active: number;
   parent: string | null;
+  /** Residents of a county, city or township. */
+  population: number | null;
+  /** Students in a school district. */
+  enrollment: number | null;
   tracking: number;
 }
 
@@ -53,12 +57,12 @@ function matches(filter: PlaceFilter, words: string[]) {
   return sql`WITH places AS (
     SELECT census_id AS censusId, NULL AS jurisdictionId, name, kind, state,
       county_area AS countyArea, function_name AS activity, website,
-      active, parent_name AS parent, words
+      active, parent_name AS parent, population, enrollment, words
     FROM jurisdiction_directory WHERE jurisdiction_id IS NULL AND retired = 0 AND ${filter.localOnly ? sql`0` : lookup}
     UNION ALL
     SELECT d.census_id, j.id, j.name, j.classification,
       ${placeState},
-      d.county_area, d.function_name, d.website, coalesce(d.active,1), d.parent_name, coalesce(d.words,lower(j.name))
+      d.county_area, d.function_name, d.website, coalesce(d.active,1), d.parent_name, d.population, d.enrollment, coalesce(d.words,lower(j.name))
     FROM jurisdiction AS j LEFT JOIN jurisdiction_directory AS d ON d.jurisdiction_id = j.id AND d.retired = 0
     ${term ? sql`WHERE (${local}) OR d.${lookup}` : sql``}
   ), filtered AS (
@@ -96,6 +100,8 @@ export function trackingFor(
 /**
  * Search across the country. A link to a place is not evidence of a running
  * import. Check for an enabled source mapped to at least one of its bodies.
+ * Larger places come first, school districts by their students. Places with no
+ * listed size follow, by name.
  * @param db Database.
  * @param filter Search fields and one-based page.
  * @returns A page of public information, never requests or viewer state.
@@ -117,10 +123,10 @@ export async function findPlaces(db: Db, filter: PlaceFilter) {
       total: number;
     }>`${base} SELECT count(*) AS total FROM filtered`.execute(db),
     sql<PlaceRow>`${base}
-      SELECT censusId, jurisdictionId, name, kind, state, countyArea, activity, website, active, parent,
+      SELECT censusId, jurisdictionId, name, kind, state, countyArea, activity, website, active, parent, population, enrollment,
         ${trackingFor("jurisdictionId")} AS tracking
       FROM filtered
-      ORDER BY ${order} active DESC, name COLLATE NOCASE, state, jurisdictionId, censusId
+      ORDER BY ${order} active DESC, coalesce(population, enrollment) DESC, name COLLATE NOCASE, state, jurisdictionId, censusId
       LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`.execute(db),
   ]);
   return { page, pageSize, total: count.rows[0]!.total, rows: result.rows };

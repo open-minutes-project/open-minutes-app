@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { placeLocation } from "./directory.ts";
+import { placeLocation, placeSize } from "./directory.ts";
 
 describe("place locations", () => {
   it.each([
@@ -32,5 +32,17 @@ describe("place locations", () => {
       "District of Columbia",
     );
     expect(placeLocation("regional", "or", null)).toBe("Oregon");
+  });
+});
+
+describe("place sizes", () => {
+  it.each([
+    [715_522, null, "715,522 residents"],
+    [null, 1200, "1,200 students"],
+    [1, null, "1 resident"],
+    [0, null, null],
+    [null, null, null],
+  ])("%s residents, %s students", (population, enrollment, expected) => {
+    expect(placeSize({ population, enrollment }, "en-US")).toBe(expected);
   });
 });

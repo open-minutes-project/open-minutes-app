@@ -180,7 +180,11 @@ if (show !== "all") {
       This page is beyond the last result.
       <NuxtLink :to="pageLink(1)">Return to the first page</NuxtLink>
     </p>
-    <ul v-else class="places">
+    <p v-if="found.rows.length" class="order">
+      {{ q ? "Closest names first, then largest" : "Largest first" }}. School
+      districts are placed by number of students.
+    </p>
+    <ul v-if="found.rows.length" class="places">
       <li
         v-for="row in found.rows"
         :key="row.jurisdictionId ?? row.censusId!"
@@ -196,9 +200,17 @@ if (show !== "all") {
             <template v-else>{{ directoryLabel(row.name) }}</template>
           </h3>
           <p
-            v-if="row.activity || row.parent || row.website"
+            v-if="
+              placeSize(row, locale) ||
+              row.activity ||
+              row.parent ||
+              row.website
+            "
             class="place__detail"
           >
+            <span v-if="placeSize(row, locale)">{{
+              placeSize(row, locale)
+            }}</span>
             <span v-if="row.activity">{{
               directoryLabel(row.activity.replace(/^\d+\s*-\s*/u, ""))
             }}</span>
@@ -339,10 +351,15 @@ if (show !== "all") {
 
 .place__context,
 .place__detail,
+.order,
 .source {
   margin: 0;
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
+}
+
+.order {
+  margin-bottom: var(--space-3);
 }
 
 .place__detail {

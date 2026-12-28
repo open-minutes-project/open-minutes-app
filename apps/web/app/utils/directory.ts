@@ -47,6 +47,24 @@ export function placeLocation(
 }
 
 /**
+ * Say how large a listed place is, such as "715,522 residents".
+ * @param place Its residents or students, where the Census lists them.
+ * @param place.population Residents.
+ * @param place.enrollment Students.
+ * @param locale The visitor's locale.
+ * @returns The count with its unit, or null when there is none to show.
+ */
+export function placeSize(
+  place: { population: number | null; enrollment: number | null },
+  locale: string,
+): string | null {
+  const count = place.population ?? place.enrollment;
+  if (!count) return null;
+  const one = place.population === null ? "student" : "resident";
+  return `${count.toLocaleString(locale)} ${count === 1 ? one : `${one}s`}`;
+}
+
+/**
  * Add the word a state uses for its counties, unless the name has its own.
  * @param state Postal code.
  * @param area Census county area name.

@@ -39,6 +39,8 @@ const fields = [
   "active",
   "parent_id",
   "parent_name",
+  "population",
+  "enrollment",
   "words",
   "release",
 ];
@@ -56,6 +58,8 @@ type Unit = [
   number,
   string | null,
   string | null,
+  number | null,
+  number | null,
 ];
 
 /**
@@ -102,11 +106,13 @@ function values(row: Unit, year: number): string {
     active,
     parent,
     parentName,
+    population,
+    enrollment,
   ] = row;
   const state = postal.get(fips);
   if (!state || !name || !/^\d{6}$/u.test(id))
     throw new Error(`Invalid Census row ${id}`);
-  return `(${[id, name, kind, state, area, county, place, activity, listedWebsite(website), active, parent, parentName, directoryWords(name), year].map((item) => literal(item)).join(",")})`;
+  return `(${[id, name, kind, state, area, county, place, activity, listedWebsite(website), active, parent, parentName, population, enrollment, directoryWords(name), year].map((item) => literal(item)).join(",")})`;
 }
 
 /**
