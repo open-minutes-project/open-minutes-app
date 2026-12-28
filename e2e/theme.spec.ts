@@ -66,8 +66,21 @@ test.describe("without JavaScript", () => {
   });
 });
 
-test("the footer has no developer links", async ({ page }) => {
+test("the footer links to the main pages and the source code", async ({
+  page,
+}) => {
   await page.goto("/");
-  await expect(page.getByRole("contentinfo")).not.toContainText("GitHub");
-  await expect(page.getByRole("main")).not.toContainText("database");
+  const links = page.getByRole("navigation", { name: "Footer" });
+  await expect(links.getByRole("link")).toHaveText([
+    "Find",
+    "Search",
+    "Privacy",
+    "Source code",
+  ]);
+  await expect(
+    links.getByRole("link", { name: "Source code" }),
+  ).toHaveAttribute(
+    "href",
+    "https://github.com/open-minutes-project/open-minutes-app",
+  );
 });

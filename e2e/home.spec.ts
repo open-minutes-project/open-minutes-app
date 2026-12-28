@@ -5,7 +5,9 @@ test("home page renders the site name read from D1", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "What did they decide?" }),
   ).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("Open Minutes Project");
+  await expect(page.getByRole("main")).not.toContainText(
+    "Open Minutes Project",
+  );
   await expect(page.getByTestId("site-name")).toHaveAttribute(
     "data-from-db",
     "true",

@@ -23,10 +23,16 @@ function escapeHtml(text: string): string {
  * mail scanners that follow links don't use up the link.
  * @param siteUrl The site's origin.
  * @param token The sign-in token.
+ * @param next The page to open after signing in, already checked.
  * @returns The URL.
  */
-export function signInLinkUrl(siteUrl: string, token: string): string {
-  return `${siteUrl}/sign-in/confirm?token=${encodeURIComponent(token)}`;
+export function signInLinkUrl(
+  siteUrl: string,
+  token: string,
+  next: string,
+): string {
+  const query = new URLSearchParams({ token, next });
+  return `${siteUrl}/sign-in/confirm?${query}`;
 }
 
 /**

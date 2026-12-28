@@ -1,4 +1,7 @@
 <script setup lang="ts">
+const route = useRoute();
+const next = computed(() => safeNext(route.query.next));
+
 useHead({
   title: "Check your email",
   meta: [{ name: "robots", content: "noindex" }],
@@ -12,6 +15,8 @@ useHead({
   </p>
   <p>
     No email? Check your spam folder, or
-    <NuxtLink to="/sign-in">ask for another link</NuxtLink>.
+    <NuxtLink :to="{ path: '/sign-in', query: { next } }"
+      >ask for another link</NuxtLink
+    >.
   </p>
 </template>

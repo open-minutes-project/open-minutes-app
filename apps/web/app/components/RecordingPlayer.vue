@@ -160,9 +160,9 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
         @click="open"
         ><span aria-hidden="true">▶</span> Play the recording</a
       >
-      <InfoTip label="About playing recordings">
-        <NuxtLink to="/privacy#recordings">How recordings play</NuxtLink>
-      </InfoTip>
+      <NuxtLink to="/privacy#recordings" class="side-link"
+        >How recordings play</NuxtLink
+      >
     </div>
     <template v-else>
       <p v-if="failed" class="recording__failed" role="alert">
@@ -213,7 +213,8 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
 
 .recording__start {
   display: flex;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
   align-items: center;
 }
 

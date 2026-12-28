@@ -30,13 +30,6 @@ const examples = ["budget", "data center", "public hearing"];
 <template>
   <section class="hero" aria-labelledby="home-title">
     <div>
-      <p
-        class="hero__name"
-        data-testid="site-name"
-        :data-from-db="site?.name ? 'true' : undefined"
-      >
-        {{ site?.name ?? "Open Minutes Project" }}
-      </p>
       <h1 id="home-title">What did they decide?</h1>
       <p class="hero__lede">
         Read what happened at your local public meetings. Follow a council or
@@ -106,14 +99,6 @@ const examples = ["budget", "data center", "public hearing"];
   width: 100%;
   align-self: end;
   margin-bottom: -1.5%;
-}
-
-.hero__name {
-  margin-bottom: var(--space-2);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-heading);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .hero h1 {
@@ -220,10 +205,6 @@ const examples = ["budget", "data center", "public hearing"];
   .hero {
     padding-top: var(--space-1);
     position: relative;
-  }
-
-  .hero__name {
-    margin-bottom: var(--space-1);
   }
 
   .hero__town {

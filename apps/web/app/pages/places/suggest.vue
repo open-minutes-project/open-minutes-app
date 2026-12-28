@@ -52,7 +52,7 @@ useHead({
       and the best-documented.
     </p>
   </PageHeading>
-  <form class="card" action="/proposals/place" method="post">
+  <form class="card card--form" action="/proposals/place" method="post">
     <input type="hidden" name="about" :value="target?.id ?? ''" />
     <FormField
       label="Name"

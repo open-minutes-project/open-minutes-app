@@ -36,11 +36,15 @@ export default defineEventHandler(async (event) => {
         email: address,
         callbackURL: next,
         newUserCallbackURL: next,
-        errorCallbackURL: "/sign-in?error=link",
+        errorCallbackURL: `/sign-in?error=link&next=${encodeURIComponent(next)}`,
       }),
     }),
   );
   if (response.status === 429) return back("limit");
   if (!response.ok) return back("unavailable");
-  return sendRedirect(event, "/sign-in/sent", 303);
+  return sendRedirect(
+    event,
+    `/sign-in/sent?next=${encodeURIComponent(next)}`,
+    303,
+  );
 });
