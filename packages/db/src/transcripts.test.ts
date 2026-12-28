@@ -185,10 +185,11 @@ describe("saveTranscript", () => {
     });
 
     const found = await search(db, { query: "zymurgy" });
-    expect(found.results).toEqual([
+    const results = found.groups.flatMap((g) => g.results);
+    expect(results).toEqual([
       expect.objectContaining({ id, artifactType: "transcript" }),
     ]);
-    expect(found.results[0]!.excerpt).not.toBeNull();
+    expect(results[0]!.excerpt).not.toBeNull();
 
     await expectOnePassage(id);
 

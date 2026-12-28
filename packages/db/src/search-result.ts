@@ -1,5 +1,5 @@
 /**
- * One search result: its shape, and turning a selected row into it.
+ * Search results: their shape, and turning selected rows into them.
  */
 import { sql } from "kysely";
 
@@ -13,8 +13,9 @@ import {
 } from "./search-text.ts";
 import type { TranscriptStatus } from "./transcript-status.ts";
 
+/** A match within a meeting. */
 export interface SearchResult {
-  kind: SearchEntryKind;
+  kind: Exclude<SearchEntryKind, "meeting">;
   /** The matched record's TypeID. */
   id: string;
   /** The title, split into matched and unmatched runs. */
@@ -30,20 +31,37 @@ export interface SearchResult {
   artifactType: ArtifactType | null;
   /** The agenda item a document belongs to, if any. */
   agendaItemId: string | null;
-  meeting: {
-    id: string;
-    title: string;
-    /** The title to show; see `meetingDisplayTitle`. */
-    displayTitle: string;
-    startAt: string;
-    timeZone: string;
-    /** The convening body's name. */
-    bodyName: string | null;
-    /** The name of the convening body's place. */
-    placeName: string | null;
-    /** Whether it has a transcript, or why not. */
-    transcript: TranscriptStatus;
-  };
+  /**
+   * An agenda item's attachments with the same title. They aren't results of
+   * their own, unless only documents of their type were asked for.
+   */
+  attachments: number;
+}
+
+/** The meeting that a group of results belongs to. */
+export interface SearchMeeting {
+  id: string;
+  title: string;
+  /** The title to show; see `meetingDisplayTitle`. */
+  displayTitle: string;
+  /** The title to show, split into matched and unmatched runs. */
+  heading: TextSegment[];
+  startAt: string;
+  timeZone: string;
+  /** The convening body's name. */
+  bodyName: string | null;
+  /** The name of the convening body's place. */
+  placeName: string | null;
+  /** Whether it has a transcript, or why not. */
+  transcript: TranscriptStatus;
+}
+
+export interface SearchGroup {
+  meeting: SearchMeeting;
+  /** All its matches: those in `results`, its title's, and any left out. */
+  matches: number;
+  /** Its best matches, or a page of them when searching one meeting. */
+  results: SearchResult[];
 }
 
 /**
@@ -62,18 +80,14 @@ export function convening(column: "b.name" | "j.name") {
 }
 
 /**
- * Shapes one result row.
- * @param row The selected row.
- * @returns The result.
+ * Shapes a row's meeting.
+ * @param row A selected match. If it's the meeting's own title, the heading
+ *   shows what matched.
+ * @returns The meeting.
  */
-export function toResult(row: {
+export function toMeeting(row: {
   kind: SearchEntryKind;
-  id: string;
   title: string;
-  excerpt: string | null;
-  agendaNumber: string | null;
-  artifactType: ArtifactType | null;
-  agendaItemId: string | null;
   meetingId: string;
   meetingTitle: string;
   status: MeetingStatus;
@@ -82,35 +96,66 @@ export function toResult(row: {
   bodyName: string | null;
   placeName: string | null;
   transcript: TranscriptStatus;
-}): SearchResult {
-  const { excerpt } = row;
+}): SearchMeeting {
   const { meetingTitle, status, startAt, timeZone } = row;
   const displayTitle = meetingDisplayTitle(
     { title: meetingTitle, status, startAt, timeZone },
     row.bodyName,
   );
-  const title = toSegments(row.title);
   return {
-    kind: row.kind,
+    id: row.meetingId,
+    title: meetingTitle,
+    displayTitle,
+    heading:
+      row.kind === "meeting"
+        ? trimSegments(toSegments(row.title), displayTitle)
+        : [{ text: displayTitle, match: false }],
+    startAt,
+    timeZone,
+    bodyName: row.bodyName,
+    placeName: row.placeName,
+    transcript: row.transcript,
+  };
+}
+
+/**
+ * Shapes one match within a meeting.
+ * @param row The selected row.
+ * @param row.id The matched record's TypeID.
+ * @param row.title Its marked title.
+ * @param row.excerpt Marked text around the matches in its body.
+ * @param row.agendaNumber An agenda item's label.
+ * @param row.artifactType A document's type.
+ * @param row.agendaItemId A document's agenda item.
+ * @param row.attachments An agenda item's attachments with the same title.
+ * @param kind What matched.
+ * @returns The result.
+ */
+export function toResult(
+  row: {
+    id: string;
+    title: string;
+    excerpt: string | null;
+    agendaNumber: string | null;
+    artifactType: ArtifactType | null;
+    agendaItemId: string | null;
+    attachments: number;
+  },
+  kind: SearchResult["kind"],
+): SearchResult {
+  const { excerpt } = row;
+  return {
+    kind,
     id: row.id,
-    title: row.kind === "meeting" ? trimSegments(title, displayTitle) : title,
+    title: toSegments(row.title),
     excerpt:
-      (row.kind === "agenda_item" || row.artifactType === "transcript") &&
+      (kind === "agenda_item" || row.artifactType === "transcript") &&
       excerpt?.includes(open)
         ? toSegments(excerpt)
         : null,
     agendaNumber: row.agendaNumber,
     artifactType: row.artifactType,
     agendaItemId: row.agendaItemId,
-    meeting: {
-      id: row.meetingId,
-      title: meetingTitle,
-      displayTitle,
-      startAt,
-      timeZone,
-      bodyName: row.bodyName,
-      placeName: row.placeName,
-      transcript: row.transcript,
-    },
+    attachments: Number(row.attachments),
   };
 }

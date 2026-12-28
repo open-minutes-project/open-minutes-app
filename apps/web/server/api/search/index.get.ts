@@ -1,4 +1,9 @@
-import { search, type ArtifactType, type SearchParams } from "@pma/db";
+import {
+  search,
+  type ArtifactType,
+  type SearchParams,
+  type SearchResult,
+} from "@pma/db";
 
 const artifactTypes = new Set<string>([
   "agenda",
@@ -34,13 +39,35 @@ function date(value: unknown): string | undefined {
 }
 
 /**
- * Full-text search over meetings, agenda items and document titles. Takes
+ * Where a result opens on its meeting's page.
+ * @param result The result.
+ * @param meeting The meeting page's path.
+ * @param query The words searched for, to find in a transcript.
+ * @returns A path to the record: a transcript's first match, or an agenda
+ *   item or the item a document belongs to.
+ */
+function resultPath(
+  result: SearchResult,
+  meeting: string,
+  query: string,
+): string {
+  if (result.artifactType === "transcript") {
+    return `${meeting}?${new URLSearchParams({ find: query })}#transcript`;
+  }
+  const item = result.kind === "agenda_item" ? result.id : result.agendaItemId;
+  return item ? `${meeting}#${item}` : meeting;
+}
+
+/**
+ * Full-text search over meetings, agenda items, document titles and
+ * transcripts, grouped by meeting. Takes
  * `q`, and optional `body`, `jurisdiction`, `meeting`, `from`, `to` (local dates),
  * `type` (document type), `transcript` (`yes` or `no`: whether the meeting
  * has a transcript), `sort` (`newest`) and `page`. Unknown filter values
  * are ignored rather than refused, so a stale link still shows results.
  * @param event The current request.
- * @returns One page of results, each with the path of the page to open.
+ * @returns One page of meetings with their best matches, each with the path of
+ *   the page to open. With `meeting`, one page of that meeting's matches.
  */
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
@@ -64,18 +91,13 @@ export default defineEventHandler(async (event) => {
   };
   const found = await search(useDb(event), params);
   return Object.assign(found, {
-    results: found.results.map((r) => {
-      const meeting = meetingPath(r.meeting);
-      const anchor =
-        r.kind === "agenda_item" ? r.id : (r.agendaItemId ?? undefined);
-      const transcript = r.artifactType === "transcript";
-      return Object.assign(r, {
-        path: transcript
-          ? `${meeting}?${new URLSearchParams({ find: params.query })}#transcript`
-          : anchor
-            ? `${meeting}#${anchor}`
-            : meeting,
-        meetingPath: meeting,
+    groups: found.groups.map((group) => {
+      const path = meetingPath(group.meeting);
+      return Object.assign(group, {
+        path,
+        results: group.results.map((r) =>
+          Object.assign(r, { path: resultPath(r, path, params.query) }),
+        ),
       });
     }),
   });
