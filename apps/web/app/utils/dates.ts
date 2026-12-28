@@ -91,6 +91,27 @@ export function formatMeetingTime(
   }).format(new Date(instant));
 }
 
+/**
+ * A meeting's local weekday and time, for a page whose title has the date.
+ * @param instant UTC ISO 8601.
+ * @param timeZone The meeting's IANA time zone.
+ * @param locale From `useLocale()`.
+ * @returns Such as `"Thursday at 10:00 AM PST"` (en-US).
+ */
+export function formatMeetingWeekday(
+  instant: string,
+  timeZone: string,
+  locale: string,
+): string {
+  return formatter(locale, {
+    weekday: "long",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+    timeZone,
+  }).format(new Date(instant));
+}
+
 /** A meeting's local start in pieces, for a calendar-style date block. */
 export interface MeetingDateParts {
   /** Such as `"Dec"`. */

@@ -8,45 +8,37 @@ const captions = "artifact_01ma30ev37eh0tktdtpq7e79wr";
 const machine = "artifact_01ma30ev37fyf8kr8w9gxwwyys";
 const workMachine = "artifact_01ma30ev37eqba81wqvevbavwv";
 
-test("the overview says an unextracted agenda's document is available", async ({
+test("an unextracted agenda's document is linked near the top", async ({
   page,
 }) => {
   await page.goto(policy);
-  const summary = page.getByTestId("record-summary");
-  await expect(summary).toContainText(
-    "The agenda packet is available, but its agenda items haven't been extracted yet.",
-  );
+  const actions = page.getByTestId("meeting-actions");
   await expect(
-    summary.getByRole("link", { name: /Agenda packet \(PDF, example\.org\)/u }),
+    actions.getByRole("link", { name: "Agenda packet (PDF, example.org)" }),
   ).toHaveAttribute("href", "https://example.org/e2e/worksheet.pdf");
-  await expect(summary).toContainText("2 versions");
+  await expect(actions).toContainText(
+    "Minutes not found in the sources we track yet",
+  );
   await expect(page.getByTestId("agenda-state")).toContainText(
-    "agenda items haven't been extracted",
+    "The agenda packet is available, but its agenda items haven't been extracted yet.",
   );
   await expect(page.locator("body")).not.toContainText(
     "No agenda items have been recorded",
   );
 });
 
-test("the overview links extracted agenda items", async ({ page }) => {
-  await page.goto(work);
-  const summary = page.getByTestId("record-summary");
-  await expect(summary).toContainText("3 items");
-  await expect(
-    summary.getByRole("link", { name: "See the agenda" }),
-  ).toHaveAttribute("href", "#agenda");
-});
-
 test("a meeting with no records says none were found, not that none exist", async ({
   page,
 }) => {
   await page.goto(special);
-  const summary = page.getByTestId("record-summary");
-  await expect(summary).toContainText(
+  await expect(page.getByTestId("agenda-state")).toContainText(
     "No agenda document has been found in the sources we track yet.",
   );
-  await expect(summary).toContainText("Not found in the sources we track yet");
-  await expect(summary.getByRole("link")).toHaveCount(0);
+  const actions = page.getByTestId("meeting-actions");
+  await expect(actions).toHaveText(
+    "Minutes and recording not found in the sources we track yet",
+  );
+  await expect(actions.getByRole("link")).toHaveCount(0);
 });
 
 test("readers pick one transcript version at a time", async ({ page }) => {
