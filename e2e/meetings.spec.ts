@@ -10,7 +10,8 @@ test("a body page lists its meetings and links to them", async ({ page }) => {
   const past = page.getByRole("table", { name: "Past meetings" });
   const row = past.getByRole("row", { name: /December 3, 2026/u });
   await expect(row).toContainText("Business Meeting");
-  await expect(row).toContainText("Held");
+  await expect(past).toContainText("Held unless marked.");
+  await expect(row).not.toContainText("Held");
   await expect(row).toContainText("Computer transcript");
   await expect(row).toContainText("Agenda, Minutes, Video");
   await row.getByRole("link", { name: "December 3, 2026" }).click();

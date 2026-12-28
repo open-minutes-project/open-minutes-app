@@ -92,12 +92,13 @@ const calendarSubscribeUrl = computed(
 );
 
 const meetingColumns = [
-  { key: "date", label: "Date", mono: true },
+  { key: "date", label: "Date" },
   { key: "title", label: "Meeting" },
-  { key: "status", label: "Status" },
   { key: "transcript", label: "Transcript" },
   { key: "records", label: "Other records" },
 ];
+/** Upcoming meetings have no transcript yet, so that column is left out. */
+const upcomingColumns = meetingColumns.filter((c) => c.key !== "transcript");
 
 /**
  * Shapes meetings as table rows.
@@ -224,37 +225,48 @@ function nameSpan(name: {
           </li>
         </ul>
       </nav>
-      <DataTable
+      <!-- The year links land here. It can't take focus, so choosing a year
+           doesn't outline the whole table. -->
+      <div
         v-if="meetings[group].length"
         :id="group === 'past' ? 'past-meetings' : undefined"
-        :caption="
-          group === 'upcoming'
-            ? 'Upcoming meetings'
-            : meetings.years.length > 1
-              ? `Past meetings in ${meetings.year}`
-              : 'Past meetings'
-        "
-        :columns="meetingColumns"
-        :rows="meetingRows(meetings[group])"
-        row-key="id"
-        row-header="date"
       >
-        <template #cell-date="{ row }">
-          <NuxtLink :to="row.path">{{ row.date }}</NuxtLink>
-        </template>
-        <template #cell-status="{ row }">
-          <MeetingStatusTag :status="row.status" :past="row.past" />
-          <template v-if="row.closed">
-            {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
+        <DataTable
+          :caption="
+            group === 'upcoming'
+              ? 'Upcoming meetings'
+              : meetings.years.length > 1
+                ? `Past meetings in ${meetings.year}`
+                : 'Past meetings'
+          "
+          :note="
+            group === 'past'
+              ? 'Held unless marked. Where no transcript is listed, we haven’t found one.'
+              : undefined
+          "
+          :columns="group === 'past' ? meetingColumns : upcomingColumns"
+          :rows="meetingRows(meetings[group])"
+          row-key="id"
+          row-header="date"
+        >
+          <template #cell-date="{ row }">
+            <NuxtLink :to="row.path">{{ row.date }}</NuxtLink>
           </template>
-        </template>
-        <template #cell-transcript="{ row }">
-          <TranscriptStatusTag :status="row.transcript" />
-        </template>
-        <template #cell-records="{ row }">
-          {{ row.records || "None found yet" }}
-        </template>
-      </DataTable>
+          <template #cell-title="{ row }">
+            {{ row.title }}
+            <MeetingStatusTag :status="row.status" :past="row.past" />
+            <template v-if="row.closed">
+              {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
+            </template>
+          </template>
+          <template #cell-transcript="{ row }">
+            <TranscriptStatusTag :status="row.transcript" />
+          </template>
+          <template #cell-records="{ row }">
+            {{ row.records || "None found yet" }}
+          </template>
+        </DataTable>
+      </div>
       <p v-else>
         {{
           group === "upcoming"

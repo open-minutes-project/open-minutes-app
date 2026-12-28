@@ -1,32 +1,28 @@
 <script setup lang="ts">
-import type { TagTone } from "./AppTag.vue";
+import type { StatusPlace } from "~/utils/status-looks";
 
 /** Meeting status, as defined in GLOSSARY.md. */
 export type MeetingStatus = "scheduled" | "held" | "cancelled" | "rescheduled";
 
-const props = defineProps<{
-  status: MeetingStatus;
-  /**
-   * The meeting's start has passed. A past meeting that's still scheduled is
-   * never assumed held (ADR 0003): it shows that there's no record of it.
-   */
-  past?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    status: MeetingStatus;
+    /**
+     * The meeting's start has passed. A past meeting that's still scheduled is
+     * never assumed held (ADR 0003): it shows that there's no record of it.
+     */
+    past?: boolean;
+    /** Lists show only the exceptions; a meeting's page shows every status. */
+    place?: StatusPlace;
+  }>(),
+  { place: "list" },
+);
 
-const display: Record<MeetingStatus, { label: string; tone: TagTone }> = {
-  scheduled: { label: "Scheduled", tone: "blue" },
-  held: { label: "Held", tone: "green" },
-  cancelled: { label: "Cancelled", tone: "red" },
-  rescheduled: { label: "Rescheduled", tone: "yellow" },
-};
-
-const tag = computed(() =>
-  props.status === "scheduled" && props.past
-    ? { label: "Not confirmed as held", tone: "gray" as const }
-    : display[props.status],
+const shown = computed(() =>
+  meetingStatusDisplay(props.status, props.past, props.place),
 );
 </script>
 
 <template>
-  <AppTag :tone="tag.tone">{{ tag.label }}</AppTag>
+  <StatusLabel v-if="shown" :look="shown.look">{{ shown.label }}</StatusLabel>
 </template>

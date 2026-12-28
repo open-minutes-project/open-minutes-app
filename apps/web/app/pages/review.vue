@@ -237,7 +237,6 @@ function show(field: string, value: unknown, timeZone: string | null): string {
 
 .proposal h2 {
   margin-top: 0;
-  font-size: var(--text-lg);
 }
 
 .changes {

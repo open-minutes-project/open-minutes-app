@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius);
   background: none;
   color: var(--color-ink-muted);
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   cursor: pointer;
 }
 

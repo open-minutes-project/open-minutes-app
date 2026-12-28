@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import type { TagTone } from "./AppTag.vue";
+import type { StatusLook } from "~/utils/status-looks";
 
 /** How an import run went. */
 export type ImportStatus = "running" | "succeeded" | "partial" | "failed";
 
 const props = defineProps<{ status: ImportStatus }>();
 
-const display: Record<ImportStatus, { label: string; tone: TagTone }> = {
-  running: { label: "Running", tone: "blue" },
-  succeeded: { label: "Succeeded", tone: "green" },
-  partial: { label: "Partly failed", tone: "yellow" },
-  failed: { label: "Failed", tone: "red" },
+const display: Record<ImportStatus, { label: string; look: StatusLook }> = {
+  running: { label: "Running", look: "blue" },
+  succeeded: { label: "Succeeded", look: "plain" },
+  partial: { label: "Partly failed", look: "yellow" },
+  failed: { label: "Failed", look: "red" },
 };
 
 const tag = computed(() => display[props.status]);
 </script>
 
 <template>
-  <AppTag :tone="tag.tone">{{ tag.label }}</AppTag>
+  <StatusLabel :look="tag.look">{{ tag.label }}</StatusLabel>
 </template>

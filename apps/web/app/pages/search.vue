@@ -85,15 +85,12 @@ function pageLink(page: number) {
         >
           <li v-for="r in found.results" :key="r.id" class="result">
             <p class="result__kind">
-              <AppTag :tone="r.kind === 'artifact' ? 'blue' : 'gray'">
-                {{
-                  r.artifactType
-                    ? artifactTypeLabels[r.artifactType]
-                    : kindLabels[r.kind]
-                }}
-              </AppTag>
-              <span v-if="r.agendaNumber" class="text-muted">
-                Item {{ r.agendaNumber }}</span
+              {{
+                r.artifactType
+                  ? artifactTypeLabels[r.artifactType]
+                  : kindLabels[r.kind]
+              }}<span v-if="r.agendaNumber" class="text-muted"
+                >{{ " " }}{{ r.agendaNumber }}</span
               >
             </p>
             <h3 class="result__title">
@@ -124,7 +121,11 @@ function pageLink(page: number) {
               {{
                 formatMeetingDate(r.meeting.startAt, r.meeting.timeZone, locale)
               }}
-              {{ " " }}<TranscriptStatusTag :status="r.meeting.transcript" />
+              <template
+                v-if="transcriptStatusDisplay(r.meeting.transcript, 'list')"
+              >
+                · <TranscriptStatusTag :status="r.meeting.transcript" />
+              </template>
             </p>
           </li>
         </ol>
@@ -280,7 +281,7 @@ function pageLink(page: number) {
 
 .search-page__filters-title {
   margin: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
 }
 
 .field label {
@@ -320,6 +321,7 @@ function pageLink(page: number) {
   line-height: 1.4;
 }
 
+.result__kind,
 .result__meeting {
   font-size: var(--text-sm);
 }

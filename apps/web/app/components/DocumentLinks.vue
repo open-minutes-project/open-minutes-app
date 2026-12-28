@@ -21,10 +21,7 @@ defineProps<{
     </template>
     <template v-if="links.archiveHref">
       {{ " · "
-      }}<a
-        :href="links.archiveHref"
-        class="document-links__more"
-        rel="external noopener"
+      }}<a :href="links.archiveHref" class="side-link" rel="external noopener"
         >Internet Archive copy<span class="visually-hidden">
           of {{ label }}</span
         ></a
@@ -32,18 +29,9 @@ defineProps<{
     </template>
     <template v-if="links.originalHref">
       {{ " · "
-      }}<a
-        :href="links.originalHref"
-        class="document-links__more"
-        rel="external noopener"
+      }}<a :href="links.originalHref" class="side-link" rel="external noopener"
         >Original link<span class="visually-hidden"> of {{ label }}</span></a
       >
     </template>
   </span>
 </template>
-
-<style scoped>
-.document-links__more {
-  font-size: var(--text-sm);
-}
-</style>

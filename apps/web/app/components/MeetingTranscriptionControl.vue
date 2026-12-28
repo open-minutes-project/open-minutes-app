@@ -194,7 +194,7 @@ async function redoWithLabels(): Promise<void> {
 
     <p>
       Transcript state:
-      <TranscriptStatusTag :status="state.transcriptStatus" />
+      {{ transcriptStatusLabels[state.transcriptStatus] }}.
     </p>
 
     <p v-if="state.existingTranscript" data-testid="transcript-exists">
@@ -211,9 +211,8 @@ async function redoWithLabels(): Promise<void> {
     >
       <p>
         Latest request:
-        <JobStatusTag :status="state.latestRequest.status" />
-        requested by {{ requesterLabel }}
-        {{ adminTime(state.latestRequest.queuedAt) }}.
+        <JobStatusTag :status="state.latestRequest.status" />, requested by
+        {{ requesterLabel }} {{ adminTime(state.latestRequest.queuedAt) }}.
       </p>
       <p
         v-if="state.recording?.transcriptionJob?.status === 'queued'"

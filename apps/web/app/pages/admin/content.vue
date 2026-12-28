@@ -98,7 +98,6 @@ const sections = computed(() => {
 
 .content-section h2 {
   margin-top: 0;
-  font-size: var(--text-lg);
 }
 
 .content-links {

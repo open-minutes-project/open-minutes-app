@@ -185,7 +185,6 @@ const examples = ["budget", "data center", "public hearing"];
 
 .tasks h2 {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-xl);
 }
 
 .task__link::after {
@@ -197,7 +196,6 @@ const examples = ["budget", "data center", "public hearing"];
 .tasks p {
   margin-bottom: var(--space-2);
   max-width: 48ch;
-  font-size: var(--text-base);
   color: var(--color-ink-muted);
 }
 

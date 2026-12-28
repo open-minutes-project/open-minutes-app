@@ -96,9 +96,9 @@ async function deactivate(): Promise<void> {
       <NuxtLink :to="row.path">{{ row.version }}</NuxtLink>
     </template>
     <template #cell-status="{ row }">
-      <AppTag :tone="row.status === 'active' ? 'green' : 'gray'">
-        {{ statusLabels[row.status] }}
-      </AppTag>
+      <StatusLabel :look="row.status === 'active' ? 'plain' : 'gray'">{{
+        statusLabels[row.status]
+      }}</StatusLabel>
     </template>
     <template #cell-createdAt="{ row }">
       {{ adminTime(row.createdAt) }}

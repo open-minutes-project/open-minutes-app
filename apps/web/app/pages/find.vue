@@ -214,9 +214,9 @@ if (show !== "all") {
           </p>
         </div>
         <div class="place__actions">
-          <AppTag v-if="row.tracking" tone="green">Tracking meetings</AppTag>
-          <AppTag v-else-if="row.active">Not tracked</AppTag>
-          <AppTag v-if="!row.active" tone="yellow">Dormant</AppTag>
+          <span v-if="row.tracking">Tracking meetings</span>
+          <span v-else-if="row.active" class="text-muted">Not tracked</span>
+          <AppTag v-if="!row.active">Dormant</AppTag>
           <NuxtLink v-if="row.path" :to="row.path"
             >View public bodies<span class="visually-hidden">
               in {{ row.name }}</span
@@ -332,7 +332,7 @@ if (show !== "all") {
 
 .place h3 {
   margin: 0.25rem 0 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-base);
 }
 
 .place__context,

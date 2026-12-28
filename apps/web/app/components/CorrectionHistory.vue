@@ -35,9 +35,7 @@ const byLabel = {
     class="corrections"
     :aria-labelledby="headingId"
   >
-    <h2 :id="headingId">
-      <AppTag tone="yellow">Corrected</AppTag> Corrections
-    </h2>
+    <h2 :id="headingId">Corrections</h2>
     <p class="text-muted">
       These details were corrected by people, not by an official source. Imports
       leave them as they are.
@@ -65,10 +63,6 @@ const byLabel = {
 </template>
 
 <style scoped>
-.corrections h2 {
-  font-size: var(--text-lg);
-}
-
 .corrections ul {
   padding-left: var(--space-3);
 }

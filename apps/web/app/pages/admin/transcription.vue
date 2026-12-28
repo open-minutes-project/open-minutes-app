@@ -49,13 +49,6 @@ const workerColumns = [
   { key: "actions", label: "Actions" },
 ];
 
-const statusTone = {
-  queued: "gray",
-  running: "yellow",
-  done: "green",
-  failed: "red",
-} as const;
-
 /**
  * Formats seconds of audio as hours.
  * @param seconds Seconds.
@@ -225,7 +218,9 @@ async function revoke(workerId: string): Promise<void> {
       }}</a>
     </template>
     <template #cell-status="{ row }">
-      <AppTag :tone="statusTone[row.status]">{{ row.status }}</AppTag>
+      <JobStatusTag
+        :status="row.status === 'done' ? 'succeeded' : row.status"
+      />
       <template v-if="row.error"><br />{{ row.error }}</template>
     </template>
     <template #cell-engine="{ row }">

@@ -360,7 +360,6 @@ async function submit(): Promise<void> {
 
 .source-form__problems h2 {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
 }
 
 .source-form__saved {
