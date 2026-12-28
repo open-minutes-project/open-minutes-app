@@ -40,11 +40,8 @@ const SAVES_PER_RUN = { anonymous: 3, keyed: 30 };
  */
 const SAVE_INTERVAL_MS = 20_000;
 
-/**
- * How long a run may take, waits included. Cloudflare ends a scheduled run
- * after 15 minutes, and the link checks before this one take a few.
- */
-const RUN_BUDGET_MS = 9 * 60_000;
+/** How long lookups may take, waits included, without a `deadline`. */
+const LOOKUPS_BUDGET_MS = 9 * 60_000;
 
 /** Failed saves in a row that end the run: archive.org is having trouble. */
 const MAX_FAILURES_IN_A_ROW = 3;
@@ -64,6 +61,8 @@ export interface WaybackDeps {
   archiveKeys?: string | undefined;
   /** Clock and timer for spacing saves; defaults to the real one. */
   clock?: Clock | undefined;
+  /** When to start no more lookups or saves, by `clock`. */
+  deadline?: number | undefined;
 }
 
 /** What a run did. */
@@ -132,7 +131,7 @@ class Saver {
   constructor(deps: WaybackDeps, clock: Clock) {
     this.#deps = deps;
     this.#clock = clock;
-    this.#deadline = clock.now() + RUN_BUDGET_MS;
+    this.#deadline = deps.deadline ?? clock.now() + LOOKUPS_BUDGET_MS;
     this.#left = deps.archiveKeys
       ? SAVES_PER_RUN.keyed
       : SAVES_PER_RUN.anonymous;

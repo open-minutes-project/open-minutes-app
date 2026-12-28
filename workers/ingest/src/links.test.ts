@@ -163,6 +163,24 @@ describe("runLinkChecks, broken links", () => {
   });
 });
 
+describe("runLinkChecks, slow sites", () => {
+  it("ends within Cloudflare's 15 minutes, with time for the lookups", async () => {
+    let minutes = 0;
+    const slow: PluginFetch = (input, init) => {
+      minutes += 2;
+      return network(input, init);
+    };
+    const summary = await runLinkChecks({
+      db: h.db,
+      fetch: slow,
+      clock: { now: () => minutes * 60_000, sleep: () => Promise.resolve() },
+      now: () => new Date(h.now),
+    });
+    expect(summary).toMatchObject({ checked: 3, archived: 3 });
+    expect(minutes).toBe(12);
+  });
+});
+
 describe("checkLink", () => {
   it("treats a server error or a robots.txt refusal as unknown, not broken", async () => {
     statuses.set(AGENDA, 503);
