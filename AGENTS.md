@@ -36,6 +36,16 @@ same on every push, with the e2e specs split over three runners
   text on its pale tint `--color-on-highlight-tint`. Add each new page to
   `e2e/accessibility.spec.ts` so axe checks it against WCAG 2.2 AA in light and
   dark mode.
+- Open Graph: every design change includes a review of the link previews, in the
+  same PR. A design change is any change to the site's colors, type, mark, name,
+  descriptions, page titles or page layouts. Look at
+  `apps/web/public/og-image.png` beside the changed pages, and compare their
+  `og:` tags with what the pages now say. `pnpm icons` draws the image and icons
+  from the tokens in `main.css`, the mark in `SiteHeader.vue` and the town in
+  `CivicIllustration.vue`; rerun it after changing any of them. The image's
+  type, layout and words are set in `scripts/icons.ts`, so match those by hand.
+  Say in the PR what you compared, and what you changed or why nothing needed
+  to.
 - Rendering: every page is server-rendered on the Worker; nothing is prerendered
   and Nuxt's `swr`/`isr` rules aren't used, since pages depend on the visitor's
   locale, theme and sign-in. Anonymous visitors' public pages and read APIs are

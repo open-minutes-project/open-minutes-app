@@ -23,7 +23,7 @@ useSeoMeta({
   ogImage: `${siteUrl}/og-image.png`,
   ogImageWidth: 1200,
   ogImageHeight: 630,
-  ogImageAlt: `${siteName}: public meeting records, searchable`,
+  ogImageAlt: `${siteName}. What did they decide? Agendas, minutes, recordings and transcripts of public meetings.`,
   twitterCard: "summary_large_image",
 });
 </script>

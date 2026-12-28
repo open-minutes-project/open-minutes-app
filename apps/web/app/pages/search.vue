@@ -39,6 +39,16 @@ useHead({
   meta: [{ name: "robots", content: "noindex" }],
 });
 
+// The canonical address drops the query, so a shared search would open empty.
+const { siteUrl } = useRuntimeConfig().public;
+useSeoMeta({
+  ogUrl: () => {
+    const used = Object.entries(form.value).filter(([, value]) => value);
+    const query = new URLSearchParams(used).toString();
+    return `${siteUrl}/search${query ? `?${query}` : ""}`;
+  },
+});
+
 const documentTypes = Object.entries(artifactTypePlurals).filter(
   ([type]) => type !== "video" && type !== "audio",
 );
