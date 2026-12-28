@@ -16,10 +16,12 @@ import type {
   TranscriptionEngine,
 } from "./schema.ts";
 import {
-  hasTranscriptionWorker,
-  listUnlabeledRecordings,
+  listTranscribedRecordings,
+  redoKind,
+  type RedoKind,
 } from "./speaker-label-redo.ts";
 import { getTranscriptionEngine } from "./transcription-admin.ts";
+import { hasTranscriptionWorker } from "./transcription-workers.ts";
 
 export * from "./meeting-transcription-target.ts";
 
@@ -32,11 +34,11 @@ export interface MeetingTranscriptionState extends MeetingTranscriptionTarget {
   /** The source a new worker job will use when the Archive checks are known. */
   plannedAudioSource: TranscriptionAudioSource | null;
   /**
-   * Whether a worker can make its machine transcript again with speaker
-   * labels, which it has none of now. Separate from `eligible`, because a redo
-   * replaces the text.
+   * What a worker making its machine transcript again would do, or null when
+   * that isn't possible now. Separate from `eligible`, because a redo replaces
+   * the text.
    */
-  canRedoWithLabels: boolean;
+  redo: RedoKind | null;
 }
 
 /**
@@ -132,9 +134,9 @@ export async function getMeetingTranscriptionState(
 ): Promise<MeetingTranscriptionState | undefined> {
   const target = await getMeetingTranscriptionTarget(db, meetingId);
   if (!target) return undefined;
-  const [engine, unlabeled, workerReady, latestRow] = await Promise.all([
+  const [engine, transcribed, workerReady, latestRow] = await Promise.all([
     getTranscriptionEngine(db),
-    listUnlabeledRecordings(db, { meetingId }),
+    listTranscribedRecordings(db, { meetingId }),
     hasTranscriptionWorker(db),
     db
       .selectFrom("job_run")
@@ -160,6 +162,6 @@ export async function getMeetingTranscriptionState(
       unavailableReason === null
         ? plannedAudioSource(target.recording, engine)
         : null,
-    canRedoWithLabels: workerReady && unlabeled.some((r) => !r.active),
+    redo: workerReady ? redoKind(transcribed) : null,
   };
 }

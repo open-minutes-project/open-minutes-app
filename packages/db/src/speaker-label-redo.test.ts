@@ -2,23 +2,25 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 
 import {
   claimWorkerJob,
+  createTranscriptionWorker,
   getMeetingTranscriptionState,
   getMeetingTranscripts,
   hasTranscriptionWorker,
   listUnlabeledBodies,
-  listUnlabeledRecordings,
+  listTranscribedRecordings,
   newTypeId,
   queueTranscriptionJob,
   redoWithSpeakerLabels,
   releaseWorkerJob,
   saveMachineTranscript,
   type Db,
+  type RedoResult,
+  type RedoScope,
 } from "./index.ts";
 import { createTestDatabase, type TestDatabase } from "./testing.ts";
 
 const now = new Date("2026-12-28T12:00:00.000Z");
 const actor = { id: "admin-redo", role: "admin" };
-const request = { actor, now };
 
 let testDb: TestDatabase;
 let db: Db;
@@ -70,7 +72,6 @@ async function addMeeting(
  * Saves a worker's result for a recording, for every meeting that has it.
  * @param youtubeId The recording.
  * @param speaker The speaker of its one line, when labeled.
- * @returns Nothing.
  */
 async function saveResult(youtubeId: string, speaker?: number): Promise<void> {
   await saveMachineTranscript(
@@ -84,9 +85,11 @@ async function saveResult(youtubeId: string, speaker?: number): Promise<void> {
       model: "test-model",
       diarizer: speaker === undefined ? null : "test-diarizer",
       segments: [
-        speaker === undefined
-          ? { start: 0, text: "Old words." }
-          : { start: 0, text: "New words.", speaker },
+        {
+          start: 0,
+          text: speaker === undefined ? "Old words." : "New words.",
+          ...(speaker !== undefined && { speaker }),
+        },
       ],
     },
   );
@@ -119,6 +122,15 @@ async function transcribe(
     now,
   );
   await saveResult(youtubeId, speaker);
+}
+
+/**
+ * Asks for a redo as the test admin.
+ * @param scope The meeting or body.
+ * @returns What was queued.
+ */
+async function redo(scope: RedoScope): Promise<RedoResult> {
+  return await redoWithSpeakerLabels(testDb.d1, db, scope, { actor, now });
 }
 
 beforeAll(async () => {
@@ -173,10 +185,15 @@ test("counts each body's unlabeled recordings, once for shared ones", async () =
     { id: second.id, recordings: 1, audioSeconds: 3600, unknownLength: 0 },
   ]);
   expect(
-    (await listUnlabeledRecordings(db, { bodyId: first.id })).map(
-      (r) => r.youtubeId,
-    ),
-  ).toEqual(["alone", "joint"]);
+    (await listTranscribedRecordings(db, { bodyId: first.id })).map((r) => [
+      r.youtubeId,
+      r.labeled,
+    ]),
+  ).toEqual([
+    ["labeled", true],
+    ["alone", false],
+    ["joint", false],
+  ]);
 });
 
 test("queues a body's recordings once, and replaces the text when done", async () => {
@@ -185,12 +202,8 @@ test("queues a body's recordings once, and replaces the text when done", async (
   await transcribe("redo");
   const before = await getMeetingTranscripts(db, meetingId);
 
-  expect(
-    await redoWithSpeakerLabels(testDb.d1, db, { bodyId }, request),
-  ).toEqual({ queued: 1, remaining: 0 });
-  expect(
-    await redoWithSpeakerLabels(testDb.d1, db, { bodyId }, request),
-  ).toEqual({ queued: 0, remaining: 0 });
+  expect((await redo({ bodyId })).queued).toBe(1);
+  expect((await redo({ bodyId })).queued).toBe(0);
   expect(
     await db
       .selectFrom("job_run")
@@ -218,16 +231,20 @@ test("queues a body's recordings once, and replaces the text when done", async (
       passages: [{ text: "New words.", turns: [{ speaker: 1 }] }],
     },
   ]);
-  expect(await listUnlabeledRecordings(db, { meetingId })).toEqual([]);
-  expect(
-    await db.selectFrom("job_run").select("status").executeTakeFirst(),
-  ).toEqual({ status: "succeeded" });
+  const run = await db.selectFrom("job_run").select("status").execute();
+  expect(run).toEqual([{ status: "succeeded" }]);
+
+  // Now that it has labels, only its own meeting can ask, and must say so.
+  expect((await redo({ bodyId })).queued).toBe(0);
+  expect((await redo({ meetingId })).queued).toBe(0);
+  expect((await redo({ meetingId, again: true })).queued).toBe(1);
+  expect((await redo({ meetingId, again: true })).queued).toBe(0);
 });
 
 test("a redo that fails keeps the old transcript and can be asked again", async () => {
   const meetingId = await addMeeting("fails", "05", []);
   await transcribe("fails");
-  await redoWithSpeakerLabels(testDb.d1, db, { meetingId }, request);
+  await redo({ meetingId });
   const fail = async () => {
     await claimWorkerJob(db, "w1", now);
     await releaseWorkerJob(db, "fails", "w1", "No audio", now);
@@ -241,15 +258,13 @@ test("a redo that fails keeps the old transcript and can be asked again", async 
   expect(await getMeetingTranscripts(db, meetingId)).toMatchObject([
     { passages: [{ text: "Old words." }] },
   ]);
-  expect(
-    await redoWithSpeakerLabels(testDb.d1, db, { meetingId }, request),
-  ).toEqual({ queued: 1, remaining: 0 });
+  expect((await redo({ meetingId })).queued).toBe(1);
 });
 
 test("new recordings go before redone ones, even from YouTube", async () => {
   const meetingId = await addMeeting("older", "06", []);
   await transcribe("older");
-  await redoWithSpeakerLabels(testDb.d1, db, { meetingId }, request);
+  await redo({ meetingId });
   await queueTranscriptionJob(
     db,
     { youtubeId: "brand-new", audioSource: "youtube" },
@@ -265,28 +280,21 @@ test("new recordings go before redone ones, even from YouTube", async () => {
   });
 });
 
-test("a meeting offers a redo only with a worker and an unlabeled transcript", async () => {
+test("a meeting offers a redo only with a worker, and says which kind", async () => {
   const meetingId = await addMeeting("offer", "07", []);
-  const canRedo = async () =>
-    (await getMeetingTranscriptionState(db, meetingId))?.canRedoWithLabels;
+  const offered = async () =>
+    (await getMeetingTranscriptionState(db, meetingId))?.redo;
   await transcribe("offer");
   expect(await hasTranscriptionWorker(db)).toBe(false);
-  expect(await canRedo()).toBe(false);
-  await db
-    .insertInto("transcription_worker")
-    .values({
-      id: newTypeId("transcription_worker"),
-      name: "Mac",
-      token_hash: "hash",
-      created_by: actor.id,
-      created_at: now.toISOString(),
-      last_seen_at: null,
-      revoked_at: null,
-    })
-    .execute();
-  expect(await canRedo()).toBe(true);
-  await redoWithSpeakerLabels(testDb.d1, db, { meetingId }, request);
-  expect(await canRedo()).toBe(false);
+  expect(await offered()).toBeNull();
+  await createTranscriptionWorker(db, {
+    name: "Mac",
+    createdBy: actor.id,
+    now,
+  });
+  expect(await offered()).toBe("add_labels");
+  await redo({ meetingId });
+  expect(await offered()).toBeNull();
   await transcribe("offer", 1);
-  expect(await canRedo()).toBe(false);
+  expect(await offered()).toBe("again");
 });
