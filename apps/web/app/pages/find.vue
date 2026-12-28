@@ -358,6 +358,10 @@ if (show !== "all") {
   font-size: var(--text-sm);
 }
 
+.order {
+  margin-bottom: var(--space-3);
+}
+
 .place__detail {
   margin-top: var(--space-1);
 }
