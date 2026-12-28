@@ -1,6 +1,6 @@
 /**
- * Draws the site's icons from one mark, a bold black M on the highlighter
- * yellow, and writes them to `apps/web/public/`:
+ * Draws the site's icons and link-preview image from the header's mark, three
+ * dark lines on the highlighter yellow, and writes them to `apps/web/public/`:
  *
  *     pnpm icons
  *
@@ -11,7 +11,11 @@
  * - `icon-maskable-512.png`: the manifest's maskable icon, with the mark
  *   inside the safe zone so any launcher shape keeps it whole.
  * - `og-image.png`: 1200 by 630, the picture in link previews (`og:image` in
- *   `app.vue`): the mark and the site's name on the highlighter yellow.
+ *   `app.vue`): the mark and name, the home page's headline, and its town.
+ *
+ * Colors come from `main.css`, the mark from `SiteHeader.vue` and the town from
+ * `CivicIllustration.vue`, so run this again after changing any of them. The
+ * image's type sizes, layout and words are set here.
  *
  * The yellow tile reads on light and dark tab bars alike, so the icon needs no
  * dark variant. PNGs are rendered by Playwright's Chromium (`pnpm exec
@@ -24,39 +28,70 @@ import { chromium } from "@playwright/test";
 
 const publicDir = join(import.meta.dirname, "..", "apps", "web", "public");
 
-/** `--color-highlight` and `--color-on-highlight` in `main.css`. */
-const highlight = "#ffd52e";
-const ink = "#111111";
+const appDir = join(import.meta.dirname, "..", "apps", "web", "app");
 
-/** The M, drawn on a 32-unit grid so its strokes land on whole pixels at 32. */
-const mark = "M6 25V7h5l5 8 5-8h5v18h-4.5V14.5l-4 6.5h-3l-4-6.5V25Z";
+/**
+ * Reads one part of an app source file.
+ * @param file Its path under `apps/web/app/`.
+ * @param pattern What to find, with the wanted part as its first group.
+ * @returns That part.
+ */
+function readPart(file: string, pattern: RegExp): string {
+  const part = pattern.exec(readFileSync(join(appDir, file), "utf8"))?.[1];
+  if (!part) throw new Error(`${file} has nothing matching ${pattern}`);
+  return part;
+}
+
+/**
+ * Reads a color token's light value.
+ * @param name The token, without its leading dashes.
+ * @returns The hex color.
+ */
+function color(name: string): string {
+  return readPart(
+    "assets/css/main.css",
+    new RegExp(`--${name}:\\s*(?:light-dark\\(\\s*)?(#[0-9a-f]{6})`, "u"),
+  );
+}
+
+const highlight = color("color-highlight");
+const onHighlight = color("color-on-highlight");
+
+/** The header mark's three lines, on its 24-unit grid. */
+const mark = readPart(
+  "components/SiteHeader.vue",
+  /d="([^"]+)"\s+class="site-header__mark-lines"/u,
+);
 
 /**
  * Builds one icon's SVG.
  * @param options How to draw it.
  * @param options.radius Corner radius of the tile, in grid units.
- * @param options.scale Size of the mark relative to the favicon's.
+ * @param options.scale Size of the lines relative to the header's.
  * @returns The SVG document.
  */
 function iconSvg({ radius, scale }: { radius: number; scale: number }) {
-  const offset = 16 * (1 - scale);
+  const offset = 12 * (1 - scale);
   const transform =
     scale === 1
       ? ""
       : ` transform="translate(${offset} ${offset}) scale(${scale})"`;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">`,
-    `<rect width="32" height="32" rx="${radius}" fill="${highlight}"/>`,
-    `<path${transform} fill="${ink}" d="${mark}"/>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">`,
+    `<rect width="24" height="24" rx="${radius}" fill="${highlight}"/>`,
+    `<path${transform} fill="none" stroke="${onHighlight}" stroke-width="2" stroke-linecap="round" d="${mark}"/>`,
     `</svg>`,
     "",
   ].join("\n");
 }
 
-const favicon = iconSvg({ radius: 4, scale: 1 });
-const fullBleed = iconSvg({ radius: 0, scale: 0.85 });
+/** As the header draws it. */
+const headerMark = iconSvg({ radius: 5, scale: 1 });
+// Icons draw the lines larger, so they still read at 16 px.
+const favicon = iconSvg({ radius: 5, scale: 1.3 });
+const fullBleed = iconSvg({ radius: 0, scale: 1.3 });
 // The maskable safe zone is a circle of 40% of the icon's width.
-const maskable = iconSvg({ radius: 0, scale: 0.7 });
+const maskable = iconSvg({ radius: 0, scale: 1.15 });
 
 const pngFiles: { file: string; svg: string; size: number }[] = [
   { file: "apple-touch-icon.png", svg: fullBleed, size: 180 },
@@ -117,46 +152,66 @@ async function render(svg: string, size: number) {
 }
 
 /**
- * Renders the link-preview card in the site's own type (Public Sans, from
+ * Builds the link-preview card in the site's own type (Public Sans, from
  * `public/fonts/`).
- * @returns The PNG's bytes.
+ * @returns The page's HTML.
  */
-async function renderOgImage() {
+function ogImageHtml(): string {
   const font = readFileSync(
     join(publicDir, "fonts", "public-sans-latin.woff2"),
   );
-  // The mark in reverse, black on yellow, so it stands out from the card.
-  const reversed = favicon
-    .replace(`fill="${highlight}"`, `fill="${ink}"`)
-    .replace(`fill="${ink}" d=`, `fill="${highlight}" d=`);
-  const icon = `data:image/svg+xml;base64,${Buffer.from(reversed).toString("base64")}`;
-  const page = await browser.newPage({
-    viewport: { width: 1200, height: 630 },
-  });
-  await page.setContent(`<!doctype html>
+  const town = readPart(
+    "components/CivicIllustration.vue",
+    /<template>\s*(<svg[\s\S]+<\/svg>)/u,
+  );
+  return `<!doctype html>
 <style>
   @font-face {
     font-family: "Public Sans";
     font-weight: 100 900;
     src: url(data:font/woff2;base64,${font.toString("base64")}) format("woff2");
   }
+  :root {
+    --color-highlight: ${highlight};
+    --color-canvas: ${color("color-canvas")};
+  }
   * { margin: 0; box-sizing: border-box; }
   body {
-    width: 1200px; height: 630px; padding: 88px 96px;
-    display: flex; flex-direction: column; justify-content: space-between;
-    background: ${highlight}; color: ${ink};
+    position: relative; width: 1200px; height: 630px;
+    background: var(--color-canvas); color: ${color("color-ink")};
     font-family: "Public Sans", sans-serif;
-    border-bottom: 24px solid ${ink};
   }
-  img { width: 128px; height: 128px; display: block; }
-  h1 { font-size: 104px; font-weight: 900; letter-spacing: -0.04em; line-height: 0.95; }
-  p { margin-top: 28px; font-size: 40px; font-weight: 700; letter-spacing: -0.01em; }
+  .name {
+    position: absolute; top: 72px; left: 80px;
+    display: flex; gap: 22px; align-items: center;
+    font-size: 42px; font-weight: 600; letter-spacing: -0.01em;
+  }
+  .name svg { width: 64px; height: 64px; }
+  h1 {
+    position: absolute; top: 212px; left: 80px; width: 560px;
+    font-size: 100px; font-weight: 650; letter-spacing: -0.045em; line-height: 1.04;
+  }
+  p {
+    position: absolute; bottom: 72px; left: 80px; width: 600px;
+    color: ${color("color-ink-muted")}; font-size: 32px; line-height: 1.35;
+  }
+  .town { position: absolute; right: 56px; bottom: 64px; width: 510px; }
 </style>
-<img src="${icon}" alt="">
-<div>
-  <h1>Open Minutes Project</h1>
-  <p>Agendas, minutes and transcripts of public meetings.</p>
-</div>`);
+<div class="name">${headerMark}Open Minutes Project</div>
+<h1>What did they decide?</h1>
+<p>Agendas, minutes, recordings and transcripts of public meetings.</p>
+${town}`;
+}
+
+/**
+ * Renders the link-preview card.
+ * @returns The PNG's bytes.
+ */
+async function renderOgImage() {
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 630 },
+  });
+  await page.setContent(ogImageHtml());
   await page.evaluate(() => document.fonts.ready);
   const png = await page.screenshot();
   await page.close();

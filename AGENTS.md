@@ -40,11 +40,12 @@ same on every push, with the e2e specs split over three runners
   same PR. A design change is any change to the site's colors, type, mark, name,
   descriptions, page titles or page layouts. Look at
   `apps/web/public/og-image.png` beside the changed pages, and compare their
-  `og:` tags with what the pages now say. `scripts/icons.ts` draws the image
-  with its own copies of the colors, type and mark, so a change to `main.css` or
-  `SiteHeader.vue` never reaches it by itself: edit the script and run
-  `pnpm icons`. Say in the PR what you compared, and what you changed or why
-  nothing needed to.
+  `og:` tags with what the pages now say. `pnpm icons` draws the image and icons
+  from the tokens in `main.css`, the mark in `SiteHeader.vue` and the town in
+  `CivicIllustration.vue`; rerun it after changing any of them. The image's
+  type, layout and words are set in `scripts/icons.ts`, so match those by hand.
+  Say in the PR what you compared, and what you changed or why nothing needed
+  to.
 - Rendering: every page is server-rendered on the Worker; nothing is prerendered
   and Nuxt's `swr`/`isr` rules aren't used, since pages depend on the visitor's
   locale, theme and sign-in. Anonymous visitors' public pages and read APIs are
