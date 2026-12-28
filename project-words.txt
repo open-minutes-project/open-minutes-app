@@ -37,6 +37,7 @@ diarizing
 districtview
 dochub
 domhandler
+Doña
 dpop
 DTEND
 DTSTAMP
@@ -115,6 +116,7 @@ primegov
 PRODID
 pyannote
 pyproject
+pyreadr
 pytest
 readpassphrase
 referer
@@ -127,6 +129,7 @@ Schrader
 SCRIPTDIR
 seglst
 Semrush
+sfcensus
 shellcheck
 shellcheckrc
 shfmt
@@ -164,13 +167,16 @@ venv
 VEVENT
 videolink
 VTIMEZONE
+Wasco
 wayback
 WCAG
 webcal
 WEBVTT
 Wilsonville
 workerd
+xwalk
 youtu
 ytdl
 ysdc
 YYYYMMDDHHMM
+zcta

@@ -6,6 +6,7 @@ import { gunzipSync } from "node:zlib";
 import { directoryWords } from "../../packages/db/src/directory-text.ts";
 import { states } from "../../packages/legal/src/states.ts";
 import { deployConfig, wrangler } from "./wrangler.ts";
+import { zipCountySql } from "./zip-counties.ts";
 
 // Verified against the original seeds, never inferred from a shared division.
 // The county's housing authority, parks, water and the two renewal agencies
@@ -158,6 +159,7 @@ interface DirectoryStatus {
   total: number;
   active: number;
   states: number;
+  zips: number;
   sources: string;
 }
 
@@ -171,6 +173,7 @@ function status(args: string[]): DirectoryStatus {
     (SELECT value FROM app_meta WHERE key='directory_version') AS version,
     (SELECT value FROM app_meta WHERE key='directory_release') AS marker,
     (SELECT group_concat(id || '=' || enabled, ',' ORDER BY id) FROM source) AS sources,
+    (SELECT count(DISTINCT zip) FROM zip_county) AS zips,
     max(release) AS year, count(*) AS total, sum(active) AS active, count(DISTINCT state) AS states
     FROM jurisdiction_directory WHERE retired=0`;
   const result = wrangler([...args, "--json", "--command", command], {
@@ -198,6 +201,7 @@ function report(
     after.marker !== String(after.year) ||
     after.total < 90000 ||
     after.states !== states.length ||
+    after.zips < 33000 ||
     after.sources !== before.sources
   )
     throw new Error(
@@ -206,7 +210,7 @@ function report(
   const summary = [
     `### National directory · ${remote ? "Deployment" : "Browser tests"}`,
     "",
-    `Census ${after.year} · ${after.total} listings in all 50 states and DC · ${after.active} active · ${after.total - after.active} dormant`,
+    `Census ${after.year} · ${after.total} listings in all 50 states and DC · ${after.active} active · ${after.total - after.active} dormant · ${after.zips} ZIP codes`,
     "",
     `Snapshot \`${version.slice(0, 12)}\` ${before === after ? "already loaded" : "loaded"}. Source IDs and scheduling flags unchanged.`,
     "",
@@ -217,18 +221,20 @@ function report(
 }
 
 /**
- * Loads the pinned snapshot once per database, only after migrations.
+ * Loads the pinned snapshots once per database, only after migrations.
  * @param remote Use the resolved production configuration from deploy.ts.
  * @returns Nothing.
  */
 export function loadDirectory(remote: boolean): void {
-  const snapshot = readFileSync(
-    join(import.meta.dirname, "../../packages/db/data/governments.json.gz"),
-  );
+  const data = join(import.meta.dirname, "../../packages/db/data");
+  const snapshot = readFileSync(join(data, "governments.json.gz"));
+  const zips = readFileSync(join(data, "zip-counties.json.gz"));
   // Refresh when either the release or the loader's linking/normalization changes.
   const version = createHash("sha256")
     .update(snapshot)
+    .update(zips)
     .update(readFileSync(import.meta.filename))
+    .update(readFileSync(join(import.meta.dirname, "zip-counties.ts")))
     .update(
       readFileSync(
         join(import.meta.dirname, "../../packages/db/src/directory-text.ts"),
@@ -242,7 +248,11 @@ export function loadDirectory(remote: boolean): void {
     return report(before, before, version, remote);
   const file = join(import.meta.dirname, `directory-${process.pid}.sql`);
   try {
-    writeFileSync(file, directorySql(snapshot, version));
+    // The version is stored last, so a partial load is tried again.
+    writeFileSync(
+      file,
+      `${zipCountySql(zips)}\n${directorySql(snapshot, version)}`,
+    );
     wrangler([...args, "--yes", "--file", file], { capture: true });
     report(before, status(args), version, remote);
   } finally {

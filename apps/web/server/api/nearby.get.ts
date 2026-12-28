@@ -15,9 +15,18 @@ export default defineEventHandler(async (event) => {
   const nearby = await findNearby(useDb(event), place);
   const withPath = (m: (typeof nearby.upcoming)[number]) =>
     Object.assign(m, { path: meetingPath(m) });
+  const { county } = nearby;
   return {
-    place,
+    place: {
+      ...place,
+      // A ZIP decides its own state, whichever was picked with it.
+      state: county && !place.city ? county.state : place.state,
+      // A guess at a ZIP we can't place is no use to the visitor.
+      zip: saved || county ? place.zip : null,
+    },
     picked: saved !== null,
+    state: nearby.state,
+    county,
     scope: nearby.scope,
     cityFound: nearby.cityFound,
     total: nearby.total,

@@ -104,6 +104,8 @@ test("a state with nothing tracked is empty, even for a city named alike", async
     await findNearby(testDb.db, { state: "tx", city: "Happy Valley" }),
   ).toEqual({
     scope: "state",
+    state: "tx",
+    county: null,
     cityFound: true,
     total: 0,
     places: [],

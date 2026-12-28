@@ -19,7 +19,12 @@ import type {
   ProposalTable,
   RateCounterTable,
 } from "./schema-auth.ts";
-import type { ArtifactRuleTable, DirectoryTable } from "./schema-coverage.ts";
+import type {
+  ArtifactRuleTable,
+  CountyTable,
+  DirectoryTable,
+  ZipCountyTable,
+} from "./schema-coverage.ts";
 import type { EmailSendTable, EmailSubscriptionTable } from "./schema-email.ts";
 import type {
   ImportRunTable,
@@ -248,6 +253,7 @@ export interface Database {
   body_other_name: BodyOtherNameTable;
   body_relation: BodyRelationTable;
   caption_check: CaptionCheckTable;
+  county: CountyTable;
   division: DivisionTable;
   email_send: EmailSendTable;
   email_subscription: EmailSubscriptionTable;
@@ -283,4 +289,5 @@ export interface Database {
   transcription_job: TranscriptionJobTable;
   transcription_worker: TranscriptionWorkerTable;
   video_backfill: VideoBackfillTable;
+  zip_county: ZipCountyTable;
 }

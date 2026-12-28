@@ -17,14 +17,14 @@ const saved = useCookie<string | null>(placeCookie, {
 });
 
 const near = computed(() => (data.value?.place ? data.value : null));
-const stateName = computed(
-  () => stateNames.get(near.value?.place.state ?? "") ?? "",
-);
+/** The state searched, which for a ZIP code is its county's. */
+const stateName = computed(() => stateNames.get(near.value?.state ?? "") ?? "");
 const title = computed(() => {
   if (!near.value) return "Meetings near you";
-  const { city } = near.value.place;
-  return city && near.value.scope === "local"
-    ? `Near ${city}, ${stateName.value}`
+  const { city, zip, state: placeState } = near.value.place;
+  const name = city ?? zip;
+  return name && near.value.scope === "local"
+    ? `Near ${name}, ${stateNames.get(placeState)}`
     : `Meetings in ${stateName.value}`;
 });
 /** Past this far away, a month and day alone could mean another year's. */
@@ -62,12 +62,14 @@ const nextId = computed(
 );
 
 /**
- * The visitor's city when we can't tell which county it's in, as with many
- * unincorporated communities. We may well track places around it.
+ * The visitor's city or ZIP code when we can't tell which county it's in, as
+ * with many unincorporated communities. We may well track places around it.
  */
-const unplaced = computed(() =>
-  near.value?.total && !near.value.cityFound ? near.value.place.city : null,
-);
+const unplaced = computed(() => {
+  if (!near.value?.total || near.value.cityFound) return null;
+  const { city, zip } = near.value.place;
+  return city ?? (zip && `ZIP code ${zip}`);
+});
 
 const note = computed(() => {
   if (!data.value && !error.value) return "Looking for meetings near you…";
@@ -75,29 +77,48 @@ const note = computed(() => {
   if (unplaced.value) {
     return `We couldn’t tell which county ${unplaced.value} is in, so this is all of ${stateName.value}. Try a nearby city.`;
   }
-  return near.value.picked
-    ? "Showing the place you picked."
-    : "A guess from your internet connection, so it may be wrong.";
+  const county = countyNote(near.value);
+  if (near.value.picked) return county ?? "Showing the place you picked.";
+  const guess = "A guess from your internet connection, so it may be wrong.";
+  return county ? `${guess} ${county}` : guess;
 });
-/** What we don't cover yet: the visitor's city, or their whole state. */
+/** What we don't cover yet: the visitor's city or county, or their whole state. */
 const missing = computed(() => {
   if (near.value?.scope !== "state") return null;
-  const { place, cityFound, total } = near.value;
+  const { place, county, cityFound, total } = near.value;
   if (cityFound && place.city) return { name: place.city, where: "around" };
+  if (county) return { name: county.name, where: "in" };
   return total ? null : { name: stateName.value, where: "in" };
+});
+
+/** What the finder can look the place up by. */
+const findName = computed(() => (near.value ? finderName(near.value) : null));
+/** The ZIP code's other counties, each with the pick that shows it. */
+const otherCounties = computed(() => {
+  const { zip } = near.value?.place ?? {};
+  if (!zip) return [];
+  return (near.value?.county?.others ?? []).map((c) => ({
+    name:
+      c.state === near.value?.state
+        ? c.name
+        : `${c.name}, ${stateNames.get(c.state)}`,
+    pick: formatPlace({ state: c.state, city: null, zip, county: c.fips }),
+  }));
 });
 
 const editing = ref(false);
 const saving = ref(false);
-const city = ref("");
+/** A city, town or ZIP code. */
+const where = ref("");
 const state = ref("");
 const change = useTemplateRef("change");
 const stateField = useTemplateRef("stateField");
 
 /** Opens the form on the current place, and moves focus into it. */
 async function edit(): Promise<void> {
-  city.value = near.value?.place.city ?? "";
-  state.value = near.value?.place.state ?? "";
+  const place = near.value?.place;
+  where.value = (near.value?.picked && place?.zip) || (place?.city ?? "");
+  state.value = place?.state ?? "";
   editing.value = true;
   await nextTick();
   stateField.value?.focus();
@@ -121,7 +142,7 @@ async function use(place: string | null): Promise<void> {
 
 /** Uses the place in the form. */
 async function submit(): Promise<void> {
-  const place = toPlace(state.value, city.value);
+  const place = toPlace(state.value, where.value);
   if (place) await use(formatPlace(place));
 }
 </script>
@@ -132,6 +153,20 @@ async function submit(): Promise<void> {
       <div>
         <h2 id="near-title">{{ title }}</h2>
         <p class="near__note" role="status">{{ note }}</p>
+        <p v-if="otherCounties.length > 0" class="near__note near__others">
+          Also in:
+          <template v-for="(c, i) in otherCounties" :key="c.pick"
+            ><template v-if="i > 0">, </template
+            ><button
+              type="button"
+              class="near__link"
+              :disabled="saving"
+              @click="use(c.pick)"
+            >
+              {{ c.name }}
+            </button></template
+          >
+        </p>
       </div>
       <button
         v-if="near && !editing"
@@ -161,10 +196,10 @@ async function submit(): Promise<void> {
           </select>
         </div>
         <div class="finder__field">
-          <label for="near-city">Your city or town (optional)</label>
+          <label for="near-city">Your city, town or ZIP code (optional)</label>
           <input
             id="near-city"
-            v-model="city"
+            v-model="where"
             type="text"
             :maxlength="cityMaxLength"
             autocomplete="address-level2"
@@ -186,7 +221,7 @@ async function submit(): Promise<void> {
         <button
           v-if="near?.picked"
           type="button"
-          class="near__guess"
+          class="near__link near__guess"
           :disabled="saving"
           @click="use(null)"
         >
@@ -210,11 +245,11 @@ async function submit(): Promise<void> {
           class="button"
           :to="
             findPath({
-              query: near.place.city ?? '',
+              query: findName ?? '',
               state: near.place.state,
             })
           "
-          >Find {{ near.place.city ?? "your local government" }}</NuxtLink
+          >Find {{ findName ?? "your local government" }}</NuxtLink
         >
       </div>
 
@@ -260,8 +295,7 @@ async function submit(): Promise<void> {
             <NuxtLink :to="p.path">{{ p.name }}</NuxtLink>
           </li>
           <li v-if="near.total > near.places.length || near.scope === 'local'">
-            <NuxtLink
-              :to="findPath({ show: 'places', state: near.place.state })"
+            <NuxtLink :to="findPath({ show: 'places', state: near.state })"
               >All in {{ stateName }}</NuxtLink
             >
           </li>
@@ -337,18 +371,26 @@ async function submit(): Promise<void> {
   align-items: center;
 }
 
-.near__guess {
-  min-height: 2.25rem;
+.near__link {
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--color-ink);
   font: inherit;
-  font-size: var(--text-sm);
   text-decoration: underline;
   text-decoration-color: var(--color-link-underline);
   text-underline-offset: 0.2em;
   cursor: pointer;
+}
+
+.near__guess {
+  min-height: 2.25rem;
+  font-size: var(--text-sm);
+}
+
+/* Room to tap each one when they wrap. */
+.near__others {
+  line-height: 1.75;
 }
 
 .near__missing p {
