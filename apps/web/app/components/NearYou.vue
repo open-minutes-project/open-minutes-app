@@ -61,9 +61,20 @@ const nextId = computed(
   () => near.value?.upcoming.find((m) => m.status !== "cancelled")?.id,
 );
 
+/**
+ * The visitor's city when we can't tell which county it's in, as with many
+ * unincorporated communities. We may well track places around it.
+ */
+const unplaced = computed(() =>
+  near.value?.total && !near.value.cityFound ? near.value.place.city : null,
+);
+
 const note = computed(() => {
   if (!data.value && !error.value) return "Looking for meetings near you…";
   if (!near.value) return "Pick a state to see its public meetings here.";
+  if (unplaced.value) {
+    return `We couldn’t tell which county ${unplaced.value} is in, so this is all of ${stateName.value}. Try a nearby city.`;
+  }
   return near.value.picked
     ? "Showing the place you picked."
     : "A guess from your internet connection, so it may be wrong.";
@@ -71,7 +82,9 @@ const note = computed(() => {
 /** What we don't cover yet: the visitor's city, or their whole state. */
 const missing = computed(() => {
   if (near.value?.scope !== "state") return null;
-  return near.value.place.city ?? (near.value.total ? null : stateName.value);
+  const { place, cityFound, total } = near.value;
+  if (cityFound && place.city) return { name: place.city, where: "around" };
+  return total ? null : { name: stateName.value, where: "in" };
 });
 
 const editing = ref(false);
@@ -190,9 +203,8 @@ async function submit(): Promise<void> {
     <template v-if="near">
       <div v-if="missing && !editing" class="near__missing">
         <p>
-          We don’t track meetings {{ near.place.city ? "around" : "in" }}
-          {{ missing }} yet. You can request coverage of any council, board or
-          commission there.
+          We don’t track meetings {{ missing.where }} {{ missing.name }} yet.
+          You can request coverage of any council, board or commission there.
         </p>
         <NuxtLink
           class="button"

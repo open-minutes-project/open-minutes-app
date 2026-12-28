@@ -29,6 +29,11 @@ export interface Nearby {
    * are listed; otherwise `state`, listing the whole state's.
    */
   scope: "local" | "state";
+  /**
+   * Whether the directory could place the city in a county. When it can't, an
+   * empty county isn't known to be empty, so say nothing about coverage there.
+   */
+  cityFound: boolean;
   /** Tracked places in scope, however many are listed. */
   total: number;
   places: { id: string; name: string; kind: JurisdictionClassification }[];
@@ -45,11 +50,13 @@ interface CityListing {
 }
 
 /**
- * Finds a city or town in the national directory by name.
+ * Finds a city or town in the national directory by name. Unincorporated
+ * communities have no government to list, but many share their county's name,
+ * such as Clackamas, Oregon, so a county is the last resort.
  * @param db The database.
  * @param state Lowercase postal code.
  * @param city Its everyday name, such as `Happy Valley`.
- * @returns Its listing, cities before townships, if any.
+ * @returns Its listing, or its namesake county's, if any.
  */
 async function cityListing(
   db: Db,
@@ -63,9 +70,9 @@ async function cityListing(
       county_fips AS countyFips
     FROM jurisdiction_directory
     WHERE id IN (SELECT rowid FROM directory_search WHERE directory_search MATCH ${`"${words}"`})
-      AND state = ${state} AND kind IN ('city', 'township') AND retired = 0
+      AND state = ${state} AND kind IN ('city', 'township', 'county') AND retired = 0
       AND words IN (${words}, ${`${words} township`})
-    ORDER BY kind, active DESC, census_id LIMIT 1`.execute(db);
+    ORDER BY kind = 'county', kind, active DESC, census_id LIMIT 1`.execute(db);
   return rows[0];
 }
 
@@ -183,17 +190,18 @@ export async function findNearby(
   ]);
   const local = city ? around(tracked, city, near.state) : [];
   const scope = local.length > 0 ? "local" : "state";
+  const cityFound = city !== undefined;
   const found = scope === "local" ? local : tracked;
   const places = found
     .slice(0, placeLimit)
     .map(({ id, name, kind }) => ({ id, name, kind }));
   if (found.length === 0) {
-    return { scope, total: 0, places, upcoming: [], recent: [] };
+    return { scope, cityFound, total: 0, places, upcoming: [], recent: [] };
   }
   const ids = found.map((p) => p.id);
   const [upcoming, recent] = await Promise.all([
     meetingsIn(db, ids, "upcoming", now),
     meetingsIn(db, ids, "recent", now),
   ]);
-  return { scope, total: found.length, places, upcoming, recent };
+  return { scope, cityFound, total: found.length, places, upcoming, recent };
 }
