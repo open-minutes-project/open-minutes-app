@@ -85,8 +85,9 @@ async function createScheduledRun(
   try {
     return await createJobRun(database, input);
   } catch (error) {
-    if (error instanceof ActiveJobRunError) return null;
-    throw error;
+    if (!(error instanceof ActiveJobRunError)) throw error;
+    console.warn("Skipped a scheduled run: another is active", dedupKey);
+    return null;
   }
 }
 

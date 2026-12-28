@@ -5,6 +5,7 @@
  */
 import { completeJobRun, failJobRun, type Db, type JobSummary } from "@pma/db";
 
+import { retryD1 } from "./d1-retry.ts";
 import type { LinkCheckSummary } from "./links.ts";
 import type { TranscriptsSummary } from "./transcripts-run.ts";
 
@@ -151,6 +152,7 @@ export async function finishLinkCheckJobRun(
 
 /**
  * Records a thrown failure on a job run, keeping any existing terminal row.
+ * The error that ended the run may be D1's own, so the write is retried.
  * @param db The database.
  * @param jobRunId The job run.
  * @param error What went wrong.
@@ -163,5 +165,5 @@ export async function failJobRunFromError(
   error: unknown,
   at: string,
 ): Promise<void> {
-  await failJobRun(db, jobRunId, { error: message(error), at });
+  await retryD1(() => failJobRun(db, jobRunId, { error: message(error), at }));
 }
