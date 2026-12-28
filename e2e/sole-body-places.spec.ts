@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { emailSignUpsOpen } from "../apps/web/shared/utils/email-sign-ups.ts";
+
 const schoolBoard = "body_01m9nvzyrnf25txmvrys5agerp";
 const schoolBoardPath = `/bodies/${schoolBoard}/school-board`;
 const schoolDistrict = "jurisdiction_01m9nvzyrnf25txmsddt6hycpa";
@@ -65,7 +67,7 @@ test("a sole-body page leads with its place and keeps the official body name", a
     page.getByText(
       /We'll email you when North Clackamas School District schedules/u,
     ),
-  ).toBeVisible();
+  ).toHaveCount(emailSignUpsOpen ? 1 : 0);
 });
 
 test("a sole-body place keeps its place page and body listing", async ({
