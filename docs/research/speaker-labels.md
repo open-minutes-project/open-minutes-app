@@ -278,6 +278,26 @@ that voice. The recordings cover three bodies that call names one at a time;
 votes taken by "all in favor" are not checked. Someone who only votes and never
 speaks at length has no voice to match, so their votes stay without a speaker.
 
+### A wrong vote found after launch
+
+On December 28, 2026, the first older meeting redone with this check (Clackamas
+BCC, July 9) credited all three of one commissioner's votes to the county
+administrator. The commissioner's "Aye" barely matched their own long turns
+(0.14). The administrator (0.29) and the chair (0.28) both matched better. Once
+the chair was placed on another name and ruled out, the administrator looked
+like a clear winner.
+
+Two rules now prevent this. Someone who calls a name in any roll never gets that
+name's votes; here the administrator had called the first roll. And a voice that
+trails one already ruled out by more than 0.05 isn't used, since it is only the
+best of what's left. A name inside a longer sentence rules nobody out: a
+Portland councilor who moved "Smith One" is Councilor Smith.
+
+In a rerun of that meeting on the same recording, 7 of the 13 votes are right, 6
+have no speaker and none are wrong. None of the 103 votes in the table above
+changed. The two rules were written from this meeting, so it is not a clean test
+of them, and other recordings may still have a wrong vote.
+
 ## Reproduction and visitor check
 
 From the repository root, validate the labels and regenerate the report from the

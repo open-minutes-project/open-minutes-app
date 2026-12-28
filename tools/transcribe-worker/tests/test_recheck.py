@@ -100,6 +100,31 @@ def test_an_unclear_vote_has_no_speaker_and_never_the_callers() -> None:
     assert [labels[i] for i in votes] == [None, None, None]
 
 
+def roll_call_after(call: str, vote: Any) -> str | None:
+    """Kim once says `call`; then the clerk calls Lee, whose vote sounds like `vote`."""
+    meeting = Meeting()
+    meeting.say(call, "KIM", KIM, seconds=3)
+    votes = []
+    for name, sound in (("Ortiz", ORTIZ), ("Lee", vote), ("Ortiz", ORTIZ), ("Lee", vote)):
+        meeting.say(f"Commissioner {name}?", "CLERK", CLERK)
+        votes.append(meeting.say("Aye.", "CLERK", sound))
+    labels = meeting.recheck()
+    assert labels[votes[1]] == labels[votes[3]]
+    return labels[votes[1]]
+
+
+def test_whoever_called_a_name_in_another_roll_never_gets_its_votes() -> None:
+    # Lee's votes sound more like Kim, who called the first roll of the meeting.
+    assert roll_call_after("Commissioner Lee.", blend(KIM=0.6, LEE=0.3)) is None
+    # Close enough to Kim's voice, Lee's own still counts.
+    assert roll_call_after("Commissioner Lee.", blend(KIM=0.52, LEE=0.5)) == "LEE"
+
+
+def test_a_name_said_in_a_sentence_rules_nobody_out() -> None:
+    said = "I am Commissioner Lee Kim and glad to be here."
+    assert roll_call_after(said, blend(KIM=0.9, LEE=0.1)) == "KIM"
+
+
 def test_a_second_moves_to_its_voice_or_loses_its_speaker() -> None:
     meeting = Meeting()
     meeting.say("I move to approve the consent agenda.", "ORTIZ", ORTIZ, seconds=3)

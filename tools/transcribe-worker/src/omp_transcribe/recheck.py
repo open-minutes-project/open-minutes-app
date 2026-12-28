@@ -7,9 +7,10 @@ with every speaker's voice from their longer turns.
 
 One "Aye" is still thin evidence, so roll calls get more: every vote cast after
 the same name is called is one person's, so those votes are compared together,
-nobody votes for two names, and the person calling the roll isn't the one
-answering. A vote or a second that still matches nobody clearly gets no speaker,
-since a missing label is better than crediting the wrong official.
+nobody votes for two names, and nobody answers to a name they call themselves,
+whether in this roll or another. A vote or a second that still matches nobody
+clearly gets no speaker, since a missing label is better than crediting the
+wrong official.
 
 The limits were set on one recording and checked on others; see
 `docs/research/speaker-labels.md` before changing them.
@@ -18,7 +19,7 @@ The limits were set on one recording and checked on others; see
 from __future__ import annotations
 
 import re
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -78,6 +79,8 @@ class Vote:
 
     remark: int
     name: str
+    # The whole call in plain words, such as "commissioner lee".
+    call: str
 
 
 def split_remarks(words: list[dict[str, Any]], labels: list[str | None]) -> list[Remark]:
@@ -100,6 +103,10 @@ def split_remarks(words: list[dict[str, Any]], labels: list[str | None]) -> list
     return remarks
 
 
+def _plain(text: str) -> str:
+    return " ".join(re.sub(r"[^\w' -]", "", text.lower()).split())
+
+
 def find_votes(remarks: list[Remark]) -> list[Vote]:
     """One-word votes that each follow a short call, several close together."""
     found: list[Vote] = []
@@ -109,9 +116,9 @@ def find_votes(remarks: list[Remark]) -> list[Vote]:
             continue
         if len(call.text.split()) > CALL_WORDS or answer.start - call.end > ANSWER_SECONDS:
             continue
-        name = re.sub(r"[^\w' -]", "", call.text.lower()).split()
+        name = _plain(call.text).split()
         if name:
-            found.append(Vote(index, name[-1]))
+            found.append(Vote(index, name[-1], " ".join(name)))
     return [
         vote
         for vote in found
@@ -220,17 +227,27 @@ def _place_votes(
     """The speaker of each called name's votes, or None when it isn't clear.
 
     The clearest name is placed first, and its speaker is ruled out for the
-    other names in the same roll calls, until no name left is clear.
+    other names in the same roll calls, until no name left is clear. Whoever
+    calls "Commissioner Lee" at any point isn't Lee: without that, an
+    administrator who calls one roll can be given Lee's votes in the next. Only
+    the call alone counts, since people do say their own name in a sentence.
     """
+    callers: dict[str, set[str]] = defaultdict(set)
+    for remark, speaker in zip(remarks, speakers, strict=True):
+        if speaker is not None:
+            callers[_plain(remark.text)].add(speaker)
     by_name: dict[str, list[Vote]] = defaultdict(list)
     for vote in votes:
         by_name[vote.name].append(vote)
     waiting: dict[str, dict[str, float]] = {}
+    best: dict[str, float] = {}  # Each name's top score, before ruling anyone out.
     for name, cast in by_name.items():
         vectors = [v for vote in cast if (v := listen(remarks[vote.remark])) is not None]
         scores = match(_mean(vectors)) if vectors else {}
-        caller = Counter(speakers[vote.remark - 1] for vote in cast).most_common(1)[0][0]
-        scores.pop(caller or "", None)
+        best[name] = max(scores.values(), default=0.0)
+        for vote in cast:
+            for caller in callers[vote.call]:
+                scores.pop(caller, None)
         waiting[name] = scores
 
     def together(one: str, other: str) -> bool:
@@ -247,6 +264,8 @@ def _place_votes(
             (margin, score, speaker, name)
             for margin, score, speaker, name in ranked
             if score >= VOTE_SCORE
+            # Far behind someone ruled out, the next voice is only a leftover.
+            and best[name] - score <= VOTE_MARGIN
             and margin >= (VOTE_MARGIN if len(by_name[name]) > 1 else ONCE_MARGIN)
         ]
         if not clear:
