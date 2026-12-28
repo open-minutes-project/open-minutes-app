@@ -3,6 +3,7 @@ import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 
 import { contentTools } from "./content-tools.ts";
 import { readTools } from "./read-tools.ts";
+import { recordTools } from "./record-tools.ts";
 import { requestTools } from "./request-tools.ts";
 import { sourceTools } from "./source-tools.ts";
 import { ToolError, type AdminTool, type CallApi } from "./tool.ts";
@@ -10,6 +11,7 @@ import { ToolError, type AdminTool, type CallApi } from "./tool.ts";
 /** Every tool, look-ups first. */
 export const adminTools: readonly AdminTool[] = [
   ...readTools,
+  ...recordTools,
   ...requestTools,
   ...sourceTools,
   ...contentTools,
