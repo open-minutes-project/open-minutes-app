@@ -2,17 +2,14 @@
 const locale = useLocale();
 const route = useRoute();
 
-const [{ data: body }, { data: coverage }] = await Promise.all([
-  useFetch(() => `/api/bodies/${route.params.id}`),
-  useFetch(() => `/api/bodies/${route.params.id}/coverage`),
-]);
+const [{ data: body, error: failed }, { data: coverage, error: noCoverage }] =
+  await Promise.all([
+    useFetch(() => `/api/bodies/${route.params.id}`),
+    useFetch(() => `/api/bodies/${route.params.id}/coverage`),
+  ]);
 
 if (!body.value || !coverage.value) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "Page not found",
-    fatal: true,
-  });
+  throw createError(pageError(failed.value ?? noCoverage.value));
 }
 
 const bodyName = computed(() =>

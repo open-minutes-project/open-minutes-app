@@ -2,13 +2,11 @@
 const route = useRoute();
 const { can } = useViewer();
 const about = computed(() => String(route.query.about ?? ""));
-const { data: target } = await useFetch(() => `/api/targets/${about.value}`);
+const { data: target, error: failed } = await useFetch(
+  () => `/api/targets/${about.value}`,
+);
 if (!target.value) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "Page not found",
-    fatal: true,
-  });
+  throw createError(pageError(failed.value));
 }
 
 const isEdit = computed(() => can("edit"));

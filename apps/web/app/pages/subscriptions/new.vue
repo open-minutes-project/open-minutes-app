@@ -2,14 +2,12 @@
 const route = useRoute();
 const bodyId = computed(() => String(route.query.body ?? ""));
 
-const { data: body } = await useFetch(() => `/api/bodies/${bodyId.value}`);
+const { data: body, error: failed } = await useFetch(
+  () => `/api/bodies/${bodyId.value}`,
+);
 
 if (!body.value) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "Page not found",
-    fatal: true,
-  });
+  throw createError(pageError(failed.value));
 }
 
 const bodyName = computed(() =>

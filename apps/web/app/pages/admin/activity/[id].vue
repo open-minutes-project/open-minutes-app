@@ -17,7 +17,11 @@ const { data: detail, refresh } = await useFetch(
   { key: () => `admin-activity-${id.value}` },
 );
 if (!detail.value) {
-  throw createError({ statusCode: 404, statusMessage: "No such run" });
+  throw createError({
+    statusCode: 404,
+    statusMessage: "No such run",
+    fatal: true,
+  });
 }
 
 const adminTime = useAdminTime();
