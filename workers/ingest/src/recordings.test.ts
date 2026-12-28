@@ -4,12 +4,11 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
   dateInTitle,
-  feedUrl,
-  matchVideo,
-  parseFeed,
-  runRecordingChannels,
+  matchRecordings,
   type FeedVideo,
-} from "./recordings.ts";
+  type RecordedMeeting,
+} from "./recording-match.ts";
+import { feedUrl, parseFeed, runRecordingChannels } from "./recordings.ts";
 
 // NCSD's board; the migration moved its channel from the BoardBook source.
 const BOARD = "body_01m9nvzyrnf25txmvrys5agerp";
@@ -45,7 +44,33 @@ function video(id: string, title: string, published: string): FeedVideo {
   return { id, title, published };
 }
 
-const meeting = { date: "2026-12-10", start: "2026-12-11T01:30:00.000Z" };
+const meeting: RecordedMeeting = {
+  id: "thursday",
+  date: "2026-12-10",
+  start: "2026-12-11T01:30:00.000Z",
+  words: "School Board",
+  videoIds: [],
+};
+
+/**
+ * Matches uploads to meetings, for short assertions.
+ * @param videos The uploads.
+ * @param meetings The meetings.
+ * @param titleIncludes The channel's filter.
+ * @returns Each matched meeting's video ID.
+ */
+function matched(
+  videos: FeedVideo[],
+  meetings: RecordedMeeting[] = [meeting],
+  titleIncludes = "board meeting",
+): Record<string, string> {
+  return Object.fromEntries(
+    matchRecordings(videos, meetings, titleIncludes).map((m) => [
+      m.meetingId,
+      m.video.id,
+    ]),
+  );
+}
 
 describe("feeds", () => {
   it("parses uploads, decoding entities", () => {
@@ -63,7 +88,11 @@ describe("feeds", () => {
   it("reads dates from titles", () => {
     expect(dateInTitle("Board Meeting November 9, 2026")).toBe("2026-11-09");
     expect(dateInTitle("Board Meeting October 8 2026")).toBe("2026-10-08");
+    expect(dateInTitle("Board Meeting Sept. 16, 2026")).toBe("2026-09-16");
+    expect(dateInTitle("Meeting Dec.10, 2025")).toBe("2025-12-10");
+    expect(dateInTitle("Special Meeting - Nov 9, 2026")).toBe("2026-11-09");
     expect(dateInTitle("Board Meeting")).toBeUndefined();
+    expect(dateInTitle("Room 12, 2026")).toBeUndefined();
   });
 });
 
@@ -77,21 +106,15 @@ describe("matching", () => {
         "2026-12-14T00:00:00+00:00",
       ),
     ];
-    expect(matchVideo(videos, meeting, "Board Meeting")?.id).toBe(
-      "dated000000",
-    );
+    expect(matched(videos)).toEqual({ thursday: "dated000000" });
   });
 
   it("takes an undated upload only within three days after the start", () => {
     const soon = video("soon0000000", "Board Meeting", "2026-12-11T18:00:00Z");
     const late = video("late0000000", "Board Meeting", "2026-12-15T00:00:00Z");
     const before = video("before00000", "board meeting", "2026-12-10T00:00Z");
-    expect(matchVideo([late, soon], meeting, "Board Meeting")?.id).toBe(
-      "soon0000000",
-    );
-    expect(
-      matchVideo([late, before], meeting, "Board Meeting"),
-    ).toBeUndefined();
+    expect(matched([late, soon])).toEqual({ thursday: "soon0000000" });
+    expect(matched([late, before])).toEqual({});
   });
 
   it("ignores other uploads and other dates", () => {
@@ -99,7 +122,68 @@ describe("matching", () => {
       video("other000000", "Zero The Hero", "2026-12-11T18:00:00Z"),
       video("nov19000000", "Board Meeting November 19, 2026", "2026-12-11Z"),
     ];
-    expect(matchVideo(videos, meeting, "board meeting")).toBeUndefined();
+    expect(matched(videos)).toEqual({});
+  });
+
+  it("leaves an undated upload that could be of two nights", () => {
+    const eve = { ...meeting, id: "wed", start: "2026-12-10T02:30:00.000Z" };
+    const either = video("either00000", "Board Meeting", "2026-12-11T18:00Z");
+    expect(matched([either], [eve, meeting])).toEqual({});
+  });
+});
+
+/**
+ * One of two school closure hearings on the same day.
+ * @param id Its ID.
+ * @param school The school.
+ * @param videoIds Recordings it already has.
+ * @returns The meeting.
+ */
+function hearing(
+  id: string,
+  school: string,
+  videoIds: string[] = [],
+): RecordedMeeting {
+  const words = `Board Special Meeting: Public Hearing Closure of ${school}`;
+  return { ...meeting, id, words, videoIds };
+}
+
+/**
+ * An upload of that day.
+ * @param id Video ID.
+ * @param about What its title says.
+ * @returns The upload.
+ */
+function upload(id: string, about: string): FeedVideo {
+  return video(id, `Seattle ${about} Dec 10, 2026`, "2026-12-11T18:00:00Z");
+}
+
+describe("matching two meetings on one day", () => {
+  const licton = hearing("licton", "Licton Springs School");
+  const anne = hearing("anne", "Queen Anne Elementary School");
+
+  it("uses the words that tell them apart", () => {
+    expect(
+      matched(
+        [upload("a", "Hearing Queen Anne"), upload("l", "Licton Springs")],
+        [licton, anne],
+        "Seattle",
+      ),
+    ).toEqual({ anne: "a", licton: "l" });
+  });
+
+  it("leaves both alone when a title fits either", () => {
+    expect(
+      matched([upload("x", "Public Hearing")], [licton, anne], "Seattle"),
+    ).toEqual({});
+  });
+
+  it("gives the last upload to the last meeting, never one twice", () => {
+    const linked = hearing("licton", "Licton Springs School", ["x"]);
+    const x = upload("x", "Public Hearing");
+    const y = upload("y", "Public Hearing");
+    expect(matched([x], [linked, anne], "Seattle")).toEqual({});
+    expect(matched([x, y], [linked, anne], "Seattle")).toEqual({ anne: "y" });
   });
 });
 

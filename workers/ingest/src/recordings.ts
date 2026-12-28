@@ -8,7 +8,7 @@
 // cspell:ignore videoid
 import {
   addLinkedVideo,
-  listBodyMeetingsWithoutVideo,
+  listRecordingCandidates,
   listRecordingChannels,
   localDate,
   markChannelChecked,
@@ -17,13 +17,7 @@ import {
 } from "@pma/db";
 import type { PluginFetch } from "@pma/source-sdk";
 
-/** One upload in a channel's feed. */
-export interface FeedVideo {
-  id: string;
-  title: string;
-  /** UTC instant it was published. */
-  published: string;
-}
+import { matchRecordings, type FeedVideo } from "./recording-match.ts";
 
 /** What the step runs against. */
 export interface RecordingsDeps {
@@ -40,22 +34,6 @@ export interface RecordingsSummary {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** How long after a meeting starts an undated upload may still be it. */
-const UNDATED_WINDOW_MS = 3 * DAY_MS;
-const months = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 /**
  * The feed URL for a channel.
@@ -110,59 +88,6 @@ export function parseFeed(xml: string): FeedVideo[] {
 }
 
 /**
- * Reads a date such as "November 19, 2026" (comma optional) from a title.
- * @param title The title.
- * @returns The date as `YYYY-MM-DD`, or undefined when there is none.
- */
-export function dateInTitle(title: string): string | undefined {
-  const match = new RegExp(
-    `(${months.join("|")}) (\\d{1,2}),? (\\d{4})`,
-    "u",
-  ).exec(title);
-  if (match === null) return undefined;
-  const [, month = "", day = "", year = ""] = match;
-  const mm = String(months.indexOf(month) + 1).padStart(2, "0");
-  return `${year}-${mm}-${day.padStart(2, "0")}`;
-}
-
-/**
- * Picks one meeting's recording from a channel's uploads. An upload matches
- * when its title contains `titleIncludes` (any case) and either names the
- * meeting's local date, or names no date and was published within three days
- * after the meeting started. Dated titles win; among undated ones, the
- * earliest.
- * @param videos The channel's uploads.
- * @param meeting The meeting's local date and UTC start.
- * @param meeting.date Local date, `YYYY-MM-DD`.
- * @param meeting.start UTC start instant.
- * @param titleIncludes Text every recording's title contains.
- * @returns The upload, or undefined.
- */
-export function matchVideo(
-  videos: readonly FeedVideo[],
-  meeting: { date: string; start: string },
-  titleIncludes: string,
-): FeedVideo | undefined {
-  const needle = titleIncludes.toLowerCase();
-  const candidates = videos.filter((v) =>
-    v.title.toLowerCase().includes(needle),
-  );
-  const dated = candidates.find((v) => dateInTitle(v.title) === meeting.date);
-  if (dated !== undefined) return dated;
-  const start = Date.parse(meeting.start);
-  return candidates
-    .filter((v) => {
-      const published = Date.parse(v.published);
-      return (
-        dateInTitle(v.title) === undefined &&
-        published >= start &&
-        published - start <= UNDATED_WINDOW_MS
-      );
-    })
-    .toSorted((a, b) => Date.parse(a.published) - Date.parse(b.published))[0];
-}
-
-/**
  * Checks one channel: links any recent meeting's recording found in its feed.
  * @param deps What it runs against.
  * @param channel The channel.
@@ -174,25 +99,27 @@ async function checkChannel(
   channel: RecordingChannel,
   now: Date,
 ): Promise<number> {
-  const meetings = await listBodyMeetingsWithoutVideo(
+  const meetings = await listRecordingCandidates(
     deps.db,
     channel.bodyId,
     new Date(now.getTime() - channel.lookbackDays * DAY_MS).toISOString(),
     now.toISOString(),
   );
-  if (meetings.length === 0) return 0;
+  if (meetings.every((m) => m.videoIds.length > 0)) return 0;
   const response = await deps.fetch(feedUrl(channel.channelId));
   if (!response.ok) throw new Error(`feed answered ${response.status}`);
   const videos = parseFeed(await response.text());
-  const matches = meetings.flatMap((m) => {
-    const date = localDate(m.startAt, m.timeZone);
-    const video = matchVideo(
-      videos,
-      { date, start: m.startAt },
-      channel.titleIncludes,
-    );
-    return video ? [{ meetingId: m.id, video }] : [];
-  });
+  const matches = matchRecordings(
+    videos,
+    meetings.map((m) => ({
+      id: m.id,
+      date: localDate(m.startAt, m.timeZone),
+      start: m.startAt,
+      words: [m.title, m.location, ...m.agendaTitles].join(" "),
+      videoIds: m.videoIds,
+    })),
+    channel.titleIncludes,
+  );
   const added = await Promise.all(
     matches.map(({ meetingId, video }) =>
       addLinkedVideo(
