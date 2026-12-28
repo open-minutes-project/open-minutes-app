@@ -72,10 +72,18 @@ VALUES
   (
     'artifact_01m9nx1hnvfzzzzzzzzzzspeak',
     'artifact_version_01m9nx1hnvfzzzzzzzzzzspeak',
-    '[[0,"Any comments on the ferry? Commissioner Savas, go ahead.",1],[5000,"I have read the staff report twice and I still have a question about the cost of the ferry.",2],[15000,"Thank you, Commissioner Savas.",1],[18000,"My name is Alex and I live beside the ferry, so I hear it every night.",3],[26000,"Staff will bring a new estimate to the board next month.",4]]'
+    '[[0,"I call this meeting to order. Any comments on the ferry? Commissioner Savas, go ahead.",1],[5000,"I have read the staff report twice and I still have a question about the cost of the ferry.",2],[15000,"Thank you, Commissioner Savas.",1],[18000,"My name is Alex and I live beside the ferry, so I hear it every night.",3],[26000,"Staff will bring a new estimate to the board next month.",4]]'
   );
 
 -- Names given in an earlier local run.
 DELETE FROM transcript_speaker
 WHERE
   artifact_version_id = 'artifact_version_01m9nx1hnvfzzzzzzzzzzspeak';
+
+-- Who the agenda names. It says who ran the meeting, so the voice that opens it
+-- is certain; the other name rests on what was said.
+INSERT
+OR IGNORE INTO document_official (artifact_id, name, title, presided)
+VALUES
+  ('artifact_01m9nx1hnvfzzzzzzzzzagenda', 'Craig Roberts', 'Chair', 1),
+  ('artifact_01m9nx1hnvfzzzzzzzzzagenda', 'Paul Savas', 'Commissioner', 0);

@@ -217,8 +217,9 @@ recordings are linked, and only transcript text is kept.
 Transcripts from the Mac worker carry anonymous speaker labels ("Speaker 1",
 "Speaker 2") from pyannote Community-1, stored with each line rather than in the
 text ([ADR 0017](docs/adr/0017-speaker-labels.md)). Officials and staff are
-shown by name once someone confirms who they are, or as "likely" when the
-meeting's words make it clear; public commenters are never named
+named by software from what was said and from the meeting's agenda and minutes,
+with a check mark when the two agree and "likely" when it's less certain; anyone
+can suggest a correction, and public commenters are never named
 ([ADR 0021](docs/adr/0021-speaker-names.md)).
 
 ## Implementation

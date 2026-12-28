@@ -1,7 +1,8 @@
 /**
- * Naming a transcript's speakers (ADR 0021), end to end: a likely name shows
- * by itself, a contributor suggests others, and an admin approves them and
- * confirms the likely one. Runs in order, since each step needs the last.
+ * Naming a transcript's speakers (ADR 0021), end to end: names software works
+ * out show by themselves, a contributor suggests others, and an admin approves
+ * them and confirms the likely one. Runs in order, since each step needs the
+ * last.
  */
 import { expect, test } from "@playwright/test";
 
@@ -12,13 +13,15 @@ const speakersPath =
   "/meetings/meeting_01m9nx1hnafqv8dves3cspeak0/speaker-names-meeting-2019-03-07";
 // A new address each run, so per-address sign-in limits never carry over.
 const email = `e2e-speakers-${Date.now()}@example.org`;
+// The agenda says who ran the meeting, so nobody needs to check it.
+const chair = /^Craig Roberts\s+Chair\s+\(matches the meeting’s records\)$/u;
 
 test.describe.configure({ mode: "serial" });
 
 test("visitors can't name speakers", async ({ page, request }) => {
   await page.goto(speakersPath);
   await expect(page.getByTestId("speaker-names")).toContainText(
-    "nobody has checked them",
+    "Software worked out who is speaking",
   );
   await expect(page.getByTestId("speaker-names").getByRole("link")).toHaveCount(
     0,
@@ -51,9 +54,9 @@ test("a contributor suggests who is speaking", async ({ page }) => {
   await page.goto(speakersPath);
   const labels = page.locator(".meeting-transcript__speaker");
   await expect(labels).toHaveText([
-    "Speaker 1",
+    chair,
     /^Paul Savas\s+Commissioner\s+\(likely\)$/u,
-    "Speaker 1",
+    chair,
     "Speaker 3",
     "Speaker 4",
   ]);
@@ -104,11 +107,11 @@ test("an admin approves speakers' names and confirms another", async ({
   await page.getByRole("button", { name: "Save names" }).click();
   await expect(page.getByText("The change is live")).toBeVisible();
   await expect(page.locator(".meeting-transcript__speaker")).toHaveText([
-    "Speaker 1",
-    /^Paul Savas\s+Commissioner$/u,
-    "Speaker 1",
+    chair,
+    /^Paul Savas\s+Commissioner\s+\(confirmed by a person\)$/u,
+    chair,
     "Public commenter 1",
-    /^Lena Ortiz\s+Budget Manager$/u,
+    /^Lena Ortiz\s+Budget Manager\s+\(confirmed by a person\)$/u,
   ]);
   // Names aren't part of the text, so finding them finds nothing.
   await page.getByLabel("Find in the transcript").fill("Ortiz");

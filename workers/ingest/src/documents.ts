@@ -7,6 +7,8 @@
  */
 import type { PluginFetch, PluginLogger } from "@pma/source-sdk";
 
+import { documentText } from "./document-text.ts";
+import { officialsIn, type Official } from "./officials.ts";
 import { fetchZoomTranscript } from "./zoom.ts";
 
 /** What a download found. */
@@ -17,6 +19,8 @@ export interface Fingerprint {
   mediaType: string | null;
   /** The text, for transcripts (`keepText`); otherwise null. */
   text: string | null;
+  /** Who it names with an official title (`listOfficials`), if it was read. */
+  officials: Official[] | null;
 }
 
 /** Fingerprints documents for one import run. */
@@ -59,6 +63,8 @@ export interface DownloadOptions {
   urgent?: boolean;
   /** Return the text too (a transcript, to parse). */
   keepText?: boolean;
+  /** Note the officials and staff it names (an agenda or minutes). */
+  listOfficials?: boolean;
 }
 
 /** Ways of reaching a document through a page, by `extras.via`. */
@@ -195,7 +201,31 @@ async function fingerprint(
     byteSize: bytes.byteLength,
     mediaType,
     text: keepText ? new TextDecoder().decode(bytes) : null,
+    officials: null,
   };
+}
+
+/**
+ * Reads who a document names, or null if its text can't be read, which
+ * doesn't stop the document from being recorded.
+ * @param url Where it's published, for the log.
+ * @param document Its bytes and type.
+ * @param log Where failures are noted.
+ * @returns The officials and staff.
+ */
+async function readOfficials(
+  url: string,
+  document: FetchedDocument,
+  log: PluginLogger,
+): Promise<Official[] | null> {
+  try {
+    const text = await documentText(document.bytes, document.mediaType);
+    return text === null ? null : officialsIn(text);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    log.warn("couldn't read a document's text", { url, error: message });
+    return null;
+  }
 }
 
 /**
@@ -225,10 +255,15 @@ export function createDocumentChecker(options: {
         const reader = via === undefined ? undefined : VIA[via];
         if (via !== undefined && !reader)
           throw new Error(`can't read via ${via}`);
-        const { bytes, mediaType } = reader
+        const document = reader
           ? await reader(fetch, url)
           : await fetchDocument(fetch, url, expected);
-        return await fingerprint(bytes, mediaType, keepText);
+        const { bytes, mediaType } = document;
+        const found = await fingerprint(bytes, mediaType, keepText);
+        if (how.listOfficials) {
+          found.officials = await readOfficials(url, document, log);
+        }
+        return found;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         log.warn("couldn't read document", { url, error: message });

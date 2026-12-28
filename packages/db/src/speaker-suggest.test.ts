@@ -1,4 +1,4 @@
-// cspell:ignore Hadded Haddads
+// cspell:ignore Hadded Haddads Kanal Koyama Koyamalain Sameer
 import { describe, expect, test } from "vitest";
 
 import { suggestSpeakers } from "./speaker-suggest.ts";
@@ -153,5 +153,64 @@ describe("suggestSpeakers holds back", () => {
         roster,
       ),
     ).toEqual({});
+  });
+});
+
+describe("suggestSpeakers is sure", () => {
+  const listed = people.map((p) => Object.assign({ listed: true }, p));
+  const asked = [
+    { start: 0, text: "Commissioner Haddad.", speaker: 1 },
+    { start: 1, text: speech, speaker: 2 },
+  ];
+
+  test("only when the meeting's documents name them too", () => {
+    const segments = [...asked, ...asked];
+    expect(suggestSpeakers(segments, listed)).toMatchObject([
+      { speaker: 2, name: "Omar Haddad", sure: true },
+    ]);
+    expect(suggestSpeakers(segments, people)).toMatchObject([
+      { speaker: 2, name: "Omar Haddad", sure: false },
+    ]);
+  });
+
+  test("of whoever the minutes say ran the meeting", () => {
+    const chair = { ...listed[2]!, presided: true };
+    expect(
+      suggestSpeakers(
+        [{ start: 0, text: "I call this meeting to order.", speaker: 7 }],
+        [listed[0]!, listed[1]!, chair],
+      ),
+    ).toMatchObject([{ speaker: 7, name: "June Whitlock", sure: true }]);
+  });
+});
+
+describe("suggestSpeakers allows for spelling", () => {
+  test("of names speech recognition doesn't know", () => {
+    const roster = [
+      { personId: null, name: "Sameer Kanal", role: "Councilor" },
+      { personId: null, name: "Tiffany Koyama Lane", role: "Councilor" },
+    ];
+    for (const [heard, name] of [
+      ["Canal", "Sameer Kanal"],
+      ["Knoll", "Sameer Kanal"],
+      ["Koyamalain", "Tiffany Koyama Lane"],
+      ["Koyama Lane", "Tiffany Koyama Lane"],
+    ]) {
+      const turn = [
+        { start: 0, text: `Any questions? Councillor ${heard}.`, speaker: 1 },
+        { start: 1, text: speech, speaker: 2 },
+      ];
+      expect(suggestSpeakers([...turn, ...turn], roster)).toMatchObject([
+        { speaker: 2, name },
+      ]);
+    }
+  });
+
+  test("but not for Mr. and Ms., which commenters are called too", () => {
+    const turn: [number, string][] = [
+      [1, "Next is Ms. Whitlock."],
+      [5, speech],
+    ];
+    expect(suggest([...turn, ...turn, ...turn])).toEqual({});
   });
 });

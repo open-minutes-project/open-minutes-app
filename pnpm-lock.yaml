@@ -386,6 +386,9 @@ importers:
       kysely:
         specifier: ^0.29.9
         version: 0.29.9
+      unpdf:
+        specifier: ^3.1.0
+        version: 3.1.0
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261210.1
@@ -395,7 +398,7 @@ importers:
         version: 6.0.3
       wrangler:
         specifier: ^4.174.0
-        version: 4.176.0(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))
+        version: 4.176.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))
 
 packages:
 
@@ -4208,6 +4211,17 @@ packages:
       oxc-parser:
         optional: true
       rolldown:
+        optional: true
+
+  unpdf@3.1.0:
+    resolution: {integrity: sha512-QR8UEfSvfKoj6dJ94p9Ao91ozcyGQlUHwYs3/ev0fYXW++WMBo7KFQYQ9VAvnDzbx+WHeaf/ZsacUaUqnWfhYg==}
+    peerDependencies:
+      '@napi-rs/canvas': ^0.1.69 || ^1.0.0
+      pdfjs-dist: '*'
+    peerDependenciesMeta:
+      '@napi-rs/canvas':
+        optional: true
+      pdfjs-dist:
         optional: true
 
   unplugin-utils@0.3.2:
@@ -8741,6 +8755,8 @@ snapshots:
       - unloader
       - vite
       - webpack
+
+  unpdf@3.1.0: {}
 
   unplugin-utils@0.3.2:
     dependencies:

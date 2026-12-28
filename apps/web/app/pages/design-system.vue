@@ -328,7 +328,7 @@ const rows: {
         speakers: [
           {
             speaker: 1,
-            status: 'confirmed',
+            status: 'matched',
             name: 'Craig Roberts',
             role: 'Chair',
             path: '/people/example',

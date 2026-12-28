@@ -53,8 +53,10 @@ export function parseSpeakerForm(
       choices[speaker] = { kind: "named", personId: null, name, role };
     } else {
       const person = sheet.people.find((p) => speakerOption(p) === who);
-      if (person) choices[speaker] = { kind: "named", ...person };
-      else errors.push(`who-${speaker}`);
+      if (person) {
+        const { personId, name, role } = person;
+        choices[speaker] = { kind: "named", personId, name, role };
+      } else errors.push(`who-${speaker}`);
     }
   }
   return { choices, errors };

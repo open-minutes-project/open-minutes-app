@@ -51,6 +51,7 @@ function describe(person: { name: string; role: string | null }): string {
 function keepLabel(s: NonNullable<typeof sheet.value>["speakers"][number]) {
   if (s.current?.kind === "named") return `Keep ${describe(s.current)}`;
   if (s.current?.kind === "commenter") return "Keep as a public commenter";
+  if (s.likely?.sure) return `Keep ${describe(s.likely)}`;
   if (s.likely) return `Keep as likely ${describe(s.likely)}`;
   return `Keep as Speaker ${s.speaker}`;
 }

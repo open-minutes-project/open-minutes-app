@@ -215,7 +215,9 @@ const names = computed(
     ),
 );
 const guessed = computed(() =>
-  [...names.value.values()].some((s) => s.status === "likely"),
+  [...names.value.values()].some(
+    (s) => s.status === "likely" || s.status === "matched",
+  ),
 );
 
 /** Whether anyone is labeled, which puts times opposite the names on phones. */
@@ -350,8 +352,9 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
         data-testid="speaker-names"
       >
         <template v-if="guessed"
-          >Names marked “likely” were worked out by software from what was said,
-          and nobody has checked them.{{ " " }}</template
+          >Software worked out who is speaking. A check mark means the name also
+          matches the meeting’s agenda or minutes, or a person confirmed it;
+          “likely” means it’s less certain.{{ " " }}</template
         >
         <NuxtLink
           v-if="numbered && can('propose')"
