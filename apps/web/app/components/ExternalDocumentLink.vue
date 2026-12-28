@@ -13,18 +13,16 @@ const props = defineProps<{
   format?: string;
   /** The target kind, when the caller knows it from record metadata. */
   kind?: RecordLinkKind;
+  /** Hides the site when the list around it names it. It's still read out. */
+  siteNamed?: boolean;
+  /** What the document belongs to, only read out, such as an agenda item. */
+  about?: string;
 }>();
 
 const kind = computed(() => props.kind ?? "link");
 
 /** Host name of the publisher, so it's clear the link leaves this site. */
-const host = computed(() => {
-  try {
-    return new URL(props.href).hostname.replace(/^www\./u, "");
-  } catch {
-    return null;
-  }
-});
+const host = computed(() => linkSite(props.href));
 
 const details = computed(() =>
   [props.format, host.value].filter(Boolean).join(", "),
@@ -41,7 +39,13 @@ const details = computed(() =>
       aria-hidden="true"
       focusable="false"
     />{{ label
-    }}<span v-if="details" class="external-doc__details">
+    }}<span v-if="about" class="visually-hidden"> for {{ about }}</span
+    ><template v-if="siteNamed && host"
+      ><!-- The site is hidden but read out, in one piece with the format. -->
+      <span v-if="format" class="external-doc__details" aria-hidden="true">
+        ({{ format }})</span
+      ><span class="visually-hidden"> ({{ details }})</span></template
+    ><span v-else-if="details" class="external-doc__details">
       ({{ details }})</span
     ></a
   >

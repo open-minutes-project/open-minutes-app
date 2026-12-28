@@ -51,6 +51,10 @@ const pages = [
     name: "meeting with transcript versions",
     path: "/meetings/meeting_01ma30ev32f53sa6pvbbhawn7c/work-session-2026-11-12",
   },
+  {
+    name: "meeting with a sectioned agenda",
+    path: "/meetings/meeting_01ma30ev39q5v459a725akjt1t/budget-hearing-2026-11-08",
+  },
   { name: "search", path: "/search" },
   {
     name: "search results",

@@ -33,6 +33,31 @@ export interface DocumentLinks {
 }
 
 /**
+ * The site a link goes to.
+ * @param href The link.
+ * @returns Its host name without `www.`, or null when it has none.
+ */
+export function linkSite(href: string): string | null {
+  try {
+    return new URL(href).hostname.replace(/^www\./u, "") || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The one site that all of a list's documents are on, so the list can name it
+ * once instead of beside each link.
+ * @param links The links to follow.
+ * @returns The site, or null for a single link or for several sites.
+ */
+export function sharedSite(links: readonly string[]): string | null {
+  if (links.length < 2) return null;
+  const sites = new Set(links.map((href) => linkSite(href)));
+  return sites.size === 1 ? [...sites][0]! : null;
+}
+
+/**
  * Works out a version's links.
  * @param type The artifact's type; recordings are "taken down", not broken.
  * @param version The version.
