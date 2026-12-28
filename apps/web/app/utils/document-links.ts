@@ -2,7 +2,8 @@
  * Which links to show for an artifact version: the publisher's and the
  * Internet Archive's copy. The site keeps no copies of its own. Once
  * link-health checks find the publisher's link broken, the archive copy takes
- * its place.
+ * its place. A link that redirects is still followed from the publisher's own
+ * address: where it ends up may be temporary.
  */
 
 import { formatName, recordLinkKind, type RecordLinkKind } from "./labels";
@@ -13,7 +14,6 @@ export interface LinkedVersion {
   mediaType: string | null;
   link: {
     status: "unchecked" | "ok" | "moved" | "broken";
-    finalUrl: string | null;
     archiveUrl: string | null;
   } | null;
 }
@@ -49,11 +49,9 @@ export function documentLinks(
   };
   const archive = link?.archiveUrl ?? null;
   if (link?.status !== "broken") {
-    const href =
-      link?.status === "moved" && link.finalUrl ? link.finalUrl : sourceUrl;
     return {
       ...record,
-      href,
+      href: sourceUrl,
       problem: null,
       archiveHref: archive,
       originalHref: null,

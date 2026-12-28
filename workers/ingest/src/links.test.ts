@@ -7,6 +7,8 @@ import { runImport } from "./run.ts";
 import { createHarness, DECEMBER, type Harness } from "./test-harness.ts";
 
 const AGENDA = "https://meetings.example.gov/files/2026-12-01-agenda.pdf";
+const PRIMEGOV =
+  "https://x.primegov.com/Public/CompiledDocument?meetingTemplateId=1&compileOutputType=1";
 const VIDEO = "https://www.youtube.com/watch?v=exampleVideo";
 
 let h: Harness;
@@ -56,6 +58,21 @@ const moved: PluginFetch = () => {
   });
   return Promise.resolve(response);
 };
+
+/**
+ * A network that redirects each method to its own URL.
+ * @param head Where HEAD ends up.
+ * @param get Where GET ends up.
+ * @returns The network.
+ */
+function redirects(head: string, get: string): PluginFetch {
+  return (_input, init) => {
+    const response = new Response(null, { status: 200 });
+    const value = init?.method === "HEAD" ? head : get;
+    Object.defineProperty(response, "url", { value });
+    return Promise.resolve(response);
+  };
+}
 
 beforeEach(async () => {
   h = await createHarness();
@@ -200,5 +217,37 @@ describe("checkLink", () => {
       httpStatus: 200,
       finalUrl: "https://new.example.gov/a.pdf",
     });
+  });
+});
+
+describe("checkLink on redirects", () => {
+  it("trusts GET when HEAD is sent to a PrimeGov error page", async () => {
+    const fetch = redirects(
+      "https://x.primegov.com/Errors/NotFound",
+      "https://pgwest.blob.core.windows.net/x/Minutes.pdf?sig=temporary",
+    );
+    expect(await checkLink(fetch, PRIMEGOV)).toStrictEqual({
+      outcome: "ok",
+      httpStatus: 200,
+      finalUrl: null,
+    });
+  });
+
+  it("finds a document gone when GET is sent to an error page too", async () => {
+    const fetch = redirects(
+      "https://x.primegov.com/Errors/NotFound",
+      "https://x.primegov.com/Public/PublishedDocumentError",
+    );
+    expect(await checkLink(fetch, PRIMEGOV)).toMatchObject({
+      outcome: "gone",
+      httpStatus: 200,
+    });
+  });
+
+  it("doesn't count a dropped fragment as a move", async () => {
+    const page = "https://meetings.example.gov/2026-12-01";
+    expect(
+      await checkLink(redirects(page, page), `${page}#agenda`),
+    ).toMatchObject({ outcome: "ok", finalUrl: null });
   });
 });

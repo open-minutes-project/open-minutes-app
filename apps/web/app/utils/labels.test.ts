@@ -73,8 +73,18 @@ describe("record link URL fallback", () => {
     const links = documentLinks("agenda", {
       sourceUrl: "https://example.org/agenda.pdf",
       mediaType: null,
-      link: { status: "broken", finalUrl: null, archiveUrl },
+      link: { status: "broken", archiveUrl },
     });
     expect(links).toMatchObject({ href: archiveUrl, kind: "pdf" });
+  });
+
+  it("links a redirected record at the publisher's own address", () => {
+    const sourceUrl = "https://example.org/agenda.pdf";
+    const links = documentLinks("agenda", {
+      sourceUrl,
+      mediaType: null,
+      link: { status: "moved", archiveUrl: null },
+    });
+    expect(links).toMatchObject({ href: sourceUrl, problem: null });
   });
 });

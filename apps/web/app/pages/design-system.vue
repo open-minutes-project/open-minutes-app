@@ -271,7 +271,6 @@ const rows: {
             sourceUrl: 'https://www.clackamas.us/meetings/bcc/business',
             link: {
               status: 'ok',
-              finalUrl: null,
               archiveUrl:
                 'https://web.archive.org/web/2026/https://www.clackamas.us/meetings/bcc/business',
             },
@@ -286,7 +285,7 @@ const rows: {
           documentLinks('minutes', {
             mediaType: 'application/pdf',
             sourceUrl: 'https://www.clackamas.us/gone.pdf',
-            link: { status: 'broken', finalUrl: null, archiveUrl: null },
+            link: { status: 'broken', archiveUrl: null },
           })
         "
       />
@@ -312,7 +311,6 @@ const rows: {
             sourceUrl: 'https://www.youtube.com/watch?v=removed',
             link: {
               status: 'broken',
-              finalUrl: null,
               archiveUrl:
                 'https://web.archive.org/web/2026/https://www.youtube.com/watch?v=removed',
             },
