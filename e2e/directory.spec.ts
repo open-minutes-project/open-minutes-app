@@ -56,6 +56,13 @@ test.describe("national finder without JavaScript", () => {
   });
 });
 
+test("a place result names its county and state", async ({ page }) => {
+  await page.goto("/find?q=North+Clackamas+School+District");
+  await expect(
+    page.getByText("School district · Clackamas County, Oregon"),
+  ).toBeVisible();
+});
+
 test("one search finds bodies and places, then lists every matching body", async ({
   page,
 }) => {
