@@ -85,10 +85,13 @@ async function check(
   artifact: Artifact,
 ): Promise<Fingerprint | null> {
   const { documents } = ctx;
+  const listOfficials =
+    artifact.type === "agenda" || artifact.type === "minutes";
   if (artifact.inline) {
     return await documents.fingerprintText(
       artifact.inline.text,
       artifact.inline.mediaType,
+      { listOfficials },
     );
   }
   if (!documents.canDownload || !isDocument(artifact)) return null;
@@ -100,7 +103,7 @@ async function check(
     // Expiring links (Zoom recordings) not yet read can't wait.
     urgent: artifact.extras?.expires === true && !stored?.has_lines,
     keepText: artifact.type === "transcript",
-    listOfficials: artifact.type === "agenda" || artifact.type === "minutes",
+    listOfficials,
   });
 }
 
