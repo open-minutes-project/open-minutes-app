@@ -94,9 +94,10 @@ same on every push, with the e2e specs split over three runners
   for the budget, never throws), and email templates. Tests use
   `memorySender()`. Subscriptions: sign-up, confirm and unsubscribe are plain
   form posts to `apps/web/server/routes/subscriptions/` (pages in
-  `app/pages/subscriptions/`); the ingest Worker's `src/notices.ts` emails
-  confirmed subscribers after each run, using the `notices_through` watermark in
-  `app_meta`.
+  `app/pages/subscriptions/`). Sign-ups are closed for now: `emailSignUpsOpen`
+  in `apps/web/shared/utils/email-sign-ups.ts` opens them again. The ingest
+  Worker's `src/notices.ts` emails confirmed subscribers after each run, using
+  the `notices_through` watermark in `app_meta`.
 - `plugins/`: the source plugin SDK (`plugins/source-sdk`) and every plugin
   (`plugins/source-*`) live in the public
   [plugins repository](https://github.com/open-minutes-project/plugins), which

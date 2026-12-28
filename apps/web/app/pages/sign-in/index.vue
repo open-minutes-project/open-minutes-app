@@ -47,14 +47,22 @@ useHead({
     </p>
     <p v-else>
       We'll email you a link to sign in. There's no password. Signing in lets
-      you see all your email updates in one place and report problems on pages.
+      you
+      <template v-if="emailSignUpsOpen">
+        see all your email updates in one place and
+      </template>
+      report problems on pages.
     </p>
   </PageHeading>
   <form class="card card--form" action="/sign-in/link" method="post">
     <input type="hidden" name="next" :value="next" />
     <FormField
       label="Email address"
-      hint="Use the address you get email updates at, if you have any. We never show or share it."
+      :hint="
+        emailSignUpsOpen
+          ? 'Use the address you get email updates at, if you have any. We never show or share it.'
+          : 'We never show or share it.'
+      "
       :error="error"
     >
       <template #default="field">

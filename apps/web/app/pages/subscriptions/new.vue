@@ -33,9 +33,15 @@ useHead({
     />
     <PageHeading :title="`Email updates for ${bodyName}`" />
     <SubscribeForm
+      v-if="emailSignUpsOpen"
       :body-id="body.id"
       :body-name="bodyName"
       :invalid="route.query.error === 'email'"
     />
+    <p v-else>
+      Email updates aren't open for sign-up right now. You can still follow its
+      meetings by calendar or RSS from
+      <NuxtLink :to="body.path">its page</NuxtLink>.
+    </p>
   </template>
 </template>

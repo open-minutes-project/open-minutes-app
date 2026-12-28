@@ -20,8 +20,10 @@ useHead({
   <template v-if="!link">
     <PageHeading title="This link doesn't work" />
     <p>
-      It may be old, or you may have unsubscribed. Sign up again from the page
-      you subscribed on.
+      It may be old, or you may have unsubscribed.
+      <template v-if="emailSignUpsOpen">
+        Sign up again from the page you subscribed on.
+      </template>
     </p>
   </template>
   <template v-else-if="link.confirmed">

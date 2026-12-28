@@ -287,8 +287,10 @@ function nameSpan(name: {
         agenda packets, minutes and recordings as they're found.
       </li>
     </ul>
-    <h3 id="email-updates">Email updates</h3>
-    <SubscribeForm :body-id="body.id" :body-name="displayName" />
+    <template v-if="emailSignUpsOpen">
+      <h3 id="email-updates">Email updates</h3>
+      <SubscribeForm :body-id="body.id" :body-name="displayName" />
+    </template>
 
     <template v-if="body.subcommittees.length">
       <h2>Subcommittees</h2>
