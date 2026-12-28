@@ -1,4 +1,4 @@
-"""Build the offline reference snapshot. Usage and provenance in README.md."""
+"""Build the offline reference snapshot. Usage and provenance in docs/national-directory.md."""
 
 import gzip
 import json

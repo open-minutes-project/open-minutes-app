@@ -1,7 +1,7 @@
 name: Refresh directory data
 
-# Checks monthly for new government and ZIP code data (README.md, "National
-# directory") and proposes any change as a pull request. Merging it deploys it.
+# Checks monthly for new government and ZIP code data (see
+# docs/national-directory.md) and proposes any change as a pull request. Merging it deploys it.
 on:
   schedule:
     - cron: "17 15 3 * *"
