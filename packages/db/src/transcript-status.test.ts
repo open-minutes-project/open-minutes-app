@@ -212,7 +212,7 @@ async function ids(transcript?: "yes" | "no"): Promise<string[][]> {
     now,
     ...(transcript && { transcript }),
   });
-  return found.results.map((r) => [r.meeting.id, r.meeting.transcript]);
+  return found.groups.map(({ meeting }) => [meeting.id, meeting.transcript]);
 }
 
 describe("search by transcript", () => {

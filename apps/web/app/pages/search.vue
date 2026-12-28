@@ -2,34 +2,12 @@
 const locale = useLocale();
 const route = useRoute();
 
-/**
- * Reads one query parameter as a string.
- * @param name The parameter.
- * @returns Its first value, or an empty string.
- */
-function param(name: string): string {
-  const value = route.query[name];
-  const first = Array.isArray(value) ? value[0] : value;
-  return typeof first === "string" ? first : "";
-}
-
+const { filters, param } = await useSearchFilters();
 const q = computed(() => param("q").trim());
-const form = computed(() => ({
-  q: param("q"),
-  jurisdiction: param("jurisdiction"),
-  body: param("body"),
-  meeting: param("meeting"),
-  from: param("from"),
-  to: param("to"),
-  type: param("type"),
-  transcript: param("transcript"),
-  sort: param("sort"),
-}));
-
 const [{ data: found }, { data: jurisdictions }] = await Promise.all([
   useFetch("/api/search", {
     query: computed(() => route.query),
-    default: () => ({ total: 0, page: 1, pageSize: 20, results: [] }),
+    default: () => ({ total: 0, meetings: 0, page: 1, pages: 1, groups: [] }),
   }),
   useFetch("/api/search/bodies", { default: () => [] }),
 ]);
@@ -40,37 +18,65 @@ useHead({
 });
 
 // The canonical address drops the query, so a shared search would open empty.
+const shared = [
+  "q",
+  "jurisdiction",
+  "body",
+  "meeting",
+  "from",
+  "to",
+  "type",
+  "transcript",
+  "sort",
+];
 const { siteUrl } = useRuntimeConfig().public;
 useSeoMeta({
   ogUrl: () => {
-    const used = Object.entries(form.value).filter(([, value]) => value);
-    const query = new URLSearchParams(used).toString();
+    const used = shared.map((name) => [name, param(name)]);
+    const query = new URLSearchParams(
+      used.filter(([, value]) => value),
+    ).toString();
     return `${siteUrl}/search${query ? `?${query}` : ""}`;
   },
 });
 
-const documentTypes = Object.entries(artifactTypePlurals).filter(
-  ([type]) => type !== "video" && type !== "audio",
-);
+const examples = ["budget", "data center", "public hearing"];
 
-const kindLabels: Record<string, string> = {
-  meeting: "Meeting",
-  agenda_item: "Agenda item",
-};
+/** Every filter in the URL, each with the search without it. */
+const active = computed(() => {
+  const listed = filters.value.filter((f) => param(f.name));
+  // The search bar names only the narrowest place, but each one applies.
+  for (const [name, noun] of [
+    ["body", "body"],
+    ["jurisdiction", "place"],
+  ] as const) {
+    const id = param(name);
+    if (!id || listed.some((f) => f.name === name)) continue;
+    const places = jurisdictions.value.flatMap((j) =>
+      name === "body" ? j.bodies : [j],
+    );
+    const label = places.find((p) => p.id === id)?.name ?? `an unknown ${noun}`;
+    listed.push({ name, value: id, kind: "in", label });
+  }
+  return listed.map((f) => ({
+    name: f.name,
+    label: `${f.kind} ${f.label}${f.place ? `, ${f.place}` : ""}`,
+    without: {
+      path: "/search",
+      query: { ...route.query, [f.name]: undefined, page: undefined },
+    },
+  }));
+});
 
-/** Whether the search bar shows a filter to untick. */
-const hasFilters = computed(
-  () =>
-    ["meeting", "body", "jurisdiction", "from", "to"].some((name) =>
-      param(name),
-    ) ||
-    Boolean(artifactTypeLabels[param("type")]) ||
-    ["yes", "no"].includes(param("transcript")),
-);
-
-const pageCount = computed(() =>
-  Math.max(1, Math.ceil(found.value.total / found.value.pageSize)),
-);
+/**
+ * A count with its noun, in the visitor's number format.
+ * @param n The count.
+ * @param noun What's counted, which takes an "s" for more than one.
+ * @returns Such as "2,093 results".
+ */
+function count(n: number, noun: string): string {
+  return `${n.toLocaleString(locale)} ${noun}${n === 1 ? "" : "s"}`;
+}
 
 /**
  * The search page with the same query and filters, on another page.
@@ -83,243 +89,212 @@ function pageLink(page: number) {
 </script>
 
 <template>
-  <div class="search-page">
-    <div class="search-page__main">
-      <template v-if="q">
-        <h1 id="results-heading" class="search-page__title">
-          {{
-            found.total === 1
-              ? "1 result"
-              : `${found.total.toLocaleString(locale)} results`
-          }}
-          for <mark>“{{ q }}”</mark>
-        </h1>
-        <p v-if="found.total === 0" class="lede">
-          Nothing matched. Try fewer words{{
-            hasFilters ? ", or untick a filter in the search bar" : ""
-          }}. Looking for a government?
-          <NuxtLink :to="{ path: '/find', query: { q } }"
-            >Find a place called “{{ q }}”</NuxtLink
-          >.
-        </p>
-        <ol
-          v-else
-          class="results"
-          aria-labelledby="results-heading"
-          :start="(found.page - 1) * found.pageSize + 1"
-        >
-          <li v-for="r in found.results" :key="r.id" class="result">
-            <p class="result__kind">
-              {{
-                r.artifactType
-                  ? artifactTypeLabels[r.artifactType]
-                  : kindLabels[r.kind]
-              }}<span v-if="r.agendaNumber" class="text-muted"
-                >{{ " " }}{{ r.agendaNumber }}</span
-              >
-            </p>
-            <h3 class="result__title">
-              <NuxtLink :to="r.path"
-                ><HighlightedText :segments="r.title"
-              /></NuxtLink>
-            </h3>
-            <p v-if="r.excerpt" class="result__excerpt">
-              <HighlightedText :segments="r.excerpt" />
-            </p>
-            <p class="result__meeting text-muted">
-              <template v-if="r.kind !== 'meeting'">
-                <NuxtLink :to="r.meetingPath">{{
-                  r.meeting.displayTitle
-                }}</NuxtLink
-                >,
-              </template>
-              <template
-                v-if="
-                  r.meeting.bodyName &&
-                  r.meeting.bodyName !== r.meeting.displayTitle
-                "
-                >{{ r.meeting.bodyName }},
-              </template>
-              <template v-if="r.meeting.placeName"
-                >{{ r.meeting.placeName }},
-              </template>
-              {{
-                formatMeetingDate(r.meeting.startAt, r.meeting.timeZone, locale)
-              }}
-              <template
-                v-if="transcriptStatusDisplay(r.meeting.transcript, 'list')"
-              >
-                · <TranscriptStatusTag :status="r.meeting.transcript" />
-              </template>
-            </p>
-          </li>
-        </ol>
-
-        <nav v-if="pageCount > 1" class="pager" aria-label="Result pages">
-          <NuxtLink
-            v-if="found.page > 1"
-            :to="pageLink(found.page - 1)"
-            rel="prev"
-            >Previous page</NuxtLink
-          >
-          <span>Page {{ found.page }} of {{ pageCount }}</span>
-          <NuxtLink
-            v-if="found.page < pageCount"
-            :to="pageLink(found.page + 1)"
-            rel="next"
-            >Next page</NuxtLink
-          >
-        </nav>
-      </template>
-      <template v-else>
-        <h1 class="search-page__title">Search the records</h1>
-        <p class="lede">
-          Type in the search bar above to find meetings, agenda items, minutes,
-          agenda packets and transcripts by the words in them.
-        </p>
-        <p>
-          Put words in double quotes to find them together, such as "Bull Run".
-        </p>
-      </template>
+  <div v-if="q" class="search-page">
+    <div class="search-page__top">
+      <h1 id="results-heading" class="search-page__title">
+        {{ count(found.total, "result") }} for <mark>“{{ q }}”</mark>
+      </h1>
+      <p v-if="found.meetings > 0" class="text-muted search-page__meetings">
+        In {{ count(found.meetings, "meeting") }}
+      </p>
+      <ul v-if="active.length" class="active" aria-label="Active filters">
+        <li v-for="f in active" :key="f.name">
+          <NuxtLink :to="f.without" class="active__link">
+            <span class="visually-hidden">Remove filter:</span>
+            {{ f.label }}
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </NuxtLink>
+        </li>
+      </ul>
     </div>
 
-    <!-- A plain GET form, so filters work without JavaScript. -->
-    <form
-      class="search-page__filters"
-      action="/search"
-      method="get"
-      aria-labelledby="filters-heading"
-    >
-      <h2 id="filters-heading" class="search-page__filters-title">
-        Filter results
-      </h2>
-      <input type="hidden" name="q" :value="form.q" />
-      <input
-        v-if="form.meeting"
-        type="hidden"
-        name="meeting"
-        :value="form.meeting"
-      />
-      <div class="field">
-        <label for="search-jurisdiction">Place</label>
-        <select id="search-jurisdiction" name="jurisdiction">
-          <option value="">Anywhere</option>
-          <option
-            v-for="j in jurisdictions"
-            :key="j.id"
-            :value="j.id"
-            :selected="form.jurisdiction === j.id"
-          >
-            {{ j.name }}
-          </option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="search-body">Held by</label>
-        <select id="search-body" name="body">
-          <option value="">Anyone</option>
-          <optgroup v-for="j in jurisdictions" :key="j.id" :label="j.name">
-            <!-- The place comes first, so the closed list shows it. -->
-            <option
-              v-for="b in j.bodies"
-              :key="b.id"
-              :value="b.id"
-              :selected="form.body === b.id"
-            >
-              {{ j.name }}: {{ b.name }}
-            </option>
-          </optgroup>
-        </select>
-      </div>
-      <div class="field">
-        <label for="search-from">Meetings from</label>
-        <input id="search-from" name="from" type="date" :value="form.from" />
-      </div>
-      <div class="field">
-        <label for="search-to">Meetings to</label>
-        <input id="search-to" name="to" type="date" :value="form.to" />
-      </div>
-      <div class="field">
-        <label for="search-type">Show only</label>
-        <select id="search-type" name="type">
-          <option value="">All results</option>
-          <option
-            v-for="[type, label] in documentTypes"
-            :key="type"
-            :value="type"
-            :selected="form.type === type"
-          >
-            {{ label }}
-          </option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="search-transcript">Transcript</label>
-        <select id="search-transcript" name="transcript">
-          <option value="">Any meeting</option>
-          <option value="yes" :selected="form.transcript === 'yes'">
-            Meetings with a transcript
-          </option>
-          <option value="no" :selected="form.transcript === 'no'">
-            Meetings without one yet
-          </option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="search-sort">Sort by</label>
-        <select id="search-sort" name="sort">
-          <option value="">Best match</option>
-          <option value="newest" :selected="form.sort === 'newest'">
-            Newest meetings first
-          </option>
-        </select>
-      </div>
-      <button type="submit" class="button">Apply filters</button>
-    </form>
+    <!--
+      Folded on phones, always open beside the results on wide screens. The
+      page is cached for everyone, so CSS decides, not the server.
+    -->
+    <details class="filters">
+      <summary class="filters__summary">
+        Filters<template v-if="active.length">
+          ({{ active.length }} active)</template
+        >
+      </summary>
+      <h2 class="filters__title">Filter results</h2>
+      <SearchFilterForm :param="param" :jurisdictions="jurisdictions" />
+    </details>
+
+    <div class="search-page__results">
+      <p v-if="found.total === 0" class="lede">
+        Nothing matched. Try fewer words{{
+          active.length ? ", or remove a filter" : ""
+        }}. Looking for a government?
+        <NuxtLink :to="{ path: '/find', query: { q } }"
+          >Find a place called “{{ q }}”</NuxtLink
+        >.
+      </p>
+      <p v-else-if="found.groups.length === 0">
+        This page is past the last result.
+        <NuxtLink :to="pageLink(1)">Go to the first page</NuxtLink>.
+      </p>
+      <ol v-else class="results" aria-labelledby="results-heading">
+        <li
+          v-for="g in found.groups"
+          :key="g.meeting.id"
+          class="results__group"
+        >
+          <SearchResultGroup :group="g" :only="Boolean(param('meeting'))" />
+        </li>
+      </ol>
+
+      <nav
+        v-if="found.pages > 1 && found.groups.length"
+        class="pager"
+        aria-label="Result pages"
+      >
+        <NuxtLink
+          v-if="found.page > 1"
+          :to="pageLink(found.page - 1)"
+          rel="prev"
+          >Previous page</NuxtLink
+        >
+        <span>Page {{ found.page }} of {{ found.pages }}</span>
+        <NuxtLink
+          v-if="found.page < found.pages"
+          :to="pageLink(found.page + 1)"
+          rel="next"
+          >Next page</NuxtLink
+        >
+      </nav>
+    </div>
+  </div>
+  <div v-else>
+    <h1 class="search-page__title">Search the records</h1>
+    <p class="lede">
+      Type in the search bar above to find meetings, agenda items, minutes,
+      agenda packets and transcripts by the words in them.
+    </p>
+    <p>
+      Put words in double quotes to find them together, such as "Bull Run". You
+      can filter by place, date and type of record once you have results.
+    </p>
+    <p class="examples">
+      Try
+      <NuxtLink
+        v-for="example in examples"
+        :key="example"
+        :to="{ path: '/search', query: { q: example } }"
+        >{{ example }}</NuxtLink
+      >
+    </p>
   </div>
 </template>
 
 <style scoped>
 .search-page {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-3);
 }
 
-@media (min-width: 60rem) {
-  .search-page {
-    grid-template-columns: minmax(0, 1fr) 19rem;
-    align-items: start;
-  }
+.search-page__title,
+.search-page__meetings {
+  margin-bottom: var(--space-1);
 }
 
-.search-page__title {
-  margin-bottom: var(--space-3);
+.active {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-width: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.search-page__filters {
-  display: grid;
-  gap: var(--space-2);
-  padding: 1.25rem;
+.active__link {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--color-highlight-tint);
+  color: var(--color-on-highlight-tint);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.active__link:hover {
+  text-decoration: underline;
+}
+
+.active__link svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.filters {
+  padding: 0.75rem 1.25rem;
   border: var(--border-strong);
   border-radius: var(--radius-lg);
 }
 
-.search-page__filters-title {
-  margin: 0;
+.filters[open] {
+  padding-bottom: 1.25rem;
+}
+
+.filters__summary {
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.filters[open] .filters__summary {
+  margin-bottom: var(--space-2);
+}
+
+/* The summary already says it, except where the summary is hidden. */
+.filters__title {
+  display: none;
+  margin: 0 0 var(--space-2);
   font-size: var(--text-lg);
 }
 
-.field label {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-label);
-}
+@media (min-width: 60rem) {
+  .search-page {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    column-gap: var(--space-5);
+    align-items: start;
+  }
 
-.field select,
-.field input {
-  width: 100%;
+  .filters {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+
+  /* Browsers without this keep the "Filters" control. */
+  @supports selector(::details-content) {
+    .filters {
+      padding: 1.25rem;
+    }
+
+    .filters__summary {
+      display: none;
+    }
+
+    .filters__title {
+      display: block;
+    }
+
+    .filters::details-content {
+      content-visibility: visible;
+    }
+  }
 }
 
 .results {
@@ -330,32 +305,20 @@ function pageLink(page: number) {
   list-style: none;
 }
 
-.result {
+.results__group {
   padding: 1.25rem 0;
   border-bottom: 1px solid var(--color-border);
 }
 
-.result p {
-  margin-bottom: var(--space-1);
-}
-
-.result__title {
-  margin: 0.375rem 0 0.25rem;
-  font-size: var(--text-base);
-  font-weight: var(--weight-strong);
-  line-height: 1.4;
-}
-
-.result__kind,
-.result__meeting {
-  font-size: var(--text-sm);
-}
-
-.pager {
+.pager,
+.examples {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: baseline;
+}
+
+.pager {
   margin-top: var(--space-3);
 }
 </style>
