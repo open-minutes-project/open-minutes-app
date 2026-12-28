@@ -122,31 +122,6 @@ export const readTools = [
       api({ path: `/api/bodies/${id}/meetings`, query: { year } }),
   }),
   defineTool({
-    name: "get_body_coverage",
-    title: "A body's missing records",
-    description:
-      "Which of a public body's meetings are missing agendas, minutes, recordings or transcripts, and the rules that say which are expected.",
-    effect: "read",
-    input: z.object({ id: typeId("body") }),
-    run: ({ id }, api) => api({ path: `/api/bodies/${id}/coverage` }),
-  }),
-  defineTool({
-    name: "get_meeting",
-    title: "Meeting details",
-    description:
-      "One meeting: its editable fields, agenda, records, corrections and transcription state.",
-    effect: "read",
-    input: z.object({ id: typeId("meeting") }),
-    run: async ({ id }, api) => {
-      const [editable, record, transcription] = await Promise.all([
-        api({ path: `/api/admin/meetings/${id}` }),
-        api({ path: `/api/meetings/${id}` }),
-        api({ path: `/api/admin/meetings/${id}/transcription` }),
-      ]);
-      return { editable, record, transcription };
-    },
-  }),
-  defineTool({
     name: "list_sources",
     title: "Sources",
     description:
@@ -225,15 +200,6 @@ export const readTools = [
     effect: "read",
     input: z.object({}),
     run: (_, api) => api({ path: "/api/admin/transcription" }),
-  }),
-  defineTool({
-    name: "list_problem_links",
-    title: "Broken links",
-    description:
-      "Records and press articles whose published link is broken or has moved, and the Internet Archive backlog.",
-    effect: "read",
-    input: z.object({}),
-    run: (_, api) => api({ path: "/api/admin/links" }),
   }),
   defineTool({
     name: "list_press_items",

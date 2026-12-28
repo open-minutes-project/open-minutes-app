@@ -72,5 +72,22 @@ export function typeId(prefix: string) {
 /** A page of a list, from 1. */
 export const pageInput = z.int().min(1).optional();
 
+/**
+ * One page of a list the API returns whole, so a long one fits in a result.
+ * @param items The list.
+ * @param page The page, from 1.
+ * @param pageSize How many to a page.
+ * @returns The page, with the total.
+ */
+export function onePage<T>(items: readonly T[], page = 1, pageSize = 50) {
+  const start = (page - 1) * pageSize;
+  return {
+    total: items.length,
+    page,
+    pages: Math.max(1, Math.ceil(items.length / pageSize)),
+    rows: items.slice(start, start + pageSize),
+  };
+}
+
 /** A calendar date. */
 export const dateInput = z.iso.date().describe("YYYY-MM-DD");

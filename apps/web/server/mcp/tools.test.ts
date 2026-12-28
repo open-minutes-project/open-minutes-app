@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { z } from "zod";
 
 import { adminTools } from "./server.ts";
-import type { ApiRequest } from "./tool.ts";
+import { onePage, type ApiRequest } from "./tool.ts";
 
 const sourceId = newTypeId("source");
 const council = newTypeId("body");
@@ -62,6 +62,85 @@ describe("the tool list", () => {
     await expect(
       run("get_source", { id: "source_/../../people" }),
     ).rejects.toThrow("Invalid");
+  });
+});
+
+const meetingId = newTypeId("meeting");
+const passages = Array.from({ length: 120 }, (_, i) => ({
+  start: i * 1000,
+  text: `Passage ${i}`,
+  href: "https://www.youtube.com/watch?v=x",
+}));
+const transcript = { artifactId: "a", title: "Captions", passages };
+
+describe("transcripts", () => {
+  test("a meeting describes its transcripts without their text", async () => {
+    const { result } = await run(
+      "get_meeting",
+      { id: meetingId },
+      {
+        [`/api/meetings/${meetingId}`]: {
+          title: "M",
+          transcripts: [transcript],
+        },
+      },
+    );
+    expect(result).toMatchObject({
+      record: {
+        title: "M",
+        transcripts: [{ artifactId: "a", title: "Captions", passages: 120 }],
+      },
+    });
+  });
+
+  test("a transcript comes a page at a time", async () => {
+    const { result } = await run(
+      "get_transcript",
+      { meetingId, page: 2 },
+      {
+        [`/api/meetings/${meetingId}/transcript`]: {
+          transcripts: [transcript],
+        },
+      },
+    );
+    expect(result).toMatchObject({
+      artifactId: "a",
+      total: 120,
+      pages: 2,
+      rows: passages.slice(100).map(({ start, text }) => ({ start, text })),
+    });
+  });
+});
+
+describe("lists", () => {
+  test("links are filtered, then paged", async () => {
+    const link = { url: "https://example.org", detail: "x" };
+    const { result } = await run(
+      "list_problem_links",
+      { status: "broken" },
+      {
+        "/api/admin/links": {
+          records: [
+            { ...link, status: "broken" },
+            { ...link, status: "moved" },
+          ],
+          press: [],
+          archive: {},
+        },
+      },
+    );
+    expect(result).toMatchObject({
+      records: { total: 1, rows: [{ status: "broken" }] },
+    });
+  });
+
+  test("a page past the end is empty", () => {
+    expect(onePage([1, 2, 3], 2, 3)).toEqual({
+      total: 3,
+      page: 2,
+      pages: 1,
+      rows: [],
+    });
   });
 });
 

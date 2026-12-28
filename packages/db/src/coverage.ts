@@ -115,14 +115,14 @@ async function loadBodyContext(db: Db, bodyId: string) {
  * @param db The database.
  * @param bodyId A body TypeID.
  * @param until UTC ISO 8601; later meetings are left out.
- * @param limit How many meetings at most.
- * @returns The meetings.
+ * @param year Only meetings held in this local calendar year.
+ * @returns The meetings: the latest 200, or all of the year's.
  */
 async function loadMeetings(
   db: Db,
   bodyId: string,
   until: string,
-  limit: number,
+  year: number | undefined,
 ): Promise<CoverageMeetingInput[]> {
   const rows = await db
     .selectFrom("meeting as m")
@@ -142,10 +142,16 @@ async function loadMeetings(
     ])
     .where("mb.body_id", "=", bodyId)
     .where("m.start_at", "<=", until)
+    // A day either side, since the year is local; narrowed below.
+    .$if(year !== undefined, (q) =>
+      q
+        .where("m.start_at", ">=", `${year! - 1}-12-31`)
+        .where("m.start_at", "<", `${year! + 1}-01-02`),
+    )
     .orderBy("m.start_at", "desc")
-    .limit(limit)
+    .limit(year === undefined ? 200 : 1000)
     .execute();
-  return rows.map(({ closed, types, ...m }) =>
+  const meetings = rows.map(({ closed, types, ...m }) =>
     Object.assign(m, {
       status: m.status as MeetingStatus,
       closed: closed === 1,
@@ -153,6 +159,9 @@ async function loadMeetings(
       types: types ? (types.split(",") as ArtifactType[]) : [],
     }),
   );
+  return year === undefined
+    ? meetings
+    : meetings.filter((m) => m.localDate.startsWith(`${year}-`));
 }
 
 /**
@@ -162,14 +171,14 @@ async function loadMeetings(
  * @param db The database.
  * @param bodyId A body TypeID.
  * @param now The current moment, UTC ISO 8601.
- * @param limit How many meetings at most, latest first.
+ * @param year Only this local calendar year; the latest 200 meetings if left out.
  * @returns The coverage, or `undefined` for an unknown body.
  */
 export async function getBodyCoverage(
   db: Db,
   bodyId: string,
   now = new Date().toISOString(),
-  limit = 200,
+  year?: number,
 ): Promise<BodyCoverage | undefined> {
   if (!parseTypeId(bodyId, "body")) return undefined;
   const context = await loadBodyContext(db, bodyId);
@@ -184,7 +193,7 @@ export async function getBodyCoverage(
       context.classification,
       hasLegalBasis,
     ),
-    loadMeetings(db, bodyId, until, limit),
+    loadMeetings(db, bodyId, until, year),
   ]);
   const assessed = meetings.map((m) => ({
     id: m.id,

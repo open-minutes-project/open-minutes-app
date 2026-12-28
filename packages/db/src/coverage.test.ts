@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import { getBodyCoverage, type Db } from "./index.ts";
+import { getBodyCoverage, localDate, type Db } from "./index.ts";
 import { createTestDatabase } from "./testing.ts";
 
 let db: Db;
@@ -61,6 +61,20 @@ describe("getBodyCoverage rules", () => {
     const coverage = await getBodyCoverage(db, bcc, "2026-12-12T00:00:00Z");
     expect(coverage?.hasLegalBasis).toBe(false);
     expect(coverage?.rules).toEqual([]);
+  });
+
+  test("keeps to one local year when asked", async () => {
+    const now = "2026-12-12T00:00:00Z";
+    const all = await getBodyCoverage(db, bcc, now);
+    const year = await getBodyCoverage(db, bcc, now, 2026);
+    expect(year?.meetings.length).toBeGreaterThan(0);
+    expect(year?.meetings).toEqual(
+      all?.meetings.filter(
+        (m) => localDate(m.startAt, m.timeZone).slice(0, 4) === "2026",
+      ),
+    );
+    const none = await getBodyCoverage(db, bcc, now, 1999);
+    expect(none?.meetings).toEqual([]);
   });
 
   test("is undefined for an unknown or malformed ID", async () => {
