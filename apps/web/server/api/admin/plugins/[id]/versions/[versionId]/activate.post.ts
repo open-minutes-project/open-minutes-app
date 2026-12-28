@@ -6,8 +6,8 @@ import { buildActivatePluginVersion, getPluginVersion } from "@pma/db";
  * @returns The active version's ID.
  */
 export default defineEventHandler(async (event): Promise<{ id: string }> => {
-  // Set by server/middleware/admin.ts; checked again in case it's bypassed.
-  if (!event.context.admin) await requireAdmin(event);
+  // The code runs with the site's identity, so this takes a recent code.
+  await requireFreshAdmin(event);
   const db = useDb(event);
   const pluginId = pluginIdParam(event);
   const version = await getPluginVersion(

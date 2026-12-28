@@ -1,6 +1,12 @@
 /** Where the sign-in form lives. */
 export const SIGN_IN_PATH = "/admin/sign-in";
 
+/** Where an admin sets up a second factor. */
+export const SECURITY_PATH = "/admin/security";
+
+/** Where a signed-in admin enters a code from their second factor. */
+export const VERIFY_PATH = "/admin/verify";
+
 /**
  * Whether a path is an admin page (and so needs a signed-in admin).
  * @param path A route path, such as `/admin/sources`.
@@ -20,7 +26,8 @@ export function isAdminPath(path: string): boolean {
 export function afterSignInPath(next: unknown): string {
   return typeof next === "string" &&
     (isAdminPath(next) || next === "/review" || next.startsWith("/review?")) &&
-    !next.startsWith(SIGN_IN_PATH)
+    !next.startsWith(SIGN_IN_PATH) &&
+    !next.startsWith(VERIFY_PATH)
     ? next
     : "/admin";
 }
@@ -41,4 +48,22 @@ export function isSignedInPath(path: string): boolean {
     path === "/places/suggest" ||
     /^\/meetings\/[^/]+\/suggest$/u.test(path)
   );
+}
+
+/** An API refusal that says which second-factor step comes first. */
+interface NeedError {
+  data?: { data?: { need?: string } };
+}
+
+/**
+ * The form to open when an API refuses for want of a second factor.
+ * @param caught What the request threw.
+ * @param next The page to come back to.
+ * @returns The form's path; null for any other failure.
+ */
+export function secondFactorForm(caught: unknown, next: string): string | null {
+  const need = (caught as NeedError | null)?.data?.data?.need;
+  if (!need) return null;
+  const path = need === "enroll" ? SECURITY_PATH : VERIFY_PATH;
+  return `${path}?next=${encodeURIComponent(next)}`;
 }

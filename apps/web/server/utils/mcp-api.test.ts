@@ -20,7 +20,12 @@ test("calls the API over HTTPS on this host, so the site doesn't redirect it", a
     () => new URL("https://openminutesproject.org/mcp"),
   );
   const event = { context: {} } as H3Event;
-  const api = useAdminApi(event, { id: "admin" } as SessionUser);
+  const api = useAdminApi(event, {
+    user: { id: "admin" } as SessionUser,
+    need: null,
+    fresh: false,
+    delegated: true,
+  });
   await api({ path: "/api/admin/sources", query: { page: 2, q: undefined } });
   expect(localFetch).toHaveBeenCalledWith(
     "/api/admin/sources?page=2",

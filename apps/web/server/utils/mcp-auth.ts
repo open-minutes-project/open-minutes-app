@@ -19,6 +19,7 @@ export function mcpAuthConfig(event: H3Event): McpAuthConfig {
     secret,
     baseURL: getRequestURL(event).origin,
     validateSchema: import.meta.dev,
+    mfaStage: useMfaStage(event),
   };
 }
 

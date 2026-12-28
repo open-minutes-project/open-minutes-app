@@ -33,8 +33,10 @@ async function activate(): Promise<void> {
     );
     message.value = "Active. The next import of each source runs this code.";
     await refresh();
-  } catch {
-    message.value = "That didn't work. Try again.";
+  } catch (caught) {
+    const form = secondFactorForm(caught, route.fullPath);
+    if (form) await navigateTo(form);
+    else message.value = "That didn't work. Try again.";
   }
 }
 

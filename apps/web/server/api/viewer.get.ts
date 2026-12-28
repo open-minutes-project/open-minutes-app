@@ -1,4 +1,3 @@
-import { can } from "@pma/auth";
 import { countPendingProposals } from "@pma/db";
 
 /**
@@ -8,9 +7,8 @@ import { countPendingProposals } from "@pma/db";
  * @returns Role, abilities, and for admins how many proposals wait.
  */
 export default defineEventHandler(async (event) => {
-  const user = await getSessionUser(event);
-  const viewer = describeViewer(user);
-  const pendingReviews = can(user, "review")
+  const viewer = describeViewer(await getSignIn(event));
+  const pendingReviews = viewer.abilities.includes("review")
     ? await countPendingProposals(useDb(event))
     : 0;
   return { ...viewer, pendingReviews };

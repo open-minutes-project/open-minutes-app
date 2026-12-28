@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
   const proposals = history.slice(0, 50);
   const targets = await proposalTargets(event, proposals);
   return {
-    ...describeViewer(user),
+    ...describeViewer(await getSignIn(event)),
     page,
     hasOlder: history.length > 50,
     alerts: alerts.map((a) => Object.assign(a, { bodyPath: bodyPath(a.body) })),

@@ -1,3 +1,4 @@
+import { newTypeId } from "@pma/db";
 import { hashPassword } from "better-auth/crypto";
 
 /** Who to make an admin. */
@@ -5,6 +6,11 @@ export interface AdminAccount {
   email: string;
   name: string;
   password: string;
+  /**
+   * Also remove the second factor, for an owner who has lost both their
+   * authenticator app and their backup codes (ADR 0024).
+   */
+  resetSecondFactor?: boolean;
 }
 
 /** Shortest password `adminSql` accepts. */
@@ -22,8 +28,9 @@ function literal(value: string): string {
 /**
  * Builds SQL that creates an admin with an email and password, or, if the
  * email already has an account, makes it an admin, replaces its password, and
- * signs it out everywhere. This is the only way accounts are created: public
- * sign-up is off. The SQL is run with `wrangler d1 execute`, so it works on
+ * signs it out everywhere, connected apps included. This is the only way
+ * accounts are created (public sign-up is off) and the offline way back in.
+ * It's recorded in the audit trail. The SQL is run with `wrangler d1 execute`, so it works on
  * the local and the production database alike.
  * @param account Email, display name, and password.
  * @param now The time to record, for tests.
@@ -49,11 +56,29 @@ export async function adminSql(
     `INSERT INTO auth_user (id, name, email, email_verified, created_at, updated_at, role)
 VALUES (${literal(crypto.randomUUID())}, ${literal(account.name)}, ${literal(email)}, 1, ${at}, ${at}, 'admin')
 ON CONFLICT (email) DO UPDATE SET role = 'admin', updated_at = excluded.updated_at`,
-    `DELETE FROM auth_session WHERE user_id = ${userId}`,
+    ...["auth_session", "auth_device_code"].map(
+      (table) => `DELETE FROM ${table} WHERE user_id = ${userId}`,
+    ),
+    // Connected apps, and changes they were waiting to make.
+    `DELETE FROM auth_oauth_refresh_token WHERE user_id = ${userId}`,
+    `DELETE FROM auth_oauth_consent WHERE user_id = ${userId}`,
+    `UPDATE mcp_plan SET status = 'cancelled', finished_at = ${at}
+WHERE status IN ('pending', 'approved') AND (user_id = ${userId} OR decided_by = ${userId})`,
+    ...(account.resetSecondFactor
+      ? [
+          `DELETE FROM auth_two_factor WHERE user_id = ${userId}`,
+          `UPDATE auth_user SET two_factor_enabled = 0 WHERE id = ${userId}`,
+        ]
+      : []),
     `DELETE FROM auth_account WHERE provider_id = 'credential' AND user_id = ${userId}`,
     // Better Auth uses the user ID as a credential account's account_id.
     `INSERT INTO auth_account (id, account_id, provider_id, user_id, password, created_at, updated_at)
 SELECT ${literal(crypto.randomUUID())}, id, 'credential', id, ${literal(hash)}, ${at}, ${at}
+FROM auth_user WHERE email = ${literal(email)}`,
+    `INSERT INTO audit_event (id, actor_id, actor_role, action, target_id, after, note, at)
+SELECT ${literal(newTypeId("audit_event", now.getTime()))}, id, 'admin', 'security.reset', id,
+  ${literal(JSON.stringify({ outcome: "succeeded", secondFactorReset: account.resetSecondFactor === true }))},
+  'From the command line', ${at}
 FROM auth_user WHERE email = ${literal(email)}`,
   ]
     .map((statement) => `${statement};\n`)

@@ -9,7 +9,7 @@ export const transcriptionTools = [
     name: "transcribe_meeting",
     title: "Transcribe a meeting",
     description:
-      "Queues a transcription of one meeting's recording. get_meeting says whether it's eligible.",
+      "Queues a transcription of one meeting's recording. get_editable_fields says whether it's eligible.",
     effect: "write",
     input: z.object({ meetingId: typeId("meeting") }),
     run: ({ meetingId }, api) =>

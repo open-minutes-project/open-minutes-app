@@ -2,6 +2,8 @@ import type { SessionUser } from "@pma/auth";
 import type { BackfillChunkMessage } from "@pma/db";
 import type { PluginServiceRpc } from "@pma/plugins";
 
+import type { SignIn } from "./utils/auth";
+
 /**
  * What the web app queues for the ingest Worker: an import of one source, or
  * one of its scheduled jobs run now. Mirrors `ImportMessage` in
@@ -35,6 +37,11 @@ export interface CloudflareEnv {
   /** Whisper audio minutes per month, from `wrangler.jsonc`. */
   TRANSCRIBE_MONTH_MINUTES?: string;
   /**
+   * `enroll` while admins may still work without a second factor; anything
+   * else, or nothing, requires one (ADR 0024). From `wrangler.jsonc`.
+   */
+  ADMIN_MFA?: string;
+  /**
    * Signs session cookies. A Worker secret in production (set by
    * `scripts/deploy.ts`); `.dev.vars` locally.
    */
@@ -62,7 +69,7 @@ declare module "h3" {
     cf?: IncomingRequestCfProperties;
     /** Set by `server/middleware/admin.ts` on `/api/admin/` requests. */
     admin?: SessionUser;
-    /** The signed-in user, once `getSessionUser` has looked; null if none. */
-    sessionUser?: SessionUser | null;
+    /** The sign-in, once `getSignIn` has looked; null if none. */
+    signIn?: SignIn | null;
   }
 }

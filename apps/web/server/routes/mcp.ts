@@ -11,9 +11,21 @@ import { createAdminMcpServer } from "../mcp/server.ts";
  */
 export default defineEventHandler((event) => {
   const request = toWebRequest(event);
-  return withMcpAdmin(request, mcpAuthConfig(event), (admin) =>
+  return withMcpAdmin(request, mcpAuthConfig(event), (caller) =>
     createMcpHandler(() =>
-      createAdminMcpServer(useAdminApi(event, admin)),
+      createAdminMcpServer({
+        caller,
+        db: useDb(event),
+        api: useAdminApi(event, {
+          user: caller.admin,
+          need: null,
+          fresh: false,
+          delegated: true,
+        }),
+        publicApi: useAdminApi(event, null),
+        origin: getRequestURL(event).origin,
+        now: () => new Date(),
+      }),
     ).fetch(request),
   );
 });

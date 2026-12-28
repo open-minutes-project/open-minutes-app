@@ -10,6 +10,7 @@ test("the migrations create every table and column MCP sign-in expects", async (
     mcpAuthOptions({
       db,
       secret: "test-secret-that-is-at-least-32-characters",
+      mfaStage: "enroll",
       baseURL: "http://localhost:3000",
     }),
   );

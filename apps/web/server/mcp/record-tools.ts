@@ -17,27 +17,20 @@ export const recordTools = [
     name: "get_meeting",
     title: "Meeting details",
     description:
-      "One meeting: its editable fields, agenda, records, corrections and transcription state. Transcripts are listed with how many passages each has; read them with get_transcript.",
+      "One meeting: its details, agenda, records and corrections. Transcripts are listed with how many passages each has; read them with get_transcript.",
     effect: "read",
     input: z.object({ id: typeId("meeting") }),
     run: async ({ id }, api) => {
-      const [editable, found, transcription] = await Promise.all([
-        api({ path: `/api/admin/meetings/${id}` }),
-        api({ path: `/api/meetings/${id}` }),
-        api({ path: `/api/admin/meetings/${id}/transcription` }),
-      ]);
-      const { transcripts, ...record } = found as {
+      const { transcripts, ...record } = (await api({
+        path: `/api/meetings/${id}`,
+      })) as {
         transcripts?: Transcript[];
       };
       return {
-        editable,
-        record: {
-          ...record,
-          transcripts: (transcripts ?? []).map(({ passages, ...about }) =>
-            Object.assign(about, { passages: passages.length }),
-          ),
-        },
-        transcription,
+        ...record,
+        transcripts: (transcripts ?? []).map(({ passages, ...about }) =>
+          Object.assign(about, { passages: passages.length }),
+        ),
       };
     },
   }),

@@ -1,7 +1,7 @@
-import type { SessionUser } from "@pma/auth";
 import type { H3Event } from "h3";
 
 import { ToolError, type ApiRequest, type CallApi } from "../mcp/tool.ts";
+import type { SignIn } from "./auth.ts";
 
 /** An error as Nitro sends it, with this API's lists of problems. */
 interface ApiFailure {
@@ -32,13 +32,14 @@ export async function describeFailure(response: Response): Promise<string> {
 }
 
 /**
- * Calls this site's API in-process as an admin already checked by
- * `withMcpAdmin`, so MCP tools go through the same routes as the pages.
+ * Calls this site's API in-process, so MCP tools go through the same routes
+ * as the pages: as an admin already checked by `withMcpAdmin`, or as an
+ * anonymous visitor, who gets only what the site publishes.
  * @param event The MCP request.
- * @param admin The admin.
+ * @param signIn The admin's sign-in, marked `delegated`; null for a visitor.
  * @returns A function that makes one API request.
  */
-export function useAdminApi(event: H3Event, admin: SessionUser): CallApi {
+export function useAdminApi(event: H3Event, signIn: SignIn | null): CallApi {
   const { hostname, protocol } = getRequestURL(event);
   const nitroApp = useNitroApp();
   // oxlint-disable-next-line no-underscore-dangle -- Nitro's name
@@ -60,7 +61,7 @@ export function useAdminApi(event: H3Event, admin: SessionUser): CallApi {
         // answers instead of the API.
         protocol: protocol.replace(":", ""),
         // Nitro copies `_platform` onto the inner request's context: the same
-        // bindings, the admin for `getSessionUser`, and the flag that skips
+        // bindings, the caller for `getSignIn`, and the flag that skips
         // the edge cache so an admin sees current data. Only code in this
         // Worker can set these; nothing in an outside request reaches them.
         context: {
@@ -68,7 +69,7 @@ export function useAdminApi(event: H3Event, admin: SessionUser): CallApi {
           _platform: {
             ...platform,
             edgeCacheFill: true,
-            sessionUser: admin,
+            signIn,
           },
           waitUntil: event.context.waitUntil,
         },

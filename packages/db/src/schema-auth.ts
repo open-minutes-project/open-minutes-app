@@ -47,6 +47,8 @@ export interface AuthSessionTable {
   ip_address: string | null;
   user_agent: string | null;
   user_id: string;
+  /** When it last passed a second factor (ADR 0024). */
+  mfa_verified_at: Generated<string | null>;
 }
 
 export interface AuthAccountTable {
@@ -109,6 +111,8 @@ export interface AuthOauthConsentTable {
   id: string;
   client_id: string;
   user_id: string | null;
+  /** JSON list of what the admin allowed. */
+  scopes: string;
   created_at: string;
   updated_at: string;
 }
@@ -156,6 +160,36 @@ export interface ProposalTable {
   reviewed_by: string | null;
   reviewed_at: string | null;
   review_note: string | null;
+}
+
+export type McpPlanStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "cancelled"
+  | "stale"
+  | "running"
+  | "succeeded"
+  | "failed";
+
+/** A change an MCP client asked for, and its approval (ADR 0025). */
+export interface McpPlanTable {
+  id: string;
+  client_id: string;
+  user_id: string;
+  /** JSON list of `{ tool, input }`. */
+  steps: string;
+  digest: string;
+  /** JSON list of what the approval page shows. */
+  preview: string;
+  status: Generated<McpPlanStatus>;
+  created_at: string;
+  expires_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  finished_at: string | null;
+  /** JSON list of each step's outcome. */
+  results: string | null;
 }
 
 /** One change or decision by a person. Append-only. */

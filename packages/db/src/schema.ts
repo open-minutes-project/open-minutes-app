@@ -6,6 +6,7 @@ import type { Generated } from "kysely";
 
 import type {
   AuditEventTable,
+  McpPlanTable,
   AuthAccountTable,
   AuthDeviceCodeTable,
   AuthOauthClientTable,
@@ -238,6 +239,7 @@ export interface Database {
   artifact_rule: ArtifactRuleTable;
   artifact_version: ArtifactVersionTable;
   audit_event: AuditEventTable;
+  mcp_plan: McpPlanTable;
   auth_user: AuthUserTable;
   auth_session: AuthSessionTable;
   auth_two_factor: AuthTwoFactorTable;

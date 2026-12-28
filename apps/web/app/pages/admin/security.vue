@@ -1,5 +1,11 @@
 <script setup lang="ts">
+const route = useRoute();
+const adminTime = useAdminTime();
 const { data: admin, refresh } = await useFetch("/api/admin/me");
+/** Only answers once a second factor has been shown, if one is needed. */
+const { data: security, refresh: refreshSecurity } = await useFetch(
+  "/api/admin/security",
+);
 
 useHead({
   title: "Sign-in security",
@@ -28,7 +34,12 @@ async function attempt(
   error.value = "";
   try {
     await work();
-  } catch {
+  } catch (caught) {
+    // Changing an existing second factor takes a recent code.
+    if ((caught as { statusCode?: number }).statusCode === 403) {
+      await navigateTo({ path: VERIFY_PATH, query: { next: SECURITY_PATH } });
+      return;
+    }
     error.value = failure;
   } finally {
     pending.value = false;
@@ -60,7 +71,7 @@ async function confirm(): Promise<void> {
     });
     done.value = "Second factor is on.";
     code.value = "";
-    await refresh();
+    await Promise.all([refresh(), refreshSecurity()]);
   }, "That code didn't work. Check the app's clock and try again.");
 }
 
@@ -74,9 +85,47 @@ async function disable(): Promise<void> {
     setup.value = undefined;
     password.value = "";
     done.value = "Second factor is off.";
-    await refresh();
+    await Promise.all([refresh(), refreshSecurity()]);
   }, "That password isn't right.");
 }
+
+const confirmingReset = ref(false);
+
+/** Ends every session and app connection, this one included. */
+async function resetAccess(): Promise<void> {
+  await attempt(async () => {
+    await $fetch("/api/admin/security/reset", { method: "POST" });
+    globalThis.location.assign(SIGN_IN_PATH);
+  }, "That didn't work. Try again.");
+}
+
+const eventLabels: Record<string, string> = {
+  "security.enroll": "Second factor set up",
+  "security.disable": "Second factor turned off",
+  "security.recover": "Backup code used",
+  "security.backup_codes": "New backup codes made",
+  "security.reset": "Access reset",
+  "mcp.connect": "App connected",
+  "device.approve": "Transcription worker approved",
+};
+const outcomeLabels: Record<string, string> = {
+  succeeded: "Done",
+  failed: "Failed",
+  refused: "Turned away",
+};
+const eventColumns = [
+  { key: "label", label: "Event" },
+  { key: "outcome", label: "Outcome" },
+  { key: "at", label: "When" },
+];
+const eventRows = computed(() =>
+  (security.value?.events ?? []).map((e) => ({
+    id: e.id,
+    label: eventLabels[e.action] ?? e.action,
+    outcome: outcomeLabels[e.outcome] ?? e.outcome,
+    at: adminTime(e.at),
+  })),
+);
 </script>
 
 <template>
@@ -89,7 +138,15 @@ async function disable(): Promise<void> {
       password, so a leaked password alone can't reach the admin tools.
     </p>
   </PageHeading>
-  <StatusNotice v-if="done" :title="done" />
+  <StatusNotice v-if="done" :title="done">
+    <p v-if="route.query.next && !admin?.need">
+      <NuxtLink :to="afterSignInPath(route.query.next)">Continue</NuxtLink>
+    </p>
+  </StatusNotice>
+  <StatusNotice
+    v-else-if="admin?.need === 'enroll' && !setup"
+    title="Set up a second factor to use the admin tools"
+  />
 
   <template v-if="admin?.twoFactorEnabled && !setup">
     <p>A second factor is on for {{ admin.email }}.</p>
@@ -171,11 +228,69 @@ async function disable(): Promise<void> {
     </FormField>
     <button type="submit" class="button" :disabled="pending">Set up</button>
   </form>
+
+  <template v-if="security">
+    <h2>If someone else may have your password</h2>
+    <p>
+      This signs you out everywhere, disconnects your apps and cancels the
+      changes they were waiting to make. Then set a new password from the
+      command line.
+    </p>
+    <p v-if="security.workers.length">
+      Transcription workers have their own access, so it doesn't stop them:
+      {{ security.workers.map((w) => w.name).join(", ") }}.
+      <NuxtLink to="/admin/transcription">Revoke any you don't trust</NuxtLink>.
+    </p>
+    <div class="actions">
+      <template v-if="confirmingReset">
+        <button
+          type="button"
+          class="button"
+          :disabled="pending"
+          @click="resetAccess"
+        >
+          Yes, sign out everywhere
+        </button>
+        <button
+          type="button"
+          class="button button--secondary"
+          @click="confirmingReset = false"
+        >
+          Cancel
+        </button>
+      </template>
+      <button
+        v-else
+        type="button"
+        class="button button--secondary"
+        @click="confirmingReset = true"
+      >
+        Sign out everywhere and disconnect apps
+      </button>
+    </div>
+
+    <h2>Recent security events</h2>
+    <DataTable
+      v-if="eventRows.length"
+      caption="Recent security events, newest first"
+      :columns="eventColumns"
+      :rows="eventRows"
+      row-key="id"
+      row-header="label"
+    />
+    <p v-else>Nothing yet.</p>
+  </template>
 </template>
 
 <style scoped>
 .secret {
   overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .codes {

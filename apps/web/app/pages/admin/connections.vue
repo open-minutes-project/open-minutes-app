@@ -12,6 +12,7 @@ const failure = ref("");
 
 const columns = [
   { key: "name", label: "App" },
+  { key: "access", label: "Can" },
   { key: "connectedAt", label: "Connected" },
   { key: "lastUsedAt", label: "Last signed in" },
   { key: "actions", label: "Actions" },
@@ -22,6 +23,7 @@ const rows = computed(() =>
     id: c.id,
     name: c.name || c.clientId,
     host: URL.canParse(c.clientId) ? new URL(c.clientId).host : c.clientId,
+    access: describeMcpAccess(c.scopes),
     connectedAt: c.connectedAt,
     lastUsedAt: c.lastUsedAt,
   })),
@@ -52,8 +54,9 @@ async function disconnect(id: string, name: string): Promise<void> {
   />
   <PageHeading title="Connected apps">
     <p>
-      AI apps such as Claude can use the admin tools for you, through this
-      site's MCP server. Changes they make are recorded under your name.
+      AI apps such as Claude can look things up through this site's MCP server.
+      If you let one ask for changes, each waits for you under
+      <NuxtLink to="/admin/approvals">Approvals</NuxtLink>.
     </p>
   </PageHeading>
   <p v-if="message" role="status">{{ message }}</p>
@@ -93,7 +96,10 @@ async function disconnect(id: string, name: string): Promise<void> {
   <p>
     <code class="address" data-testid="mcp-url">{{ data?.url }}</code>
   </p>
-  <p>The app then sends you back here to sign in and allow it.</p>
+  <p>
+    The app then sends you back here to sign in and choose what it can do. To
+    change that later, disconnect it and connect it again.
+  </p>
 </template>
 
 <style scoped>

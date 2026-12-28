@@ -66,9 +66,10 @@ const alertLabels = {
     title="Turn on a second factor"
   >
     <p>
-      Your account signs in with a password alone.
+      Your account signs in with a password alone. Soon the admin tools will
+      need a code too.
       <NuxtLink to="/admin/security">Set up an authenticator app</NuxtLink>
-      before adding another admin.
+      now.
     </p>
   </StatusNotice>
 

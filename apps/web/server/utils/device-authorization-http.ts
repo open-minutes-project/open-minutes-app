@@ -1,7 +1,7 @@
 /** HTTP entry points for admin-controlled device authorization. */
 import type { H3Event } from "h3";
 
-import { requireAdmin, useAuth } from "./auth.ts";
+import { requireAdmin, requireFreshAdmin, useAuth } from "./auth.ts";
 import { useDb } from "./db.ts";
 import {
   DeviceAuthorizationError,
@@ -135,6 +135,8 @@ export async function decideAdminDeviceRequest(
   decision: "approve" | "deny",
 ): Promise<{ ok: true }> {
   const body = (await readBody(event)) as { userCode?: unknown } | null;
+  // A worker keeps its access after this session ends (ADR 0024).
+  if (decision === "approve") await requireFreshAdmin(event);
   try {
     const input = await adminDecisionInput(event, body?.userCode);
     return decision === "approve"
