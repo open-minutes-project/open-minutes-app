@@ -56,6 +56,16 @@ test.describe("national finder without JavaScript", () => {
   });
 });
 
+test("a state lists its largest places first, with their size", async ({
+  page,
+}) => {
+  await page.goto("/find?state=co&kind=city");
+  const places = page.getByRole("main").getByRole("listitem");
+  await expect(places.first()).toContainText("City and County of Denver");
+  await expect(places.first()).toContainText(/[\d,]+ residents/u);
+  await expect(places.nth(1)).toContainText("City of Colorado Springs");
+});
+
 test("a place result names its county and state", async ({ page }) => {
   await page.goto("/find?q=North+Clackamas+School+District");
   await expect(
