@@ -1,10 +1,9 @@
 # Public meeting records are fetched even where robots.txt disallows them
 
 Every request the app makes goes through the polite fetch
-(`packages/source-sdk`): it identifies itself with a User-Agent and contact URL,
-spaces requests per host (at least 1 second, or the site's `Crawl-delay`),
-retries gently, and reads robots.txt. Until now a robots.txt `Disallow` also
-refused the request.
+(`packages/source-sdk`): it identifies itself with a User-Agent, spaces requests
+per host (at least 1 second, or the site's `Crawl-delay`), retries gently, and
+reads robots.txt. Until now a robots.txt `Disallow` also refused the request.
 
 Some publishers' robots.txt rules block records the public has a right to. Zoom
 disallows `/rec/*` on every account's subdomain, so Happy Valley's recordings of
@@ -28,6 +27,15 @@ Respectful still means: no faster than the polite fetch allows, no login or
 paywall circumvention, no passcodes guessed, and only the records themselves.
 Code that fetches anything that isn't a public meeting record (for example a
 general crawl of a site, or press coverage) uses the default **`"obey"`** mode.
+
+## Amendment: no contact URL in the User-Agent (2026-12-28)
+
+The User-Agent used to carry a contact URL. Some vendors' firewalls appear to
+refuse any User-Agent that contains a web address, whoever sends it: Legistar
+answered 403 to every Metro import (#203). It's now
+`OpenMinutesBot/1.0 (open-minutes-project)`. It still names the bot and the
+project, so a site owner can look us up or block us, but there's no link to
+follow. Never pose as a browser or another crawler to get past a refusal.
 
 ## Considered Options
 
