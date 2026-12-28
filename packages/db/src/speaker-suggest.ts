@@ -2,8 +2,8 @@
  * Suggests who each numbered speaker in a transcript is, from the words of the
  * meeting: the chair calling on someone, thanks when they finish, a motion
  * repeated with its mover's name, and people introducing themselves. Only
- * people already known to sit on the body, or named by an admin at an earlier
- * meeting, are ever suggested, so a public commenter's name never is.
+ * people the bodies' documents name with an official title, or whom someone
+ * named before, are ever suggested, so a public commenter's name never is.
  */
 import {
   nameFinder,
@@ -15,6 +15,10 @@ import type { TranscriptSegment } from "./transcript-lines.ts";
 /** Who a speaker number probably is. */
 export interface SpeakerSuggestion extends SpeakerCandidate {
   speaker: number;
+  /** How much points to them: `ENOUGH` or more. */
+  score: number;
+  /** Whether it needs no checking: the documents and the words agree. */
+  sure: boolean;
 }
 
 /** One speaker's uninterrupted words. */
@@ -24,8 +28,17 @@ interface Turn {
   words: number;
 }
 
-/** Points a suggestion needs. No one cue gives as many, except a name said. */
+/**
+ * Points a suggestion needs. No one cue gives as many, except someone saying
+ * their own name, or opening a meeting the minutes say they ran.
+ */
 const ENOUGH = 4;
+
+/**
+ * Points that, with the name in the meeting's own documents, count as sure:
+ * a person needn't check. The minutes saying who ran the meeting is enough.
+ */
+const SURE = 6;
 
 /** How many times the points of the runner-up a suggestion needs. */
 const LEAD = 3;
@@ -49,7 +62,7 @@ const notNow =
 const opening = /\bcall(?:ing)?\b.{0,80}\bto order\b|\bwill come to order\b/iu;
 
 /** Titles of whoever runs a meeting. */
-const presiding = /^(?:(?:board|council|committee) )?(?:chair|president)/iu;
+const presiding = /^(?:board )?(?:chair|president)/iu;
 
 /** Someone saying who they are, up to the name. */
 const introduction =
@@ -91,9 +104,6 @@ export function suggestSpeakers(
 ): SpeakerSuggestion[] {
   if (people.length === 0) return [];
   const turns = toTurns(segments);
-  const chairs = people.flatMap((p, i) =>
-    presiding.test(p.role ?? "") ? [i] : [],
-  );
   const find = nameFinder(people);
   const points = new Map<number, number[]>();
   const give = (speaker: number | null, person: number, n: number) => {
@@ -102,9 +112,9 @@ export function suggestSpeakers(
     row[person]! += n;
     points.set(speaker, row);
   };
-  // A vice chair may be standing in, so opening the meeting isn't enough alone.
   const opener = turns.slice(0, 40).find((t) => opening.test(t.text));
-  if (opener && chairs.length === 1) give(opener.speaker, chairs[0]!, 3);
+  const chair = whoOpens(people);
+  if (opener && chair) give(opener.speaker, chair.person, chair.points);
   for (const [i, turn] of turns.entries()) {
     const said = find(turn.text);
     const before = turns[i - 1];
@@ -131,6 +141,27 @@ export function suggestSpeakers(
     creditMotion(turns, i, said, give);
   }
   return settle(points, people);
+}
+
+/**
+ * Finds who should be opening the meeting.
+ * @param people Who may be speaking.
+ * @returns Whoever the minutes say ran it, which is enough alone; or its only
+ *   chair, which isn't, since a vice chair may be standing in.
+ */
+function whoOpens(
+  people: SpeakerCandidate[],
+): { person: number; points: number } | null {
+  const presided = people.flatMap((p, i) => (p.presided ? [i] : []));
+  if (presided.length > 0) {
+    return presided.length === 1
+      ? { person: presided[0]!, points: SURE }
+      : null;
+  }
+  const chairs = people.flatMap((p, i) =>
+    presiding.test(p.role ?? "") ? [i] : [],
+  );
+  return chairs.length === 1 ? { person: chairs[0]!, points: 3 } : null;
 }
 
 /**
@@ -189,7 +220,9 @@ function settle(
           .map(([, others]) => others[person]!),
       ];
       if (score >= ENOUGH && score >= LEAD * Math.max(0, ...rivals)) {
-        out.push({ ...people[person]!, speaker });
+        const who = people[person]!;
+        const sure = who.listed === true && score >= SURE;
+        out.push({ ...who, speaker, score, sure });
       }
     }
   }

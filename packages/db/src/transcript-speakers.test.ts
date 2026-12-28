@@ -17,9 +17,7 @@ import { createTestDatabase, type TestDatabase } from "./testing.ts";
 let testDb: TestDatabase;
 let db: Db;
 
-// The seeded board has five members, among them Paul Savas.
 const bcc = "body_01m9nvzyrnf25txmsjrdjbrec4";
-const savas = "person_01m9nxjx1xft7sqg3rh9m5s9a3";
 const meetings = [
   "meeting_01m9pc0000000000000000000a",
   "meeting_01m9pc0000000000000000000b",
@@ -167,10 +165,10 @@ afterAll(async () => {
 });
 
 describe("speaker names", () => {
-  test("a member called on by name is only likely", async () => {
-    expect(await labels(meetings[0])).toEqual({
-      2: "likely: Paul Savas, Commissioner",
-    });
+  test("nobody is likely before anyone is named in the body", async () => {
+    // The board has members on record, but they aren't used.
+    expect(await listSpeakerCandidates(db, meetings[0])).toEqual([]);
+    expect(await labels(meetings[0])).toEqual({});
   });
 
   test("the sheet shows what each speaker said, most words first", async () => {
@@ -181,7 +179,7 @@ describe("speaker names", () => {
         { start: 2000, before: "Commissioner Savas, go ahead.", text: long },
       ],
       current: null,
-      likely: { personId: savas },
+      likely: null,
     });
   });
 });
@@ -190,7 +188,7 @@ describe("naming speakers", () => {
   test("confirmed names, commenters and staff replace the numbers", async () => {
     const paul = {
       kind: "named",
-      personId: savas,
+      personId: null,
       name: "Paul Savas",
       role: "Commissioner",
     } as const;
@@ -224,11 +222,15 @@ describe("naming speakers", () => {
 describe("after speakers are named", () => {
   test("someone named once is offered at the body's other meetings", async () => {
     const people = await listSpeakerCandidates(db, meetings[1]);
-    expect(people).toHaveLength(6);
-    expect(people.at(-1)).toEqual({
-      personId: null,
-      name: "Lena Ortiz",
-      role: "Budget Manager",
+    expect(people.toSorted((a, b) => a.name.localeCompare(b.name))).toEqual([
+      { personId: null, name: "Lena Ortiz", role: "Budget Manager" },
+      { personId: null, name: "Paul Savas", role: "Commissioner" },
+    ]);
+  });
+
+  test("someone named once is likely when called on elsewhere", async () => {
+    expect(await labels(meetings[1])).toEqual({
+      2: "likely: Paul Savas, Commissioner",
     });
   });
 
@@ -258,9 +260,7 @@ describe("speaker names are safe", () => {
 
   test("names don't carry over to a transcript made again", async () => {
     await addVersion(0, redone);
-    expect(await labels(meetings[0])).toEqual({
-      2: "likely: Paul Savas, Commissioner",
-    });
+    expect(await labels(meetings[0])).toEqual({});
     expect(
       await buildNameSpeakers(
         db,

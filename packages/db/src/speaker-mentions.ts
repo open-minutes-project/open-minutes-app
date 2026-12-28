@@ -1,4 +1,4 @@
-// cspell:ignore counsell Savis Avalos
+// cspell:ignore counsell Savis Avalos Cannell Kanal Koyama aeiouyhw
 /**
  * Finds the names of people a body knows in what was said, such as
  * "Commissioner Savas", allowing for speech recognition's spelling.
@@ -11,6 +11,10 @@ export interface SpeakerCandidate {
   name: string;
   /** Their title, such as "Commissioner". */
   role: string | null;
+  /** Whether this meeting's documents name them. */
+  listed?: boolean;
+  /** Whether this meeting's documents say they ran it. */
+  presided?: boolean;
 }
 
 /** A person's name said with a title, and where. */
@@ -20,8 +24,9 @@ export interface Mention {
   end: number;
 }
 
+// Not "Mr." or "Ms.", which members of the public are called too.
 const TITLES =
-  "(?:vice[- ]chair|co-?chair|chair(?:man|woman|person)?|commissioner|council(?:l?or|member|man|woman| member)|counsell?or|board member|director|mayor|member|president|supervisor|trustee|administrator|mr\\.?|ms\\.?|mrs\\.?|dr\\.?)";
+  "(?:vice[- ]chair|co-?chair|chair(?:man|woman|person)?|commissioner|council(?:l?or|member|man|woman| member)|counsell?or|board member|director|mayor|president|superintendent|supervisor|trustee|administrator)";
 
 /** A title and the capitalized words after it. */
 const titled = new RegExp(
@@ -67,28 +72,97 @@ function soundsLike(heard: string, known: string): boolean {
 }
 
 /**
- * Finds whose name some words start with.
+ * How a name sounds, roughly: its consonants, with spellings of one sound
+ * written the same way. Speech recognition guesses at names it doesn't know,
+ * so "Canal", "Cannell" and "Knoll" are all "Kanal".
+ * @param name A name in plain form, without spaces.
+ * @returns The sounds.
+ */
+function sounds(name: string): string {
+  return name
+    .replaceAll("ph", "f")
+    .replaceAll("gh", "")
+    .replaceAll("ck", "k")
+    .replaceAll(/c(?=[eiy])/gu, "s")
+    .replaceAll(/[cq]/gu, "k")
+    .replaceAll("z", "s")
+    .replaceAll(/(?!^)[aeiouyhw]/gu, "")
+    .replaceAll(/(.)\1+/gu, "$1");
+}
+
+/** The fewest sounds that tell two names apart. */
+const ENOUGH_SOUNDS = 3;
+
+// Ways a name heard can match one that's known, best first.
+const MATCHES: ((heard: string, known: string) => boolean)[] = [
+  (heard, known) => heard === known,
+  soundsLike,
+  (heard, known) =>
+    sounds(known).length >= ENOUGH_SOUNDS && sounds(heard) === sounds(known),
+];
+
+/** A known name: the first name, and what may be the surname. */
+export interface KnownName {
+  first: string | undefined;
+  /** Each possible surname, joined: "Koyama Lane" is both or "lane". */
+  last: string[];
+}
+
+/**
+ * Splits a name for matching.
+ * @param name A full name, or a surname alone.
+ * @returns Its parts, in plain form.
+ */
+export function nameParts(name: string): KnownName {
+  const words = plain(name).split(/\s+/u);
+  if (words.length === 1) return { first: undefined, last: words };
+  const last = words.slice(1).map((_, i) => words.slice(i + 1).join(""));
+  return { first: words[0], last };
+}
+
+/**
+ * Whether two people's surnames are one name, allowing for spelling.
+ * @param a A full name, or a surname alone.
+ * @param b Another.
+ * @returns True when the longest surname of one is any surname of the other.
+ */
+export function sameSurname(a: string, b: string): boolean {
+  const [one, two] = [nameParts(a).last, nameParts(b).last];
+  return (
+    one.some((l) => MATCHES.some((matches) => matches(two[0]!, l))) ||
+    two.some((l) => MATCHES.some((matches) => matches(one[0]!, l)))
+  );
+}
+
+/**
+ * Finds whose name some words start with, by the closest kind of match that
+ * fits only one person.
  * @param words The words after a title, in plain form.
- * @param names Everyone's names, in plain form.
+ * @param names Everyone's names.
  * @returns The person and how many words are theirs, or null.
  */
 function whoIs(
   words: string[],
-  names: string[][],
+  names: KnownName[],
 ): { person: number; used: number } | null {
-  // "Paul Savas" or "Savas"; a surname two people share fits nobody.
-  for (const [first, used] of [
-    [words[0], 2],
-    [undefined, 1],
-  ] as const) {
-    const said = words[used - 1];
-    if (!said) continue;
-    const fits = names.flatMap((name, i) =>
-      soundsLike(said, name.at(-1)!) && (used === 1 || first === name[0])
-        ? [i]
-        : [],
-    );
-    if (fits.length === 1) return { person: fits[0]!, used };
+  for (const matches of MATCHES) {
+    // The most words first: "Tiffany Koyama Lane", "Koyama Lane", "Lane".
+    for (let used = words.length; used > 0; used -= 1) {
+      const surname = words.slice(0, used).join("");
+      const rest = words.slice(1, used).join("");
+      const fits = names.flatMap(({ first, last }, i) =>
+        last.some(
+          (l) =>
+            matches(surname, l) ||
+            (rest !== "" && words[0] === first && matches(rest, l)),
+        )
+          ? [i]
+          : [],
+      );
+      if (fits.length === 1) return { person: fits[0]!, used };
+      // A surname two people share fits nobody.
+      if (fits.length > 1) return null;
+    }
   }
   return null;
 }
@@ -101,7 +175,7 @@ function whoIs(
 export function nameFinder(
   people: SpeakerCandidate[],
 ): (text: string) => Mention[] {
-  const names = people.map((p) => plain(p.name).split(/\s+/u));
+  const names = people.map((p) => nameParts(p.name));
   const full = people.map((p) => p.name);
   return (text: string): Mention[] => {
     const out: Mention[] = [];

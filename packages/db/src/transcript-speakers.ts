@@ -1,6 +1,6 @@
 /**
  * Who a transcript's numbered speakers are (#179, ADR 0021): names a person
- * confirmed, and likely names worked out from the meeting's words. Officials
+ * confirmed, and names worked out from the meeting's words. Officials
  * and staff are named; members of the public never are.
  */
 import type { Db } from "./index.ts";
@@ -13,10 +13,11 @@ import type { TranscriptSegment } from "./transcript-lines.ts";
 export interface SpeakerLabel {
   speaker: number;
   /**
-   * `confirmed` by a person, `likely` from the meeting's words, or a member of
-   * the public (`commenter`), numbered but not named.
+   * `confirmed` by a person; `matched` when the meeting's words and its agenda
+   * or minutes agree; `likely` from weaker signs; or a member of the public
+   * (`commenter`), numbered but not named.
    */
-  status: "confirmed" | "likely" | "commenter";
+  status: "confirmed" | "matched" | "likely" | "commenter";
   /** The person's name, or such as "Public commenter 2". */
   name: string;
   role: string | null;
@@ -108,7 +109,13 @@ export async function labelSpeakers(
     transcript.segments,
     people,
     confirmed,
-  ).map((s) => Object.assign(s, { status: "likely" as const }));
+  ).map(({ speaker, name, role, personId, sure }) => ({
+    speaker,
+    status: sure ? "matched" : "likely",
+    name,
+    role,
+    personId,
+  }));
   let commenters = 0;
   for (const c of confirmed) {
     if (c.kind === "named") {

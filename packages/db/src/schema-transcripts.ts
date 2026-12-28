@@ -35,6 +35,15 @@ export interface TranscriptSpeakerTable {
   confirmed_at: string;
 }
 
+/** Someone an agenda or minutes name with an official title (ADR 0021). */
+export interface DocumentOfficialTable {
+  artifact_id: string;
+  name: string;
+  title: string;
+  /** 1 when the document says they ran the meeting. */
+  presided: Generated<number>;
+}
+
 export type CaptionCheckOutcome =
   | "captions"
   | "no_captions"

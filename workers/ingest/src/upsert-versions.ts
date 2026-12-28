@@ -9,6 +9,7 @@ import type { Artifact } from "@pma/source-sdk";
 
 import { parseCaptionFile } from "./caption-files.ts";
 import type { Fingerprint } from "./documents.ts";
+import type { Official } from "./officials.ts";
 import type { PlanContext, Statements } from "./plan.ts";
 
 /** An artifact's latest stored version. */
@@ -27,6 +28,9 @@ export interface StoredState {
   /** Whether its lines are parsed (transcripts). */
   has_lines: boolean;
 }
+
+/** The most people kept from one document. */
+const MOST_OFFICIALS = 60;
 
 /** An unchanged document is downloaded again after this long. */
 export const RECHECK_MS = 3 * 86_400_000;
@@ -96,6 +100,7 @@ async function check(
     // Expiring links (Zoom recordings) not yet read can't wait.
     urgent: artifact.extras?.expires === true && !stored?.has_lines,
     keepText: artifact.type === "transcript",
+    listOfficials: artifact.type === "agenda" || artifact.type === "minutes",
   });
 }
 
@@ -117,6 +122,41 @@ function noteChecked(
       .where("id", "=", artifactId)
       .compile(),
   );
+}
+
+/**
+ * Stores who a document names, replacing what an earlier reading found.
+ * @param ctx The plan context.
+ * @param artifactId The agenda or minutes.
+ * @param officials Who it names with a title.
+ * @param statements Where writes go.
+ */
+function noteOfficials(
+  ctx: PlanContext,
+  artifactId: string,
+  officials: Official[],
+  statements: Statements,
+): void {
+  statements.push(
+    ctx.db
+      .deleteFrom("document_official")
+      .where("artifact_id", "=", artifactId)
+      .compile(),
+  );
+  // One row each keeps every statement under D1's limit on parameters.
+  for (const { name, title, presided } of officials.slice(0, MOST_OFFICIALS)) {
+    statements.push(
+      ctx.db
+        .insertInto("document_official")
+        .values({
+          artifact_id: artifactId,
+          name,
+          title,
+          presided: presided ? 1 : 0,
+        })
+        .compile(),
+    );
+  }
 }
 
 /**
@@ -204,6 +244,9 @@ export async function planVersion(
   }
   if (typeof read?.text === "string" && artifact.type === "transcript") {
     noteLines(ctx, { artifactId, versionId }, read.text, statements);
+  }
+  if (read?.officials) {
+    noteOfficials(ctx, artifactId, read.officials, statements);
   }
   return !unchanged;
 }

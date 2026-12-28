@@ -68,6 +68,7 @@ itertracks
 jiwer
 jpac
 JPACT
+julianday
 Kaen
 kbps
 Kysely
@@ -162,6 +163,7 @@ uidx
 unarchived
 uncaptioned
 unmute
+unpdf
 untick
 unticked
 unticking

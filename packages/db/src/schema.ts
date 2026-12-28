@@ -52,6 +52,7 @@ import type {
 import type { MembershipTable, PersonTable } from "./schema-people.ts";
 import type { PressItemTable, PressLinkTable } from "./schema-press.ts";
 import type {
+  DocumentOfficialTable,
   CaptionCheckTable,
   TranscriptionJobTable,
   TranscriptionWorkerTable,
@@ -288,6 +289,7 @@ export interface Database {
   source_cache: SourceCacheTable;
   transcript: TranscriptTable;
   transcript_speaker: TranscriptSpeakerTable;
+  document_official: DocumentOfficialTable;
   transcription_job: TranscriptionJobTable;
   transcription_worker: TranscriptionWorkerTable;
   video_backfill: VideoBackfillTable;

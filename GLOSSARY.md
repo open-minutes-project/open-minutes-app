@@ -82,9 +82,9 @@ machine **Transcript**, counted in order of first speech. It says who is talking
 apart from the others, not who they are. _Avoid_: Speaker name
 
 **Speaker name**: Who a **Speaker label** belongs to: an official or staff
-member, confirmed by a person or suggested ("likely") from the meeting's words.
-A member of the public is a "public commenter" and never has one. _Avoid_:
-Identity, attribution
+member, worked out by software ("matched" when the meeting's words and records
+agree, otherwise "likely") or confirmed by a person. A member of the public is a
+"public commenter" and never has one. _Avoid_: Identity, attribution
 
 **Coverage**: Which expected **Artifacts** exist for each **Meeting** of a
 **Body**, and which are missing.

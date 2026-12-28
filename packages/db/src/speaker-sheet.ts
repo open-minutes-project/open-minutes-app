@@ -35,7 +35,8 @@ export interface SpeakerSheet {
     words: number;
     quotes: SpeakerQuote[];
     current: SpeakerChoice | null;
-    likely: SpeakerCandidate | null;
+    /** Who software thinks it is, and whether that needs no checking. */
+    likely: (SpeakerCandidate & { sure: boolean }) | null;
   }[];
 }
 
@@ -142,6 +143,7 @@ export async function getSpeakerSheet(
               personId: suggested.personId,
               name: suggested.name,
               role: suggested.role,
+              sure: suggested.sure,
             }
           : null,
       });
