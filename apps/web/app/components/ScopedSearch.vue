@@ -135,6 +135,9 @@ const tokens = computed<ScopeToken[]>(() => [
   ...filterTokens(),
 ]);
 
+/** Filters whose names can be long; the others, such as dates, stay whole. */
+const placeNames = new Set(["body", "jurisdiction"]);
+
 const query = computed(() => (onSearchPage.value ? param("q") : ""));
 const sort = computed(() => (onSearchPage.value ? param("sort") : ""));
 const placeholder = computed(() =>
@@ -171,6 +174,9 @@ const placeholder = computed(() =>
           v-for="token in tokens"
           :key="token.name"
           class="scoped-search__token"
+          :class="{
+            'scoped-search__token--whole': !placeNames.has(token.name),
+          }"
         >
           <input
             type="checkbox"
@@ -219,7 +225,6 @@ const placeholder = computed(() =>
 
 .scoped-search__bar {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.375rem;
   align-items: center;
   min-height: 2.5rem;
@@ -245,17 +250,29 @@ const placeholder = computed(() =>
   stroke-width: 2;
 }
 
+/*
+ * The place and meeting share the field's line, and the place is cut to fit.
+ * Filters that would be cut too short to read wrap, beside the field.
+ */
 .scoped-search__scope {
-  display: contents;
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 /* A ticked filter is a pale yellow chip; unticked, a dashed outline. */
 .scoped-search__token {
   display: inline-flex;
+  flex: 1 1 10rem;
   gap: 0.375rem;
   align-items: center;
   min-width: 0;
-  max-width: 100%;
+  max-width: max-content;
   min-height: 1.75rem;
   padding: 0 0.5rem 0 0.375rem;
   border: 1px solid transparent;
@@ -265,6 +282,10 @@ const placeholder = computed(() =>
   font-size: var(--text-sm);
   line-height: 1.2;
   cursor: pointer;
+}
+
+.scoped-search__token--whole {
+  flex: none;
 }
 
 .scoped-search__token input {
@@ -307,19 +328,18 @@ const placeholder = computed(() =>
 }
 
 .scoped-search__name {
-  flex: 0 1 auto;
+  flex: 0 100 auto;
   min-width: 3rem;
 }
 
 .scoped-search__place {
-  flex: 0 0 auto;
-  max-width: 70%;
+  flex: 0 1 auto;
   white-space: pre;
 }
 
 .scoped-search__input {
   flex: 1 1 7rem;
-  min-width: 0;
+  min-width: 7rem;
   min-height: 2rem;
   padding: 0 0.25rem;
   border: 0;
@@ -362,6 +382,7 @@ const placeholder = computed(() =>
  */
 @media (max-width: 40rem) {
   .scoped-search__bar {
+    flex-wrap: wrap;
     padding: 0.25rem 0.25rem 0.25rem 0.5rem;
   }
 
@@ -370,14 +391,7 @@ const placeholder = computed(() =>
   }
 
   .scoped-search__scope {
-    display: flex;
     flex: 1 1 100%;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
   }
 
   .scoped-search__token {

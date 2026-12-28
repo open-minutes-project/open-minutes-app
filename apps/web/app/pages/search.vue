@@ -48,6 +48,16 @@ const kindLabels: Record<string, string> = {
   agenda_item: "Agenda item",
 };
 
+/** Whether the search bar shows a filter to untick. */
+const hasFilters = computed(
+  () =>
+    ["meeting", "body", "jurisdiction", "from", "to"].some((name) =>
+      param(name),
+    ) ||
+    Boolean(artifactTypeLabels[param("type")]) ||
+    ["yes", "no"].includes(param("transcript")),
+);
+
 const pageCount = computed(() =>
   Math.max(1, Math.ceil(found.value.total / found.value.pageSize)),
 );
@@ -67,12 +77,17 @@ function pageLink(page: number) {
     <div class="search-page__main">
       <template v-if="q">
         <h1 id="results-heading" class="search-page__title">
-          {{ found.total === 1 ? "1 result" : `${found.total} results` }}
+          {{
+            found.total === 1
+              ? "1 result"
+              : `${found.total.toLocaleString(locale)} results`
+          }}
           for <mark>“{{ q }}”</mark>
         </h1>
         <p v-if="found.total === 0" class="lede">
-          Nothing matched. Try fewer words, or untick a filter in the search
-          bar. Looking for a government?
+          Nothing matched. Try fewer words{{
+            hasFilters ? ", or untick a filter in the search bar" : ""
+          }}. Looking for a government?
           <NuxtLink :to="{ path: '/find', query: { q } }"
             >Find a place called “{{ q }}”</NuxtLink
           >.

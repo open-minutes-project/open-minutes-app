@@ -43,6 +43,40 @@ test("a meeting page searches that meeting, and unticking widens it", async ({
   await expect(page).toHaveURL(new RegExp(`[?&]body=${bcc}`, "u"));
 });
 
+test("a meeting's filters share one line with the search button", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/meetings/${meeting}/business-meeting-2026-12-03`);
+  const search = page.getByRole("search").first();
+  const boxes = await Promise.all(
+    [
+      search.getByRole("checkbox", { name: /Board of County/u }),
+      search.getByRole("checkbox", { name: /December 3, 2026/u }),
+      search.getByLabel("Search for"),
+      search.getByRole("button", { name: "Search" }),
+    ].map((part) => part.boundingBox()),
+  );
+  const middles = boxes.map((box) => box!.y + box!.height / 2);
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4);
+  // A date is never cut.
+  const date = search.getByText("December 3, 2026");
+  expect(await date.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
+test("a filter's name stays readable in a narrower window", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 800 });
+  await page.goto(`/meetings/${meeting}/business-meeting-2026-12-03`);
+  const name = page
+    .getByRole("search")
+    .first()
+    .getByText("Board of County Commissioners,");
+  const box = await name.boundingBox();
+  expect(box!.width).toBeGreaterThan(40);
+});
+
 test("pages outside any place have no filters in the search bar", async ({
   page,
 }) => {

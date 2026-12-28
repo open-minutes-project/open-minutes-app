@@ -39,7 +39,7 @@ useHead({
         <template v-if="!isEdit">An admin checks it first.</template>
       </p>
     </PageHeading>
-    <form class="card" action="/proposals/channel" method="post">
+    <form class="card card--form" action="/proposals/channel" method="post">
       <input type="hidden" name="about" :value="target.id" />
       <FormField
         label="YouTube channel"

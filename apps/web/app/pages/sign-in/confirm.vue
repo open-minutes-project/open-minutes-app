@@ -1,6 +1,10 @@
 <script setup lang="ts">
 const route = useRoute();
 const token = computed(() => String(route.query.token ?? ""));
+const next = computed(() => safeNext(route.query.next));
+const failed = computed(
+  () => `/sign-in?error=link&next=${encodeURIComponent(next.value)}`,
+);
 
 useHead({
   title: "Sign in",
@@ -22,9 +26,9 @@ useHead({
   <!-- A GET form: Better Auth's link check signs in and redirects. -->
   <form action="/api/auth/magic-link/verify" method="get">
     <input type="hidden" name="token" :value="token" />
-    <input type="hidden" name="callbackURL" value="/account" />
-    <input type="hidden" name="newUserCallbackURL" value="/account" />
-    <input type="hidden" name="errorCallbackURL" value="/sign-in?error=link" />
+    <input type="hidden" name="callbackURL" :value="next" />
+    <input type="hidden" name="newUserCallbackURL" :value="next" />
+    <input type="hidden" name="errorCallbackURL" :value="failed" />
     <button type="submit" class="button">Sign in</button>
   </form>
 </template>

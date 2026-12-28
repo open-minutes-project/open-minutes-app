@@ -42,7 +42,12 @@ function current(sections: string[]): boolean {
 <template>
   <header class="site-header">
     <div class="site-header__inner">
-      <NuxtLink to="/" class="site-header__name">
+      <NuxtLink
+        to="/"
+        class="site-header__name"
+        data-testid="site-name"
+        :data-from-db="site?.name ? 'true' : undefined"
+      >
         <svg
           class="site-header__mark"
           viewBox="0 0 24 24"

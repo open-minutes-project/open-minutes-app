@@ -201,7 +201,7 @@ describe("adminSql", () => {
   });
 });
 
-const sentLinks: { email: string; token: string }[] = [];
+const sentLinks: { email: string; token: string; next: string | null }[] = [];
 let linkAuth: Auth;
 
 /**
@@ -223,7 +223,8 @@ async function signInByLink(email: string): Promise<string> {
     }),
   );
   expect(ask.status).toBe(200);
-  const { token } = sentLinks.at(-1)!;
+  const { token, next } = sentLinks.at(-1)!;
+  expect(next).toBe("/account");
   const verify = await linkAuth.handler(
     new Request(
       `${baseURL}/api/auth/magic-link/verify?token=${token}&callbackURL=/account`,

@@ -65,7 +65,7 @@ useHead({
     </p>
     <form
       v-else
-      class="card request"
+      class="card card--form"
       action="/proposals/tracking"
       method="post"
     >
@@ -130,10 +130,3 @@ useHead({
     </form>
   </template>
 </template>
-
-<style scoped>
-.request {
-  max-width: 42rem;
-  padding: clamp(1rem, 4vw, 2rem);
-}
-</style>

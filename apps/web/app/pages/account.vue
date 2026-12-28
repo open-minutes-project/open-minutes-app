@@ -83,7 +83,12 @@ const whyError = computed(() =>
           An admin will email you.
         </p>
       </StatusNotice>
-      <form v-else class="card" action="/account/request" method="post">
+      <form
+        v-else
+        class="card card--form"
+        action="/account/request"
+        method="post"
+      >
         <FormField
           label="Why would you like to contribute?"
           hint="For example, which places or public bodies you follow, and how you know them."

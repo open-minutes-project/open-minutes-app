@@ -26,6 +26,7 @@ interface DirectoryPage {
 }
 
 const props = defineProps<{ filters: FindQuery }>();
+const locale = useLocale();
 
 const { data: directory, error } = await useFetch<DirectoryPage>(
   "/api/bodies",
@@ -82,7 +83,8 @@ function pageLink(target: number): string {
   </p>
   <template v-else>
     <p class="directory__count" role="status">
-      Showing {{ directory.rows.length }} of {{ directory.total }}
+      Showing {{ directory.rows.length }} of
+      {{ directory.total.toLocaleString(locale) }}
       {{ directory.total === 1 ? "body" : "bodies" }}.
     </p>
 

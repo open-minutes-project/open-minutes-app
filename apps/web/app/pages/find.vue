@@ -92,7 +92,9 @@ if (show !== "all") {
       alphabetical list.
     </p>
     <p v-else-if="show === 'places'">
-      The places with public bodies listed here.
+      Open a place to see the councils, boards and commissions that meet there
+      and the records found for each. If yours isn’t here, search all 50 states
+      and DC to request it.
     </p>
     <p v-else-if="!filtered">
       Search local governments, school districts and their public bodies across
@@ -161,7 +163,7 @@ if (show !== "all") {
         >
       </p>
     </template>
-    <h2>Places</h2>
+    <h2 :class="{ 'visually-hidden': show === 'places' }">Places</h2>
     <p v-if="!found.total">
       No places match. Try a shorter name, remove the type or choose another
       state.
