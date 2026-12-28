@@ -202,6 +202,32 @@ test("the finder keeps a state chosen before the location is known", async ({
   await expect(finder.getByLabel("State")).toHaveValue("mo");
 });
 
+test("the finder keeps what was entered before the page's scripts ran", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: "place", value: "or~Bend", url: baseURL! },
+  ]);
+  const scripts = Promise.withResolvers<void>();
+  await page.route("**/_nuxt/**/*.js", async (route) => {
+    await scripts.promise;
+    await route.continue();
+  });
+  // The page's load events wait for its scripts.
+  await page.goto("/", { waitUntil: "commit" });
+  const finder = page.getByRole("search", { name: "Places" });
+  await finder.getByLabel("State").selectOption("mo");
+  await finder.getByLabel("Place or public body").fill("Springfield");
+  scripts.resolve();
+  await expect(finder.getByPlaceholder("Try Bend")).toBeVisible();
+  await expect(finder.getByLabel("State")).toHaveValue("mo");
+  await expect(finder.getByLabel("Place or public body")).toHaveValue(
+    "Springfield",
+  );
+});
+
 test("a search that finds nothing in one state offers every state", async ({
   page,
 }) => {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { states } from "@pma/legal";
+import type { Directive } from "vue";
 
 import type { FindQuery } from "../../shared/utils/find-query.ts";
 
@@ -17,6 +18,37 @@ const placeholder = computed(() => {
   if (!props.near) return "Try Kansas City";
   return props.near.name ? `Try ${props.near.name}` : "Try a city or county";
 });
+
+// Vue writes a bound value again on every render, such as when the placeholder
+// changes, so this follows what's typed.
+const name = ref(props.filters?.query ?? "");
+watch(
+  () => props.filters?.query,
+  (query) => {
+    name.value = query ?? "";
+  },
+);
+
+// Taking over the server's page (hydration) sets every field back to what the
+// server rendered. These hooks run just before and just after that, so what
+// the visitor entered while the scripts loaded is put back.
+const entered = new Map<HTMLInputElement | HTMLSelectElement, string>();
+const vKeepEntered: Directive<HTMLFormElement> = {
+  created(form) {
+    for (const field of form.querySelectorAll<
+      HTMLInputElement | HTMLSelectElement
+    >("select, input[type=search]")) {
+      entered.set(field, field.value);
+    }
+  },
+  beforeMount() {
+    for (const [field, value] of entered) {
+      field.value = value;
+      field.dispatchEvent(new Event("input"));
+    }
+    entered.clear();
+  },
+};
 
 // Set on the element, not bound, so a state the visitor chose is kept, even
 // one chosen before the page's scripts loaded.
@@ -42,6 +74,7 @@ onMounted(() => {
 
 <template>
   <form
+    v-keep-entered
     class="finder places"
     action="/find"
     method="get"
@@ -60,7 +93,8 @@ onMounted(() => {
         id="place-q"
         name="q"
         type="search"
-        :value="filters?.query"
+        :value="name"
+        @input="name = ($event.target as HTMLInputElement).value"
         maxlength="200"
         :placeholder="placeholder"
       />
