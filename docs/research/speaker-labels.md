@@ -226,7 +226,7 @@ the full pipeline on real worker jobs before claiming it meets the target. Check
 free memory on the smallest supported Mac and revisit throughput if a backlog
 develops.
 
-## Reproduction and remaining checks
+## Reproduction and visitor check
 
 From the repository root, validate the labels and regenerate the report from the
 committed scores with the
@@ -243,51 +243,26 @@ To recompute the scores, run
 before `report` **only with the complete run cache**. It overwrites
 `results/summary.json` with whatever runs are present.
 
-### Pending caption comparisons
+### Caption comparisons
 
-These rough checks need the Mac's cached captions and full outputs. Zoom's
-speaker labels and YouTube's words can themselves be wrong. Keep these rates
-separate from the hand-labeled results. All combined paths share Cohere's words,
-so one school board comparison covers them all.
+The planned rough comparisons with Zoom's speaker labels (Happy Valley) and
+YouTube's captions (North Clackamas) were skipped at Hunter's choice on December
+27, 2026. The scores above come only from the hand-labeled excerpts.
 
-Run this from the repository root with the cache in its default location or
-`OMP_EVAL_DIR`. It prints rates without copying captions or transcripts into the
-repository.
+### Visitor check
 
-```sh
-uv run --frozen --project tools/diarization-eval python - <<'PY'
-from omp_eval.formats import read_rttm, read_words
-from omp_eval.paths import Paths
-from omp_eval.run import read_run
-from omp_eval.scoring import diarization_scores, word_errors
+On December 27, 2026, the full Dec. 10 business meeting from
+`runs/cohere+pyannote/clackamas-bcc-2026-12-10` was loaded into a disposable
+local D1 and opened signed out at `c58463d`. It was loaded twice: from
+`trial.json`, with the `Speaker N:` prefix in the text, and from `lines.json`,
+with the numeric speaker field the live worker sends.
 
-paths = Paths.default()
-city = "happy-valley-council-2026-11-17"
-zoom = read_rttm(paths.captions_dir(city) / "zoom.rttm")[city]
-for system in ("pyannote", "pyannote-hint", "nemotron"):
-    folder = paths.run_dir(system, city)
-    turns = read_rttm(folder / "speakers.rttm")[city]
-    duration = read_run(folder)["audio_seconds"]
-    scores = diarization_scores(zoom, turns, 0, duration, city)
-    print(system, "DER vs Zoom", format(scores["der"], ".2%"))
-
-school = "nclack-school-board-2026-11-19"
-captions = (paths.captions_dir(school) / "youtube.ref.txt").read_text()
-words = read_words(paths.run_dir("cohere", school) / "words.json")
-scores = word_errors(captions, " ".join(w.word for w in words))
-print("Cohere WER vs YouTube", format(scores["wer"], ".2%"))
-PY
-```
-
-### Pending visitor check
-
-Use the full Dec. 10 business meeting in
-`runs/cohere+pyannote/clackamas-bcc-2026-12-10/trial.json`. Its two-column rows
-already include the `Speaker N:` prefix. In a disposable local D1, load them as
-the transcript's `segments` for that meeting. Follow the
-[local setup](../../README.md#local-setup) and open the meeting as a signed-out
-visitor. Check the hand-offs at 13:00–23:00, then the motion and second around
-29:54. Attach a screenshot showing several speaker changes to
-[#147](https://github.com/open-minutes-project/open-minutes-app/issues/147). The
-[automated test](../../e2e/meetings.spec.ts) uses a short fixture with numeric
-speaker fields and cannot verify the full trial.
+- Both forms showed all 60 paragraphs, 179 speaker turns and 13 speakers, and
+  every label and its words matched the run. The numeric form also matched in
+  dark mode and at phone width, with no sideways scrolling.
+- At 13:00–23:00 the hand-offs between the chair, the clerk and the commenters
+  read clearly.
+- Around 29:54 the page shows the labels as stored, including pyannote's
+  mistakes: the motion and its second both appear under Speaker 12, and some
+  "Aye" votes appear under the clerk's number. This is the weakness described
+  above, not a display fault.
