@@ -54,8 +54,10 @@ gethostname
 getpid
 getrusage
 getuid
+Granicus
 granularities
 GRDC
+gview
 HACC
 Haddad
 happyvalleyor
@@ -180,6 +182,7 @@ VCALENDAR
 venv
 VEVENT
 videolink
+viewerng
 VTIMEZONE
 Wasco
 wayback
