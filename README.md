@@ -180,7 +180,7 @@ Pushes to `main` deploy from GitHub Actions. The deploy job needs:
   zone, Workers Routes: Edit)
 - Variable `CLOUDFLARE_ACCOUNT_ID`
 - Optional variable `VENDOR_TUNNEL_ID`: the Cloudflare Tunnel that Metro's
-  Legistar requests go through ([ADR 0021](docs/adr/0021-vendor-tunnel.md)).
+  Legistar requests go through ([ADR 0023](docs/adr/0023-vendor-tunnel.md)).
   With it, the token also needs the Connectivity Directory Admin permission.
   Unset it and redeploy to turn the tunnel off
 

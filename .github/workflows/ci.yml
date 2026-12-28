@@ -159,7 +159,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      # Optional: the vendor tunnel (ADR 0021).
+      # Optional: the vendor tunnel (ADR 0023).
       VENDOR_TUNNEL_ID: ${{ vars.VENDOR_TUNNEL_ID }}
       WRANGLER_HIDE_BANNER: "true"
     steps:

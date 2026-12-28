@@ -11,7 +11,7 @@ import { createTunnelFetch, vendorTunnel } from "./vendor-tunnel.ts";
 const overriddenOrigins = new Set<string>();
 
 const base = createPoliteFetch({
-  // Metro's Legistar goes through the vendor tunnel, when it's on (ADR 0021).
+  // Metro's Legistar goes through the vendor tunnel, when it's on (ADR 0023).
   fetch: createTunnelFetch(vendorTunnel),
   robots: "public-records",
   onRobotsOverride(url) {
