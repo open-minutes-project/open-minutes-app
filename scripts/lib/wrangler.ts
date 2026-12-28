@@ -18,7 +18,7 @@ interface D1ListEntry {
   uuid: string;
 }
 
-const webDir = join(import.meta.dirname, "..", "..", "apps", "web");
+export const webDir = join(import.meta.dirname, "..", "..", "apps", "web");
 export const ingestDir = join(
   import.meta.dirname,
   "..",
@@ -229,6 +229,26 @@ export function vendorTunnelConfig(
     throw new Error("VENDOR_TUNNEL_ID isn't a tunnel ID (a UUID)");
   }
   return { vpc_networks: [{ binding: "VENDOR_TUNNEL", tunnel_id: id }] };
+}
+
+/** Stands in for a database's ID in a rehearsal. */
+const REHEARSAL_ID = "00000000-0000-4000-8000-000000000000";
+
+/**
+ * Writes `wrangler.deploy.json` with a made-up database ID, to build a
+ * Worker without reaching Cloudflare.
+ * @param dir The Worker's directory.
+ * @returns Nothing.
+ */
+export function writeRehearsalConfig(dir: string): void {
+  const config = readConfig(dir);
+  for (const db of (config.d1_databases ?? []) as D1Binding[]) {
+    db.database_id = REHEARSAL_ID;
+  }
+  writeFileSync(
+    join(dir, deployConfig),
+    `${JSON.stringify(config, undefined, 2)}\n`,
+  );
 }
 
 /**

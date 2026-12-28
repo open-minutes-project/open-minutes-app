@@ -22,14 +22,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       # The SDK and plugins live in their own repository (plugins.json).
       - run: pnpm plugins
       - run: pnpm install --frozen-lockfile
       # One speaker-label dependency (meeteval) has no wheel and takes over half a
       # minute to compile, so keep the compiled copy between runs.
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/uv
           key: uv-${{ runner.os }}-${{ hashFiles('tools/*/uv.lock') }}
@@ -54,9 +54,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Installs node, pnpm, uv, shellcheck, and shfmt at the versions in mise.toml.
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       # The SDK and plugins live in their own repository (plugins.json).
       - run: pnpm plugins
       - run: pnpm install --frozen-lockfile
@@ -73,19 +73,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Installs node, pnpm, uv, shellcheck, and shfmt at the versions in mise.toml.
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       # The SDK and plugins live in their own repository (plugins.json).
       - run: pnpm plugins
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - uses: actions/upload-artifact@v7
+      # The commits and digests the later jobs check this build against.
+      - run: pnpm release:manifest
+      - name: List every dependency
+        run:
+          pnpm sbom --sbom-format cyclonedx --sbom-type application --out
+          release/dependencies.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build
           path: |
             apps/web/.output/
             workers/ingest/generated/bundles.js
+            release/
           # `.output` starts with a dot, so it's skipped without this.
           include-hidden-files: true
           if-no-files-found: error
@@ -103,13 +110,13 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Installs node, pnpm, uv, shellcheck, and shfmt at the versions in mise.toml.
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       # The SDK and plugins live in their own repository (plugins.json).
       - run: pnpm plugins
       - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build
       - name: Install Playwright browser
@@ -118,18 +125,43 @@ jobs:
         env:
           E2E_SHARD: ${{ matrix.shard }}
       - if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
 
+  # Every step of `deploy` that runs before it's given a credential, then the
+  # deploy itself with made-up values, sending nothing.
+  rehearse:
+    name: Rehearse the deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: pnpm plugins
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: build
+      - run: pnpm release:verify
+      - run: pnpm deploy:web --rehearse
+        env:
+          CLOUDFLARE_API_TOKEN: not-a-token
+          CLOUDFLARE_ACCOUNT_ID: not-an-account
+      - name: A changed bundle must be refused
+        run: |
+          echo "// changed" >> workers/ingest/generated/bundles.js
+          if pnpm release:verify; then exit 1; fi
+
   # The branch rules for main require a check with exactly this name, so it
-  # stands for the three jobs above. It must run even when one of them fails:
+  # stands for the jobs above, all but the unit tests. It must run even when one of them fails:
   # a skipped check counts as passing.
   check:
     name: Lint, typecheck, build, e2e
-    needs: [static, build, e2e]
+    needs: [static, build, e2e, rehearse]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -138,8 +170,8 @@ jobs:
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "static, build, e2e: $RESULTS"
-          [ "$RESULTS" = "success success success" ]
+          echo "static, build, e2e, rehearse: $RESULTS"
+          [ "$RESULTS" = "success success success success" ]
 
   deploy:
     name: Deploy to Cloudflare
@@ -156,21 +188,33 @@ jobs:
       cancel-in-progress: false
     environment:
       name: production
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      # Optional: the vendor tunnel (ADR 0023).
-      VENDOR_TUNNEL_ID: ${{ vars.VENDOR_TUNNEL_ID }}
-      WRANGLER_HIDE_BANNER: "true"
     steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       # The SDK and plugins live in their own repository (plugins.json).
       - run: pnpm plugins
       - run: pnpm install --frozen-lockfile
       # The build the e2e tests passed on, from this same run.
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build
-      # Creates the D1 database if needed, applies migrations, deploys.
+      # Still the commits, lockfile and files that were tested?
+      - run: pnpm release:verify
+      # Creates the D1 database if needed, applies migrations, deploys. The only
+      # step that gets a Cloudflare credential.
       - run: pnpm deploy:web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          # Optional: the vendor tunnel (ADR 0023).
+          VENDOR_TUNNEL_ID: ${{ vars.VENDOR_TUNNEL_ID }}
+      # What went live, or how far it got. Holds no account details.
+      - if: always() && hashFiles('release/record.json') != ''
+        run: |
+          { echo '```json'; cat release/record.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && hashFiles('release/record.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-record
+          path: release/
+          retention-days: 90

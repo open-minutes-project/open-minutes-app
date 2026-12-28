@@ -31,6 +31,9 @@ coverage
 .wrangler/
 wrangler.deploy.json
 
+# What a build was made of and what a deploy put live (scripts/release.ts)
+/release/
+
 # Local Worker secrets for `nuxt dev` and `wrangler dev`
 .dev.vars
 
