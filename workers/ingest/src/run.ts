@@ -53,7 +53,7 @@ function message(error: unknown): string {
  */
 async function importMeeting(state: RunState, ref: string): Promise<void> {
   const { deps, source, plugin, ctx, runId } = state;
-  const run = { runId, sourceId: source.id };
+  const run = { runId, sourceId: source.id, stored: state.storedBodies };
   const result: unknown = await plugin.getMeeting(ctx, ref);
   const rawIds = await storeRaw(deps, run, salvageRaw(result), ref);
   const { meeting } = parseGetMeetingResult(result);
@@ -118,7 +118,7 @@ async function importListed(
   const listResult: unknown = await plugin.listMeetings(ctx, range);
   await storeRaw(
     deps,
-    { runId, sourceId: source.id },
+    { runId, sourceId: source.id, stored: state.storedBodies },
     salvageRaw(listResult),
     null,
   );

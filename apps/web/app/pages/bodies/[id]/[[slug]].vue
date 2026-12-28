@@ -292,6 +292,17 @@ function nameSpan(name: {
       <SubscribeForm :body-id="body.id" :body-name="displayName" />
     </template>
 
+    <template v-if="body.membersFrom">
+      <h2>Who meets as it</h2>
+      <p>
+        The members of the
+        <NuxtLink :to="body.membersFrom.path">{{
+          body.membersFrom.name
+        }}</NuxtLink>
+        also meet as this body.
+      </p>
+    </template>
+
     <template v-if="body.subcommittees.length">
       <h2>Subcommittees</h2>
       <ul>
@@ -317,51 +328,6 @@ function nameSpan(name: {
         </li>
       </ul>
     </template>
-
-    <h2>Why its meetings are public</h2>
-    <template v-if="body.legalBasis.length">
-      <p v-if="body.stateLaw">
-        {{ body.stateLaw.state }}'s {{ body.stateLaw.name }} ({{
-          body.stateLaw.citation
-        }}) applies to it because:
-      </p>
-      <p v-else>Its meetings are public because:</p>
-      <ul class="legal-basis">
-        <li v-for="(basis, index) in body.legalBasis" :key="index">
-          <strong>{{ subjectKindLabels[basis.subjectKind] }}</strong>
-          <template v-if="basis.actsThrough">
-            ({{ ""
-            }}<NuxtLink :to="basis.actsThrough.path">{{
-              basis.actsThrough.name
-            }}</NuxtLink
-            >)</template
-          >
-          <template v-if="basis.authority">
-            under
-            <a
-              v-if="basis.authority.sourceUrl"
-              :href="basis.authority.sourceUrl"
-              rel="external noopener"
-              >{{ basis.authority.citation }}</a
-            >
-            <template v-else>{{ basis.authority.citation }}</template>:
-            {{ basis.authority.label }}.
-          </template>
-          <template v-if="basis.note"> {{ basis.note }}</template>
-          <template v-if="basis.evidenceUrl">
-            {{ " "
-            }}<ExternalDocumentLink
-              :href="basis.evidenceUrl"
-              label="Where this comes from"
-            />
-          </template>
-          <span v-if="basis.verifiedAt" class="text-muted">
-            Checked {{ formatDate(basis.verifiedAt, locale) }}.</span
-          >
-        </li>
-      </ul>
-    </template>
-    <p v-else>We haven't recorded which law applies to it yet.</p>
 
     <PressCoverage :about="body.id" />
     <AdminControls :about="body.id" kind="body" />
@@ -410,8 +376,7 @@ function nameSpan(name: {
   font-weight: 400;
 }
 
-.feeds li + li,
-.legal-basis li + li {
+.feeds li + li {
   margin-top: var(--space-1);
 }
 </style>

@@ -74,7 +74,12 @@ export * from "./schedules.ts";
 export * from "./schedule-pauses.ts";
 export * from "./schedule-page.ts";
 export * from "./search.ts";
-export type { SearchResult } from "./search-result.ts";
+export type { SearchParams } from "./search-conditions.ts";
+export type {
+  SearchGroup,
+  SearchMeeting,
+  SearchResult,
+} from "./search-result.ts";
 export * from "./sitemap.ts";
 export * from "./search-text.ts";
 export * from "./source-alerts.ts";

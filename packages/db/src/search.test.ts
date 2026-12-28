@@ -3,10 +3,9 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
   search,
   startOfLocalDay,
-  toMatchQuery,
-  toSegments,
   type Db,
   type SearchResult,
+  type TextSegment,
 } from "./index.ts";
 import { createTestDatabase } from "./testing.ts";
 
@@ -19,21 +18,39 @@ const council = "body_01m9nvzyrnf25txmv53yycr8b6";
 const clackamas = "jurisdiction_01m9nvzyrmf25txmqrqmgdywqe";
 
 /**
- * Joins a result's title runs back into plain text.
- * @param result A search result.
- * @returns The title.
+ * Joins runs back into plain text.
+ * @param segments The runs.
+ * @returns The text.
  */
-function titleText(result: SearchResult): string {
-  return result.title.map((s) => s.text).join("");
+function plain(segments: TextSegment[]): string {
+  return segments.map((s) => s.text).join("");
 }
 
 /**
- * Titles of every result for a query.
+ * The matches a search shows, without their meetings.
+ * @param params The query and filters.
+ * @returns The matches, in order.
+ */
+async function matches(
+  params: Parameters<typeof search>[1],
+): Promise<SearchResult[]> {
+  return (await search(db, params)).groups.flatMap((g) => g.results);
+}
+
+/**
+ * Titles of every match for a query, including meetings' own.
  * @param query The words typed.
- * @returns Plain titles, best match first.
+ * @returns Plain titles, best meeting first.
  */
 async function titles(query: string): Promise<string[]> {
-  return (await search(db, { query })).results.map((r) => titleText(r));
+  const { groups } = await search(db, { query });
+  return groups
+    .flatMap(({ meeting, results }) => [
+      meeting.heading.some((s) => s.match) ? plain(meeting.heading) : "",
+      results.map((r) => plain(r.title)),
+    ])
+    .flat()
+    .filter(Boolean);
 }
 
 /**
@@ -51,25 +68,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await dispose();
-});
-
-describe("toMatchQuery", () => {
-  test("quotes each word so operators and punctuation are plain text", () => {
-    expect(toMatchQuery("bridge NOT OR")).toBe('"bridge" "NOT" "OR"');
-    expect(toMatchQuery('"Bull Run" bridge*')).toBe('"Bull Run" "bridge"');
-    expect(toMatchQuery("Z0155-26")).toBe('"Z0155 26"');
-    expect(toMatchQuery('  "" -- ')).toBeNull();
-  });
-});
-
-describe("toSegments", () => {
-  test("splits marked text into runs", () => {
-    expect(toSegments("a \u0002b\u0003 c")).toEqual([
-      { text: "a ", match: false },
-      { text: "b", match: true },
-      { text: " c", match: false },
-    ]);
-  });
 });
 
 describe("startOfLocalDay", () => {
@@ -90,18 +88,18 @@ describe("startOfLocalDay", () => {
 
 describe("matching seeded records", () => {
   test("finds agenda items by stem and highlights the match", async () => {
-    const { results } = await search(db, { query: "bridges" });
-    const item = results.find((r) => r.agendaNumber === "VI.B.2");
+    const { groups } = await search(db, { query: "bridges" });
+    const item = groups[0]?.results.find((r) => r.agendaNumber === "VI.B.2");
     expect(item?.kind).toBe("agenda_item");
     expect(item?.title).toContainEqual({ text: "Bridge", match: true });
-    expect(item?.meeting).toMatchObject({
+    expect(groups[0]?.meeting).toMatchObject({
       id: seeded,
       bodyName: "Board of County Commissioners",
     });
   });
 
   test("finds documents by title, with their agenda item", async () => {
-    const { results } = await search(db, { query: "Z0155-26" });
+    const results = await matches({ query: "Z0155-26" });
     expect(results.map((r) => r.kind).toSorted()).toEqual([
       "agenda_item",
       "artifact",
@@ -113,15 +111,16 @@ describe("matching seeded records", () => {
   });
 
   test("finds meetings by title", async () => {
-    const { results } = await search(db, { query: "business meeting" });
-    expect(results.map((r) => [r.kind, r.id])).toContainEqual([
-      "meeting",
-      seeded,
-    ]);
+    const { groups } = await search(db, { query: "business meeting" });
+    const group = groups.find((g) => g.meeting.id === seeded);
+    expect(group?.meeting.heading).toContainEqual({
+      text: "Business",
+      match: true,
+    });
   });
 
   test("excerpts descriptions around the match", async () => {
-    const { results } = await search(db, { query: "testimony" });
+    const results = await matches({ query: "testimony" });
     expect(results[0]?.excerpt).toContainEqual({
       text: "testimony",
       match: true,
@@ -131,7 +130,8 @@ describe("matching seeded records", () => {
   test("returns nothing for an empty query", async () => {
     expect(await search(db, { query: "  " })).toMatchObject({
       total: 0,
-      results: [],
+      meetings: 0,
+      groups: [],
     });
   });
 });
@@ -145,12 +145,12 @@ describe("filters and pages", () => {
   });
 
   test("filters by document type", async () => {
-    const docs = await search(db, {
+    const docs = await matches({
       query: "amendment",
       artifactType: "attachment",
     });
-    expect(docs.total).toBeGreaterThan(0);
-    expect(new Set(docs.results.map((r) => r.artifactType))).toEqual(
+    expect(docs.length).toBeGreaterThan(0);
+    expect(new Set(docs.map((r) => r.artifactType))).toEqual(
       new Set(["attachment"]),
     );
     expect(await total({ query: "amendment", artifactType: "minutes" })).toBe(
@@ -166,16 +166,19 @@ describe("filters and pages", () => {
     expect(await total({ ...on, to: "2026-12-02" })).toBe(0);
   });
 
-  test("pages through results", async () => {
-    const all = await search(db, { query: "amendment" });
-    const second = await search(db, {
-      query: "amendment",
-      page: 2,
-      pageSize: 3,
+  test("pages through one meeting's matches", async () => {
+    const one = { query: "amendment", meetingId: seeded };
+    const all = await search(db, one);
+    const rows = all.groups[0]!.results;
+    expect(rows.length).toBeGreaterThan(3);
+    const second = await search(db, { ...one, page: 2, pageSize: 3 });
+    expect(second).toMatchObject({
+      total: all.total,
+      meetings: 1,
+      pages: Math.ceil(rows.length / 3),
     });
-    expect(second.total).toBe(all.total);
-    expect(second.results.map((r) => r.id)).toEqual(
-      all.results.slice(3, 6).map((r) => r.id),
+    expect(second.groups[0]?.results.map((r) => r.id)).toEqual(
+      rows.slice(3, 6).map((r) => r.id),
     );
   });
 });
@@ -281,11 +284,7 @@ describe("index stays in step with records", () => {
 });
 
 test("filters by meeting", async () => {
-  const all = await search(db, { query: "bridge" });
-  const inSeeded = all.results.filter((r) => r.meeting.id === seeded);
-  expect(await total({ query: "bridge", meetingId: seeded })).toBe(
-    inSeeded.length,
-  );
+  expect(await total({ query: "bridge", meetingId: seeded })).toBe(2);
   expect(
     await total({
       query: "bridge",

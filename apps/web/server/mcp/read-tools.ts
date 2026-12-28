@@ -35,12 +35,13 @@ export const readTools = [
     name: "search_records",
     title: "Search records",
     description:
-      "Full-text search over meetings, agenda items, documents and transcripts.",
+      "Full-text search over meetings, agenda items, documents and transcripts. Results are grouped by meeting, 10 meetings a page, each with its best 3 matches; `matches` counts them all. Give `meeting` to page through one meeting's matches, 20 a page.",
     effect: "read",
     input: z.object({
       q: z.string().min(1).max(200),
       jurisdiction: typeId("jurisdiction").optional(),
       body: typeId("body").optional(),
+      meeting: typeId("meeting").optional(),
       from: dateInput.optional(),
       to: dateInput.optional(),
       sort: z.enum(["relevance", "newest"]).optional(),
@@ -91,7 +92,7 @@ export const readTools = [
     name: "get_body",
     title: "Public body details",
     description:
-      "One public body: its details, legal basis, related bodies and when an import last confirmed its records.",
+      "One public body: its details, related bodies and when an import last confirmed its records.",
     effect: "read",
     input: z.object({ id: typeId("body") }),
     run: ({ id }, api) => api({ path: `/api/bodies/${id}` }),

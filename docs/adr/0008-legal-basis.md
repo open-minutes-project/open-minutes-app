@@ -1,5 +1,8 @@
 # Each body records its legal basis as citations, not a flag
 
+_Superseded by [ADR 0024](0024-no-law-citations.md): the site no longer records
+law citations._
+
 A body is tracked because a law makes its meetings public, so that reason is
 data. **Legal authorities** are citable provisions (`ORS 192.610(5)`,
 `ORS 457.045(3)`), one row each per state division, with a kind

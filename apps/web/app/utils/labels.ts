@@ -19,14 +19,6 @@ export const bodyKindLabels: Record<string, string> = {
   subcommittee: "Subcommittee",
 };
 
-export const subjectKindLabels: Record<string, string> = {
-  governing_body: "It governs a place",
-  advisory_body: "It advises a public body",
-  subcommittee: "It is a subcommittee of a public body",
-  acting_body: "Another public body's members meet as it",
-  declared: "It chose to follow the law in its own rules",
-};
-
 export const artifactTypeLabels: Record<string, string> = {
   agenda: "Agenda",
   packet: "Agenda packet",

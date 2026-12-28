@@ -1,4 +1,4 @@
-// cspell:ignore ILCS Shelbyville shelbyville
+// cspell:ignore Shelbyville shelbyville
 import type { D1Database } from "@cloudflare/workers-types";
 import type { CompiledQuery } from "kysely";
 import { afterAll, assert, beforeAll, expect, it } from "vitest";
@@ -14,7 +14,6 @@ const context = {
 const parks = {
   name: "Parks Board",
   classification: "board" as const,
-  governing: true,
   url: null,
 };
 
@@ -62,7 +61,6 @@ beforeAll(async () => {
         {
           name: "City Council",
           classification: "council",
-          governing: true,
           scheme: "legistar:body",
           value: "1",
         },
@@ -78,21 +76,18 @@ afterAll(async () => {
   await dispose();
 });
 
-it("adds a body with its presumed legal basis and an audit event", async () => {
+it("adds a body with an audit event", async () => {
   const plan = await buildAddBody(db, { ...parks, jurisdictionId }, context);
   assert("id" in plan);
   await apply(plan.statements);
-  const basis = await db
-    .selectFrom("body as b")
-    .innerJoin("body_legal_basis as l", "l.body_id", "b.id")
-    .innerJoin("legal_authority as a", "a.id", "l.legal_authority_id")
-    .select(["b.name", "b.jurisdiction_id", "a.citation"])
-    .where("b.id", "=", plan.id)
+  const body = await db
+    .selectFrom("body")
+    .select(["name", "jurisdiction_id"])
+    .where("id", "=", plan.id)
     .executeTakeFirst();
-  expect(basis).toMatchObject({
+  expect(body).toEqual({
     name: "Parks Board",
     jurisdiction_id: jurisdictionId,
-    citation: expect.stringContaining("ILCS") as string,
   });
   const event = await db
     .selectFrom("audit_event")

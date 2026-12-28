@@ -29,23 +29,30 @@ export function salvageRaw(result: unknown): RawPayload[] {
  * @param run The run and source they belong to.
  * @param run.runId The import run.
  * @param run.sourceId The source.
+ * @param run.stored Bodies this run already stored: content hash to R2 key. A
+ *   page read again for every meeting is kept once.
  * @param payloads What the plugin read.
  * @param ref The meeting ref they were read for; null for a listing.
  * @returns The new raw payload IDs, in order.
  */
 export async function storeRaw(
   deps: { db: Db; blobs: BlobStore },
-  run: { runId: string; sourceId: string },
+  run: { runId: string; sourceId: string; stored: Map<string, string> },
   payloads: readonly RawPayload[],
   ref: string | null,
 ): Promise<string[]> {
   const rows = await Promise.all(
     payloads.map(async (p) => {
       const id = newTypeId("raw_payload");
-      const key = `raw/${run.sourceId}/${run.runId}/${id}`;
-      await deps.blobs.put(key, p.body, {
-        httpMetadata: { contentType: p.mediaType },
-      });
+      const hash = await sha256Hex(p.body);
+      let key = run.stored.get(hash);
+      if (key === undefined) {
+        key = `raw/${run.sourceId}/${run.runId}/${id}`;
+        await deps.blobs.put(key, p.body, {
+          httpMetadata: { contentType: p.mediaType },
+        });
+        run.stored.set(hash, key);
+      }
       return {
         id,
         import_run_id: run.runId,
@@ -53,7 +60,7 @@ export async function storeRaw(
         media_type: p.mediaType,
         status: p.status ?? null,
         byte_size: byteLength(p.body),
-        content_hash: await sha256Hex(p.body),
+        content_hash: hash,
         r2_key: key,
         ref,
       };
@@ -84,19 +91,24 @@ export async function loadRaw(
     .select(["url", "media_type", "status", "r2_key"])
     .where("import_run_id", "=", runId)
     .execute();
-  return await Promise.all(
-    rows.map(async (row) => {
-      const object = await deps.blobs.get(row.r2_key);
-      if (!object) {
-        throw new Error(`raw payload ${row.r2_key} is missing from R2`);
-      }
-      const payload: RawPayload = {
-        url: row.url,
-        mediaType: row.media_type,
-        body: await object.text(),
-      };
-      if (row.status !== null) payload.status = row.status;
-      return payload;
-    }),
+  // Rows can share a body, which is read once.
+  const keys = [...new Set(rows.map((r) => r.r2_key))];
+  const bodies = new Map(
+    await Promise.all(
+      keys.map(async (key) => {
+        const object = await deps.blobs.get(key);
+        if (!object) throw new Error(`raw payload ${key} is missing from R2`);
+        return [key, await object.text()] as const;
+      }),
+    ),
   );
+  return rows.map((row) => {
+    const payload: RawPayload = {
+      url: row.url,
+      mediaType: row.media_type,
+      body: bodies.get(row.r2_key) ?? "",
+    };
+    if (row.status !== null) payload.status = row.status;
+    return payload;
+  });
 }

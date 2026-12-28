@@ -6,8 +6,6 @@ export type CoverageState = "present" | "missing" | "pending" | "not_expected";
 
 const props = defineProps<{
   state: CoverageState;
-  /** For a missing or pending record: whether the law requires it. */
-  level?: "required" | "expected" | null;
   /** For a pending record: when it's due, in words. */
   due?: string | null;
 }>();
@@ -33,11 +31,6 @@ const tag = computed(() => display[props.state]);
         tag.symbol
       }}</span
       >{{ tag.label }}</StatusLabel
-    >
-    <span
-      v-if="state === 'missing' && level === 'required'"
-      class="coverage-status__note"
-      >Required by law</span
     >
     <span v-if="state === 'pending' && due" class="coverage-status__note"
       >Due {{ due }}</span

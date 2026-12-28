@@ -15,7 +15,6 @@ let dispose: () => Promise<void>;
 const bcc = "body_01m9nvzyrnf25txmsjrdjbrec4";
 const c4 = "body_01m9nvzyrnf25txmswqc4cgag2";
 const c4Metro = "body_01m9nvzyrnf25txmt2sdg2fxjy";
-const hacc = "body_01m9nvzyrnf25txmtaj79548ze";
 const county = "jurisdiction_01m9nvzyrmf25txmqrqmgdywqe";
 
 beforeAll(async () => {
@@ -51,24 +50,6 @@ describe("seed data", () => {
         "Gresham Redevelopment Commission",
       ]),
     );
-  });
-
-  test("every body has a recorded legal basis", async () => {
-    const without = await db
-      .selectFrom("body")
-      .select("name")
-      .where((eb) =>
-        eb.not(
-          eb.exists(
-            eb
-              .selectFrom("body_legal_basis")
-              .select("body_legal_basis.id")
-              .whereRef("body_legal_basis.body_id", "=", "body.id"),
-          ),
-        ),
-      )
-      .execute();
-    expect(without).toEqual([]);
   });
 });
 
@@ -108,6 +89,15 @@ describe("getJurisdiction", () => {
 });
 
 describe("getBody", () => {
+  test("names the body whose members meet as it", async () => {
+    const housingAuthority = "body_01m9nvzyrnf25txmtaj79548ze";
+    expect((await getBody(db, housingAuthority))?.membersFrom).toEqual({
+      id: bcc,
+      name: "Board of County Commissioners",
+    });
+    expect((await getBody(db, bcc))?.membersFrom).toBeNull();
+  });
+
   test("joins jurisdiction, parent and subcommittees", async () => {
     const body = await getBody(db, c4Metro);
     expect(body?.jurisdiction).toEqual({
@@ -120,27 +110,6 @@ describe("getBody", () => {
     });
     expect((await getBody(db, c4))?.subcommittees).toEqual([
       { id: c4Metro, name: "C4 Metro Subcommittee" },
-    ]);
-  });
-
-  test("lists legal basis with the acting body", async () => {
-    const body = await getBody(db, hacc);
-    expect(body?.legalBasis).toHaveLength(2);
-    expect(body?.legalBasis[1]).toMatchObject({
-      subjectKind: "acting_body",
-      authority: { citation: "ORS 456.095(1)(b)" },
-      actsThrough: { id: bcc, name: "Board of County Commissioners" },
-    });
-  });
-
-  test("a declared body cites its evidence instead of a statute", async () => {
-    const body = await getBody(db, c4);
-    expect(body?.legalBasis).toEqual([
-      expect.objectContaining({
-        subjectKind: "declared",
-        authority: null,
-        evidenceUrl: "https://www.clackamas.us/c4/bylaws",
-      }),
     ]);
   });
 });

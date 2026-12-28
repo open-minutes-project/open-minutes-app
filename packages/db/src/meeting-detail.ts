@@ -96,12 +96,8 @@ export interface MeetingDetail {
   } | null;
   /** The convening body first. */
   bodies: MeetingBody[];
-  closedAuthorities: {
-    citedText: string;
-    citation: string | null;
-    label: string | null;
-    sourceUrl: string | null;
-  }[];
+  /** What the agenda cites for closing it, in its own words. */
+  closedAuthorities: string[];
   /** In agenda order; nest them by `parentId`. */
   agendaItems: AgendaItem[];
   artifacts: Artifact[];
@@ -228,16 +224,10 @@ export async function getMeeting(
     [
       loadBodies(db, id),
       db
-        .selectFrom("meeting_closed_authority as c")
-        .leftJoin("legal_authority as a", "a.id", "c.legal_authority_id")
-        .select([
-          "c.cited_text as citedText",
-          "a.citation",
-          "a.label",
-          "a.source_url as sourceUrl",
-        ])
-        .where("c.meeting_id", "=", id)
-        .orderBy("c.id")
+        .selectFrom("meeting_closed_authority")
+        .select("cited_text")
+        .where("meeting_id", "=", id)
+        .orderBy("id")
         .execute(),
       loadAgendaItems(db, id),
       loadArtifacts(db, id),
@@ -252,7 +242,7 @@ export async function getMeeting(
         ? { id: rId, title: rTitle, startAt: rStartAt, timeZone: rTimeZone }
         : null,
     bodies,
-    closedAuthorities,
+    closedAuthorities: closedAuthorities.map((c) => c.cited_text),
     agendaItems,
     artifacts,
   });

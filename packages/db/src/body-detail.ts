@@ -1,36 +1,15 @@
 /**
  * The full view of one body for its page: jurisdiction, parent,
- * subcommittees, other names, lifecycle links and legal basis.
+ * subcommittees, other names and lifecycle links.
  */
-import { profileFor } from "@pma/legal";
-
 import { activeBodyCountInPlace, isSoleActiveBody } from "./body-sole.ts";
 import type { Db } from "./index.ts";
-import type {
-  BodyClassification,
-  BodyRelationKind,
-  SubjectKind,
-} from "./schema.ts";
+import type { BodyClassification, BodyRelationKind } from "./schema.ts";
 import { parseTypeId } from "./typeid.ts";
 
 export interface BodyRef {
   id: string;
   name: string;
-}
-
-export interface BodyLegalBasis {
-  subjectKind: SubjectKind;
-  authority: {
-    citation: string;
-    label: string;
-    sourceUrl: string | null;
-  } | null;
-  actsThrough: BodyRef | null;
-  validFrom: string | null;
-  validTo: string | null;
-  evidenceUrl: string | null;
-  note: string | null;
-  verifiedAt: string | null;
 }
 
 export interface BodyDetail {
@@ -45,6 +24,8 @@ export interface BodyDetail {
   isSoleBody: boolean;
   jurisdiction: BodyRef;
   parent: BodyRef | null;
+  /** The body whose members also meet as this one. */
+  membersFrom: BodyRef | null;
   subcommittees: BodyRef[];
   otherNames: {
     name: string;
@@ -59,33 +40,8 @@ export interface BodyDetail {
     body: BodyRef;
     date: string | null;
   }[];
-  legalBasis: BodyLegalBasis[];
   /** The jurisdiction's IANA time zone. */
   timeZone: string;
-  /** The open meetings law of the body's state, when in the US. */
-  stateLaw: {
-    state: string;
-    name: string;
-    citation: string;
-    /** Whether the name and citation were checked against the law's text. */
-    verified: boolean;
-  } | null;
-}
-
-/**
- * The open meetings law of the state a division lies in.
- * @param divisionId The jurisdiction's division.
- * @returns The law, or null outside the US.
- */
-function stateLaw(divisionId: string): BodyDetail["stateLaw"] {
-  const profile = profileFor(divisionId);
-  if (!profile) return null;
-  return {
-    state: profile.name,
-    name: profile.act.name,
-    citation: profile.act.citation,
-    verified: profile.verifiedAt !== undefined,
-  };
 }
 
 /**
@@ -99,6 +55,7 @@ async function loadBodyRow(db: Db, id: string) {
     .selectFrom("body as b")
     .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
     .leftJoin("body as p", "p.id", "b.parent_id")
+    .leftJoin("body as m", "m.id", "b.members_from_body_id")
     .select([
       "b.id",
       "b.name",
@@ -109,11 +66,12 @@ async function loadBodyRow(db: Db, id: string) {
       "b.dissolution_date as dissolutionDate",
       "j.id as jurisdictionId",
       "j.name as jurisdictionName",
-      "j.division_id as divisionId",
       "j.time_zone as timeZone",
       activeBodyCountInPlace().as("activeBodyCount"),
       "p.id as parentId",
       "p.name as parentName",
+      "m.id as membersFromId",
+      "m.name as membersFromName",
     ])
     .where("b.id", "=", id)
     .executeTakeFirst();
@@ -177,47 +135,8 @@ function toRelation(
 }
 
 /**
- * Loads a body's legal basis rows with their citations.
- * @param db The database.
- * @param id A body TypeID.
- * @returns Legal basis entries in the order they were recorded.
- */
-async function loadLegalBasis(db: Db, id: string): Promise<BodyLegalBasis[]> {
-  const rows = await db
-    .selectFrom("body_legal_basis as l")
-    .leftJoin("legal_authority as a", "a.id", "l.legal_authority_id")
-    .leftJoin("body as t", "t.id", "l.acts_through_body_id")
-    .select([
-      "l.subject_kind as subjectKind",
-      "a.citation",
-      "a.label",
-      "a.source_url as sourceUrl",
-      "t.id as actsThroughId",
-      "t.name as actsThroughName",
-      "l.valid_from as validFrom",
-      "l.valid_to as validTo",
-      "l.evidence_url as evidenceUrl",
-      "l.note",
-      "l.verified_at as verifiedAt",
-    ])
-    .where("l.body_id", "=", id)
-    .orderBy("l.id")
-    .execute();
-  return rows.map(
-    ({ citation, label, sourceUrl, actsThroughId, actsThroughName, ...rest }) =>
-      Object.assign(rest, {
-        authority: citation && label ? { citation, label, sourceUrl } : null,
-        actsThrough:
-          actsThroughId && actsThroughName
-            ? { id: actsThroughId, name: actsThroughName }
-            : null,
-      }),
-  );
-}
-
-/**
- * One body with its jurisdiction, parent, subcommittees, other names,
- * lifecycle links and legal basis.
+ * One body with its jurisdiction, parent, subcommittees, other names
+ * and lifecycle links.
  * @param db The database.
  * @param id A body TypeID, such as from a URL.
  * @returns The body, or `undefined` if the ID is malformed or unknown.
@@ -232,13 +151,14 @@ export async function getBody(
   const {
     jurisdictionId,
     jurisdictionName,
-    divisionId,
     parentId,
     parentName,
+    membersFromId,
+    membersFromName,
     activeBodyCount,
     ...body
   } = row;
-  const [subcommittees, otherNames, relations, legalBasis] = await Promise.all([
+  const [subcommittees, otherNames, relations] = await Promise.all([
     db
       .selectFrom("body")
       .select(["id", "name"])
@@ -257,16 +177,17 @@ export async function getBody(
       .orderBy("end_date", "desc")
       .execute(),
     loadRelations(db, id),
-    loadLegalBasis(db, id),
   ]);
   return Object.assign(body, {
     isSoleBody: isSoleActiveBody(body.dissolutionDate, activeBodyCount),
     jurisdiction: { id: jurisdictionId, name: jurisdictionName },
     parent: parentId && parentName ? { id: parentId, name: parentName } : null,
+    membersFrom:
+      membersFromId && membersFromName
+        ? { id: membersFromId, name: membersFromName }
+        : null,
     subcommittees,
     otherNames,
     relations,
-    legalBasis,
-    stateLaw: stateLaw(divisionId),
   });
 }

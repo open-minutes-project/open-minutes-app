@@ -14,7 +14,6 @@ const suffixPattern = /^[0-7][0-9a-hjkmnp-tv-z]{25}$/u;
 export type TypeIdPrefix =
   | "jurisdiction"
   | "body"
-  | "legal_authority"
   | "meeting"
   | "agenda_item"
   | "matter"
