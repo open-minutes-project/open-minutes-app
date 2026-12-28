@@ -10,8 +10,17 @@ import {
   STUCK_RUN_ERROR,
 } from "@pma/db";
 import { createTestDatabase, type TestDatabase } from "@pma/db/testing";
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
+import { RETRY_WAITS } from "./d1-retry.ts";
 import type { HourlySummary } from "./hourly.ts";
 import { runScheduledJobs, runScheduledLinkCheck } from "./job-scheduler.ts";
 
@@ -34,9 +43,75 @@ beforeEach(async () => {
   await createDb(testDb.d1).deleteFrom("job_run").execute();
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 afterAll(async () => {
   await testDb.dispose();
 });
+
+const overloaded =
+  "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.";
+
+/**
+ * Crashes a link check while D1 refuses to record job run changes, without
+ * waiting between tries.
+ * @param refusals How many writes D1 refuses.
+ * @param reason D1's error.
+ * @returns How many times the failure was written.
+ */
+async function crashLinkCheck(
+  refusals: number,
+  reason = overloaded,
+): Promise<number> {
+  const { setTimeout: realTimeout } = globalThis;
+  // Only the waits between tries: the local D1 sets timers of its own.
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(((
+    run: () => void,
+    wait?: number,
+    ...rest: []
+  ) =>
+    realTimeout(
+      run,
+      RETRY_WAITS.includes(wait ?? 0) ? 0 : wait,
+      ...rest,
+    )) as typeof setTimeout);
+  let crashed = false;
+  let writes = 0;
+  const d1 = new Proxy(testDb.d1, {
+    get(target, property) {
+      const value: unknown = Reflect.get(target, property);
+      if (typeof value !== "function") return value;
+      if (property !== "prepare") return value.bind(target);
+      return (query: string) => {
+        if (crashed && query.startsWith('update "job_run"')) {
+          writes += 1;
+          if (writes <= refusals) throw new Error(reason);
+        }
+        return target.prepare(query);
+      };
+    },
+  });
+  await expect(
+    runScheduledLinkCheck({ DB: d1 }, new Date(started), () => {
+      crashed = true;
+      return Promise.reject(new Error("The check crashed"));
+    }),
+  ).rejects.toThrow(Number.isFinite(refusals) ? "The check crashed" : reason);
+  return writes;
+}
+
+/**
+ * The only link check's row.
+ * @returns Its status and error.
+ */
+function onlyRun() {
+  return createDb(testDb.d1)
+    .selectFrom("job_run")
+    .select(["status", "error"])
+    .executeTakeFirstOrThrow();
+}
 
 /**
  * Starts a link check that never finishes, as when its Worker is killed.
@@ -117,6 +192,34 @@ it("leaves a link check alone until its deadline passes", async () => {
   const id = await deadLinkCheck();
   expect(await linkCheck(jobQuietDeadline("link_check", started))).toBeNull();
   expect(await outcome(id)).toMatchObject({ status: "running", error: null });
+});
+
+it("records a crash once D1 recovers from an overload", async () => {
+  expect(await crashLinkCheck(2)).toBe(3);
+  expect(await onlyRun()).toEqual({
+    status: "failed",
+    error: "The check crashed",
+  });
+});
+
+it("runs the next link check after a crash that couldn't be recorded", async () => {
+  expect(await crashLinkCheck(Infinity)).toBe(4);
+  expect(await onlyRun()).toMatchObject({ status: "running" });
+  expect(await linkCheck("2026-12-23T16:30:00.000Z")).not.toBeNull();
+});
+
+it("doesn't repeat a write D1 will never accept", async () => {
+  expect(await crashLinkCheck(Infinity, "D1_ERROR: no such column")).toBe(1);
+});
+
+it("logs a scheduled run it skips", async () => {
+  const warn = vi.spyOn(console, "warn").mockReturnValue();
+  await deadLinkCheck();
+  expect(await linkCheck("2026-12-23T15:31:00.000Z")).toBeNull();
+  expect(warn).toHaveBeenCalledWith(
+    "Skipped a scheduled run: another is active",
+    LINK_CHECK_DEDUP_KEY,
+  );
 });
 
 it("queues a source again once its last import has died", async () => {
