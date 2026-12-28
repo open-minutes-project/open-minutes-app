@@ -33,7 +33,9 @@ limitations.
   need no migration. The diarizer is recorded in the artifact's extras; the
   stored WebVTT carries `<v Speaker N>` voice spans.
 - Labels are kept out of the text, so they aren't searched. The transcript page
-  shows "Speaker N" from the stored numbers.
+  shows "Speaker N" from the stored numbers, above that speaker's words, and
+  gives a stray word cut off by a label change back to its sentence. Stored
+  labels don't change.
 - If the speaker pass fails, the worker logs it and still saves the text without
   labels.
 

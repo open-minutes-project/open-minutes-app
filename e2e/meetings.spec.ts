@@ -107,11 +107,19 @@ test("the transcript comes first, each paragraph playing the recording", async (
 test("speaker labels from the worker show who is talking", async ({ page }) => {
   await page.goto(meetingPath, { waitUntil: "networkidle" });
   const transcript = page.locator("#transcript");
-  const opening = transcript.locator(".meeting-transcript__passage").first();
-  await expect(opening.locator("p")).toHaveText([
-    /^Speaker 1:\s+Good morning\..* call the roll\?$/u,
-    /^Speaker 2:\s+All five commissioners are present\.$/u,
+  const turns = transcript.locator(".meeting-transcript__passage");
+  await expect(turns.locator(".meeting-transcript__speaker")).toHaveText([
+    "Speaker 1",
+    "Speaker 2",
+    "Speaker 1",
   ]);
+  await expect(turns.nth(0)).toContainText(/Good morning\..* the roll\?/u);
+  // Each turn plays the recording from its own start.
+  await expect(
+    turns.nth(1).getByRole("link", { name: "Play the recording from 0:08" }),
+  ).toHaveAttribute("href", "https://www.youtube.com/watch?v=WihTFpJ9XLA&t=8s");
+  // One person talking on is a new paragraph, without the name again.
+  await expect(turns.nth(3)).toContainText("Is there a motion?");
   // The labels aren't part of the text, so finding them finds nothing.
   await transcript.getByLabel("Find in the transcript").fill("speaker");
   await expect(page.getByTestId("transcript-matches")).toHaveText(

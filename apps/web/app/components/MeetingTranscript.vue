@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TranscriptBlock } from "../utils/transcript-turns";
 import type { TranscriptStatus } from "./TranscriptStatusTag.vue";
 
 /** One transcript, as the meeting API returns it. */
@@ -15,7 +16,7 @@ export interface TranscriptEntry {
     text: string;
     href: string | null;
     /** Who said what, for a transcript with speaker labels. */
-    turns?: { speaker: number | null; text: string }[];
+    turns?: { speaker: number | null; start: number; text: string }[];
   }[];
 }
 
@@ -166,6 +167,26 @@ function keepFindInAddress(): void {
 const speakers = computed(() =>
   speakerLabelPattern(active.value?.passages ?? []),
 );
+
+/**
+ * What the page lists: the whole transcript by speaker, or, while finding,
+ * each matching paragraph on its own with a link back to the full text.
+ */
+const blocks = computed<(TranscriptBlock & { context?: number })[]>(() => {
+  if (!needle.value) return transcriptBlocks(shown.value, speakers.value);
+  return shown.value.flatMap((p) => {
+    const own: (TranscriptBlock & { context?: number })[] = transcriptBlocks(
+      [p],
+      speakers.value,
+    );
+    const last = own.at(-1);
+    if (last) last.context = p.start;
+    return own;
+  });
+});
+
+/** Whether anyone is labeled, which puts times opposite the names on phones. */
+const labeled = computed(() => blocks.value.some((b) => b.speaker));
 
 /**
  * Points in a transcript to jump to: every 15 minutes, or every 30 for
@@ -389,44 +410,54 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
           </li>
         </ul>
       </nav>
-      <ol class="meeting-transcript__passages">
+      <ol
+        class="meeting-transcript__passages"
+        :class="{ 'meeting-transcript__passages--labeled': labeled }"
+      >
         <li
-          v-for="p in shown"
-          :id="needle ? undefined : passageAnchor(active.artifactId, p.start)"
-          :key="`${active.artifactId}-${p.start}`"
+          v-for="(b, n) in blocks"
+          :id="
+            needle || b.start === null
+              ? undefined
+              : passageAnchor(active.artifactId, b.start)
+          "
+          :key="`${active.artifactId}-${b.start ?? `n${n}`}`"
           class="meeting-transcript__passage"
         >
-          <a
-            v-if="p.href"
-            :href="p.href"
-            rel="external noopener"
-            class="meeting-transcript__time"
-            ><span class="visually-hidden">Play the recording from </span
-            >{{ formatOffset(p.start) }}</a
-          >
-          <a
-            v-else
-            :href="passageHref(path, active.artifactId, p.start)"
-            class="meeting-transcript__time"
-            ><span class="visually-hidden">Link to </span
-            >{{ formatOffset(p.start) }}</a
-          >
-          <div class="meeting-transcript__turns">
-            <p v-for="(turn, n) in passageTurns(p, speakers)" :key="n">
-              <strong v-if="turn.speaker">{{ turn.speaker }}:</strong>
-              {{ " " }}
-              <HighlightedText v-if="needle" :segments="segments(turn.text)" />
-              <template v-else>{{ turn.text }}</template>
+          <p v-if="b.speaker" class="meeting-transcript__speaker">
+            {{ b.speaker }}
+          </p>
+          <template v-if="b.start !== null">
+            <a
+              v-if="b.href"
+              :href="b.href"
+              rel="external noopener"
+              class="meeting-transcript__time"
+              ><span class="visually-hidden">Play the recording from </span
+              >{{ formatOffset(b.start) }}</a
+            >
+            <a
+              v-else
+              :href="passageHref(path, active.artifactId, b.start)"
+              class="meeting-transcript__time"
+              ><span class="visually-hidden">Link to </span
+              >{{ formatOffset(b.start) }}</a
+            >
+          </template>
+          <div class="meeting-transcript__words">
+            <p>
+              <HighlightedText v-if="needle" :segments="segments(b.text)" />
+              <template v-else>{{ b.text }}</template>
             </p>
-            <p v-if="needle">
+            <p v-if="b.context !== undefined">
               <a
-                :href="passageHref(path, active.artifactId, p.start)"
+                :href="passageHref(path, active.artifactId, b.context)"
                 class="meeting-transcript__context"
                 @click.prevent="
-                  showInContext(passageAnchor(active.artifactId, p.start))
+                  showInContext(passageAnchor(active.artifactId, b.context))
                 "
                 >Read in context<span class="visually-hidden">
-                  from {{ formatOffset(p.start) }}</span
+                  from {{ formatOffset(b.context) }}</span
                 ></a
               >
             </p>
@@ -540,10 +571,13 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   max-width: 44rem;
 }
 
+/* The speaker sits above their words, with the time in its own column. */
 .meeting-transcript__passage {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
-  gap: var(--space-2);
+  grid-template:
+    "time speaker" auto
+    "time words" auto / 3.5rem minmax(0, 1fr);
+  column-gap: var(--space-2);
   margin-bottom: 1.25rem;
   border-radius: var(--radius-sm);
   /* Clears the section bar that sticks to the top on phones. */
@@ -564,9 +598,21 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   line-height: 1.7;
 }
 
+.meeting-transcript__words {
+  grid-area: words;
+}
+
+.meeting-transcript__passage .meeting-transcript__speaker {
+  grid-area: speaker;
+  font-weight: var(--weight-strong);
+}
+
 /* Times are quiet until pointed at; still underlined links. */
 .meeting-transcript__time,
 .meeting-transcript__time:visited {
+  grid-area: time;
+  justify-self: start;
+  align-self: start;
   padding-top: 0.1875rem;
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
@@ -578,12 +624,20 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   color: var(--color-ink);
 }
 
-/* On phones the time sits above its paragraph, and the text is body size so
-   more of the meeting fits on a screen. */
+/* On phones the time sits above its paragraph, opposite the speaker if there is
+   one, and the text is body size so more of the meeting fits on a screen. */
 @media (max-width: 36rem) {
   .meeting-transcript__passage {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+    grid-template:
+      "speaker time" auto
+      "words words" auto / minmax(0, 1fr) auto;
+  }
+
+  .meeting-transcript__passages:not(.meeting-transcript__passages--labeled)
+    .meeting-transcript__passage {
+    grid-template:
+      "time" auto
+      "words" auto / minmax(0, 1fr);
   }
 
   .meeting-transcript__passage p {
@@ -591,7 +645,10 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
     line-height: 1.6;
   }
 
-  .meeting-transcript__time {
+  .meeting-transcript__speaker,
+  .meeting-transcript__time,
+  .meeting-transcript__time:visited {
+    align-self: baseline;
     padding-top: 0;
   }
 }

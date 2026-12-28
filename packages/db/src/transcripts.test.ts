@@ -117,14 +117,14 @@ describe("toPassages", () => {
         start: 0,
         text: "Call the roll. Here. Present.",
         turns: [
-          { speaker: 1, text: "Call the roll." },
-          { speaker: 2, text: "Here. Present." },
+          { speaker: 1, start: 0, text: "Call the roll." },
+          { speaker: 2, start: 2000, text: "Here. Present." },
         ],
       },
       {
         start: 61_000,
         text: "Next item.",
-        turns: [{ speaker: 1, text: "Next item." }],
+        turns: [{ speaker: 1, start: 61_000, text: "Next item." }],
       },
     ]);
   });
@@ -256,8 +256,8 @@ describe("speaker labels from a transcription worker", () => {
         start: 0,
         text: "Call the roll, please. Commissioner Ortiz?",
         turns: [
-          { speaker: 1, text: "Call the roll, please." },
-          { speaker: 2, text: "Commissioner Ortiz?" },
+          { speaker: 1, start: 0, text: "Call the roll, please." },
+          { speaker: 2, start: 3000, text: "Commissioner Ortiz?" },
         ],
       },
     ]);
