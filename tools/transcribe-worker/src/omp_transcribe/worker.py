@@ -18,6 +18,7 @@ from typing import Any, TextIO
 
 from omp_transcribe.config import USER_AGENT
 from omp_transcribe.site import LostJob, SiteClient, SiteError, WorkerRevoked
+from omp_transcribe.recheck import Embed, recheck_speakers
 from omp_transcribe.speakers import Diarizer, assign_speakers, number_speakers
 
 # A pause this long, in seconds, starts a new line; so does a sentence end or
@@ -229,19 +230,23 @@ def result_lines(result: Any) -> list[tuple[float, str]]:
 
 
 def build_lines(
-    words: list[dict[str, Any]], turns: list[Any] | None
+    words: list[dict[str, Any]], turns: list[Any] | None, embed: Embed | None = None
 ) -> list[dict[str, Any]]:
     """The transcript's lines, with a speaker number on each when there are turns.
+
+    With `embed`, short remarks and votes are checked again by voice, and one
+    that nobody clearly said has no speaker.
 
     Words carry times in seconds from the start of the recording and the
     `piece` of audio they came from. A line never spans two pieces or two
     speakers.
     """
-    speakers: list[int | None] = (
-        number_speakers(assign_speakers(words, turns))
-        if turns
-        else [None] * len(words)
-    )
+    labels: list[str | None] = [None] * len(words)
+    if turns:
+        labels = assign_speakers(words, turns)
+        if embed is not None:
+            labels = recheck_speakers(words, labels, turns, embed)
+    speakers = number_speakers(labels)
     lines: list[dict[str, Any]] = []
     run: list[dict[str, Any]] = []
     key: tuple[Any, int | None] | None = None
@@ -298,6 +303,27 @@ def keep_awake() -> subprocess.Popen[bytes] | None:
     return subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
 
 
+def label_lines(
+    words: list[dict[str, Any]],
+    turns: list[Any] | None,
+    diarizer: Diarizer | None,
+    wav: Path,
+    job_id: str,
+    log_fn: Callable[[str], None],
+) -> list[dict[str, Any]]:
+    """Builds the lines, checking short remarks by voice; keeps pyannote's speakers if that fails."""
+    if turns and diarizer is not None:
+        started = time.monotonic()
+        try:
+            lines = build_lines(words, turns, diarizer.voice_embedder(wav))
+        except Exception as error:  # Labels are a bonus; the text still matters.
+            log_fn(f"Job {job_id}: short remarks not rechecked ({type(error).__name__}: {error})")
+        else:
+            log_fn(f"Job {job_id}: short remarks rechecked in {time.monotonic() - started:.0f} s")
+            return lines
+    return build_lines(words, turns)
+
+
 def run_job(
     site: SiteClient,
     engine: Engine,
@@ -350,7 +376,8 @@ def run_job(
                 )
             site.heartbeat(job_id)
         chunks = split_audio(media, folder, chunk_seconds)
-        media.unlink()
+        if not turns:  # Otherwise short remarks are checked against it below.
+            media.unlink()
         words: list[dict[str, Any]] = []
         for index, (path, offset) in enumerate(chunks, 1):
             started = time.monotonic()
@@ -368,7 +395,7 @@ def run_job(
                 f"Job {job_id}: chunk {index}/{len(chunks)} in {time.monotonic() - started:.0f} s"
             )
             site.heartbeat(job_id)
-    lines = build_lines(words, turns)
+        lines = label_lines(words, turns, diarizer, media, job_id, log_fn)
     answer = site.result(
         job_id, engine.name, lines, diarizer=diarizer.name if turns else None
     )

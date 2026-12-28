@@ -107,6 +107,21 @@ class FakeDiarizer:
             raise RuntimeError("out of memory")
         return [Turn(0.0, 5.0, "SPEAKER_07"), Turn(600.0, 602.0, "SPEAKER_01")]
 
+    def voice_embedder(self, wav: Path) -> Any:
+        import numpy as np
+
+        # The recording is still there, though its pieces are cut.
+        assert wav.read_bytes() == b"wav of audio"
+        # The second sounds like neither speaker.
+        first, last, other = np.eye(3)
+
+        def embed(start: float, end: float) -> Any:
+            if end - start < 1:
+                return other
+            return first if start < 600 else last
+
+        return embed
+
 
 def diarized_job(monkeypatch: pytest.MonkeyPatch) -> tuple[FakeSite, list[str]]:
     from omp_transcribe import worker as worker_module
@@ -155,7 +170,8 @@ def test_a_diarized_job_sends_speaker_numbers_across_pieces(
             "fake-transcriber",
             [
                 {"start": 1000, "text": "Move approval.", "speaker": 1},
-                {"start": 600500, "text": "Second.", "speaker": 2},
+                # Its voice matches nobody, so it isn't credited to anyone.
+                {"start": 600500, "text": "Second."},
             ],
         )
     ]
@@ -163,6 +179,26 @@ def test_a_diarized_job_sends_speaker_numbers_across_pieces(
     # One heartbeat after the speaker pass, one per piece.
     assert site.heartbeats == ["job_1", "job_1", "job_1"]
     assert any("2 speakers" in line for line in logs)
+    assert any("short remarks rechecked" in line for line in logs)
+
+
+def test_a_failed_recheck_keeps_the_first_labels(monkeypatch: pytest.MonkeyPatch) -> None:
+    site, logs = diarized_job(monkeypatch)
+
+    class NoVoices(FakeDiarizer):
+        def voice_embedder(self, wav: Path) -> Any:
+            raise RuntimeError("no voice model")
+
+    run_worker(
+        site,  # type: ignore[arg-type]
+        FakeEngine(),  # type: ignore[arg-type]
+        once=True,
+        diarizer=NoVoices(),  # type: ignore[arg-type]
+        keep_awake_fn=lambda: None,
+        log_fn=logs.append,
+    )
+    assert [line.get("speaker") for line in site.results[0][2]] == [1, 2]
+    assert any("not rechecked (RuntimeError: no voice model)" in line for line in logs)
 
 
 def test_a_failed_speaker_pass_still_saves_the_text(monkeypatch: pytest.MonkeyPatch) -> None:

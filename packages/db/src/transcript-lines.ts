@@ -47,7 +47,7 @@ export function readSegments(json: string): TranscriptSegment[] {
 
 /** One speaker's words within a passage. */
 export interface SpeakerTurn {
-  /** The speaker's number in the recording; null before the first label. */
+  /** The speaker's number in the recording; null when it isn't known. */
   speaker: number | null;
   /** Milliseconds from the start of the recording, from the first line. */
   start: number;
@@ -92,8 +92,9 @@ export function toPassages(
       const turns: SpeakerTurn[] = [];
       for (const line of passage.lines) {
         const last = turns.at(-1);
-        // A line without a speaker stays with the one before it.
-        const speaker = line.speaker ?? last?.speaker ?? null;
+        // A line without a speaker, such as a vote the diarizer couldn't
+        // place, stands apart: joining it would credit it to someone.
+        const speaker = line.speaker ?? null;
         if (last?.speaker === speaker) last.text += ` ${line.text}`;
         else turns.push({ speaker, start: line.start, text: line.text });
       }

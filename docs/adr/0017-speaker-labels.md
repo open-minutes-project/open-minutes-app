@@ -22,6 +22,13 @@ limitations.
   recording, before cutting it into pieces for Cohere, so a speaker keeps one
   number across the meeting. Each word takes the speaker whose turns cover most
   of it, and lines break at each speaker change. Cohere stays the transcriber.
+- pyannote finds when a short remark starts and ends but often gives it to the
+  wrong person, so the worker then checks short remarks by voice (`recheck.py`,
+  #215). Each is compared with everyone's longer turns. In a roll call, all
+  votes cast after the same name are compared together, and the person calling
+  the names is ruled out. A vote or a second that matches nobody clearly is
+  stored without a speaker, and the page says "Unknown speaker": no label is
+  better than crediting the wrong official.
 - The background worker should take at most three minutes per audio hour for the
   full pipeline (real-time factor ≤ 0.05). This replaces the original limit of
   25% above the Cohere-only time. Verify it on live worker jobs.
@@ -36,6 +43,13 @@ limitations.
   shows "Speaker N" from the stored numbers, above that speaker's words, and
   gives a stray word cut off by a label change back to its sentence. Stored
   labels don't change.
+- The page shows each motion and its vote in one block without speakers, from "I
+  move" to the result, since even checked labels are least certain there
+  (`apps/web/app/utils/transcript-votes.ts`). A vote counts only when someone
+  calls for it ("call the poll", "all in favor") and answers or a result follow.
+  After a long discussion only the vote itself goes in the block, so the people
+  who spoke keep their labels. A vote worded some other way isn't recognized and
+  keeps the usual labels.
 - If the speaker pass fails, the worker logs it and still saves the text without
   labels.
 
@@ -44,7 +58,8 @@ limitations.
 - The worker's environment adds PyTorch and pyannote.audio, and setup needs a
   Hugging Face token for the gated model (`hf auth login`). `--no-speakers`
   skips both.
-- Roll-call votes may show under the clerk's or a neighbor's number. Readers
+- Transcripts labeled before the voice check may show roll-call votes under the
+  clerk's or a neighbor's number until they are transcribed again. Readers
   should check votes against the minutes, which the page already points to.
 - A new pyannote revision should be scored with `tools/diarization-eval` before
   the worker's pin moves.
