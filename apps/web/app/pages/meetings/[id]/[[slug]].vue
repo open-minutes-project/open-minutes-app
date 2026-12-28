@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { AgendaEntry } from "~/components/AgendaList.vue";
+import type { PlayRequest } from "~/components/RecordingPlayer.vue";
+
 const locale = useLocale();
 
 const route = useRoute();
@@ -37,6 +39,26 @@ const selectedTranscript = ref(
   typeof route.query.transcript === "string"
     ? route.query.transcript
     : undefined,
+);
+
+/** The recording the transcript being read was made from, if it can play. */
+const spoken = computed(() =>
+  transcriptRecording(
+    m.value.recordings,
+    pickTranscript(m.value.transcripts, selectedTranscript.value)?.youtubeId,
+  ),
+);
+
+/** The recording to offer: the transcript's, or else the first. */
+const recording = computed(() => spoken.value ?? m.value.recordings[0]);
+
+/** The moment being played, or null while the player is closed. */
+const playing = ref<PlayRequest | null>(null);
+watch(
+  () => recording.value?.artifactId,
+  () => {
+    playing.value = null;
+  },
 );
 
 /** Minutes and a recording are expected once a meeting has happened. */
@@ -169,8 +191,7 @@ function startLink(
  * @param event A click anywhere on the page.
  */
 async function onClick(event: MouseEvent): Promise<void> {
-  if (event.defaultPrevented || event.button !== 0) return;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!isPlainClick(event)) return;
   const link = (event.target as Element | null)?.closest<HTMLAnchorElement>(
     "a[data-transcript-link], a[data-reveal]",
   );
@@ -419,7 +440,16 @@ onMounted(() => {
         </details>
       </aside>
 
-      <div class="meeting-layout__main">
+      <div
+        class="meeting-layout__main"
+        :class="{ 'meeting-layout__main--playing': playing }"
+      >
+        <RecordingPlayer
+          v-if="recording"
+          :key="recording.artifactId"
+          v-model:request="playing"
+          :recording="recording"
+        />
         <MeetingTranscript
           v-model:selected="selectedTranscript"
           :transcripts="meeting.transcripts"
@@ -427,6 +457,8 @@ onMounted(() => {
           :status="meeting.transcript"
           :path="meeting.path"
           :find="String(route.query.find ?? '')"
+          :playable="Boolean(spoken)"
+          @play="playing = { seconds: $event / 1000 }"
         />
       </div>
 
@@ -462,6 +494,17 @@ onMounted(() => {
 
 .meeting-layout__main {
   grid-area: main;
+}
+
+/* Paragraphs jumped to land below the open player. */
+.meeting-layout__main--playing {
+  --recording-height: 18.5rem;
+}
+
+@media (max-height: 32rem) {
+  .meeting-layout__main--playing {
+    --recording-height: 0rem;
+  }
 }
 
 .meeting-layout__after {
