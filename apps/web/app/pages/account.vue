@@ -43,29 +43,31 @@ const whyError = computed(() =>
         only after an admin sets up a source.
       </p>
     </StatusNotice>
-    <h2 id="alerts">Your email updates</h2>
-    <template v-if="account.alerts.length">
-      <ul class="alerts">
-        <li v-for="alert in account.alerts" :key="alert.token">
-          <span>
-            <NuxtLink :to="alert.bodyPath">{{ alert.body.name }}</NuxtLink>
-            <span class="text-muted"> ({{ alert.jurisdiction.name }})</span>
-          </span>
-          <form action="/subscriptions/unsubscribe" method="post">
-            <input type="hidden" name="token" :value="alert.token" />
-            <button type="submit" class="button button--secondary">
-              Stop<span class="visually-hidden">
-                updates about {{ alert.body.name }}</span
-              >
-            </button>
-          </form>
-        </li>
-      </ul>
+    <template v-if="emailSignUpsOpen || account.alerts.length">
+      <h2 id="alerts">Your email updates</h2>
+      <template v-if="account.alerts.length">
+        <ul class="alerts">
+          <li v-for="alert in account.alerts" :key="alert.token">
+            <span>
+              <NuxtLink :to="alert.bodyPath">{{ alert.body.name }}</NuxtLink>
+              <span class="text-muted"> ({{ alert.jurisdiction.name }})</span>
+            </span>
+            <form action="/subscriptions/unsubscribe" method="post">
+              <input type="hidden" name="token" :value="alert.token" />
+              <button type="submit" class="button button--secondary">
+                Stop<span class="visually-hidden">
+                  updates about {{ alert.body.name }}</span
+                >
+              </button>
+            </form>
+          </li>
+        </ul>
+      </template>
+      <p v-else>
+        You don't get any email updates yet. To start, choose "Get email
+        updates" on the page of any public body.
+      </p>
     </template>
-    <p v-else>
-      You don't get any email updates yet. To start, choose "Get email updates"
-      on the page of any public body.
-    </p>
 
     <template v-if="account.abilities.includes('contributor:request')">
       <h2 id="contribute">Help keep records right</h2>

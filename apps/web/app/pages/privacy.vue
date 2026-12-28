@@ -60,12 +60,14 @@ useSeoMeta({ description, ogDescription: description });
   </ul>
   <p>We don't record what you play.</p>
 
-  <h2 id="email">If you ask for email updates</h2>
-  <p>
-    We store your email address and the public bodies you follow. We delete a
-    sign-up after a week if you don't confirm it. Every update has a link to
-    stop, which deletes that sign-up.
-  </p>
+  <template v-if="emailSignUpsOpen">
+    <h2 id="email">If you ask for email updates</h2>
+    <p>
+      We store your email address and the public bodies you follow. We delete a
+      sign-up after a week if you don't confirm it. Every update has a link to
+      stop, which deletes that sign-up.
+    </p>
+  </template>
 
   <h2 id="accounts">If you sign in or suggest a change</h2>
   <p>

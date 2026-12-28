@@ -39,7 +39,7 @@ useHead({
         about {{ bodyName }}</template
       >.
     </p>
-    <p v-if="body">
+    <p v-if="body && emailSignUpsOpen">
       Changed your mind?
       <NuxtLink :to="`${body.path}#email-updates`">Subscribe again</NuxtLink>.
     </p>
