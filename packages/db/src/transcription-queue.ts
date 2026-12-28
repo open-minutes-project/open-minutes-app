@@ -4,7 +4,10 @@
  */
 import type { Db } from "./index.ts";
 import { waitJobRun } from "./job-run-progress.ts";
-import type { TranscriptionEngine } from "./schema.ts";
+import type {
+  TranscriptionAudioSource,
+  TranscriptionEngine,
+} from "./schema.ts";
 import { failTranscriptionJob } from "./transcription-failure.ts";
 import {
   holdLinkedJobRun,
@@ -248,4 +251,27 @@ export async function releaseWorkerJob(
     .execute();
   await waitLinkedJobRun(db, youtubeId, now);
   return true;
+}
+
+/**
+ * Says where a recording's last transcription got its audio.
+ * @param job Its last job.
+ * @returns The same audio, to queue again.
+ */
+export function audioOf(job: {
+  youtubeId: string;
+  audioSource: TranscriptionAudioSource;
+  archiveItem: string | null;
+  audioFile: string | null;
+  audioSeconds: number;
+}): QueuedRecording {
+  const { youtubeId, audioSource, archiveItem, audioFile, audioSeconds } = job;
+  if (audioSource === "youtube") return { youtubeId, audioSource };
+  return {
+    youtubeId,
+    audioSource,
+    archiveItem: archiveItem ?? "",
+    audioFile: audioFile ?? "",
+    audioSeconds,
+  };
 }

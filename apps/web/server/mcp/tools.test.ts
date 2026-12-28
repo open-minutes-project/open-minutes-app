@@ -125,6 +125,12 @@ describe("speaker labels", () => {
       },
     ]);
   });
+
+  test("a redo of a labeled transcript says so", async () => {
+    const body = { meetingId: newTypeId("meeting"), again: true };
+    const { requests } = await run("redo_with_speaker_labels", body);
+    expect(requests).toMatchObject([{ body }]);
+  });
 });
 
 describe("lists", () => {

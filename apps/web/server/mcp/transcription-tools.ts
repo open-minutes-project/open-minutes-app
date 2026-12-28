@@ -31,11 +31,12 @@ export const transcriptionTools = [
     name: "redo_with_speaker_labels",
     title: "Redo transcripts with speaker labels",
     description:
-      "Queues one meeting's or one public body's unlabeled machine transcripts for a transcription worker to make again with speaker labels. Give `meetingId` or `bodyId`, not both. Queues at most 100 recordings a call, newest first; `remaining` says how many are left. The new text replaces the old for good, and queued recordings can't be canceled, so check the count with the admin first.",
+      "Queues one meeting's or one public body's unlabeled machine transcripts for a transcription worker to make again with speaker labels. Give `meetingId` or `bodyId`, not both. With a `meetingId`, `again: true` also redoes transcripts that already have labels, such as after the labels improve; names people confirmed for its speakers are lost. Queues at most 100 recordings a call, newest first; `remaining` says how many are left. The new text replaces the old for good, and queued recordings can't be canceled, so check the count with the admin first.",
     effect: "destroy",
     input: z.object({
       meetingId: typeId("meeting").optional(),
       bodyId: typeId("body").optional(),
+      again: z.boolean().optional(),
     }),
     run: (scope, api) =>
       api({

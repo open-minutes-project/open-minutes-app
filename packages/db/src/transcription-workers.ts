@@ -131,3 +131,18 @@ export async function authenticateTranscriptionWorker(
     .execute();
   return worker;
 }
+
+/**
+ * Whether a transcription worker is connected to do a redo.
+ * @param db The database.
+ * @returns True with at least one worker that isn't revoked.
+ */
+export async function hasTranscriptionWorker(db: Db): Promise<boolean> {
+  const row = await db
+    .selectFrom("transcription_worker")
+    .select("id")
+    .where("revoked_at", "is", null)
+    .limit(1)
+    .executeTakeFirst();
+  return row !== undefined;
+}

@@ -68,3 +68,7 @@ limitations.
   an admin redoes the whole transcript: "Redo with speaker labels" on a meeting,
   or for a public body at `/admin/transcription`. The new text replaces the old,
   so links to a paragraph can stop matching. Redos wait behind new recordings.
+- One meeting's labeled transcript can be redone too, "Redo transcript" on its
+  page, for when the labels improve. Names people confirmed belong to the old
+  numbers (ADR 0021), so the page warns that they are lost. There is no such
+  redo for a whole body.
