@@ -84,6 +84,8 @@ export interface RunState {
   bodyMap: Map<string, string>;
   titleRules: TitleRule[];
   documents: DocumentChecker;
+  /** Raw bodies stored so far: content hash to R2 key. */
+  storedBodies: Map<string, string>;
   summary: ImportSummary;
 }
 
@@ -161,6 +163,7 @@ export async function prepareRun(
     bodyMap,
     titleRules,
     documents,
+    storedBodies: new Map(),
     summary,
   };
 }

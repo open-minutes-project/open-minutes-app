@@ -8,6 +8,7 @@
 import type { PluginFetch, PluginLogger } from "@pma/source-sdk";
 
 import { documentText } from "./document-text.ts";
+import { viewedFile } from "./google-viewer.ts";
 import { officialsIn, type Official } from "./officials.ts";
 import { fetchZoomTranscript } from "./zoom.ts";
 
@@ -173,7 +174,12 @@ async function fetchDocument(
   url: string,
   expected: string | undefined,
 ): Promise<FetchedDocument> {
-  const response = await fetch(url);
+  let response = await fetch(url);
+  const file = viewedFile(response.url);
+  if (file !== undefined) {
+    await response.body?.cancel();
+    response = await fetch(file);
+  }
   const mediaType = essence(response.headers.get("content-type"));
   if (!response.ok) {
     await response.body?.cancel();
