@@ -452,6 +452,11 @@ const rows: {
     <p>An admin will check it.</p>
   </StatusNotice>
 
+  <h2>Info tip</h2>
+  <InfoTip label="About playing recordings">
+    <NuxtLink to="/privacy#recordings">How recordings play</NuxtLink>
+  </InfoTip>
+
   <h2>Corrections</h2>
   <CorrectionHistory
     time-zone="America/Los_Angeles"

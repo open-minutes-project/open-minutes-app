@@ -11,6 +11,7 @@ const pages = [
   { name: "place results", path: "/find?q=Kansas+City&state=mo" },
   { name: "body and place results", path: "/find?q=Clackamas" },
   { name: "design system", path: "/design-system" },
+  { name: "privacy", path: "/privacy" },
   { name: "jurisdiction list", path: "/find?show=places" },
   { name: "body directory", path: "/find?show=bodies" },
   {

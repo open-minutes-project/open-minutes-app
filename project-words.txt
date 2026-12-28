@@ -43,6 +43,7 @@ DTEND
 DTSTAMP
 DTSTART
 embedder
+enablejsapi
 esbuild
 fchmod
 FIPS
@@ -113,6 +114,7 @@ otpauth
 oxfmt
 oxlint
 PKCE
+playsinline
 Popolo
 prerendered
 primegov
@@ -143,6 +145,7 @@ Sparq
 strftime
 Subcomponents
 subrip
+Swagit
 sysconf
 tcpwer
 testpaths
