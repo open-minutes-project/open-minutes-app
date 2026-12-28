@@ -57,6 +57,27 @@ test("a meeting page describes itself for search and link previews", async ({
   });
 });
 
+test("a cancelled meeting's link preview says so first", async ({ page }) => {
+  await page.goto("/meetings/meeting_01mayvkdtffqxbr6twtqj0dx42");
+  const title = (await page.title()).replace(" | Open Minutes Project", "");
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    `Cancelled: ${title}`,
+  );
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    "content",
+    /^Cancelled\. /u,
+  );
+});
+
+test("a shared search keeps its words and filters", async ({ page }) => {
+  await page.goto("/search?q=water+rates&from=2026-01-01&utm_source=x");
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    "content",
+    "https://openminutesproject.org/search?q=water+rates&from=2026-01-01",
+  );
+});
+
 test("the public body directory has its own search description", async ({
   page,
 }) => {

@@ -74,6 +74,13 @@ useHead({
     `${m.value.displayTitle}, ${date.value}${holder.value ? `: ${holder.value}` : ""}`,
 });
 
+/** Said first in link previews, since the date shared may not go ahead. */
+const changed = computed(() =>
+  m.value.status === "cancelled" || m.value.status === "rescheduled"
+    ? meetingStatusDisplay(m.value.status, isPast.value, "page")?.label
+    : undefined,
+);
+
 const { siteUrl } = useRuntimeConfig().public;
 const description = computed(() => {
   const { displayTitle, location } = m.value;
@@ -88,9 +95,13 @@ const description = computed(() => {
     m.value.transcripts.length > 0
       ? "Transcript, agenda and records"
       : "Agenda and records";
-  return `${what} of the ${who}, ${date.value}${location ? `, at ${location}` : ""}.`;
+  return `${changed.value ? `${changed.value}. ` : ""}${what} of the ${who}, ${date.value}${location ? `, at ${location}` : ""}.`;
 });
-useSeoMeta({ description, ogDescription: description });
+useSeoMeta({
+  description,
+  ogTitle: () => (changed.value ? `${changed.value}: %s` : "%s"),
+  ogDescription: description,
+});
 
 /** schema.org's word for each meeting status. */
 const eventStatus = {
