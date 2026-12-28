@@ -1,6 +1,6 @@
 /**
  * Turns a source off as soon as a vendor refuses a request sent through the
- * vendor tunnel (ADR 0020), rather than asking again on every run, and tells
+ * vendor tunnel (ADR 0021), rather than asking again on every run, and tells
  * the admins.
  */
 import { adminEmails, type Db } from "@pma/db";

@@ -215,7 +215,7 @@ function missingDatabaseMessage(name: string): string {
 }
 
 /**
- * The binding for the vendor tunnel (ADR 0020), from the `VENDOR_TUNNEL_ID`
+ * The binding for the vendor tunnel (ADR 0021), from the `VENDOR_TUNNEL_ID`
  * variable. Without it the ingest Worker deploys with no tunnel and sends every
  * request directly.
  * @param id The tunnel's ID, if set.

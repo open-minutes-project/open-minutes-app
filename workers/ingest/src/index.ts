@@ -55,7 +55,7 @@ export interface Env extends SchedulerEnv {
   /** "off" runs plugins in this Worker instead of in sandboxes. */
   PLUGIN_SANDBOX?: string;
   /**
-   * The vendor tunnel (ADR 0020). scripts/deploy.ts adds it when the
+   * The vendor tunnel (ADR 0021). scripts/deploy.ts adds it when the
    * VENDOR_TUNNEL_ID variable is set; without it, every request is direct.
    */
   VENDOR_TUNNEL?: Fetcher;
