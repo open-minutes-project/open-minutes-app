@@ -45,7 +45,7 @@ export const recordTools = [
     name: "get_transcript",
     title: "Transcript",
     description:
-      "What was said at a meeting, 100 passages a page. `start` is milliseconds into the recording. Gives the meeting's first transcript unless `artifactId` names another from get_meeting. To find a word, use search_records.",
+      "What was said at a meeting, 100 passages a page. `start` is milliseconds into the recording. A turn's `speaker` number is named in `speakers` when that person is known: `confirmed` by someone, `matched` when the words and the agenda or minutes agree, or `likely` from the words alone. Gives the meeting's first transcript unless `artifactId` names another from get_meeting. To find a word, use search_records.",
     effect: "read",
     input: z.object({
       meetingId: typeId("meeting"),

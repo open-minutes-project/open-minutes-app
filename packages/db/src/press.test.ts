@@ -23,7 +23,7 @@ let dispose: () => Promise<void>;
 const meeting = "meeting_01m9nx1hnafqv8dves3c34zq0m";
 const item = "agenda_item_01m9nx1hntes7t26y3hxhx0bqj";
 const bcc = "body_01m9nvzyrnf25txmsjrdjbrec4";
-const roberts = "person_01m9nxjx1re7grhsn2rqs12h3f";
+const cityCouncil = "body_01m9nvzyrnf25txmv53yycr8b6";
 const admin = "user_admin";
 
 const article: PressInput = {
@@ -33,7 +33,7 @@ const article: PressInput = {
   author: "Sam Reporter",
   publishedOn: "2026-12-04",
   archiveUrl: "https://web.archive.org/web/2026/https://news.example.org/x",
-  targets: [meeting, item, roberts],
+  targets: [meeting, item, cityCouncil],
 };
 
 /**
@@ -102,14 +102,12 @@ describe("describePressTargets", () => {
       meeting,
       item,
       bcc,
-      roberts,
-      "person_01m9nxjx1re7grhsn2rqs12h3z",
+      "body_01m9nvzyrnf25txmv53yycr8bz",
     ]);
     expect([...found.values()]).toMatchObject([
       { kind: "meeting", title: "Business Meeting" },
       { kind: "agenda_item", number: "IV", meeting: { id: meeting } },
       { kind: "body", name: "Board of County Commissioners" },
-      { kind: "person", name: "Craig Roberts" },
     ]);
   });
 });
@@ -129,7 +127,7 @@ describe("press items", () => {
     expect(saved?.links.map((l) => [l.kind, l.id, l.addedBy])).toEqual([
       ["meeting", meeting, "admin@example.org"],
       ["agenda_item", item, "admin@example.org"],
-      ["person", roberts, "admin@example.org"],
+      ["body", cityCouncil, "admin@example.org"],
     ]);
   });
 
@@ -142,8 +140,8 @@ describe("press items", () => {
     });
   });
 
-  test("show on linked people and not on unlinked bodies", async () => {
-    expect(await listPressCoverage(db, roberts)).toHaveLength(1);
+  test("show on linked bodies and not on unlinked bodies", async () => {
+    expect(await listPressCoverage(db, cityCouncil)).toHaveLength(1);
     expect(await listPressCoverage(db, bcc)).toEqual([]);
     expect(await listPressCoverage(db, item)).toEqual([]);
   });
@@ -152,12 +150,15 @@ describe("press items", () => {
 describe("press items, edited", () => {
   test("keep links that stay when edited, and drop the rest", async () => {
     const [before] = await listPressItems(db, id);
-    await save({ ...article, headline: "Edited", targets: [roberts, bcc] }, id);
+    await save(
+      { ...article, headline: "Edited", targets: [cityCouncil, bcc] },
+      id,
+    );
     const [after] = await listPressItems(db, id);
     expect(after?.headline).toBe("Edited");
-    expect(after?.links.map((l) => l.id)).toEqual([bcc, roberts]);
-    expect(after?.links[1]?.addedAt).toBe(
-      before?.links.find((l) => l.id === roberts)?.addedAt,
+    expect(after?.links.map((l) => l.id)).toEqual([cityCouncil, bcc]);
+    expect(after?.links[0]?.addedAt).toBe(
+      before?.links.find((l) => l.id === cityCouncil)?.addedAt,
     );
     expect(await listPressCoverage(db, meeting)).toEqual([]);
     expect(await listPressCoverage(db, bcc)).toHaveLength(1);
@@ -183,7 +184,7 @@ describe("press items, edited", () => {
         pressItem: { id, headline: "Edited" },
       },
     ]);
-    expect(await listPressCoverage(db, roberts)).toMatchObject([
+    expect(await listPressCoverage(db, cityCouncil)).toMatchObject([
       { broken: true },
     ]);
   });

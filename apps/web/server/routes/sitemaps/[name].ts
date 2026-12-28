@@ -14,7 +14,7 @@ const staticPaths = [
 
 /**
  * One sitemap from the index (`/sitemap.xml`): `directory.xml` for the site's
- * pages, places, bodies and people, or `meetings-{n}.xml` for a page of
+ * pages, places and bodies, or `meetings-{n}.xml` for a page of
  * meetings.
  * @param event The current request; `name` is the file name.
  * @returns The sitemap, as XML; 404 for any other name.
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
   let urls: SitemapUrl[];
   const meetingsPage = /^meetings-([1-9]\d*)\.xml$/u.exec(name);
   if (name === "directory.xml") {
-    const { jurisdictions, bodies, people } = await listSitemapDirectory(db);
+    const { jurisdictions, bodies } = await listSitemapDirectory(db);
     urls = [
       ...staticPaths.map((path) => ({ loc: `${origin}${path}` })),
       ...jurisdictions.map((j) => ({
@@ -36,10 +36,6 @@ export default defineEventHandler(async (event) => {
       ...bodies.map((b) => ({
         loc: `${origin}${bodyPath(b)}`,
         lastmod: b.updatedAt,
-      })),
-      ...people.map((p) => ({
-        loc: `${origin}${personPath(p)}`,
-        lastmod: p.updatedAt,
       })),
     ];
   } else if (meetingsPage) {

@@ -187,10 +187,7 @@ if (show !== "all") {
         <div>
           <p class="place__context">
             {{ jurisdictionKindLabels[row.kind] }} ·
-            {{ stateNames.get(row.state) ?? row.state }}
-            <template v-if="row.countyArea">
-              · County area of {{ directoryLabel(row.countyArea) }}</template
-            >
+            {{ placeLocation(row.kind, row.state, row.countyArea) }}
           </p>
           <h3>
             <NuxtLink v-if="row.path" :to="row.path">{{ row.name }}</NuxtLink>
@@ -276,9 +273,9 @@ if (show !== "all") {
       rel="external noreferrer"
       >U.S. Census Bureau’s {{ found?.release }} Government Units Listing</a
     >. A listing describes a government. It may have several public bodies, and
-    only some have meeting records here. County areas are approximate. The
-    Census list omits territories and may miss tribal nations. Listed websites
-    may be out of date.
+    only some have meeting records here. A place may extend beyond the county
+    shown. The Census list omits territories and may miss tribal nations. Listed
+    websites may be out of date.
   </p>
 </template>
 

@@ -1,6 +1,6 @@
 /**
  * Kysely table types for transcripts (migrations 0012, 0016, 0017,
- * 20261214080334 and 20261215004857). Part of `schema.ts`, split for length.
+ * 20261214080334, 20261215004857 and 20261228062628). Part of `schema.ts`, split for length.
  */
 import type { Generated } from "kysely";
 
@@ -16,6 +16,31 @@ export interface TranscriptTable {
   updated_at: Generated<string>;
   /** The model that made a machine transcript; null for caption files. */
   model: Generated<string | null>;
+}
+
+/** What a person said about a numbered speaker. */
+export type SpeakerKind = "named" | "commenter" | "unnamed";
+
+/**
+ * Who a transcript's numbered speaker is, as a person confirmed it. Only
+ * officials and staff have a name.
+ */
+export interface TranscriptSpeakerTable {
+  artifact_version_id: string;
+  speaker: number;
+  kind: SpeakerKind;
+  name: string | null;
+  role: string | null;
+  confirmed_at: string;
+}
+
+/** Someone an agenda or minutes name with an official title (ADR 0021). */
+export interface DocumentOfficialTable {
+  artifact_id: string;
+  name: string;
+  title: string;
+  /** 1 when the document says they ran the meeting. */
+  presided: Generated<number>;
 }
 
 export type CaptionCheckOutcome =

@@ -68,6 +68,15 @@ same on every push, with the e2e specs split over three runners
   in `apps/web/server/mcp/`. A tool calls an existing API route through
   `useAdminApi` and holds no rules of its own; add the route first. Sign-in is
   `packages/auth/src/mcp.ts`, apart from `createAuth`.
+- Speaker names (ADR 0021): `transcript_speaker` holds who a transcript
+  version's numbered speakers are, as corrected or confirmed at
+  `/speakers/suggest`. Other names are worked out when the page is made
+  (`packages/db/src/speaker-suggest.ts`) and never stored, choosing only among
+  officials the body's agendas and minutes name with a title
+  (`document_official`, read by the ingest Worker's `src/officials.ts`) and
+  people named by someone before. There are no member lists (ADR 0022). Never
+  feed a worked-out name back in as a source. Name only officials and staff: a
+  public commenter's name must never be stored or suggested.
 - `packages/feeds`: iCalendar and RSS builders for each body's feeds, served
   from `apps/web/server/routes/bodies/[id]/`. Pure functions, so unit-tested.
 - `packages/email`: the `EmailSender` interface (Cloudflare Email Service

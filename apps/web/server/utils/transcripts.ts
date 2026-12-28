@@ -1,6 +1,21 @@
 import { getMeetingTranscripts, type Db } from "@pma/db";
 
 /**
+ * The recording at one moment.
+ * @param youtubeId The YouTube video, if that's where it is.
+ * @param start Milliseconds into it.
+ * @returns A link, or null when it isn't on YouTube.
+ */
+export function recordingHref(
+  youtubeId: string | null,
+  start: number,
+): string | null {
+  return youtubeId
+    ? `https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}&t=${Math.floor(start / 1000)}s`
+    : null;
+}
+
+/**
  * A meeting's transcripts as timestamped paragraphs, each paragraph linking
  * into the recording at that moment when the recording is a YouTube video.
  * @param db The database.
@@ -13,9 +28,7 @@ export async function meetingTranscripts(db: Db, meetingId: string) {
     Object.assign(t, {
       passages: t.passages.map((p) =>
         Object.assign(p, {
-          href: t.youtubeId
-            ? `https://www.youtube.com/watch?v=${encodeURIComponent(t.youtubeId)}&t=${Math.floor(p.start / 1000)}s`
-            : null,
+          href: recordingHref(t.youtubeId, p.start),
         }),
       ),
     }),

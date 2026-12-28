@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TranscriptBlock } from "../utils/transcript-blocks";
+import type { SpeakerName } from "./TranscriptSpeaker.vue";
 import type { TranscriptStatus } from "./TranscriptStatusTag.vue";
 
 /** One transcript, as the meeting API returns it. */
@@ -11,6 +12,8 @@ export interface TranscriptEntry {
   retrievedAt: string;
   /** The model that made a machine transcript. */
   model?: string | null;
+  /** Who the numbered speakers are, where that's known. */
+  speakers?: SpeakerName[];
   passages: {
     start: number;
     text: string;
@@ -197,35 +200,28 @@ const blocks = computed<(TranscriptBlock & { context?: number })[]>(() => {
     : transcriptBlocks(passages, speakers.value);
 });
 
+const { can } = useViewer();
+
+/** Whether the active transcript's speakers are numbered, so can be named. */
+const numbered = computed(
+  () => active.value?.passages.some((p) => p.turns) ?? false,
+);
+
+/** Names for the active transcript's labels, such as "Speaker 3". */
+const names = computed(
+  () =>
+    new Map(
+      (active.value?.speakers ?? []).map((s) => [`Speaker ${s.speaker}`, s]),
+    ),
+);
+const guessed = computed(() =>
+  [...names.value.values()].some(
+    (s) => s.status === "likely" || s.status === "matched",
+  ),
+);
+
 /** Whether anyone is labeled, which puts times opposite the names on phones. */
 const labeled = computed(() => blocks.value.some((b) => b.speaker));
-
-/**
- * Points in a transcript to jump to: every 15 minutes, or every 30 for
- * meetings over three hours, each landing on the first paragraph from then.
- * @param passages The transcript's paragraphs.
- * @returns Each mark's label and the paragraph's start.
- */
-function marks(
-  passages: TranscriptEntry["passages"],
-): { label: string; start: number }[] {
-  const first = passages[0]?.start ?? 0;
-  const end = passages.at(-1)?.start ?? 0;
-  const step = (end > 3 * 3_600_000 ? 30 : 15) * 60_000;
-  const out: { label: string; start: number }[] = [];
-  // The first mark comes after the opening paragraph, which is just below.
-  for (
-    let mark = Math.floor(first / step) * step + step;
-    mark <= end;
-    mark += step
-  ) {
-    const p = passages.find((x) => x.start >= mark);
-    if (p && out.at(-1)?.start !== p.start) {
-      out.push({ label: formatOffset(mark), start: p.start });
-    }
-  }
-  return out.length > 1 ? out : [];
-}
 
 /**
  * Leaves find mode and scrolls to a paragraph in the full transcript.
@@ -350,6 +346,24 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
         >, retrieved
         {{ formatMeetingDate(active.retrievedAt, timeZone, locale) }}.
       </p>
+      <p
+        v-if="guessed || (numbered && can('propose'))"
+        class="meeting-transcript__about"
+        data-testid="speaker-names"
+      >
+        <template v-if="guessed"
+          >Software worked out who is speaking. A check mark means the name also
+          matches the meeting’s agenda or minutes, or a person confirmed it;
+          “likely” means it’s less certain.{{ " " }}</template
+        >
+        <NuxtLink
+          v-if="numbered && can('propose')"
+          :to="`/speakers/suggest?transcript=${active.artifactId}`"
+          >{{
+            can("edit") ? "Name the speakers" : "Suggest speakers’ names"
+          }}</NuxtLink
+        >
+      </p>
       <!-- With JavaScript this filters the paragraphs below as you type;
            without it, the form reloads the page with the same filter. -->
       <form
@@ -409,13 +423,16 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
         </p>
       </form>
       <nav
-        v-if="!needle && marks(active.passages).length"
+        v-if="!needle && transcriptMarks(active.passages).length"
         class="meeting-transcript__marks"
         aria-label="Jump to a time"
       >
         <span aria-hidden="true">Jump to</span>
         <ul>
-          <li v-for="mark in marks(active.passages)" :key="mark.start">
+          <li
+            v-for="mark in transcriptMarks(active.passages)"
+            :key="mark.start"
+          >
             <a :href="`#${passageAnchor(active.artifactId, mark.start)}`">{{
               mark.label
             }}</a>
@@ -441,7 +458,10 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
             Motion and vote
           </p>
           <p v-else-if="b.speaker" class="meeting-transcript__speaker">
-            {{ b.speaker }}
+            <TranscriptSpeaker
+              :label="b.speaker"
+              :person="names.get(b.speaker)"
+            />
           </p>
           <template v-if="b.start !== null">
             <a

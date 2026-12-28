@@ -325,6 +325,20 @@ const rows: {
         origin: 'machine',
         sourceUrl: 'https://archive.org/download/example/example.mp3',
         retrievedAt: '2026-12-04T17:00:00Z',
+        speakers: [
+          {
+            speaker: 1,
+            status: 'matched',
+            name: 'Craig Roberts',
+            role: 'Chair',
+          },
+          {
+            speaker: 2,
+            status: 'likely',
+            name: 'Gary Schmidt',
+            role: 'County Administrator',
+          },
+        ],
         passages: [
           {
             start: 0,
@@ -375,8 +389,7 @@ const rows: {
 
   <h2>Press coverage</h2>
   <p>
-    News articles linked to a meeting, body or person, set apart from official
-    records.
+    News articles linked to a meeting or body, set apart from official records.
   </p>
   <PressCoverage
     :items="[

@@ -55,7 +55,6 @@ test("counts the site's content", async () => {
     "places",
     "bodies",
     "meetings",
-    "people",
     "press",
   ]);
 });

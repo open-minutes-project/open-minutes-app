@@ -77,7 +77,6 @@ export interface ContentCounts {
   places: number;
   bodies: number;
   meetings: number;
-  people: number;
   press: number;
 }
 
@@ -89,7 +88,7 @@ export interface ContentCounts {
  */
 async function countRows(
   db: Db,
-  table: "jurisdiction" | "body" | "meeting" | "person" | "press_item",
+  table: "jurisdiction" | "body" | "meeting" | "press_item",
 ): Promise<number> {
   const row = await db
     .selectFrom(table)
@@ -99,17 +98,16 @@ async function countRows(
 }
 
 /**
- * Counts the places, bodies, meetings, people and press items.
+ * Counts the places, bodies, meetings and press items.
  * @param db The database.
  * @returns The counts.
  */
 export async function getContentCounts(db: Db): Promise<ContentCounts> {
-  const [places, bodies, meetings, people, press] = await Promise.all([
+  const [places, bodies, meetings, press] = await Promise.all([
     countRows(db, "jurisdiction"),
     countRows(db, "body"),
     countRows(db, "meeting"),
-    countRows(db, "person"),
     countRows(db, "press_item"),
   ]);
-  return { places, bodies, meetings, people, press };
+  return { places, bodies, meetings, press };
 }

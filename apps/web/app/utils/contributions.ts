@@ -17,6 +17,7 @@ export const proposalKindLabels: Record<string, string> = {
   record: "Missing record",
   channel: "Recording channel",
   place: "Public body or place to add",
+  speakers: "Speakers' names",
 };
 
 /** Records a person may add a link for; matches `LINKABLE_RECORD_TYPES`. */

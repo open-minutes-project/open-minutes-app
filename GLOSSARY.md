@@ -31,13 +31,6 @@ requirements, and so the reason it is tracked.
 that a **Legal basis** or a **Closed session** cites. _Avoid_: Statute (alone),
 rule, code section
 
-**Person**: An individual who serves on, or appears before, a **Body**. _Avoid_:
-Official, member (as the general term), legislator
-
-**Membership**: A **Person**'s seat on a **Body** for a span of time, with their
-role, and the **Jurisdiction** they sit on behalf of when it differs from the
-**Body**'s. _Avoid_: Role, term, appointment
-
 ## Meetings and their records
 
 **Meeting**: One convening of one or more **Bodies** at a time and place. A
@@ -81,6 +74,11 @@ the general term)
 machine **Transcript**, counted in order of first speech. It says who is talking
 apart from the others, not who they are. _Avoid_: Speaker name
 
+**Speaker name**: Who a **Speaker label** belongs to: an official or staff
+member, worked out by software ("matched" when the meeting's words and records
+agree, otherwise "likely") or confirmed by a person. A member of the public is a
+"public commenter" and never has one. _Avoid_: Identity, attribution
+
 **Coverage**: Which expected **Artifacts** exist for each **Meeting** of a
 **Body**, and which are missing.
 
@@ -96,7 +94,7 @@ policy
 metadata, never as text. Not an **Artifact**. _Avoid_: Article, story, coverage
 
 **Press link**: A connection from a **Press item** to a **Meeting**, **Agenda
-item**, **Body** or **Person** it covers.
+item** or **Body** it covers.
 
 ## Data collection
 
@@ -156,7 +154,6 @@ instead; labels live in `apps/web/app/utils/labels.ts`.
 | **Coverage**          | Missing records                                                                                                               |
 | **Closed session**    | "Closed to the public" (tag); closed session (text). Never Oregon's "executive session"                                       |
 | **Matter**            | Topic                                                                                                                         |
-| **Membership**        | Serves on; seat                                                                                                               |
 | **Legal basis**       | Why its meetings are public                                                                                                   |
 | **Press item**        | In the news                                                                                                                   |
 | **Source** (URL)      | Official page; official website                                                                                               |

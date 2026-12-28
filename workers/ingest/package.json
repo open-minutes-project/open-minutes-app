@@ -14,7 +14,8 @@
     "@pma/plugins": "workspace:*",
     "@pma/source-example": "workspace:*",
     "@pma/source-sdk": "workspace:*",
-    "kysely": "^0.29.9"
+    "kysely": "^0.29.9",
+    "unpdf": "^3.1.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",

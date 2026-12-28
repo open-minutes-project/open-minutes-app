@@ -127,7 +127,8 @@ export type ProposalKind =
   | "report"
   | "record"
   | "channel"
-  | "place";
+  | "place"
+  | "speakers";
 
 export type ProposalStatus =
   | "pending"

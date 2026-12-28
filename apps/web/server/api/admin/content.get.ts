@@ -1,7 +1,7 @@
 import { getContentCounts, type ContentCounts } from "@pma/db";
 
 /**
- * How many places, bodies, meetings, people and press items the site holds,
+ * How many places, bodies, meetings and press items the site holds,
  * for the admin Content panel.
  * @param event The current request.
  * @returns The counts.

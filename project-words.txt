@@ -56,6 +56,7 @@ getuid
 granularities
 GRDC
 HACC
+Haddad
 happyvalleyor
 highbond
 hjkmnp
@@ -68,6 +69,7 @@ itertracks
 jiwer
 jpac
 JPACT
+julianday
 Kaen
 kbps
 Kysely
@@ -118,11 +120,13 @@ playsinline
 Popolo
 prerendered
 primegov
+Priya
 PRODID
 pyannote
 pyproject
 pyreadr
 pytest
+Raman
 readpassphrase
 referer
 remoteip
@@ -161,6 +165,7 @@ uidx
 unarchived
 uncaptioned
 unmute
+unpdf
 untick
 unticked
 unticking
@@ -180,6 +185,7 @@ WCAG
 webapi
 webcal
 WEBVTT
+Whitlock
 Wilsonville
 workerd
 xwalk
