@@ -20,7 +20,8 @@ instructions and check for tool-specific files before committing.
 
 Before pushing, run what CI runs: `pnpm check`, `pnpm typecheck`, `pnpm test`,
 then `pnpm build && pnpm test:e2e`. CI (`.github/workflows/ci.yml`) runs the
-same on every push.
+same on every push, with the e2e specs split over three runners
+(`playwright.config.ts`; if one shard grows much slower, move a file).
 
 ## Layout
 

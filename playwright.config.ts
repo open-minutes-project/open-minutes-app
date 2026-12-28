@@ -11,8 +11,42 @@ export const e2eAdmin = {
 // Only signs cookies for the local test server.
 const e2eSecret = "e2e-only-secret-not-used-anywhere-else";
 
+/**
+ * CI splits the spec files over three runners, set by `E2E_SHARD` (1 to 3).
+ * Playwright's own `--shard` splits by number of tests, which gives one shard
+ * half the work, so the slowest files are placed by hand to even out the time.
+ * The last shard runs every file not listed, so a new spec always runs.
+ */
+const placedSpecs = [
+  ["accessibility", "admin-plugins", "admin"],
+  [
+    "contributions",
+    "admin-sources",
+    "admin-background-work",
+    "meeting-transcription",
+  ],
+].map((names) => names.map((name) => `**/e2e/${name}.spec.ts`));
+
+/**
+ * Picks the spec files for one shard.
+ * @param shard The shard's number, from 1; every file runs when it's unset.
+ * @returns Playwright's file filters.
+ */
+function shardFiles(shard: string | undefined): {
+  testMatch?: string[];
+  testIgnore?: string[];
+} {
+  if (!shard) return {};
+  const index = Number(shard) - 1;
+  if (index === placedSpecs.length) return { testIgnore: placedSpecs.flat() };
+  const testMatch = placedSpecs[index];
+  if (!testMatch) throw new Error(`E2E_SHARD=${shard} is not a shard`);
+  return { testMatch };
+}
+
 export default defineConfig({
   testDir: "./e2e",
+  ...shardFiles(process.env.E2E_SHARD),
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
