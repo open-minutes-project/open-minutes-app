@@ -9,6 +9,7 @@
 --    one inside the computer transcript, one past the end of the captions.
 --    Each transcript is of its own YouTube recording.
 -- 3. A held meeting with no records found.
+-- 4. An agenda with sections, whose documents and topics repeat its titles.
 INSERT OR IGNORE INTO meeting (id, title, status, start_at, time_zone, location, url) VALUES
   ('meeting_01ma30ev2vft7tde4b9kb6kaac', 'Policy Session', 'held', '2026-11-10T17:00:00Z', 'America/Los_Angeles', NULL, NULL),
   ('meeting_01ma30ev32f53sa6pvbbhawn7c', 'Work Session', 'held', '2026-11-12T17:00:00Z', 'America/Los_Angeles', NULL, NULL),
@@ -52,3 +53,31 @@ INSERT OR IGNORE INTO agenda_item (id, meeting_id, position, number, title, tran
   ('agenda_item_01ma30ev37evyb3sf1d7hdaj8w', 'meeting_01ma30ev32f53sa6pvbbhawn7c', 1, '1', 'Transportation plan update', 'artifact_01ma30ev37eqba81wqvevbavwv', 130000),
   ('agenda_item_01ma30ev37ew4sm7gt04fx89jr', 'meeting_01ma30ev32f53sa6pvbbhawn7c', 2, '2', 'Budget hearing', 'artifact_01ma30ev37fjqbpy4q7jv3cxct', 99000000),
   ('agenda_item_01ma30ev37ezkrdsf4krsz3684', 'meeting_01ma30ev32f53sa6pvbbhawn7c', 3, '3', 'Public comment', NULL, NULL);
+
+INSERT OR IGNORE INTO meeting (id, title, status, start_at, time_zone, location, url) VALUES
+  ('meeting_01ma30ev39q5v459a725akjt1t', 'Budget Hearing', 'held', '2026-11-08T17:00:00Z', 'America/Los_Angeles', NULL, NULL);
+
+INSERT OR IGNORE INTO meeting_body (meeting_id, body_id, position) VALUES
+  ('meeting_01ma30ev39q5v459a725akjt1t', 'body_01kcfedjc0ehsatgeevxc31dth', 0);
+
+INSERT OR IGNORE INTO matter (id, title) VALUES
+  ('matter_01ma30ev39jg9ft6ft0a5cp77q', 'Approval of a resolution adopting the budget'),
+  ('matter_01ma30ev39zgrnxhhas88y3vjg', 'Social games license, File No. 12');
+
+INSERT OR IGNORE INTO agenda_item (id, meeting_id, parent_id, matter_id, position, number, title, description) VALUES
+  ('agenda_item_01ma30ev394jjfsz2zgqp07ywh', 'meeting_01ma30ev39q5v459a725akjt1t', NULL, NULL, 1, NULL, 'Call to order', NULL),
+  ('agenda_item_01ma30ev3970anasgnsk1kesmv', 'meeting_01ma30ev39q5v459a725akjt1t', NULL, NULL, 2, 'II', 'Consent agenda', '(These items are routine and will not be discussed one by one. The board approves them in one motion unless a member asks, before the vote, to discuss an item in its regular order. Staff can answer questions about any of them. A person who wants to speak about an item can do so when the chair calls for public comment, before the vote.)'),
+  ('agenda_item_01ma30ev392szb2zz3tdrevsfk', 'meeting_01ma30ev39q5v459a725akjt1t', 'agenda_item_01ma30ev3970anasgnsk1kesmv', NULL, 3, 'II.A.1', 'Approval of a contract with Example Facilities for janitorial services at the clinic', 'Total value is $278,046 for 5 years.'),
+  ('agenda_item_01ma30ev398mafsn6en4z563x4', 'meeting_01ma30ev39q5v459a725akjt1t', 'agenda_item_01ma30ev3970anasgnsk1kesmv', 'matter_01ma30ev39jg9ft6ft0a5cp77q', 4, 'II.A.10', 'Approval of a resolution adopting the budget', 'Approval of a resolution adopting the budget.'),
+  ('agenda_item_01ma30ev392t05q3v0rqt24bcm', 'meeting_01ma30ev39q5v459a725akjt1t', 'agenda_item_01ma30ev3970anasgnsk1kesmv', 'matter_01ma30ev39zgrnxhhas88y3vjg', 5, 'II.B', 'Renewal of a license', NULL),
+  ('agenda_item_01ma30ev39cagct38hq3e86q9h', 'meeting_01ma30ev39q5v459a725akjt1t', NULL, NULL, 6, 'III', 'Adjourn', NULL);
+
+INSERT OR IGNORE INTO artifact (id, meeting_id, agenda_item_id, type, title, sequence, origin, extras) VALUES
+  ('artifact_01ma30ev393hg5r0gwjyqr39ds', 'meeting_01ma30ev39q5v459a725akjt1t', 'agenda_item_01ma30ev392szb2zz3tdrevsfk', 'attachment', 'Approval of a contract with Example Facilities for janitorial services at the clinic', 0, NULL, '{}'),
+  ('artifact_01ma30ev39jz3w01g4k1ds9kb2', 'meeting_01ma30ev39q5v459a725akjt1t', 'agenda_item_01ma30ev392szb2zz3tdrevsfk', 'attachment', 'Exhibit A', 1, NULL, '{}'),
+  ('artifact_01ma30ev3991d1j39r56mwhje6', 'meeting_01ma30ev39q5v459a725akjt1t', 'agenda_item_01ma30ev398mafsn6en4z563x4', 'attachment', 'II.A.10. Approval of a Resolution Adopting the Budget', 2, NULL, '{}');
+
+INSERT OR IGNORE INTO artifact_version (id, artifact_id, source_url, retrieved_at, media_type) VALUES
+  ('artifact_version_01ma30ev39bev8nk8qrexj1hts', 'artifact_01ma30ev393hg5r0gwjyqr39ds', 'https://docs.example.org/e2e/contract.pdf', '2026-11-08T09:00:00Z', 'application/pdf'),
+  ('artifact_version_01ma30ev39wypybdm0ebq7yj3v', 'artifact_01ma30ev39jz3w01g4k1ds9kb2', 'https://docs.example.org/e2e/exhibit.pdf', '2026-11-08T09:00:00Z', 'application/pdf'),
+  ('artifact_version_01ma30ev39h39mnjs2p1w3zbb3', 'artifact_01ma30ev3991d1j39r56mwhje6', 'https://docs.example.org/e2e/resolution.doc', '2026-11-08T09:00:00Z', 'application/msword');

@@ -410,7 +410,8 @@ const rows: {
             documents: [
               {
                 id: 'example-doc',
-                label: 'Staff report',
+                title: 'Staff report',
+                type: 'Attachment',
                 links: documentLinks('attachment', {
                   mediaType: 'application/pdf',
                   sourceUrl: 'https://www.clackamas.us/meetings/bcc/business',
