@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 import json
 import tempfile
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
@@ -108,10 +109,34 @@ def read_outputs(folder: Path, meeting: str) -> tuple[list[Word] | None, list[Tu
     return words, turns
 
 
+def recheck_words(words: list[Word], turns: list[Turn], wav: Path) -> list[Word]:
+    """The worker's second look at short remarks and votes, on labeled words."""
+    from omp_transcribe.recheck import recheck_speakers
+    from omp_transcribe.speakers import Diarizer
+
+    labels = recheck_speakers(
+        [asdict(w) for w in words],
+        [w.speaker for w in words],
+        turns,
+        Diarizer().voice_embedder(wav),
+    )
+    return [replace(w, speaker=label) for w, label in zip(words, labels, strict=True)]
+
+
 def merge_runs(
-    words_dir: Path, speakers_dir: Path, folder: Path, name: str, meeting: str
+    words_dir: Path,
+    speakers_dir: Path,
+    folder: Path,
+    name: str,
+    meeting: str,
+    *,
+    recheck_wav: Path | None = None,
 ) -> dict[str, Any]:
-    """Combines a transcriber's words with a diarizer's turns into one system's output."""
+    """Combines a transcriber's words with a diarizer's turns into one system's output.
+
+    With `recheck_wav`, short remarks and votes are then checked by voice, as
+    the worker does.
+    """
     words, _ = read_outputs(words_dir, meeting)
     _, turns = read_outputs(speakers_dir, meeting)
     if words is None:
@@ -119,9 +144,13 @@ def merge_runs(
     if turns is None:
         raise FileNotFoundError(f"{speakers_dir} has no speakers.rttm")
     labeled = assign_speakers(words, turns)
+    clock = safety.wall_clock()
+    if recheck_wav is not None:
+        labeled = recheck_words(labeled, turns, recheck_wav)
+    recheck_seconds = safety.wall_clock() - clock if recheck_wav is not None else 0.0
     written = write_output(Output(words=labeled, turns=turns), meeting, folder)
     parts = [read_run(words_dir), read_run(speakers_dir)]
-    wall = sum(p["wall_seconds"] for p in parts)
+    wall = sum(p["wall_seconds"] for p in parts) + recheck_seconds
     audio_seconds = parts[0]["audio_seconds"]
     peaks = [p["peak_memory"].get("footprint_bytes") for p in parts]
     record: dict[str, Any] = {

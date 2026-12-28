@@ -42,6 +42,7 @@ dpop
 DTEND
 DTSTAMP
 DTSTART
+embedder
 esbuild
 fchmod
 FIPS
@@ -72,6 +73,7 @@ landuse
 lede
 Legistar
 libproc
+linalg
 loadall
 localview
 lookback

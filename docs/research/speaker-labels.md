@@ -226,6 +226,58 @@ the full pipeline on real worker jobs before claiming it meets the target. Check
 free memory on the smallest supported Mac and revisit throughput if a backlog
 develops.
 
+## Follow-up: checking short remarks by voice
+
+Added December 27, 2026 for
+[#215](https://github.com/open-minutes-project/open-minutes-app/issues/215). It
+supersedes the advice above to try a joint model for votes.
+
+Pyannote's turns start and end at the right moments around a vote. The mistake
+comes after, when it decides whose voice a half-second "Aye" is from a 10-second
+window. Compared on its own with each person's longer turns, using the same
+voice model, the same "Aye" usually matches the right person. The worker now
+does that for every remark of two seconds or less, compares all votes cast after
+the same called name together, and leaves a vote or second without a speaker
+when no match is clear (`tools/transcribe-worker`, `recheck.py`).
+
+| Excerpt        | cpWER before | cpWER after |
+| -------------- | ------------ | ----------- |
+| Public comment | 0.3%         | 0.3%        |
+| Roll call      | 13.5%        | 8.4%        |
+| Policy session | 3.8%         | 3.0%        |
+| C4 Metro       | 2.3%         | 1.9%        |
+| School board   | 2.5%         | 1.4%        |
+| All            | 4.3%         | 2.9%        |
+
+DER is unchanged, because it scores pyannote's turns and only the words'
+speakers change. The check took 4 to 16 seconds a meeting.
+
+The limits were set on the Dec. 10 votes, then checked on roll calls from five
+other recordings. The wider margin for a name called only once was added after
+the Portland meeting showed one wrong vote, so that meeting is not a clean test
+of it.
+
+| Recording                                 | Votes | Right before | Right after | No speaker | Wrong after |
+| ----------------------------------------- | ----- | ------------ | ----------- | ---------- | ----------- |
+| Clackamas BCC, Dec. 10                    | 21    | 4            | 20          | 1          | 0           |
+| Clackamas BCC, Dec. 3 (`WihTFpJ9XLA`)     | 33    | 8            | 32          | 1          | 0           |
+| Clackamas BCC, Nov. 12 (`Tmp_8dHNcjE`)    | 16    | 6            | 12          | 4          | 0           |
+| Clackamas BCC, Oct. 29 (`BgXH-B26NSA`)    | 8     | 2            | 8           | 0          | 0           |
+| North Clackamas School Board, Nov. 19     | 10    | 3            | 9           | 1          | 0           |
+| Portland safety committee (`NH53R8_WB1o`) | 15    | 4            | 10          | 5          | 0           |
+| All                                       | 103   | 27           | 91          | 12         | 0           |
+
+In the four county meetings, 15 of 18 seconds went to the person the chair then
+named, and the other three have no speaker.
+
+These votes have no hand labels. The right person is whoever's name was called.
+Which speaker number is theirs came from matching voices to the Dec. 10 meeting
+for the county, and from who speaks after being introduced for the others. The
+Portland vice chair's number is the least certain, since no introduction names
+that voice. The recordings cover three bodies that call names one at a time;
+votes taken by "all in favor" are not checked. Someone who only votes and never
+speaks at length has no voice to match, so their votes stay without a speaker.
+
 ## Reproduction and visitor check
 
 From the repository root, validate the labels and regenerate the report from the

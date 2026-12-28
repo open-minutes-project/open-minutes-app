@@ -37,5 +37,5 @@ VALUES
   (
     'artifact_01m9nx1hnvfzzzzzzzzzzzzzzz',
     'artifact_version_01m9nx1hnvfzzzzzzzzzzzzzzz',
-    '[[0,"Good morning. This business meeting of the Board of County Commissioners will come to order.",1],[4000,"Would the clerk please call the roll?",1],[8000,"All five commissioners are present.",2],[65000,"We will now take up the intergovernmental agreement amendment with the housing authority.",1],[130000,"Is there a motion? It is moved and seconded. All in favor? The motion carries.",1]]'
+    '[[0,"Good morning. This business meeting of the Board of County Commissioners will come to order.",1],[4000,"Would the clerk please call the roll?",1],[8000,"All five commissioners are present.",2],[65000,"We will now take up the intergovernmental agreement amendment with the housing authority.",1],[130000,"Is there a motion?",1],[132000,"I move to approve the amendment.",3],[135000,"Second.",1],[137000,"It is moved and seconded. Clerk, please call the poll. Commissioner Savas?",1],[140000,"Aye.",2],[142000,"Commissioner Helm?",2],[143000,"Aye.",1],[145000,"The motion carries.",2],[147000,"Thank you. That concludes our business.",1]]'
   );
