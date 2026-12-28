@@ -28,14 +28,21 @@ paywall circumvention, no passcodes guessed, and only the records themselves.
 Code that fetches anything that isn't a public meeting record (for example a
 general crawl of a site, or press coverage) uses the default **`"obey"`** mode.
 
-## Amendment: no contact URL in the User-Agent (2026-12-28)
+## Amendment: a plainer User-Agent (2026-12-28)
 
-The User-Agent used to carry a contact URL. Some vendors' firewalls appear to
-refuse any User-Agent that contains a web address, whoever sends it: Legistar
-answered 403 to every Metro import (#203). It's now
-`OpenMinutesBot/1.0 (open-minutes-project)`. It still names the bot and the
-project, so a site owner can look us up or block us, but there's no link to
-follow. Never pose as a browser or another crawler to get past a refusal.
+The User-Agent was `OpenMinutesBot/1.0` with a contact URL. Legistar answered
+403 to every Metro import (#203), so it's now
+`OpenMinutes/1.0 (open-minutes-project)`:
+
+- **No web address**, because some vendors' firewalls appear to refuse any
+  User-Agent that contains one. Removing it wasn't enough on its own.
+- **No "Bot"**, because Legistar refused the same request under the old name and
+  accepted it under this one. Its filter may be meant to stop bots. Hunter chose
+  to rename the importer anyway.
+
+It still names the project, so a site owner can look us up or block us, but
+there's no link to follow. Never pose as a browser or another crawler to get
+past a refusal.
 
 ## Considered Options
 
