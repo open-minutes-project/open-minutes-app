@@ -49,6 +49,8 @@ export function readSegments(json: string): TranscriptSegment[] {
 export interface SpeakerTurn {
   /** The speaker's number in the recording; null before the first label. */
   speaker: number | null;
+  /** Milliseconds from the start of the recording, from the first line. */
+  start: number;
   text: string;
 }
 
@@ -93,7 +95,7 @@ export function toPassages(
         // A line without a speaker stays with the one before it.
         const speaker = line.speaker ?? last?.speaker ?? null;
         if (last?.speaker === speaker) last.text += ` ${line.text}`;
-        else turns.push({ speaker, text: line.text });
+        else turns.push({ speaker, start: line.start, text: line.text });
       }
       out.turns = turns;
     }

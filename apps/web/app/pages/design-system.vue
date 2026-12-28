@@ -333,9 +333,14 @@ const rows: {
             turns: [
               {
                 speaker: 1,
+                start: 0,
                 text: 'Good morning. This meeting will come to order.',
               },
-              { speaker: 2, text: 'All five commissioners are present.' },
+              {
+                speaker: 2,
+                start: 8000,
+                text: 'All five commissioners are present.',
+              },
             ],
           },
           {
@@ -343,7 +348,11 @@ const rows: {
             text: 'Is there a motion? The motion carries.',
             href: 'https://www.youtube.com/watch?v=example&t=65s',
             turns: [
-              { speaker: 1, text: 'Is there a motion? The motion carries.' },
+              {
+                speaker: 1,
+                start: 65000,
+                text: 'Is there a motion? The motion carries.',
+              },
             ],
           },
         ],
