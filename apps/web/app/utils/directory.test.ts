@@ -16,12 +16,7 @@ describe("place locations", () => {
       "HONOLULU CITY AND COUNTY",
       "Honolulu City and County, Hawaii",
     ],
-    [
-      "city",
-      "ak",
-      "MATANUSKA-SUSITNA BOROUGH",
-      "Matanuska-Susitna Borough, Alaska",
-    ],
+    ["city", "ak", "KODIAK ISLAND BOROUGH", "Kodiak Island Borough, Alaska"],
     ["city", "ak", "NOME CENSUS AREA", "Nome Census Area, Alaska"],
     ["city", "ak", "ANCHORAGE MUNICIPALITY", "Anchorage Municipality, Alaska"],
   ])(
