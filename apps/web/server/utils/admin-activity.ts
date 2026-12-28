@@ -64,8 +64,8 @@ async function transcriptionRetry(
     throw createError({
       statusCode: 409,
       statusMessage:
-        (state?.canRedoWithLabels
-          ? "This meeting already has a transcript. To try again, choose Redo with speaker labels on its page."
+        (state?.redo
+          ? "This meeting already has a transcript. To try again, redo it on its page."
           : state?.unavailableReason) ??
         "This meeting can't be transcribed now.",
     });

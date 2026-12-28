@@ -22,7 +22,8 @@ WHERE requested_by = (
     'meeting_01m9v650r0fwr88dhb0fvs70rg',
     'meeting_01m9v650r0fhk8k8pdtpw9xzmw',
     'meeting_01m9v650r0fhq8k8pdtpw9xzmw',
-    'meeting_01m9v650r0fhr8k8pdtpw9xzmw'
+    'meeting_01m9v650r0fhr8k8pdtpw9xzmw',
+    'meeting_01m9v650r0fhs8k8pdtpw9xzmw'
   );
 DELETE FROM meeting_body
 WHERE meeting_id IN (
@@ -52,7 +53,8 @@ INSERT OR IGNORE INTO meeting (
   ('meeting_01m9v650r0fwr88dhb0fvs70rg', 'E2E Transcription Active', 'held', '2026-12-07T18:00:00Z', 'America/Los_Angeles', 'City Hall'),
   ('meeting_01m9v650r0fhk8k8pdtpw9xzmw', 'E2E No Recording', 'held', '2026-12-06T18:00:00Z', 'America/Los_Angeles', 'City Hall'),
   ('meeting_01m9v650r0fhq8k8pdtpw9xzmw', 'E2E Transcription YouTube', 'held', '2026-12-05T18:00:00Z', 'America/Los_Angeles', 'City Hall'),
-  ('meeting_01m9v650r0fhr8k8pdtpw9xzmw', 'E2E Transcript Without Labels', 'held', '2026-12-04T18:00:00Z', 'America/Los_Angeles', 'City Hall');
+  ('meeting_01m9v650r0fhr8k8pdtpw9xzmw', 'E2E Transcript Without Labels', 'held', '2026-12-04T18:00:00Z', 'America/Los_Angeles', 'City Hall'),
+  ('meeting_01m9v650r0fhs8k8pdtpw9xzmw', 'E2E Transcript With Labels', 'held', '2026-12-04T19:00:00Z', 'America/Los_Angeles', 'City Hall');
 
 INSERT OR IGNORE INTO artifact (id, meeting_id, type, title, extras) VALUES
   ('artifact_01m9v650r0fjyad1wtefavdx7y', 'meeting_01m9v650qyets935qkefhdyvdf', 'video', 'Video', '{"youtubeId":"e2eAvailable"}'),
@@ -94,20 +96,25 @@ INSERT OR IGNORE INTO artifact (
   id, meeting_id, type, title, origin, extras
 ) VALUES
   ('artifact_01m9v650r0f95k8pdtpw9xzmqa', 'meeting_01m9v650r0fhr8k8pdtpw9xzmw', 'video', 'Video', NULL, '{"youtubeId":"e2eUnlabeled"}'),
-  ('artifact_01m9v650r0f96k8pdtpw9xzmqa', 'meeting_01m9v650r0fhr8k8pdtpw9xzmw', 'transcript', 'Speech recognition', 'machine', '{"youtubeId":"e2eUnlabeled"}');
+  ('artifact_01m9v650r0f96k8pdtpw9xzmqa', 'meeting_01m9v650r0fhr8k8pdtpw9xzmw', 'transcript', 'Speech recognition', 'machine', '{"youtubeId":"e2eUnlabeled"}'),
+  ('artifact_01m9v650r0f97k8pdtpw9xzmqa', 'meeting_01m9v650r0fhs8k8pdtpw9xzmw', 'video', 'Video', NULL, '{"youtubeId":"e2eLabeled"}'),
+  ('artifact_01m9v650r0f98k8pdtpw9xzmqa', 'meeting_01m9v650r0fhs8k8pdtpw9xzmw', 'transcript', 'Speech recognition', 'machine', '{"youtubeId":"e2eLabeled","diarizer":"e2e-diarizer"}');
 INSERT OR IGNORE INTO artifact_version (
   id, artifact_id, source_url, retrieved_at, media_type
 ) VALUES
-  ('artifact_version_01m9v65kanbr8k8pdtpw9xzmqa', 'artifact_01m9v650r0f96k8pdtpw9xzmqa', 'https://archive.org/download/e2e-unlabeled/e2e.mp3', '2026-12-04T20:00:00Z', 'text/vtt');
+  ('artifact_version_01m9v65kanbr8k8pdtpw9xzmqa', 'artifact_01m9v650r0f96k8pdtpw9xzmqa', 'https://archive.org/download/e2e-unlabeled/e2e.mp3', '2026-12-04T20:00:00Z', 'text/vtt'),
+  ('artifact_version_01m9v65kanbt8k8pdtpw9xzmqa', 'artifact_01m9v650r0f98k8pdtpw9xzmqa', 'https://archive.org/download/e2e-labeled/e2e.mp3', '2026-12-04T20:00:00Z', 'text/vtt');
 INSERT OR IGNORE INTO transcript (
   artifact_id, artifact_version_id, segments, model
 ) VALUES
-  ('artifact_01m9v650r0f96k8pdtpw9xzmqa', 'artifact_version_01m9v65kanbr8k8pdtpw9xzmqa', '[[0,"The meeting will come to order."]]', 'mlx-community/cohere-transcribe-2.0-8bit');
+  ('artifact_01m9v650r0f96k8pdtpw9xzmqa', 'artifact_version_01m9v65kanbr8k8pdtpw9xzmqa', '[[0,"The meeting will come to order."]]', 'mlx-community/cohere-transcribe-2.0-8bit'),
+  ('artifact_01m9v650r0f98k8pdtpw9xzmqa', 'artifact_version_01m9v65kanbt8k8pdtpw9xzmqa', '[[0,"The meeting will come to order.",1]]', 'mlx-community/cohere-transcribe-2.0-8bit');
 INSERT OR IGNORE INTO transcription_job (
   youtube_id, workflow_id, status, engine, model, archive_item, audio_file,
   audio_seconds, started_at, finished_at
 ) VALUES
-  ('e2eUnlabeled', '', 'done', 'worker', 'mlx-community/cohere-transcribe-2.0-8bit', 'e2e-unlabeled', 'e2e.mp3', 600, '2026-12-04T19:00:00Z', '2026-12-04T20:00:00Z');
+  ('e2eUnlabeled', '', 'done', 'worker', 'mlx-community/cohere-transcribe-2.0-8bit', 'e2e-unlabeled', 'e2e.mp3', 600, '2026-12-04T19:00:00Z', '2026-12-04T20:00:00Z'),
+  ('e2eLabeled', '', 'done', 'worker', 'mlx-community/cohere-transcribe-2.0-8bit', 'e2e-labeled', 'e2e.mp3', 600, '2026-12-04T19:00:00Z', '2026-12-04T20:00:00Z');
 INSERT OR IGNORE INTO transcription_worker (
   id, name, token_hash, created_at
 ) VALUES

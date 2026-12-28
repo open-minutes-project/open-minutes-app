@@ -50,7 +50,7 @@ interface MeetingTranscriptionState {
   eligible: boolean;
   unavailableReason: string | null;
   plannedAudioSource: "archive" | "youtube" | null;
-  canRedoWithLabels: boolean;
+  redo: "add_labels" | "again" | null;
 }
 
 const props = defineProps<{ meetingId: string }>();
@@ -171,12 +171,17 @@ async function requestTranscription(): Promise<void> {
   }, "Transcription requested. It will start within a minute or two.");
 }
 
+/** Whether a redo of a labeled transcript is waiting for a yes. */
+const confirmingRedo = ref(false);
+
 /** Asks a worker to make the transcript again with speaker labels. */
-async function redoWithLabels(): Promise<void> {
+async function redo(): Promise<void> {
+  const again = state.value?.redo === "again";
+  confirmingRedo.value = false;
   await submit(async () => {
     await $fetch("/api/admin/transcription/redo", {
       method: "POST",
-      body: { meetingId: props.meetingId },
+      body: { meetingId: props.meetingId, again },
     });
     await refresh();
   }, "Redo requested. A transcription worker will do it after any new recordings.");
@@ -255,7 +260,7 @@ async function redoWithLabels(): Promise<void> {
       {{ requestLabel }}
     </button>
 
-    <template v-if="state.canRedoWithLabels && !active">
+    <template v-if="state.redo === 'add_labels' && !active">
       <p data-testid="redo-explanation">
         Its machine transcript has no speaker labels. Redoing it adds them, but
         replaces the text, and links to a paragraph in it may stop working.
@@ -265,10 +270,46 @@ async function redoWithLabels(): Promise<void> {
         class="button button--secondary"
         :disabled="!ready || requesting"
         data-testid="redo-with-labels"
-        @click="redoWithLabels"
+        @click="redo"
       >
         Redo with speaker labels
       </button>
+    </template>
+
+    <template v-else-if="state.redo === 'again' && !active">
+      <p data-testid="redo-explanation">
+        Its machine transcript has speaker labels. Redoing it makes the text and
+        labels again. Speaker names people confirmed are lost, and links to a
+        paragraph in it may stop working.
+      </p>
+      <button
+        v-if="!confirmingRedo"
+        type="button"
+        class="button button--secondary"
+        :disabled="!ready || requesting"
+        data-testid="redo-again"
+        @click="confirmingRedo = true"
+      >
+        Redo transcript
+      </button>
+      <div v-else class="redo-confirm">
+        <p>A queued redo can't be canceled. Replace this transcript?</p>
+        <button
+          type="button"
+          class="button"
+          :disabled="requesting"
+          @click="redo"
+        >
+          Yes, redo it
+        </button>
+        <button
+          type="button"
+          class="button button--secondary"
+          @click="confirmingRedo = false"
+        >
+          No
+        </button>
+      </div>
     </template>
 
     <p
@@ -316,6 +357,17 @@ async function redoWithLabels(): Promise<void> {
 .meeting-transcription__error {
   padding-left: var(--space-2);
   border-left: 4px solid var(--tag-red-fg);
+}
+
+.redo-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.redo-confirm p {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .budget-pause {

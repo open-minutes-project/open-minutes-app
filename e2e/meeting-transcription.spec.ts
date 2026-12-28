@@ -17,6 +17,8 @@ const existingTranscriptMeeting =
   "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03";
 const unlabeledMeeting =
   "/meetings/meeting_01m9v650r0fhr8k8pdtpw9xzmw/e2e-transcript-without-labels-2026-12-04";
+const labeledMeeting =
+  "/meetings/meeting_01m9v650r0fhs8k8pdtpw9xzmw/e2e-transcript-with-labels-2026-12-04";
 const availableApi =
   "/api/admin/meetings/meeting_01m9v650qyets935qkefhdyvdf/transcription";
 
@@ -216,6 +218,37 @@ test("an admin redoes a transcript with speaker labels, once", async ({
   expect(again.status()).toBe(409);
   const unscoped = await page.request.post(redo, { data: {} });
   expect(unscoped.status()).toBe(422);
+});
+
+test("an admin confirms before redoing a labeled transcript", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const page = await openAdminPage(browser, adminState);
+  await page.goto(labeledMeeting);
+  await expect(page.getByTestId("redo-with-labels")).toHaveCount(0);
+  await expect(page.getByTestId("redo-explanation")).toContainText(
+    "names people confirmed are lost",
+  );
+
+  const redo = "/api/admin/transcription/redo";
+  const meetingId = "meeting_01m9v650r0fhs8k8pdtpw9xzmw";
+  const unasked = await page.request.post(redo, { data: { meetingId } });
+  expect(unasked.status()).toBe(409);
+  const body = { bodyId: "body_01m9nvzyrnf25txmsjrdjbrec4", again: true };
+  const wholeBody = await page.request.post(redo, { data: body });
+  expect(wholeBody.status()).toBe(422);
+
+  await page.getByTestId("redo-again").click();
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Yes, redo it" }).click();
+  await expect(page.getByTestId("transcription-status")).toContainText(
+    "Redo requested",
+  );
+  await expect(page.getByTestId("redo-again")).toHaveCount(0);
 });
 
 test("an admin confirms before redoing a whole public body", async ({
