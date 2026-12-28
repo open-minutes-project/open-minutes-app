@@ -156,8 +156,8 @@ async function emailDecision(
 
 /**
  * Builds the statements that apply an approved proposal: a meeting change as
- * the proposer's, locked against imports; a news article, record link or
- * recording channel added in their name.
+ * the proposer's, locked against imports; a news article, record link,
+ * recording channel or speakers' names added in their name.
  * @param event The current request.
  * @param proposal The proposal.
  * @param actor The admin approving it.
@@ -171,7 +171,7 @@ async function buildApproval(
   now: string,
 ): Promise<CompiledQuery[] | undefined> {
   const db = useDb(event);
-  if (["record", "channel", "place"].includes(proposal.kind)) {
+  if (["record", "channel", "place", "speakers"].includes(proposal.kind)) {
     return buildAdditionApproval(event, proposal, actor, now);
   }
   if (proposal.kind === "meeting") {

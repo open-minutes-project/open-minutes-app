@@ -55,6 +55,7 @@ getuid
 granularities
 GRDC
 HACC
+Haddad
 happyvalleyor
 highbond
 hjkmnp
@@ -117,11 +118,13 @@ playsinline
 Popolo
 prerendered
 primegov
+Priya
 PRODID
 pyannote
 pyproject
 pyreadr
 pytest
+Raman
 readpassphrase
 referer
 remoteip
@@ -177,6 +180,7 @@ wayback
 WCAG
 webcal
 WEBVTT
+Whitlock
 Wilsonville
 workerd
 xwalk

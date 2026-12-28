@@ -11,6 +11,7 @@ import type {
   CaptionCheckTable,
   TranscriptOrigin,
 } from "./schema.ts";
+import { listSpeakerCandidates } from "./speaker-candidates.ts";
 import {
   readSegments,
   storeSegments,
@@ -18,6 +19,7 @@ import {
   type TranscriptPassage,
   type TranscriptSegment,
 } from "./transcript-lines.ts";
+import { labelSpeakers, type SpeakerLabel } from "./transcript-speakers.ts";
 
 /**
  * Stores a transcript artifact's lines, replacing any parsed from an earlier
@@ -175,6 +177,8 @@ export interface MeetingTranscript {
   youtubeId: string | null;
   /** The model that made it, for a machine transcript. */
   model: string | null;
+  /** Who the numbered speakers in `passages` are, where that's known. */
+  speakers: SpeakerLabel[];
   passages: TranscriptPassage[];
 }
 
@@ -201,20 +205,35 @@ export async function getMeetingTranscripts(
       "v.retrieved_at as retrievedAt",
       "t.segments",
       "t.model",
+      "t.artifact_version_id as versionId",
     ])
     .where("a.meeting_id", "=", meetingId)
     .where("a.type", "=", "transcript")
     .orderBy("a.sequence")
     .orderBy("a.id")
     .execute();
-  return rows.map((row) => ({
-    artifactId: row.artifactId,
-    title: row.title,
-    origin: row.origin ?? "machine",
-    youtubeId: row.youtubeId,
-    model: row.model,
-    sourceUrl: row.sourceUrl,
-    retrievedAt: row.retrievedAt,
-    passages: toPassages(readSegments(row.segments)),
-  }));
+  const lines = rows.map((row) => readSegments(row.segments));
+  const numbered = lines.map((l) => l.some((s) => s.speaker !== undefined));
+  const people = numbered.includes(true)
+    ? await listSpeakerCandidates(db, meetingId)
+    : [];
+  return Promise.all(
+    rows.map(async (row, i) => ({
+      artifactId: row.artifactId,
+      title: row.title,
+      origin: row.origin ?? "machine",
+      youtubeId: row.youtubeId,
+      model: row.model,
+      sourceUrl: row.sourceUrl,
+      retrievedAt: row.retrievedAt,
+      speakers: numbered[i]
+        ? await labelSpeakers(
+            db,
+            { versionId: row.versionId, segments: lines[i]! },
+            people,
+          )
+        : [],
+      passages: toPassages(lines[i]!),
+    })),
+  );
 }

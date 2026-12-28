@@ -21,6 +21,7 @@ const SUGGESTION_KINDS: ProposalKind[] = [
   "record",
   "channel",
   "place",
+  "speakers",
 ];
 
 /** Limits per person (ADR 0012). Admins' own edits aren't limited. */
