@@ -204,8 +204,7 @@ export const readTools = [
   defineTool({
     name: "list_press_items",
     title: "Press coverage",
-    description:
-      "News articles and the meetings, bodies and people they cover.",
+    description: "News articles and the meetings and bodies they cover.",
     effect: "read",
     input: z.object({}),
     run: (_, api) => api({ path: "/api/admin/press" }),

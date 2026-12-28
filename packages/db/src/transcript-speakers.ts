@@ -21,15 +21,12 @@ export interface SpeakerLabel {
   /** The person's name, or such as "Public commenter 2". */
   name: string;
   role: string | null;
-  /** The person's record, when there is one. */
-  personId: string | null;
 }
 
 /** Who someone says a numbered speaker is. */
 export type SpeakerChoice =
   | {
       kind: "named";
-      personId: string | null;
       name: string;
       role: string | null;
     }
@@ -50,20 +47,13 @@ export async function listConfirmed(
 ): Promise<ConfirmedSpeaker[]> {
   const rows = await db
     .selectFrom("transcript_speaker as s")
-    .leftJoin("person as p", "p.id", "s.person_id")
-    .select((eb) => [
-      "s.speaker",
-      "s.kind",
-      "s.person_id as personId",
-      eb.fn.coalesce("p.name", "s.name").as("name"),
-      "s.role",
-    ])
+    .select(["s.speaker", "s.kind", "s.name", "s.role"])
     .where("s.artifact_version_id", "=", versionId)
     .orderBy("s.speaker")
     .execute();
-  return rows.map(({ speaker, kind, personId, name, role }) =>
+  return rows.map(({ speaker, kind, name, role }) =>
     kind === "named"
-      ? { speaker, kind, personId, name: name ?? "", role }
+      ? { speaker, kind, name: name ?? "", role }
       : { speaker, kind },
   );
 }
@@ -109,12 +99,11 @@ export async function labelSpeakers(
     transcript.segments,
     people,
     confirmed,
-  ).map(({ speaker, name, role, personId, sure }) => ({
+  ).map(({ speaker, name, role, sure }) => ({
     speaker,
     status: sure ? "matched" : "likely",
     name,
     role,
-    personId,
   }));
   let commenters = 0;
   for (const c of confirmed) {
@@ -124,7 +113,6 @@ export async function labelSpeakers(
         status: "confirmed",
         name: c.name,
         role: c.role,
-        personId: c.personId,
       });
     } else if (c.kind === "commenter") {
       commenters += 1;
@@ -133,7 +121,6 @@ export async function labelSpeakers(
         status: "commenter",
         name: `Public commenter ${commenters}`,
         role: null,
-        personId: null,
       });
     }
   }

@@ -96,7 +96,7 @@ async function save(): Promise<void> {
   <PageHeading title="Edit body" :caption="b.name">
     <p>
       Changes apply at once and are recorded in the audit trail. Identifiers,
-      source ownership, import timestamps and memberships stay read-only.
+      source ownership and import timestamps stay read-only.
     </p>
   </PageHeading>
   <StatusNotice v-if="failure" title="The body couldn't be saved">

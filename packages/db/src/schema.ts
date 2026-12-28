@@ -49,7 +49,6 @@ import type {
   MeetingClosedAuthorityTable,
   MeetingTable,
 } from "./schema-meetings.ts";
-import type { MembershipTable, PersonTable } from "./schema-people.ts";
 import type { PressItemTable, PressLinkTable } from "./schema-press.ts";
 import type {
   DocumentOfficialTable,
@@ -67,7 +66,6 @@ export type * from "./schema-email.ts";
 export type * from "./schema-meetings.ts";
 export type * from "./schema-imports.ts";
 export type * from "./schema-links.ts";
-export type * from "./schema-people.ts";
 export type * from "./schema-press.ts";
 export type * from "./schema-transcripts.ts";
 
@@ -271,8 +269,6 @@ export interface Database {
   meeting: MeetingTable;
   meeting_body: MeetingBodyTable;
   meeting_closed_authority: MeetingClosedAuthorityTable;
-  membership: MembershipTable;
-  person: PersonTable;
   plugin_version: PluginVersionTable;
   recording_channel: RecordingChannelTable;
   press_item: PressItemTable;

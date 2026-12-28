@@ -55,7 +55,6 @@ export * from "./nav.ts";
 export * from "./nearby.ts";
 export type { County, ZipCounty } from "./zip-county.ts";
 export * from "./notices.ts";
-export * from "./people.ts";
 export * from "./plugin-versions.ts";
 export * from "./press.ts";
 export * from "./press-links.ts";

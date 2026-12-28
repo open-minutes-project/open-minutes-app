@@ -58,7 +58,7 @@ const pressFields = z.object({
   links: z
     .array(z.string())
     .min(1)
-    .describe("IDs of the meetings, agenda items, bodies or people it covers"),
+    .describe("IDs of the meetings, agenda items or bodies it covers"),
 });
 
 export const contentTools = [

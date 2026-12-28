@@ -188,7 +188,6 @@ describe("naming speakers", () => {
   test("confirmed names, commenters and staff replace the numbers", async () => {
     const paul = {
       kind: "named",
-      personId: null,
       name: "Paul Savas",
       role: "Commissioner",
     } as const;
@@ -197,7 +196,6 @@ describe("naming speakers", () => {
       3: { kind: "commenter" },
       4: {
         kind: "named",
-        personId: null,
         name: "Lena Ortiz",
         role: "Budget Manager",
       },
@@ -223,8 +221,8 @@ describe("after speakers are named", () => {
   test("someone named once is offered at the body's other meetings", async () => {
     const people = await listSpeakerCandidates(db, meetings[1]);
     expect(people.toSorted((a, b) => a.name.localeCompare(b.name))).toEqual([
-      { personId: null, name: "Lena Ortiz", role: "Budget Manager" },
-      { personId: null, name: "Paul Savas", role: "Commissioner" },
+      { name: "Lena Ortiz", role: "Budget Manager" },
+      { name: "Paul Savas", role: "Commissioner" },
     ]);
   });
 
@@ -249,7 +247,6 @@ describe("speaker names are safe", () => {
           artifact_version_id: versions[1],
           speaker: 3,
           kind: "commenter",
-          person_id: null,
           name: "Priya Raman",
           role: null,
           confirmed_at: context.now,

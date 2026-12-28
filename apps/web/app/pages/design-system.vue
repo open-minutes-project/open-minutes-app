@@ -331,14 +331,12 @@ const rows: {
             status: 'matched',
             name: 'Craig Roberts',
             role: 'Chair',
-            path: '/people/example',
           },
           {
             speaker: 2,
             status: 'likely',
             name: 'Gary Schmidt',
             role: 'County Administrator',
-            path: null,
           },
         ],
         passages: [
@@ -391,8 +389,7 @@ const rows: {
 
   <h2>Press coverage</h2>
   <p>
-    News articles linked to a meeting, body or person, set apart from official
-    records.
+    News articles linked to a meeting or body, set apart from official records.
   </p>
   <PressCoverage
     :items="[

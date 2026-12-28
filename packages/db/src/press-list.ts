@@ -1,6 +1,6 @@
 /**
  * Reading press coverage: every item with its links for the
- * admin pages, and the coverage shown on meeting, body and person pages.
+ * admin pages, and the coverage shown on meeting and body pages.
  */
 import type { Db } from "./index.ts";
 import { selectInChunks } from "./limits.ts";
@@ -34,7 +34,6 @@ export async function listPressLinks(db: Db, itemIds: readonly string[]) {
           "l.meeting_id",
           "l.agenda_item_id",
           "l.body_id",
-          "l.person_id",
           "u.email as addedBy",
           "l.added_at as addedAt",
         ])
@@ -46,14 +45,14 @@ export async function listPressLinks(db: Db, itemIds: readonly string[]) {
   return rows.map((r) => ({
     id: r.id,
     itemId: r.itemId,
-    targetId: (r.meeting_id ?? r.agenda_item_id ?? r.body_id ?? r.person_id)!,
+    targetId: (r.meeting_id ?? r.agenda_item_id ?? r.body_id)!,
     addedBy: r.addedBy,
     addedAt: r.addedAt,
   }));
 }
 
 /**
- * Press items with their links (meetings, agenda items, bodies, then people),
+ * Press items with their links (meetings, agenda items, then bodies),
  * for the admin pages; newest article first.
  * @param db The database.
  * @param id One press item to load; omit for all of them.
@@ -138,10 +137,10 @@ function groupCoverage(
 }
 
 /**
- * The press coverage to show on a meeting, body or person page, newest first.
+ * The press coverage to show on a meeting or body page, newest first.
  * A meeting's includes articles linked to any of its agenda items.
  * @param db The database.
- * @param id A meeting, body or person TypeID.
+ * @param id A meeting or body TypeID.
  * @returns The items, or an empty list for any other ID.
  */
 export async function listPressCoverage(
