@@ -9,7 +9,8 @@ from prepare import GENERAL, SHEETS, read_rows
 def workbook():
     """The smallest supported government workbook and an unrelated pension sheet."""
     book = {"Pension": None}
-    values = {"PARENT_CENSUS_ID_PID6": "100000", "POPULATION": 1200, "ENROLLMENT": "300"}
+    values = {"PARENT_CENSUS_ID_PID6": "100000", "POPULATION": "61,464",
+              "SCHOOL_ENROLLMENT": "300"}
     for index, (name, columns) in enumerate(SHEETS.items()):
         row = {
             "CENSUS_ID_PID6": str(100000 + index), "UNIT_NAME": " TEST DISTRICT ",
@@ -33,7 +34,7 @@ class GovernmentSheets(unittest.TestCase):
         self.assertEqual(rows[1][9], 0)
         self.assertEqual(rows[-1][-4:-2], ["100000", "Example"])
         self.assertEqual([r[-2:] for r in rows],
-                         [[1200, None], [None, None], [None, 300], [None, 300]])
+                         [[61464, None], [None, None], [None, 300], [None, 300]])
         self.assertNotIn("Excluded", str(rows))
 
     def test_missing_column(self):
