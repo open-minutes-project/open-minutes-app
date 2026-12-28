@@ -1,3 +1,4 @@
+import { LINK_CHECK_CRON } from "@pma/db";
 /**
  * Ingest Worker. A Cron Trigger queues one message per enabled source, then
  * one caption lookup (captions.ts) that also starts Whisper jobs within the
@@ -5,7 +6,7 @@
  * runs each in turn (run.ts). The web app's admin API queues manual imports
  * the same way. Every queued message carries its durable job_run ID.
  */
-import { LINK_CHECK_CRON } from "@pma/db";
+import { env as bindings } from "cloudflare:workers";
 
 import { queueIdleBackfills } from "./backfill-jobs.ts";
 import {
@@ -15,6 +16,7 @@ import {
   type SchedulerEnv,
 } from "./job-scheduler.ts";
 import { handleQueueBatch } from "./queue-worker.ts";
+import { setVendorTunnel } from "./vendor-tunnel.ts";
 import type { TranscribeParams } from "./whisper.ts";
 
 export * from "./worker-entrypoints.ts";
@@ -52,7 +54,15 @@ export interface Env extends SchedulerEnv {
   LOADER?: WorkerLoader;
   /** "off" runs plugins in this Worker instead of in sandboxes. */
   PLUGIN_SANDBOX?: string;
+  /**
+   * The vendor tunnel (ADR 0020). scripts/deploy.ts adds it when the
+   * VENDOR_TUNNEL_ID variable is set; without it, every request is direct.
+   */
+  VENDOR_TUNNEL?: Fetcher;
 }
+
+// At startup, so every entrypoint in the isolate has it, PoliteGateway included.
+setVendorTunnel((bindings as unknown as Env).VENDOR_TUNNEL);
 
 export default {
   fetch(): Response {

@@ -1,7 +1,7 @@
 /** Processes queued imports and scheduled scans with durable job claims. */
 import { createDb } from "@pma/db";
 
-import { afterImport } from "./after-import.ts";
+import { afterImport, stopIfRefused } from "./after-import.ts";
 import { runBackfillChunk } from "./backfill-jobs.ts";
 import { deps, type SandboxExports } from "./deps.ts";
 import { executeClaimedJob } from "./job-execution.ts";
@@ -138,10 +138,12 @@ async function runImportJob(
     return await replayImport(deps(env, exports), body.replayRunId);
   }
   // A backfill's chunks report on the backfill, not as source alerts.
-  if ("backfillId" in body) {
-    return await runBackfillChunk(env, deps(env, exports), body);
-  }
   const db = createDb(env.DB);
+  if ("backfillId" in body) {
+    const chunk = await runBackfillChunk(env, deps(env, exports), body);
+    if (chunk) await stopIfRefused(env, db, body.sourceId, chunk.errors);
+    return chunk;
+  }
   const summary = await executeClaimedJob(
     db,
     body.jobRunId,
@@ -150,6 +152,7 @@ async function runImportJob(
     async () => {},
   );
   if (!summary) return null;
+  await stopIfRefused(env, db, body.sourceId, summary.errors);
   await afterImport(env, db, summary.runId, body.jobRunId);
   return summary;
 }

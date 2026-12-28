@@ -179,6 +179,10 @@ Pushes to `main` deploy from GitHub Actions. The deploy job needs:
   Queues: Edit; Account Settings: Read; and, for the `openminutesproject.org`
   zone, Workers Routes: Edit)
 - Variable `CLOUDFLARE_ACCOUNT_ID`
+- Optional variable `VENDOR_TUNNEL_ID`: the Cloudflare Tunnel that Metro's
+  Legistar requests go through ([ADR 0020](docs/adr/0020-vendor-tunnel.md)).
+  With it, the token also needs the Connectivity Directory Admin permission.
+  Unset it and redeploy to turn the tunnel off
 
 Without `CLOUDFLARE_ACCOUNT_ID` (in a fork, say), the deploy job is skipped.
 When it runs, `scripts/deploy.ts` finds the `public-meetings` D1 database

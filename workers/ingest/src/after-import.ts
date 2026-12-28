@@ -3,6 +3,8 @@ import { trackJobStep, type Db } from "@pma/db";
 
 import { alertAfterRun, mailerFor } from "./alerts.ts";
 import { sendNotices } from "./notices.ts";
+import type { ImportSummary } from "./run-record.ts";
+import { stopRefusedSource } from "./vendor-refusal.ts";
 
 /** The bindings alerts and notices send email with. */
 export interface AfterImportEnv {
@@ -62,4 +64,26 @@ export async function afterImport(
   } catch (error) {
     console.error("Sending notices failed", error);
   }
+}
+
+/**
+ * Turns the source off if its vendor refused the run through the tunnel.
+ * @param env The bindings.
+ * @param db The database.
+ * @param sourceId The source.
+ * @param errors The run's errors.
+ */
+export async function stopIfRefused(
+  env: AfterImportEnv,
+  db: Db,
+  sourceId: string,
+  errors: ImportSummary["errors"],
+): Promise<void> {
+  await stopRefusedSource(
+    db,
+    mailerFor(env, env.ALERTS_FROM),
+    sourceId,
+    errors,
+    now().toISOString(),
+  );
 }
