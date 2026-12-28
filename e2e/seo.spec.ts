@@ -33,7 +33,7 @@ test("a meeting page describes itself for search and link previews", async ({
   const meta = (selector: string) =>
     page.locator(`meta[${selector}]`).getAttribute("content");
   expect(await meta('name="description"')).toMatch(
-    /Business Meeting, December 3, 2026/u,
+    /of the Board of County Commissioners, .+, Business Meeting, December 3, 2026/u,
   );
   // The page's own title; og:site_name carries the site's name.
   expect(await page.title()).toBe(

@@ -7,19 +7,10 @@ import { sql, type RawBuilder } from "kysely";
 
 import type { Db } from "./index.ts";
 import { zonedRanges, type ZonedRange } from "./local-dates.ts";
-import type { ArtifactType, SearchEntryKind } from "./schema.ts";
-import {
-  close,
-  open,
-  toMatchQuery,
-  toSegments,
-  type TextSegment,
-} from "./search-text.ts";
-import {
-  hasTranscript,
-  transcriptStatus,
-  type TranscriptStatus,
-} from "./transcript-status.ts";
+import type { ArtifactType } from "./schema.ts";
+import { convening, toResult, type SearchResult } from "./search-result.ts";
+import { close, open, toMatchQuery } from "./search-text.ts";
+import { hasTranscript, transcriptStatus } from "./transcript-status.ts";
 
 /** What a visitor asked for. Dates are local calendar dates, `YYYY-MM-DD`. */
 export interface SearchParams {
@@ -44,35 +35,6 @@ export interface SearchParams {
   /** 1-based. */
   page?: number;
   pageSize?: number;
-}
-
-export interface SearchResult {
-  kind: SearchEntryKind;
-  /** The matched record's TypeID. */
-  id: string;
-  /** The title, split into matched and unmatched runs. */
-  title: TextSegment[];
-  /**
-   * An excerpt around the matches, from an agenda item's description or a
-   * transcript's text.
-   */
-  excerpt: TextSegment[] | null;
-  /** The agenda's own label, such as "VI.C.2", for agenda items. */
-  agendaNumber: string | null;
-  /** The document's type, for documents. */
-  artifactType: ArtifactType | null;
-  /** The agenda item a document belongs to, if any. */
-  agendaItemId: string | null;
-  meeting: {
-    id: string;
-    title: string;
-    startAt: string;
-    timeZone: string;
-    /** The convening body's name. */
-    bodyName: string | null;
-    /** Whether it has a transcript, or why not. */
-    transcript: TranscriptStatus;
-  };
 }
 
 export interface SearchResults {
@@ -105,6 +67,7 @@ export async function search(
       .select(({ fn }) => fn.countAll<number>().as("total"))
       .executeTakeFirstOrThrow(),
     base
+      .select(meetingColumns)
       .select([
         "e.kind",
         "e.record_id as id",
@@ -115,11 +78,8 @@ export async function search(
         "ai.number as agendaNumber",
         "a.type as artifactType",
         "a.agenda_item_id as agendaItemId",
-        "m.id as meetingId",
-        "m.title as meetingTitle",
-        "m.start_at as startAt",
-        "m.time_zone as timeZone",
-        conveningBodyName.as("bodyName"),
+        convening("b.name").as("bodyName"),
+        convening("j.name").as("placeName"),
         transcriptStatus(params.now).as("transcript"),
       ])
       .$call((q) =>
@@ -161,15 +121,16 @@ function matchingRecords(db: Db, where: RawBuilder<boolean>[]) {
     .where(sql<boolean>`${sql.join(where, sql` AND `)}`);
 }
 
+const meetingColumns = [
+  "m.id as meetingId",
+  "m.title as meetingTitle",
+  "m.status",
+  "m.start_at as startAt",
+  "m.time_zone as timeZone",
+] as const;
+
 // Matches in a title count ten times those in a description.
 const relevance = sql`bm25(search_index, 10.0, 1.0)`;
-
-const conveningBodyName = sql<string | null>`(
-  SELECT b.name FROM meeting_body AS mb
-  INNER JOIN body AS b ON b.id = mb.body_id
-  WHERE mb.meeting_id = m.id
-  ORDER BY mb.position LIMIT 1
-)`;
 
 /**
  * The WHERE conditions for a search: the match and every filter given.
@@ -239,48 +200,4 @@ function dateCondition(ranges: ZonedRange[]): RawBuilder<boolean> {
       AND m.start_at < ${r.end ?? "9999"})`,
   );
   return sql<boolean>`(${sql.join(each, sql` OR `)})`;
-}
-
-/**
- * Shapes one result row.
- * @param row The selected row.
- * @returns The result.
- */
-function toResult(row: {
-  kind: SearchEntryKind;
-  id: string;
-  title: string;
-  excerpt: string | null;
-  agendaNumber: string | null;
-  artifactType: ArtifactType | null;
-  agendaItemId: string | null;
-  meetingId: string;
-  meetingTitle: string;
-  startAt: string;
-  timeZone: string;
-  bodyName: string | null;
-  transcript: TranscriptStatus;
-}): SearchResult {
-  const { excerpt } = row;
-  return {
-    kind: row.kind,
-    id: row.id,
-    title: toSegments(row.title),
-    excerpt:
-      (row.kind === "agenda_item" || row.artifactType === "transcript") &&
-      excerpt?.includes(open)
-        ? toSegments(excerpt)
-        : null,
-    agendaNumber: row.agendaNumber,
-    artifactType: row.artifactType,
-    agendaItemId: row.agendaItemId,
-    meeting: {
-      id: row.meetingId,
-      title: row.meetingTitle,
-      startAt: row.startAt,
-      timeZone: row.timeZone,
-      bodyName: row.bodyName,
-      transcript: row.transcript,
-    },
-  };
 }

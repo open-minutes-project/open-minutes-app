@@ -16,6 +16,7 @@ function meeting(overrides: Partial<FeedMeeting> = {}): FeedMeeting {
   return {
     id: "meeting_01m9nx1hnafqv8dves3c34zq0m",
     title: "Business Meeting",
+    displayTitle: "Business Meeting",
     status: "scheduled",
     startAt: "2026-12-03T18:00:00Z",
     endAt: "2026-12-03T20:30:00Z",
@@ -23,7 +24,9 @@ function meeting(overrides: Partial<FeedMeeting> = {}): FeedMeeting {
     location: "Public Services Building, 2051 Kaen Road, Oregon City",
     closed: false,
     rescheduledTo: null,
-    bodies: ["Board of County Commissioners"],
+    bodies: [
+      { name: "Board of County Commissioners", place: "Clackamas County" },
+    ],
     createdAt: "2026-11-20T00:00:00Z",
     updatedAt: "2026-11-21T00:00:00Z",
     ...overrides,
@@ -53,6 +56,24 @@ function parse(text: string): ICAL.Event[] {
 }
 
 describe("buildCalendar", () => {
+  test("names the body and place in each event", () => {
+    const council = {
+      title: "City Council - Dec 03 2026",
+      displayTitle: "City Council",
+      bodies: [{ name: "City Council", place: "City of Portland" }],
+    };
+    const events = parse(
+      buildCalendar(
+        [meeting(), meeting({ ...council, status: "cancelled" })],
+        options,
+      ),
+    );
+    expect(events.map((e) => e.summary)).toEqual([
+      "Business Meeting, Board of County Commissioners, Clackamas County",
+      "Cancelled: City Council, City of Portland",
+    ]);
+  });
+
   test("gives events in the meeting's own time zone", () => {
     const text = buildCalendar([meeting()], options);
     expect(text).toContain(`DTSTART;TZID=${tz}:20261203T100000`);
@@ -102,8 +123,8 @@ describe("buildCalendar changes", () => {
     );
     const events = parse(text);
     expect(events.map((e) => e.summary)).toEqual([
-      "Cancelled: Business Meeting",
-      "Rescheduled: Business Meeting",
+      "Cancelled: Business Meeting, Board of County Commissioners, Clackamas County",
+      "Rescheduled: Business Meeting, Board of County Commissioners, Clackamas County",
     ]);
     expect(
       events.map((e) => e.component.getFirstPropertyValue("status")),

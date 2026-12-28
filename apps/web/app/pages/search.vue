@@ -105,11 +105,21 @@ function pageLink(page: number) {
               <HighlightedText :segments="r.excerpt" />
             </p>
             <p class="result__meeting text-muted">
-              <template v-if="r.meeting.bodyName"
+              <template v-if="r.kind !== 'meeting'">
+                <NuxtLink :to="r.meetingPath">{{
+                  r.meeting.displayTitle
+                }}</NuxtLink
+                >,
+              </template>
+              <template
+                v-if="
+                  r.meeting.bodyName &&
+                  r.meeting.bodyName !== r.meeting.displayTitle
+                "
                 >{{ r.meeting.bodyName }},
               </template>
-              <template v-if="r.kind !== 'meeting'">
-                <NuxtLink :to="r.meetingPath">{{ r.meeting.title }}</NuxtLink>,
+              <template v-if="r.meeting.placeName"
+                >{{ r.meeting.placeName }},
               </template>
               {{
                 formatMeetingDate(r.meeting.startAt, r.meeting.timeZone, locale)
@@ -183,13 +193,14 @@ function pageLink(page: number) {
         <select id="search-body" name="body">
           <option value="">Anyone</option>
           <optgroup v-for="j in jurisdictions" :key="j.id" :label="j.name">
+            <!-- The place comes first, so the closed list shows it. -->
             <option
               v-for="b in j.bodies"
               :key="b.id"
               :value="b.id"
               :selected="form.body === b.id"
             >
-              {{ b.name }}
+              {{ j.name }}: {{ b.name }}
             </option>
           </optgroup>
         </select>

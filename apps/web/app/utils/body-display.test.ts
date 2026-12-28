@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bodyDisplay } from "./body-display.ts";
+import { bodyDisplay, heldBy } from "./body-display.ts";
 
 describe("body display names", () => {
   it("uses the place name for a sole-body place", () => {
@@ -26,4 +26,13 @@ describe("body display names", () => {
       caption: "City of Happy Valley",
     });
   });
+});
+
+it("says who held a meeting without repeating its title", () => {
+  const body = {
+    name: "City Council",
+    jurisdiction: { name: "City of Portland" },
+  };
+  expect(heldBy("City Council", body)).toBe("City of Portland");
+  expect(heldBy("Work Session", body)).toBe("City Council, City of Portland");
 });

@@ -28,7 +28,9 @@ test("the calendar feed lists joint meetings in local time", async ({
   const text = await response.text();
   expect(text).toMatch(/^BEGIN:VCALENDAR\r\n/u);
   expect(text).toContain("BEGIN:VTIMEZONE\r\nTZID:America/Los_Angeles");
-  expect(text).toContain("SUMMARY:Business Meeting");
+  expect(text).toContain(
+    "SUMMARY:Business Meeting\\, Board of County Commissioners",
+  );
 });
 
 test("the news feed is RSS with absolute links", async ({ request }) => {

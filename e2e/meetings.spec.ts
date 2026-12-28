@@ -25,7 +25,7 @@ test("a meeting breadcrumb leads through Bodies and its convening body", async (
   await expect(crumbs.getByRole("link")).toHaveText([
     "Home",
     "Bodies",
-    "Board of County Commissioners",
+    /^Board of County Commissioners, /u,
   ]);
   await expect(crumbs.locator('[aria-current="page"]')).toHaveText(
     "December 3, 2026",
@@ -37,7 +37,7 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
 }) => {
   await page.goto(meetingPath);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    /Board of County Commissioners\s+Business Meeting, December 3, 2026/u,
+    /Board of County Commissioners, .+\s+Business Meeting, December 3, 2026/u,
   );
   // Stored in UTC (18:00), shown in the meeting's own time zone.
   await expect(

@@ -57,9 +57,7 @@ const lists = computed(() => {
     }));
 });
 /** The next meeting going ahead, the one marked in yellow. */
-const nextId = computed(
-  () => near.value?.upcoming.find((m) => m.status !== "cancelled")?.id,
-);
+const nextId = computed(() => near.value?.upcoming[0]?.id);
 
 /**
  * The visitor's city or ZIP code when we can't tell which county it's in, as
@@ -272,14 +270,20 @@ async function submit(): Promise<void> {
               <NuxtLink :to="m.path" class="meeting__link"
                 >{{ m.body
                 }}<span class="visually-hidden"
-                  >, {{ m.title }}, {{ m.date }}</span
+                  ><template v-if="m.displayTitle !== m.body"
+                    >, {{ m.displayTitle }}</template
+                  >, {{ m.place }}, {{ m.date }}</span
                 ></NuxtLink
               >
               <MeetingStatusTag
-                v-if="m.status === 'cancelled' || m.status === 'rescheduled'"
+                v-if="m.status === 'rescheduled'"
                 :status="m.status"
               />
-              <p>{{ m.title }}, {{ m.place }}</p>
+              <p>
+                <template v-if="m.displayTitle !== m.body"
+                  >{{ m.displayTitle }}, </template
+                >{{ m.place }}
+              </p>
               <p>
                 <time :datetime="m.startAt">{{ m.time }}</time>
               </p>

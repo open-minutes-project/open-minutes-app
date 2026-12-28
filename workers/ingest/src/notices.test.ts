@@ -87,7 +87,7 @@ describe("sendNotices", () => {
     expect(sent).toBe(sender.sent.length);
     const toA = sender.sent.filter((e) => e.to === "a@example.org");
     expect(toA).toHaveLength(1);
-    expect(toA[0]?.subject).toMatch(/^City Council: new meeting; agenda/u);
+    expect(toA[0]?.subject).toMatch(/^City Council, .+: new meeting; agenda/u);
     expect(toA[0]?.headers?.["List-Unsubscribe"]).toBe(
       `<https://example.org/subscriptions/unsubscribe?token=${token}>`,
     );

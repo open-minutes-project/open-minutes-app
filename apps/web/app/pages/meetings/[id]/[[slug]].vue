@@ -29,6 +29,7 @@ if (route.path !== meeting.value.path) {
 
 const m = computed(() => meeting.value!);
 const convening = computed(() => m.value.bodies[0]);
+const holder = computed(() => heldBy(m.value.displayTitle, convening.value));
 const date = computed(() =>
   formatMeetingDate(m.value.startAt, m.value.timeZone, locale),
 );
@@ -74,17 +75,24 @@ const agendaStatus = computed(() =>
 
 useHead({
   title: () =>
-    `${m.value.title}, ${date.value}${convening.value ? `: ${convening.value.name}` : ""}`,
+    `${m.value.displayTitle}, ${date.value}${holder.value ? `: ${holder.value}` : ""}`,
 });
 
 const { siteUrl } = useRuntimeConfig().public;
 const description = computed(() => {
-  const who = convening.value ? `${convening.value.name}, ` : "";
+  const { displayTitle, location } = m.value;
+  const body = convening.value;
+  // The body leads, unless the title already names it.
+  const names =
+    displayTitle === body?.name
+      ? [displayTitle, holder.value]
+      : [holder.value, displayTitle];
+  const who = names.filter(Boolean).join(", ");
   const what =
     m.value.transcripts.length > 0
       ? "Transcript, agenda and records"
       : "Agenda and records";
-  return `${what} of the ${who}${m.value.title}, ${date.value}${m.value.location ? `, at ${m.value.location}` : ""}.`;
+  return `${what} of the ${who}, ${date.value}${location ? `, at ${location}` : ""}.`;
 });
 useSeoMeta({ description, ogDescription: description });
 
@@ -98,9 +106,9 @@ const eventStatus = {
 
 useStructuredData(() => ({
   "@type": "Event",
-  name: convening.value
-    ? `${convening.value.name}: ${m.value.title}`
-    : m.value.title,
+  name: holder.value
+    ? `${holder.value}: ${m.value.displayTitle}`
+    : m.value.displayTitle,
   description: description.value,
   url: `${siteUrl}${m.value.path}`,
   startDate: m.value.startAt,
@@ -285,19 +293,29 @@ onMounted(() => {
       :items="[
         { label: 'Home', to: '/' },
         { label: 'Bodies', to: '/find?show=bodies' },
-        ...(convening ? [{ label: convening.name, to: convening.path }] : []),
+        ...(convening
+          ? [
+              {
+                label: bodyWithPlace(
+                  convening.name,
+                  convening.jurisdiction.name,
+                ),
+                to: convening.path,
+              },
+            ]
+          : []),
         { label: date },
       ]"
     />
-    <PageHeading
-      :title="`${meeting.title}, ${date}`"
-      :caption="convening?.name"
-    >
+    <PageHeading :title="`${meeting.displayTitle}, ${date}`" :caption="holder">
       <p>
         <MeetingStatusTag :status="meeting.status" :past="isPast" />
         <template v-if="meeting.closed">
           {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
         </template>
+      </p>
+      <p v-if="meeting.notice">
+        The publisher's notice: “{{ meeting.notice }}”
       </p>
       <p v-if="meeting.rescheduledTo">
         Moved to

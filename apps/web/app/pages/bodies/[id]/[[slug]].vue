@@ -33,14 +33,20 @@ const display = computed(() =>
   body.value ? bodyDisplay(body.value) : { name: "Body", caption: "" },
 );
 const displayName = computed(() => display.value.name);
+/** The name where the page's caption isn't beside it. */
+const fullName = computed(() => {
+  const b = body.value;
+  if (!b || b.isSoleBody) return displayName.value;
+  return bodyWithPlace(b.name, b.jurisdiction.name);
+});
 
 useHead({
-  title: () => displayName.value,
+  title: () => fullName.value,
   link: () => [
     {
       rel: "alternate",
       type: "application/rss+xml",
-      title: `${displayName.value}: new meetings and records`,
+      title: `${fullName.value}: new meetings and records`,
       href: body.value?.feeds.news,
     },
   ],
@@ -60,7 +66,7 @@ useStructuredData(() => {
   const b = body.value!;
   return {
     "@type": "GovernmentOrganization",
-    name: b.name,
+    name: bodyWithPlace(b.name, b.jurisdiction.name),
     description: description.value,
     url: `${siteUrl}${b.path}`,
     sameAs: b.url ?? undefined,
@@ -104,7 +110,7 @@ function meetingRows(list: typeof meetings.value.upcoming) {
     id: m.id,
     path: m.path,
     date: formatMeetingDate(m.startAt, m.timeZone, locale),
-    title: m.title,
+    title: m.displayTitle,
     status: m.status,
     closed: m.closed,
     past: new Date(m.startAt) < now,

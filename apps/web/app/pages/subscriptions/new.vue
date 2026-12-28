@@ -12,8 +12,14 @@ if (!body.value) {
   });
 }
 
+const bodyName = computed(() =>
+  body.value
+    ? bodyWithPlace(body.value.name, body.value.jurisdiction.name)
+    : "",
+);
+
 useHead({
-  title: () => `Email updates for ${body.value?.name}`,
+  title: () => `Email updates for ${bodyName.value}`,
   meta: [{ name: "robots", content: "noindex" }],
 });
 </script>
@@ -23,14 +29,14 @@ useHead({
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: body.name, to: body.path },
+        { label: bodyName, to: body.path },
         { label: 'Email updates' },
       ]"
     />
-    <PageHeading :title="`Email updates for ${body.name}`" />
+    <PageHeading :title="`Email updates for ${bodyName}`" />
     <SubscribeForm
       :body-id="body.id"
-      :body-name="body.name"
+      :body-name="bodyName"
       :invalid="route.query.error === 'email'"
     />
   </template>

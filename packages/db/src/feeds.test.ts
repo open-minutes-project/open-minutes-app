@@ -29,9 +29,12 @@ describe("listFeedMeetings", () => {
       closed: false,
       rescheduledTo: null,
       bodies: [
-        "Board of County Commissioners",
-        "Housing Authority Board of Commissioners",
-        "WES Board of Directors",
+        { name: "Board of County Commissioners", place: "Clackamas County" },
+        {
+          name: "Housing Authority Board of Commissioners",
+          place: "Housing Authority of Clackamas County",
+        },
+        { name: "WES Board of Directors", place: "Water Environment Services" },
       ],
     });
   });

@@ -3,11 +3,20 @@
  */
 import type { Db } from "./index.ts";
 import { selectInChunks } from "./limits.ts";
+import { meetingDisplayTitle } from "./meeting-title.ts";
 import type { ArtifactType, MeetingStatus } from "./schema.ts";
+
+/** A body and the place it belongs to, by name. */
+export interface FeedBody {
+  name: string;
+  place: string;
+}
 
 export interface FeedMeeting {
   id: string;
   title: string;
+  /** The title to show; see `meetingDisplayTitle`. */
+  displayTitle: string;
   status: MeetingStatus;
   /** UTC ISO 8601. */
   startAt: string;
@@ -18,7 +27,7 @@ export interface FeedMeeting {
   /** The replacement meeting, for a rescheduled one whose new date is known. */
   rescheduledTo: { id: string; title: string; startAt: string } | null;
   /** Every body convened, convening body first. */
-  bodies: string[];
+  bodies: FeedBody[];
   createdAt: string;
   updatedAt: string;
 }
@@ -29,7 +38,16 @@ export interface FeedArtifact {
   title: string | null;
   /** When the app first found it, UTC ISO 8601. */
   createdAt: string;
-  meeting: { id: string; title: string; startAt: string; timeZone: string };
+  meeting: {
+    id: string;
+    title: string;
+    /** The title to show; see `meetingDisplayTitle`. */
+    displayTitle: string;
+    startAt: string;
+    timeZone: string;
+    /** The convening body. */
+    body: FeedBody | undefined;
+  };
 }
 
 /** Artifact types announced in the news feed; attachments are too many. */
@@ -85,12 +103,16 @@ async function toFeedMeetings(
   db: Db,
   rows: MeetingRow[],
 ): Promise<FeedMeeting[]> {
-  const bodies = await loadBodyNames(
+  const bodies = await loadBodies(
     db,
     rows.map((r) => r.id),
   );
   return rows.map(({ closed, rId, rTitle, rStartAt, ...rest }) =>
     Object.assign(rest, {
+      displayTitle: meetingDisplayTitle(
+        rest,
+        bodies.get(rest.id)?.[0]?.name ?? null,
+      ),
       closed: closed === 1,
       rescheduledTo:
         rId && rTitle && rStartAt
@@ -123,33 +145,78 @@ export async function listFeedMeetings(
 }
 
 /**
- * Names of the bodies each meeting convened, convening body first.
+ * The bodies each meeting convened, convening body first.
  * @param db The database.
  * @param meetingIds Meeting TypeIDs.
- * @returns Body names by meeting ID.
+ * @returns Bodies by meeting ID.
  */
-async function loadBodyNames(
+async function loadBodies(
   db: Db,
   meetingIds: string[],
-): Promise<Map<string, string[]>> {
-  const names = new Map<string, string[]>();
-  if (meetingIds.length === 0) return names;
+): Promise<Map<string, FeedBody[]>> {
+  const bodies = new Map<string, FeedBody[]>();
+  if (meetingIds.length === 0) return bodies;
   const rows = await selectInChunks(
     meetingIds,
     async (ids) =>
       await db
         .selectFrom("meeting_body as mb")
         .innerJoin("body as b", "b.id", "mb.body_id")
-        .select(["mb.meeting_id as meetingId", "b.name"])
+        .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
+        .select(["mb.meeting_id as meetingId", "b.name", "j.name as place"])
         .where("mb.meeting_id", "in", ids)
         .orderBy("mb.meeting_id")
         .orderBy("mb.position")
         .execute(),
   );
-  for (const { meetingId, name } of rows) {
-    names.set(meetingId, [...(names.get(meetingId) ?? []), name]);
+  for (const { meetingId, ...body } of rows) {
+    bodies.set(meetingId, [...(bodies.get(meetingId) ?? []), body]);
   }
-  return names;
+  return bodies;
+}
+
+/**
+ * Shapes artifact rows, adding who held each meeting.
+ * @param db The database.
+ * @param rows The selected rows.
+ * @returns The artifacts, in the same order.
+ */
+async function toFeedArtifacts(
+  db: Db,
+  rows: (Omit<FeedArtifact, "meeting"> & {
+    meetingId: string;
+    meetingTitle: string;
+    meetingStatus: MeetingStatus;
+    meetingStartAt: string;
+    meetingTimeZone: string;
+  })[],
+): Promise<FeedArtifact[]> {
+  const bodies = await loadBodies(db, [
+    ...new Set(rows.map((r) => r.meetingId)),
+  ]);
+  return rows.map(({ id, type, title, createdAt, ...row }) => {
+    const [body] = bodies.get(row.meetingId) ?? [];
+    const meeting = {
+      title: row.meetingTitle,
+      status: row.meetingStatus,
+      startAt: row.meetingStartAt,
+      timeZone: row.meetingTimeZone,
+    };
+    return {
+      id,
+      type,
+      title,
+      createdAt,
+      meeting: {
+        id: row.meetingId,
+        title: meeting.title,
+        displayTitle: meetingDisplayTitle(meeting, body?.name ?? null),
+        startAt: meeting.startAt,
+        timeZone: meeting.timeZone,
+        body,
+      },
+    };
+  });
 }
 
 /**
@@ -184,6 +251,7 @@ export async function listFeedNews(
         "m.title as meetingTitle",
         "m.start_at as meetingStartAt",
         "m.time_zone as meetingTimeZone",
+        "m.status as meetingStatus",
       ])
       .where("mb.body_id", "=", bodyId)
       .where("a.type", "in", announcedTypes)
@@ -194,16 +262,6 @@ export async function listFeedNews(
   ]);
   return {
     meetings: await toFeedMeetings(db, meetingRows),
-    artifacts: artifactRows.map(
-      ({ meetingId, meetingTitle, meetingStartAt, meetingTimeZone, ...a }) =>
-        Object.assign(a, {
-          meeting: {
-            id: meetingId,
-            title: meetingTitle,
-            startAt: meetingStartAt,
-            timeZone: meetingTimeZone,
-          },
-        }),
-    ),
+    artifacts: await toFeedArtifacts(db, artifactRows),
   };
 }

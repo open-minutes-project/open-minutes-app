@@ -1,7 +1,7 @@
 /**
  * iCalendar (RFC 5545) feed of a body's meetings.
  */
-import type { FeedMeeting } from "@pma/db";
+import { bodyInPlace, meetingFullName, type FeedMeeting } from "@pma/db";
 
 import {
   localDateTime,
@@ -67,14 +67,16 @@ export function foldLine(line: string): string {
 }
 
 /**
- * The summary shown in calendars, flagging cancellations.
+ * The summary shown in calendars, flagging cancellations. It names the place,
+ * since people keep several calendars together.
  * @param meeting The meeting.
- * @returns Such as `"Cancelled: Business Meeting"`.
+ * @returns Such as `"Cancelled: City Council, City of Portland"`.
  */
 function summary(meeting: FeedMeeting): string {
-  if (meeting.status === "cancelled") return `Cancelled: ${meeting.title}`;
-  if (meeting.status === "rescheduled") return `Rescheduled: ${meeting.title}`;
-  return meeting.title;
+  const name = meetingFullName(meeting.displayTitle, meeting.bodies[0]);
+  if (meeting.status === "cancelled") return `Cancelled: ${name}`;
+  if (meeting.status === "rescheduled") return `Rescheduled: ${name}`;
+  return name;
 }
 
 /**
@@ -84,7 +86,7 @@ function summary(meeting: FeedMeeting): string {
  * @returns Plain text.
  */
 function description(meeting: FeedMeeting, options: CalendarOptions): string {
-  const lines = [meeting.bodies.join(", ")];
+  const lines = [meeting.bodies.map((b) => bodyInPlace(b)).join("; ")];
   if (meeting.closed) lines.push("Executive session, closed to the public.");
   if (meeting.status === "cancelled") lines.push("This meeting was cancelled.");
   if (meeting.status === "rescheduled") {

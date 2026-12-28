@@ -13,7 +13,8 @@ import {
   type CoverageRule,
 } from "./coverage-assess.ts";
 import type { Db } from "./index.ts";
-import { localDate } from "./meetings.ts";
+import { localDate } from "./local-dates.ts";
+import { conveningBodyName, meetingDisplayTitle } from "./meeting-title.ts";
 import type {
   ArtifactType,
   JurisdictionClassification,
@@ -27,6 +28,8 @@ export interface BodyCoverage {
   /** Rules in force for the body, besides the app's defaults. */
   rules: CoverageRule[];
   meetings: (Omit<CoverageMeetingInput, "types" | "localDate"> & {
+    /** The title to show; see `meetingDisplayTitle`. */
+    displayTitle: string;
     cells: Record<CoverageColumn, CoverageCell>;
   })[];
   summary: Record<CoverageColumn, ColumnSummary>;
@@ -123,7 +126,7 @@ async function loadMeetings(
   bodyId: string,
   until: string,
   year: number | undefined,
-): Promise<CoverageMeetingInput[]> {
+): Promise<(CoverageMeetingInput & { displayTitle: string })[]> {
   const rows = await db
     .selectFrom("meeting as m")
     .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
@@ -134,6 +137,7 @@ async function loadMeetings(
       "m.start_at as startAt",
       "m.time_zone as timeZone",
       "m.closed",
+      conveningBodyName().as("conveningBody"),
       sql<string | null>`(
         SELECT group_concat(DISTINCT a.type) FROM artifact AS a
         WHERE a.meeting_id = m.id AND a.type <> 'attachment'
@@ -151,8 +155,9 @@ async function loadMeetings(
     .orderBy("m.start_at", "desc")
     .limit(year === undefined ? 200 : 1000)
     .execute();
-  const meetings = rows.map(({ closed, types, ...m }) =>
+  const meetings = rows.map(({ closed, types, conveningBody, ...m }) =>
     Object.assign(m, {
+      displayTitle: meetingDisplayTitle(m, conveningBody),
       status: m.status as MeetingStatus,
       closed: closed === 1,
       localDate: localDate(m.startAt, m.timeZone),
@@ -198,6 +203,7 @@ export async function getBodyCoverage(
   const assessed = meetings.map((m) => ({
     id: m.id,
     title: m.title,
+    displayTitle: m.displayTitle,
     status: m.status,
     startAt: m.startAt,
     timeZone: m.timeZone,

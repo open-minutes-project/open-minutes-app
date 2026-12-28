@@ -130,7 +130,7 @@ test("lists a joint meeting once, on the right side of now", async () => {
   expect(after.recent.map((m) => m.id)).toContain(jointMeeting);
 });
 
-test("leaves cancelled meetings out of the recent ones", async () => {
+test("leaves cancelled meetings out, upcoming and recent", async () => {
   const { db } = testDb;
   const setStatus = (status: "cancelled" | "held") =>
     db
@@ -144,6 +144,12 @@ test("leaves cancelled meetings out of the recent ones", async () => {
     { state: "or", city: null },
     "2026-12-04T00:00:00Z",
   );
+  const earlier = await findNearby(
+    db,
+    { state: "or", city: null },
+    "2026-12-03T00:00:00Z",
+  );
   await setStatus("held");
+  expect(earlier.upcoming.map((m) => m.id)).not.toContain(jointMeeting);
   expect(near.recent.map((m) => m.id)).not.toContain(jointMeeting);
 });

@@ -5,6 +5,7 @@
 import type { BodyRef } from "./body-detail.ts";
 import type { Db } from "./index.ts";
 import { loadArtifacts } from "./meeting-artifacts.ts";
+import { meetingDisplayTitle, meetingNotice } from "./meeting-title.ts";
 import type {
   ArtifactType,
   LinkStatus,
@@ -76,6 +77,10 @@ export interface Artifact {
 export interface MeetingDetail {
   id: string;
   title: string;
+  /** The title to show; see `meetingDisplayTitle`. */
+  displayTitle: string;
+  /** The publisher's words, when they announce a cancellation. */
+  notice: string | null;
   status: MeetingStatus;
   startAt: string;
   endAt: string | null;
@@ -239,6 +244,8 @@ export async function getMeeting(
     ],
   );
   return Object.assign(meeting, {
+    displayTitle: meetingDisplayTitle(meeting, bodies[0]?.name ?? null),
+    notice: meetingNotice(meeting),
     closed: closed === 1,
     rescheduledTo:
       rId && rTitle && rStartAt && rTimeZone
