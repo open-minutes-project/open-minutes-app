@@ -8,6 +8,7 @@ import {
   createDb,
   createJobRun,
   failJobRun,
+  failStuckJobRun,
   isSchedulePaused,
   jobDedupKeyForImport,
   LINK_CHECK_DEDUP_KEY,
@@ -67,7 +68,8 @@ export async function runHourlyJob(
 
 /**
  * Creates a scheduled run, returning null when its deduplication key is
- * already active.
+ * already active. A stuck run holding the key is failed first, so work that
+ * died without finishing is tried again at its next turn.
  * @param database The D1 binding.
  * @param input The run.
  * @returns The new run ID, or null for an active duplicate.
@@ -76,6 +78,10 @@ async function createScheduledRun(
   database: D1Database,
   input: Parameters<typeof createJobRun>[1],
 ): Promise<string | null> {
+  const { dedupKey, queuedAt } = input;
+  if (await failStuckJobRun(createDb(database), dedupKey, queuedAt)) {
+    console.warn("Failed a stuck run to run its work again", dedupKey);
+  }
   try {
     return await createJobRun(database, input);
   } catch (error) {
@@ -186,20 +192,15 @@ export async function runScheduledLinkCheck(
   const db = createDb(env.DB);
   if (await isSchedulePaused(db, "link_check")) return null;
   const at = now.toISOString();
-  let jobRunId: string;
-  try {
-    jobRunId = await createJobRun(env.DB, {
-      kind: "link_check",
-      trigger: "schedule",
-      dedupKey: LINK_CHECK_DEDUP_KEY,
-      queuedAt: at,
-      status: "running",
-      startedAt: at,
-    });
-  } catch (error) {
-    if (error instanceof ActiveJobRunError) return null;
-    throw error;
-  }
+  const jobRunId = await createScheduledRun(env.DB, {
+    kind: "link_check",
+    trigger: "schedule",
+    dedupKey: LINK_CHECK_DEDUP_KEY,
+    queuedAt: at,
+    status: "running",
+    startedAt: at,
+  });
+  if (!jobRunId) return null;
   try {
     const summary = await run(env, jobRunId);
     await finishLinkCheckJobRun(

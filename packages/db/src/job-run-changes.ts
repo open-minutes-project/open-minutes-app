@@ -1,6 +1,7 @@
 /**
- * An admin's changes to one job run from the Activity page (issue #144):
- * cancel, stop and mark failed, each with its audit event in one D1 batch.
+ * Ending job runs from outside the work itself: an admin's cancel, stop and
+ * mark failed from the Activity page (issue #144), each with its audit event
+ * in one D1 batch, and the scheduler's clearing of a stuck run.
  */
 import type { D1Database } from "@cloudflare/workers-types";
 import { sql, type CompiledQuery } from "kysely";
@@ -184,4 +185,32 @@ export async function markJobRunFailed(
       after: { status: "failed" },
     }),
   );
+}
+
+/** The error a stuck run gets when the scheduler clears it. */
+export const STUCK_RUN_ERROR =
+  "Stopped reporting progress, so the scheduler marked it failed to run this work again.";
+
+/**
+ * Fails the run holding a deduplication key if it's stuck, so one that died
+ * can't block the same work for good. One still reporting is left alone, and
+ * so is one that waits on purpose (it has no deadline).
+ * @param db The database.
+ * @param dedupKey The key.
+ * @param at The time, ISO 8601.
+ * @returns Whether a run was failed.
+ */
+export async function failStuckJobRun(
+  db: Db,
+  dedupKey: string,
+  at: string,
+): Promise<boolean> {
+  const result = await db
+    .updateTable("job_run")
+    .set({ status: "failed", error: STUCK_RUN_ERROR, finished_at: at })
+    .where("dedup_key", "=", dedupKey)
+    .where("status", "in", ACTIVE_JOB_STATUSES)
+    .where("deadline_at", "<", at)
+    .executeTakeFirst();
+  return Number(result.numUpdatedRows) > 0;
 }
