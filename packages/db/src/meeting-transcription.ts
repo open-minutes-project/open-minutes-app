@@ -15,6 +15,10 @@ import type {
   TranscriptionAudioSource,
   TranscriptionEngine,
 } from "./schema.ts";
+import {
+  hasTranscriptionWorker,
+  listUnlabeledRecordings,
+} from "./speaker-label-redo.ts";
 import { getTranscriptionEngine } from "./transcription-admin.ts";
 
 export * from "./meeting-transcription-target.ts";
@@ -27,6 +31,12 @@ export interface MeetingTranscriptionState extends MeetingTranscriptionTarget {
   unavailableReason: string | null;
   /** The source a new worker job will use when the Archive checks are known. */
   plannedAudioSource: TranscriptionAudioSource | null;
+  /**
+   * Whether a worker can make its machine transcript again with speaker
+   * labels, which it has none of now. Separate from `eligible`, because a redo
+   * replaces the text.
+   */
+  canRedoWithLabels: boolean;
 }
 
 /**
@@ -122,8 +132,10 @@ export async function getMeetingTranscriptionState(
 ): Promise<MeetingTranscriptionState | undefined> {
   const target = await getMeetingTranscriptionTarget(db, meetingId);
   if (!target) return undefined;
-  const [engine, latestRow] = await Promise.all([
+  const [engine, unlabeled, workerReady, latestRow] = await Promise.all([
     getTranscriptionEngine(db),
+    listUnlabeledRecordings(db, { meetingId }),
+    hasTranscriptionWorker(db),
     db
       .selectFrom("job_run")
       .select("id")
@@ -148,5 +160,6 @@ export async function getMeetingTranscriptionState(
       unavailableReason === null
         ? plannedAudioSource(target.recording, engine)
         : null,
+    canRedoWithLabels: workerReady && unlabeled.some((r) => !r.active),
   };
 }

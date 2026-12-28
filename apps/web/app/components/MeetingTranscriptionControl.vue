@@ -50,6 +50,7 @@ interface MeetingTranscriptionState {
   eligible: boolean;
   unavailableReason: string | null;
   plannedAudioSource: "archive" | "youtube" | null;
+  canRedoWithLabels: boolean;
 }
 
 const props = defineProps<{ meetingId: string }>();
@@ -133,19 +134,18 @@ watch(active, schedulePolling);
 onMounted(schedulePolling);
 onBeforeUnmount(stopPolling);
 
-/** Requests the latest targeted transcription for this meeting. */
-async function requestTranscription(): Promise<void> {
+/**
+ * Sends a request, then reports how it went.
+ * @param send Sends it and brings the state up to date.
+ * @param done What to say when it worked.
+ */
+async function submit(send: () => Promise<void>, done: string): Promise<void> {
   requesting.value = true;
   statusMessage.value = "";
   requestError.value = "";
   try {
-    const updated = await $fetch<MeetingTranscriptionState>(
-      `/api/admin/meetings/${encodeURIComponent(props.meetingId)}/transcription`,
-      { method: "POST" },
-    );
-    state.value = updated;
-    statusMessage.value =
-      "Transcription requested. It will start within a minute or two.";
+    await send();
+    statusMessage.value = done;
     schedulePolling();
   } catch (caught) {
     const error = caught as {
@@ -159,6 +159,27 @@ async function requestTranscription(): Promise<void> {
   } finally {
     requesting.value = false;
   }
+}
+
+/** Requests the latest targeted transcription for this meeting. */
+async function requestTranscription(): Promise<void> {
+  await submit(async () => {
+    state.value = await $fetch<MeetingTranscriptionState>(
+      `/api/admin/meetings/${encodeURIComponent(props.meetingId)}/transcription`,
+      { method: "POST" },
+    );
+  }, "Transcription requested. It will start within a minute or two.");
+}
+
+/** Asks a worker to make the transcript again with speaker labels. */
+async function redoWithLabels(): Promise<void> {
+  await submit(async () => {
+    await $fetch("/api/admin/transcription/redo", {
+      method: "POST",
+      body: { meetingId: props.meetingId },
+    });
+    await refresh();
+  }, "Redo requested. A transcription worker will do it after any new recordings.");
 }
 </script>
 
@@ -177,8 +198,7 @@ async function requestTranscription(): Promise<void> {
     </p>
 
     <p v-if="state.existingTranscript" data-testid="transcript-exists">
-      This meeting already has a transcript. Targeted transcription won't
-      replace or delete it.
+      This meeting already has a transcript.
       <template v-if="state.existingTranscript.model">
         Made by {{ transcriptModelLabel(state.existingTranscript.model) }}.
       </template>
@@ -235,6 +255,22 @@ async function requestTranscription(): Promise<void> {
     >
       {{ requestLabel }}
     </button>
+
+    <template v-if="state.canRedoWithLabels && !active">
+      <p data-testid="redo-explanation">
+        Its machine transcript has no speaker labels. Redoing it adds them, but
+        replaces the text, and links to a paragraph in it may stop working.
+      </p>
+      <button
+        type="button"
+        class="button button--secondary"
+        :disabled="!ready || requesting"
+        data-testid="redo-with-labels"
+        @click="redoWithLabels"
+      >
+        Redo with speaker labels
+      </button>
+    </template>
 
     <p
       v-if="

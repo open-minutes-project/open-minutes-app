@@ -48,3 +48,8 @@ limitations.
   should check votes against the minutes, which the page already points to.
 - A new pyannote revision should be scored with `tools/diarization-eval` before
   the worker's pin moves.
+- Transcripts made before labels, or whose speaker pass failed, have none. The
+  stored lines have only start times, too coarse to match with speaker turns, so
+  an admin redoes the whole transcript: "Redo with speaker labels" on a meeting,
+  or for a public body at `/admin/transcription`. The new text replaces the old,
+  so links to a paragraph can stop matching. Redos wait behind new recordings.

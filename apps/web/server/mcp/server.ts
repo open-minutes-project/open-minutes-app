@@ -7,6 +7,7 @@ import { recordTools } from "./record-tools.ts";
 import { requestTools } from "./request-tools.ts";
 import { sourceTools } from "./source-tools.ts";
 import { ToolError, type AdminTool, type CallApi } from "./tool.ts";
+import { transcriptionTools } from "./transcription-tools.ts";
 
 /** Every tool, look-ups first. */
 export const adminTools: readonly AdminTool[] = [
@@ -14,6 +15,7 @@ export const adminTools: readonly AdminTool[] = [
   ...recordTools,
   ...requestTools,
   ...sourceTools,
+  ...transcriptionTools,
   ...contentTools,
 ];
 

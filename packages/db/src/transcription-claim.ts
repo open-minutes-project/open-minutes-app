@@ -30,20 +30,30 @@ function nextWorkerJob(
   iso: string,
   supportedSources: readonly TranscriptionAudioSource[],
 ) {
-  return db
-    .selectFrom("transcription_job")
-    .select("youtube_id")
-    .where("engine", "=", "worker")
-    .where("audio_source", "in", supportedSources)
-    .where((eb) =>
-      eb.or([
-        eb("status", "=", "queued"),
-        eb.and([eb("status", "=", "running"), eb("lease_until", "<", iso)]),
-      ]),
-    )
-    .orderBy(sql`CASE audio_source WHEN 'archive' THEN 0 ELSE 1 END`)
-    .orderBy("started_at")
-    .limit(1);
+  return (
+    db
+      .selectFrom("transcription_job")
+      .select("youtube_id")
+      .where("engine", "=", "worker")
+      .where("audio_source", "in", supportedSources)
+      .where((eb) =>
+        eb.or([
+          eb("status", "=", "queued"),
+          eb.and([eb("status", "=", "running"), eb("lease_until", "<", iso)]),
+        ]),
+      )
+      // Recordings with no speech-to-text yet go before ones being redone.
+      .orderBy(
+        sql`youtube_id IN (
+        SELECT json_extract(a.extras, '$.youtubeId') FROM artifact AS a
+        INNER JOIN transcript AS t ON t.artifact_id = a.id
+        WHERE a.type = 'transcript' AND t.model IS NOT NULL
+      )`,
+      )
+      .orderBy(sql`CASE audio_source WHEN 'archive' THEN 0 ELSE 1 END`)
+      .orderBy("started_at")
+      .limit(1)
+  );
 }
 
 /**
@@ -66,8 +76,9 @@ function jobAudio(row: {
 }
 
 /**
- * Hands the preferred waiting worker job to a worker. Archive audio comes
- * before YouTube, regardless of age; unsupported sources are skipped.
+ * Hands the preferred waiting worker job to a worker. Recordings without a
+ * machine transcript come before ones being redone, then Archive audio before
+ * YouTube, regardless of age; unsupported sources are skipped.
  * @param db The database.
  * @param workerId The worker.
  * @param now The current time.
