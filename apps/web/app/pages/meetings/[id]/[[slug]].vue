@@ -152,33 +152,12 @@ const shownTranscripts = computed(
 
 /** Meeting-level records, such as the agenda, minutes and video. */
 const records = computed(() =>
-  m.value.artifacts
-    .filter(
-      (a) =>
-        !a.agendaItemId &&
-        a.versions.length > 0 &&
-        !shownTranscripts.value.has(a.id),
-    )
-    .map((a) => {
-      const current = a.versions[0]!;
-      return {
-        id: a.id,
-        record: artifactLabel(a.type, current.stage),
-        links: documentLinks(a.type, current),
-        origin: a.origin ? transcriptOriginLabels[a.origin] : null,
-        retrieved: formatMeetingDate(
-          current.link?.checkedAt ?? current.retrievedAt,
-          m.value.timeZone,
-          locale,
-        ),
-        versions: a.versions.length,
-        earlier: a.versions.slice(1).map((v) => ({
-          id: v.id,
-          label: `${artifactLabel(a.type, v.stage)}, ${formatMeetingDate(v.retrievedAt, m.value.timeZone, locale)}`,
-          links: documentLinks(a.type, v),
-        })),
-      };
-    }),
+  m.value.artifacts.filter(
+    (a) =>
+      !a.agendaItemId &&
+      a.versions.length > 0 &&
+      !shownTranscripts.value.has(a.id),
+  ),
 );
 
 /**
@@ -250,7 +229,8 @@ const agenda = computed<AgendaEntry[]>(() => {
       start: startLink(item.transcriptStart),
       documents: (docs.get(item.id) ?? []).map((a) => ({
         id: a.id,
-        label: a.title ?? artifactLabel(a.type),
+        title: a.title,
+        type: artifactLabel(a.type),
         links: documentLinks(a.type, a.versions[0]!),
       })),
       children: [],
@@ -427,35 +407,11 @@ onMounted(() => {
             <h2>Other records</h2>
             <span class="meeting-section__count">{{ records.length }}</span>
           </summary>
-          <ul
+          <MeetingRecords
             v-if="records.length"
-            class="record-list records"
-            role="list"
-            data-testid="records"
-          >
-            <li v-for="row in records" :key="row.id">
-              <DocumentLinks :links="row.links" :label="row.record" />
-              <template v-if="row.origin">
-                <span class="text-muted"> ({{ row.origin }})</span>
-              </template>
-              <br />
-              <span class="records__checked"
-                >Last checked {{ row.retrieved }}</span
-              >
-              <details v-if="row.earlier.length" class="versions">
-                <summary>
-                  {{ row.versions }} versions<span class="visually-hidden">
-                    of {{ row.record }}</span
-                  >
-                </summary>
-                <ul class="record-list" role="list">
-                  <li v-for="v in row.earlier" :key="v.id">
-                    <DocumentLinks :links="v.links" :label="v.label" />
-                  </li>
-                </ul>
-              </details>
-            </li>
-          </ul>
+            :artifacts="records"
+            :time-zone="meeting.timeZone"
+          />
           <p v-else>
             No agenda, minutes or recording has been found in the sources we
             track yet.
@@ -669,24 +625,6 @@ onMounted(() => {
 
 .meeting-section__count {
   color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-}
-
-/* Leaves room between the toggle and the first link (target spacing). */
-.records {
-  margin-top: var(--space-1);
-}
-
-.records > li {
-  margin-bottom: var(--space-3);
-}
-
-.records__checked {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-}
-
-.versions {
   font-size: var(--text-sm);
 }
 </style>
