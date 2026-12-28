@@ -41,13 +41,6 @@ const sections = computed(() => {
       ],
     },
     {
-      key: "people",
-      label: "People",
-      count: c.people,
-      text: "Officials and staff named in meetings.",
-      links: [{ label: "Manage people", to: "/admin/people" }],
-    },
-    {
       key: "press",
       label: "Press coverage",
       count: c.press,

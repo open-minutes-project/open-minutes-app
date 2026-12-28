@@ -6,8 +6,6 @@
 
 /** Someone who may be speaking. */
 export interface SpeakerCandidate {
-  /** The person record, when there is one. */
-  personId: string | null;
   name: string;
   /** Their title, such as "Commissioner". */
   role: string | null;

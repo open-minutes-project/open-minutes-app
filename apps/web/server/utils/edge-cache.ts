@@ -42,7 +42,7 @@ const originCacheControlHeader = "x-edge-origin-cache-control";
 const sharedCookies = new Set([themeCookie, placeCookie]);
 
 /** Top-level sections of public pages: `/{section}/{id}[/{slug or view}]`. */
-const pageSections = new Set(["jurisdictions", "bodies", "meetings", "people"]);
+const pageSections = new Set(["jurisdictions", "bodies", "meetings"]);
 
 /** Single public pages. */
 const pagePaths = new Set([
@@ -63,7 +63,6 @@ const dataApis = new Set([
   "jurisdictions",
   "bodies",
   "meetings",
-  "people",
   "press",
   "search",
   "directory",

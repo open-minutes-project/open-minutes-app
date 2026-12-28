@@ -20,9 +20,9 @@ afterAll(async () => {
 });
 
 describe("sitemap records", () => {
-  test("lists every place, body and person with when it changed", async () => {
+  test("lists every place and body with when it changed", async () => {
     const directory = await listSitemapDirectory(db);
-    const total = async (table: "jurisdiction" | "body" | "person") =>
+    const total = async (table: "jurisdiction" | "body") =>
       Number(
         (
           await db
@@ -33,7 +33,6 @@ describe("sitemap records", () => {
       );
     expect(directory.jurisdictions).toHaveLength(await total("jurisdiction"));
     expect(directory.bodies).toHaveLength(await total("body"));
-    expect(directory.people).toHaveLength(await total("person"));
     expect(directory.bodies[0]).toMatchObject({
       id: expect.stringMatching(/^body_/u),
       name: expect.any(String),

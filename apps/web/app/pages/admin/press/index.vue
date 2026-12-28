@@ -22,8 +22,8 @@ const columns = [
   />
   <PageHeading title="Press coverage">
     <p>
-      News articles linked to the meetings, agenda items, bodies and people they
-      cover. They show on those pages, apart from official records.
+      News articles linked to the meetings, agenda items and bodies they cover.
+      They show on those pages, apart from official records.
     </p>
   </PageHeading>
 

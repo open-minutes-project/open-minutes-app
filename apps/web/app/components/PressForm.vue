@@ -140,8 +140,8 @@ async function submit(): Promise<void> {
     <fieldset class="press-form__links">
       <legend>What it covers</legend>
       <p :id="`${id}-links-hint`" class="hint">
-        Paste the link to each meeting, body or person page on this site. For
-        one agenda item, copy its link from the meeting page (it ends in
+        Paste the link to each meeting or body page on this site. For one agenda
+        item, copy its link from the meeting page (it ends in
         <code>#agenda_item_…</code>).
       </p>
       <div

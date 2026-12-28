@@ -1,6 +1,6 @@
 /**
  * The public records listed in the site's sitemaps, for search engines. Every
- * place, body and person fits one sitemap; meetings come in pages of
+ * place and body fits one sitemap; meetings come in pages of
  * {@link sitemapPageSize}, well under the 50,000 URLs a sitemap may hold.
  */
 import type { Db } from "./index.ts";
@@ -26,17 +26,16 @@ export interface SitemapMeeting {
 }
 
 /**
- * Every place, body and person, for the sitemap of the site's directory.
+ * Every place and body, for the sitemap of the site's directory.
  * @param db The database.
  * @returns Each kind, ordered by ID.
  */
 export async function listSitemapDirectory(db: Db): Promise<{
   jurisdictions: SitemapRecord[];
   bodies: SitemapRecord[];
-  people: SitemapRecord[];
 }> {
-  const [jurisdictions, bodies, people] = await Promise.all(
-    (["jurisdiction", "body", "person"] as const).map((table) =>
+  const [jurisdictions, bodies] = await Promise.all(
+    (["jurisdiction", "body"] as const).map((table) =>
       db
         .selectFrom(table)
         .select(["id", "name", "updated_at as updatedAt"])
@@ -47,7 +46,6 @@ export async function listSitemapDirectory(db: Db): Promise<{
   return {
     jurisdictions: jurisdictions ?? [],
     bodies: bodies ?? [],
-    people: people ?? [],
   };
 }
 

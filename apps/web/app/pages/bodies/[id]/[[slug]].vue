@@ -4,20 +4,16 @@ import { bodyDisplay } from "~/utils/body-display";
 const locale = useLocale();
 const route = useRoute();
 
-// The body, its meetings and its members load at once, not one after another.
+// The body and its meetings load at once, not one after another.
 // Past meetings come a year at a time (`?year=`), so long histories stay
 // short enough to scan, on phones too.
-const [{ data: body }, { data: meetings }, { data: members }] =
-  await Promise.all([
-    useFetch(() => `/api/bodies/${route.params.id}`),
-    useFetch(() => `/api/bodies/${route.params.id}/meetings`, {
-      query: computed(() => ({ year: route.query.year })),
-      default: () => ({ upcoming: [], years: [], year: null, past: [] }),
-    }),
-    useFetch(() => `/api/bodies/${route.params.id}/members`, {
-      default: () => [],
-    }),
-  ]);
+const [{ data: body }, { data: meetings }] = await Promise.all([
+  useFetch(() => `/api/bodies/${route.params.id}`),
+  useFetch(() => `/api/bodies/${route.params.id}/meetings`, {
+    query: computed(() => ({ year: route.query.year })),
+    default: () => ({ upcoming: [], years: [], year: null, past: [] }),
+  }),
+]);
 
 if (!body.value) {
   throw createError({
@@ -87,22 +83,6 @@ useStructuredData(() => {
 const requestUrl = useRequestURL();
 const calendarSubscribeUrl = computed(
   () => `webcal://${requestUrl.host}${body.value?.feeds.calendar}`,
-);
-
-const memberColumns = [
-  { key: "name", label: "Name" },
-  { key: "role", label: "Role" },
-  { key: "onBehalfOf", label: "Representing" },
-];
-
-const memberRows = computed(() =>
-  members.value.map((m) => ({
-    id: m.membershipId,
-    name: m.person.name,
-    path: m.person.path,
-    role: m.role,
-    onBehalfOf: m.onBehalfOf?.name ?? "",
-  })),
 );
 
 const meetingColumns = [
@@ -211,19 +191,6 @@ function nameSpan(name: {
     <ChangedNotice />
 
     <DetailList :items="details" />
-
-    <DataTable
-      v-if="memberRows.length > 0"
-      caption="Current members"
-      :columns="memberColumns"
-      :rows="memberRows"
-      row-key="id"
-      row-header="name"
-    >
-      <template #cell-name="{ row }">
-        <NuxtLink :to="row.path">{{ row.name }}</NuxtLink>
-      </template>
-    </DataTable>
 
     <h2>Meetings</h2>
     <p>

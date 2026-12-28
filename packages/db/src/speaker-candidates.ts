@@ -37,16 +37,13 @@ export async function listSpeakerCandidates(
   ]);
   return mergePeople([
     ...own.map((o) => ({
-      personId: null,
       name: o.name,
       role: o.title,
       listed: true,
       presided: o.presided === 1,
     })),
-    ...named.flatMap(({ personId, name, role }) =>
-      name ? [{ personId, name, role }] : [],
-    ),
-    ...nearby.map((o) => ({ personId: null, name: o.name, role: o.title })),
+    ...named.flatMap(({ name, role }) => (name ? [{ name, role }] : [])),
+    ...nearby.map((o) => ({ name: o.name, role: o.title })),
   ]);
 }
 
@@ -138,13 +135,7 @@ async function listNamed(db: Db, meetingId: string) {
     .innerJoin("artifact_version as v", "v.id", "s.artifact_version_id")
     .innerJoin("artifact as a", "a.id", "v.artifact_id")
     .innerJoin("meeting_body as mb", "mb.meeting_id", "a.meeting_id")
-    .leftJoin("person as p", "p.id", "s.person_id")
-    .select((eb) => [
-      "s.person_id as personId",
-      eb.fn.coalesce("p.name", "s.name").as("name"),
-      "s.role",
-      eb.fn.max("s.confirmed_at").as("at"),
-    ])
+    .select((eb) => ["s.name", "s.role", eb.fn.max("s.confirmed_at").as("at")])
     .where("s.kind", "=", "named")
     .where("mb.body_id", "in", (eb) =>
       eb
@@ -152,7 +143,7 @@ async function listNamed(db: Db, meetingId: string) {
         .select("body_id")
         .where("meeting_id", "=", meetingId),
     )
-    .groupBy(["s.person_id", "s.name", "s.role"])
+    .groupBy(["s.name", "s.role"])
     .orderBy("at", "desc")
     .limit(MOST_NAMES)
     .execute();

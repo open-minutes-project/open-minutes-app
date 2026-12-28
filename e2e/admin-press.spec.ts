@@ -6,7 +6,8 @@ import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
 const meetingPath =
   "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03";
 const agendaItem = "agenda_item_01m9nx1hntes7t26y3hxhx0bqj";
-const personPath = "/people/person_01m9nxjx1re7grhsn2rqs12h3f/craig-roberts";
+const bodyPath =
+  "/bodies/body_01m9nvzyrnf25txmsjrdjbrec4/board-of-county-commissioners";
 
 /**
  * Fills the add-press form, with one link that isn't a page here.
@@ -34,7 +35,7 @@ async function fillNewPressItem(page: Page, headline: string): Promise<void> {
 
 /**
  * Checks that an article shows, apart from records, on the meeting (naming
- * its agenda item) and the person it was linked to.
+ * its agenda item) and the body it was linked to.
  * @param page The page.
  * @param headline The article's headline.
  * @returns Nothing.
@@ -53,7 +54,7 @@ async function expectCoverageShown(
   ).toHaveAttribute("href", `#${agendaItem}`);
   await expectAccessible(page);
 
-  await page.goto(personPath);
+  await page.goto(bodyPath);
   await expect(
     page
       .getByRole("complementary", { name: "In the news" })
@@ -77,18 +78,18 @@ test("the admin links an article, which shows apart on linked pages", async ({
   await fillNewPressItem(page, headline);
   await page.getByRole("button", { name: "Add press item" }).click();
   await expect(page.getByRole("alert")).toContainText(
-    "Link 2: not a meeting, agenda item, body or person page",
+    "Link 2: not a meeting, agenda item or body page",
   );
 
   await page
     .getByRole("group", { name: "Link 2" })
     .getByLabel("Page link or ID")
-    .fill(personPath);
+    .fill(bodyPath);
   await page.getByRole("button", { name: "Add press item" }).click();
   await expect(page).toHaveURL(/\/admin\/press$/u);
   const row = page.getByRole("row", { name: new RegExp(headline, "u") });
   await expect(row).toContainText("Agenda item: IV. READING AND ADOPTION");
-  await expect(row).toContainText("Person: Craig Roberts");
+  await expect(row).toContainText("Body: Board of County Commissioners");
 
   await row.getByRole("link", { name: headline }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(headline);

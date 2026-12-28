@@ -78,7 +78,6 @@ describe("listSpeakerCandidates", () => {
       presided: true,
     });
     expect(people.find((p) => p.name === "Ana Bell")).toEqual({
-      personId: null,
       name: "Ana Bell",
       role: "Chair",
     });
@@ -89,12 +88,11 @@ describe("mergePeople", () => {
   test("joins a surname to the full name", () => {
     expect(
       mergePeople([
-        { personId: null, name: "Haddad", role: "Commissioner", listed: true },
-        { personId: null, name: "Omar Haddad", role: "Commissioner" },
+        { name: "Haddad", role: "Commissioner", listed: true },
+        { name: "Omar Haddad", role: "Commissioner" },
       ]),
     ).toEqual([
       {
-        personId: null,
         name: "Omar Haddad",
         role: "Commissioner",
         listed: true,
@@ -104,7 +102,6 @@ describe("mergePeople", () => {
 
   test("keeps people who share a surname apart", () => {
     const people = ["Omar Haddad", "Sara Haddad", "Haddad"].map((name) => ({
-      personId: null,
       name,
       role: null,
     }));

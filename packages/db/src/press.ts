@@ -1,6 +1,6 @@
 /**
  * Press coverage: news articles an admin links by hand to the
- * meetings, agenda items, bodies and people they cover. Kept apart from
+ * meetings, agenda items and bodies they cover. Kept apart from
  * official records; only metadata and links are stored, never article text.
  */
 import type { Db } from "./index.ts";
@@ -8,13 +8,12 @@ import { selectInChunks } from "./limits.ts";
 import { parseTypeId } from "./typeid.ts";
 
 /** The kinds of record a press item can be linked to. */
-export type PressTargetKind = "meeting" | "agenda_item" | "body" | "person";
+export type PressTargetKind = "meeting" | "agenda_item" | "body";
 
 export const pressTargetKinds: readonly PressTargetKind[] = [
   "meeting",
   "agenda_item",
   "body",
-  "person",
 ];
 
 /** The `press_link` column for each kind of target. */
@@ -22,7 +21,6 @@ export const pressTargetColumn = {
   meeting: "meeting_id",
   agenda_item: "agenda_item_id",
   body: "body_id",
-  person: "person_id",
 } as const satisfies Record<PressTargetKind, string>;
 
 /** A meeting, as shown beside press coverage. */
@@ -43,8 +41,7 @@ export type PressTarget =
       title: string;
       meeting: PressMeetingRef;
     }
-  | { kind: "body"; id: string; name: string }
-  | { kind: "person"; id: string; name: string };
+  | { kind: "body"; id: string; name: string };
 
 /** What an admin enters for a press item. */
 export interface PressInput {
@@ -55,7 +52,7 @@ export interface PressInput {
   /** `YYYY-MM-DD`. */
   publishedOn: string;
   archiveUrl: string | null;
-  /** TypeIDs of the meetings, agenda items, bodies and people it covers. */
+  /** TypeIDs of the meetings, agenda items and bodies it covers. */
   targets: string[];
 }
 
@@ -77,7 +74,7 @@ export interface PressItemDetail extends PressItem {
   links: (PressTarget & { addedBy: string | null; addedAt: string })[];
 }
 
-/** A press item as shown on a meeting, body or person page. */
+/** A press item as shown on a meeting or body page. */
 export interface PressCoverageItem extends PressItem {
   /** Whether link-health checks found the article gone. */
   broken: boolean;
@@ -102,8 +99,7 @@ export function pressTargetKind(id: string): PressTargetKind | undefined {
  * @returns The TypeID, or `undefined` if there isn't one.
  */
 export function parsePressTarget(text: string): string | undefined {
-  const pattern =
-    /(?:meeting|agenda_item|body|person)_[0-7][0-9a-hjkmnp-tv-z]{25}/gu;
+  const pattern = /(?:meeting|agenda_item|body)_[0-7][0-9a-hjkmnp-tv-z]{25}/gu;
   const found = text.trim().toLowerCase().match(pattern);
   // The last one wins: the anchor comes after the meeting.
   return found?.at(-1);
@@ -163,15 +159,13 @@ async function loadMeetingTargets(
 }
 
 /**
- * Loads bodies or people by ID.
+ * Loads bodies by ID.
  * @param db The database.
- * @param kind Which.
  * @param ids Their TypeIDs.
  * @returns The ones that exist.
  */
-async function loadNamedTargets(
+async function loadBodyTargets(
   db: Db,
-  kind: "body" | "person",
   ids: readonly string[],
 ): Promise<PressTarget[]> {
   if (ids.length === 0) return [];
@@ -179,18 +173,18 @@ async function loadNamedTargets(
     ids,
     async (run) =>
       await db
-        .selectFrom(kind)
+        .selectFrom("body")
         .select(["id", "name"])
         .where("id", "in", run)
         .execute(),
   );
-  return rows.map((r) => Object.assign(r, { kind }));
+  return rows.map((r) => Object.assign(r, { kind: "body" as const }));
 }
 
 /**
  * Loads the records that TypeIDs name, leaving out unknown ones.
  * @param db The database.
- * @param ids TypeIDs of meetings, agenda items, bodies or people.
+ * @param ids TypeIDs of meetings, agenda items or bodies.
  * @returns Each known record, keyed by its ID.
  */
 export async function describePressTargets(
@@ -201,8 +195,7 @@ export async function describePressTargets(
   const want = (kind: PressTargetKind) => byKind.get(kind) ?? [];
   const found = await Promise.all([
     loadMeetingTargets(db, want("meeting"), want("agenda_item")),
-    loadNamedTargets(db, "body", want("body")),
-    loadNamedTargets(db, "person", want("person")),
+    loadBodyTargets(db, want("body")),
   ]);
   return new Map(found.flat().map((t) => [t.id, t]));
 }

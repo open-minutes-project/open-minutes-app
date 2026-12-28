@@ -16,7 +16,7 @@ export interface PressCoverageEntry {
 }
 
 const props = defineProps<{
-  /** The meeting, body or person whose coverage to show. */
+  /** The meeting or body whose coverage to show. */
   about?: string;
   /** Articles to show instead of fetching them, as on the design system page. */
   items?: PressCoverageEntry[];

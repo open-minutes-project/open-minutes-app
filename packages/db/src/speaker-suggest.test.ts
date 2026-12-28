@@ -4,9 +4,9 @@ import { describe, expect, test } from "vitest";
 import { suggestSpeakers } from "./speaker-suggest.ts";
 
 const people = [
-  { personId: null, name: "Rosa Delgado", role: "Chair" },
-  { personId: null, name: "Omar Haddad", role: "Commissioner" },
-  { personId: null, name: "June Whitlock", role: "Commissioner" },
+  { name: "Rosa Delgado", role: "Chair" },
+  { name: "Omar Haddad", role: "Commissioner" },
+  { name: "June Whitlock", role: "Commissioner" },
 ];
 const speech =
   "I have read the staff report twice and I still have a question about the cost of the bridge.";
@@ -139,10 +139,7 @@ describe("suggestSpeakers holds back", () => {
   });
 
   test("doesn't choose between people who share a surname", () => {
-    const roster = [
-      ...people,
-      { personId: null, name: "Sara Haddad", role: "Director" },
-    ];
+    const roster = [...people, { name: "Sara Haddad", role: "Director" }];
     expect(
       suggest(
         [
@@ -187,8 +184,8 @@ describe("suggestSpeakers is sure", () => {
 describe("suggestSpeakers allows for spelling", () => {
   test("of names speech recognition doesn't know", () => {
     const roster = [
-      { personId: null, name: "Sameer Kanal", role: "Councilor" },
-      { personId: null, name: "Tiffany Koyama Lane", role: "Councilor" },
+      { name: "Sameer Kanal", role: "Councilor" },
+      { name: "Tiffany Koyama Lane", role: "Councilor" },
     ];
     for (const [heard, name] of [
       ["Canal", "Sameer Kanal"],

@@ -74,9 +74,9 @@ same on every push, with the e2e specs split over three runners
   (`packages/db/src/speaker-suggest.ts`) and never stored, choosing only among
   officials the body's agendas and minutes name with a title
   (`document_official`, read by the ingest Worker's `src/officials.ts`) and
-  people named by someone before, not its member list. Never feed a worked-out
-  name back in as a source. Name only officials and staff: a public commenter's
-  name must never be stored or suggested.
+  people named by someone before. There are no member lists (ADR 0022). Never
+  feed a worked-out name back in as a source. Name only officials and staff: a
+  public commenter's name must never be stored or suggested.
 - `packages/feeds`: iCalendar and RSS builders for each body's feeds, served
   from `apps/web/server/routes/bodies/[id]/`. Pure functions, so unit-tested.
 - `packages/email`: the `EmailSender` interface (Cloudflare Email Service
