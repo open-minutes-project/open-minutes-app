@@ -6,7 +6,7 @@
  * 1. Finds the D1 database named in `apps/web/wrangler.jsonc`, creating it on
  *    the first deploy, so its ID never has to be copied into the repo.
  * 2. Writes `wrangler.deploy.json` (gitignored) for each Worker with that ID
- *    filled in.
+ *    filled in, plus the vendor tunnel (ADR 0023) if VENDOR_TUNNEL_ID is set.
  * 3. Applies pending migrations and refreshes changed directory data.
  * 4. Creates the R2 buckets and queue the ingest Worker uses, if missing. This
  *    needs the token's "Workers R2 Storage: Edit" and "Queues: Edit"; if it

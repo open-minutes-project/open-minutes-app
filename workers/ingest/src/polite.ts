@@ -5,10 +5,14 @@
  */
 import { createPoliteFetch, type PluginFetch } from "@pma/source-sdk";
 
+import { createTunnelFetch, vendorTunnel } from "./vendor-tunnel.ts";
+
 /** Origins already logged as fetched despite robots.txt, per isolate. */
 const overriddenOrigins = new Set<string>();
 
 const base = createPoliteFetch({
+  // Metro's Legistar goes through the vendor tunnel, when it's on (ADR 0023).
+  fetch: createTunnelFetch(vendorTunnel),
   robots: "public-records",
   onRobotsOverride(url) {
     if (overriddenOrigins.has(url.origin)) return;

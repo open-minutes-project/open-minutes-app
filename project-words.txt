@@ -20,6 +20,7 @@ ccts
 cimd
 civicclerk
 Clackamas
+cloudflared
 codebook
 commenters
 contentinfo
@@ -148,6 +149,7 @@ Subcomponents
 subrip
 Swagit
 sysconf
+tailnet
 tcpwer
 testpaths
 testset
@@ -180,6 +182,7 @@ VTIMEZONE
 Wasco
 wayback
 WCAG
+webapi
 webcal
 WEBVTT
 Whitlock

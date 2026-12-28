@@ -145,6 +145,9 @@ same on every push, with the e2e specs split over three runners
   by migration like other seed data; `src/sources.test.ts` checks each against
   its plugin's settings schema. Tests use `src/test-harness.ts` (in-memory D1
   and R2, example plugin fixtures).
+- Vendor tunnel (ADR 0023): `workers/ingest/src/vendor-tunnel.ts` sends only
+  Metro's Legistar URLs through a Cloudflare Tunnel on an admin's computer. Add
+  a host only after checking its vendor's terms, never for CivicPlus products.
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations

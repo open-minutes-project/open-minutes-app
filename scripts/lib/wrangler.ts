@@ -215,9 +215,26 @@ function missingDatabaseMessage(name: string): string {
 }
 
 /**
+ * The binding for the vendor tunnel (ADR 0023), from the `VENDOR_TUNNEL_ID`
+ * variable. Without it the ingest Worker deploys with no tunnel and sends every
+ * request directly.
+ * @param id The tunnel's ID, if set.
+ * @returns Config to merge into the ingest Worker's.
+ */
+export function vendorTunnelConfig(
+  id: string | undefined,
+): Record<string, unknown> {
+  if (!id) return {};
+  if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu.test(id)) {
+    throw new Error("VENDOR_TUNNEL_ID isn't a tunnel ID (a UUID)");
+  }
+  return { vpc_networks: [{ binding: "VENDOR_TUNNEL", tunnel_id: id }] };
+}
+
+/**
  * Writes `wrangler.deploy.json` next to a Worker's `wrangler.jsonc`, with
  * each D1 database's ID filled in, looked up by name, so IDs never have to be
- * copied into the repo.
+ * copied into the repo. The ingest Worker also gets the vendor tunnel.
  * @param create Create a database that doesn't exist yet (the first deploy).
  * @param dir The Worker's directory; the web app by default.
  * @returns The D1 bindings, with IDs.
@@ -239,6 +256,9 @@ export function writeDeployConfig(
       throw new Error(missingDatabaseMessage(db.database_name));
     }
     db.database_id = id;
+  }
+  if (dir === ingestDir) {
+    Object.assign(config, vendorTunnelConfig(process.env.VENDOR_TUNNEL_ID));
   }
   writeFileSync(
     join(dir, deployConfig),
