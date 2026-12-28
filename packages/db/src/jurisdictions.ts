@@ -1,8 +1,7 @@
 /**
  * Adding a place from the admin's "Add a place" flow: its division (an OCD
- * division), the jurisdiction, the bodies picked from its meeting platform, a
- * presumed legal basis for its governing body, and the source that imports
- * them. Built as statements for one D1 batch.
+ * division), the jurisdiction, the bodies picked from its meeting platform, and
+ * the source that imports them. Built as statements for one D1 batch.
  */
 import { profileFor, stateDivisionId } from "@pma/legal";
 import { sql, type CompiledQuery } from "kysely";
@@ -21,8 +20,6 @@ import { newTypeId } from "./typeid.ts";
 export interface NewBody {
   name: string;
   classification: BodyClassification;
-  /** Presume it's subject to the state's act as a governing body. */
-  governing: boolean;
   scheme: string;
   value: string;
 }
@@ -79,51 +76,6 @@ function divisionStatements(db: Db, input: JurisdictionInput): CompiledQuery[] {
       .onConflict((oc) => oc.column("id").doNothing())
       .compile(),
   );
-}
-
-/**
- * The state act's governing-body authority, added if missing, and a
- * presumed basis citing it for each governing body. Presumed means not
- * verified: `verified_at` stays empty until someone checks.
- * @param db The database, for building queries.
- * @param stateId The state's division ID.
- * @param governing The new governing bodies' IDs.
- * @returns The statements, none when the state has no profile.
- */
-function legalBasisStatements(
-  db: Db,
-  stateId: string,
-  governing: string[],
-): CompiledQuery[] {
-  const profile = profileFor(stateId);
-  if (!profile || governing.length === 0) return [];
-  const citation = profile.governingBodyCitation ?? profile.act.citation;
-  return [
-    db
-      .insertInto("legal_authority")
-      .values({
-        id: newTypeId("legal_authority"),
-        division_id: stateId,
-        citation,
-        label: profile.act.name,
-        kind: "open_meetings_act",
-        source_url: profile.act.url ?? null,
-      })
-      .onConflict((oc) => oc.columns(["division_id", "citation"]).doNothing())
-      .compile(),
-    ...governing.map((bodyId) =>
-      db
-        .insertInto("body_legal_basis")
-        .values({
-          body_id: bodyId,
-          subject_kind: "governing_body",
-          // The authority may predate this batch, so find it by citation.
-          legal_authority_id: sql<string>`(SELECT id FROM legal_authority WHERE division_id = ${stateId} AND citation = ${citation})`,
-          note: `Presumed: the place's governing body, subject to the ${profile.act.name}. Not yet verified.`,
-        })
-        .compile(),
-    ),
-  ];
 }
 
 /**
@@ -200,11 +152,6 @@ export function buildAddJurisdiction(
         })
         .compile(),
     ),
-    ...legalBasisStatements(
-      db,
-      stateDivisionId(input.state),
-      bodyIds.filter((_, i) => input.bodies[i]?.governing),
-    ),
   ];
   if (!input.source) return { jurisdictionId, sourceId: null, statements };
   const source = sourceStatements(db, input.source, input.bodies, bodyIds, now);
@@ -220,8 +167,6 @@ export interface AddBodyInput {
   jurisdictionId: string;
   name: string;
   classification: BodyClassification;
-  /** Presume it's subject to the state's act as a governing body. */
-  governing: boolean;
   url: string | null;
 }
 
@@ -246,7 +191,7 @@ export async function buildAddBody(
   const [place, duplicate] = await Promise.all([
     db
       .selectFrom("jurisdiction")
-      .select("division_id")
+      .select("id")
       .where("id", "=", input.jurisdictionId)
       .executeTakeFirst(),
     db
@@ -259,9 +204,7 @@ export async function buildAddBody(
   if (!place) return { problem: "no_place" };
   if (duplicate) return { problem: "duplicate" };
   const id = newTypeId("body");
-  const { governing, jurisdictionId, ...fields } = input;
-  // The state, from an ID such as `ocd-division/country:us/state:or/place:x`.
-  const stateId = place.division_id.split("/").slice(0, 3).join("/");
+  const { jurisdictionId, ...fields } = input;
   return {
     id,
     statements: [
@@ -269,12 +212,11 @@ export async function buildAddBody(
         .insertInto("body")
         .values({ id, jurisdiction_id: jurisdictionId, ...fields })
         .compile(),
-      ...legalBasisStatements(db, stateId, governing ? [id] : []),
       buildAuditEvent(db, {
         action: "body.create",
         targetId: id,
         actor: context.actor,
-        after: { jurisdictionId, governing, ...fields },
+        after: { jurisdictionId, ...fields },
         now: context.now,
       }),
     ],

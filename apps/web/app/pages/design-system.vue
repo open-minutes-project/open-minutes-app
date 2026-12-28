@@ -188,9 +188,7 @@ const rows: {
   <p>
     <CoverageStatus state="present" />
     {{ " " }}
-    <CoverageStatus state="missing" level="expected" />
-    {{ " " }}
-    <CoverageStatus state="missing" level="required" />
+    <CoverageStatus state="missing" />
     {{ " " }}
     <CoverageStatus state="pending" due="24 December 2026" />
     {{ " " }}

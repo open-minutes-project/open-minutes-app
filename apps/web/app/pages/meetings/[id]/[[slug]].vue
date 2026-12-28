@@ -390,17 +390,11 @@ onMounted(() => {
         <template v-if="meeting.closed">
           <h2>Why it was closed</h2>
           <ul v-if="meeting.closedAuthorities.length">
-            <li v-for="(c, index) in meeting.closedAuthorities" :key="index">
-              <template v-if="c.citation">
-                <a
-                  v-if="c.sourceUrl"
-                  :href="c.sourceUrl"
-                  rel="external noopener"
-                  >{{ c.citation }}</a
-                >
-                <template v-else>{{ c.citation }}</template>: {{ c.label }}
-              </template>
-              <template v-else>{{ c.citedText }}</template>
+            <li
+              v-for="(cited, index) in meeting.closedAuthorities"
+              :key="index"
+            >
+              {{ cited }}
             </li>
           </ul>
           <p v-else>The agenda didn't cite an authority.</p>

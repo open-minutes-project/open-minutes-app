@@ -48,9 +48,7 @@ const source = reactive({ pluginId: "", config: "{}" });
 const detected = ref<
   { pluginId: string; config: Record<string, unknown> }[] | null
 >(null);
-const bodies = ref<
-  (BodyListing & { pick: boolean; kind: BodyKind; governing: boolean })[]
->([]);
+const bodies = ref<(BodyListing & { pick: boolean; kind: BodyKind })[]>([]);
 watch(
   [source, bodies, place],
   () => {
@@ -66,7 +64,6 @@ const proposedDivision = computed(() =>
     ? ocdDivisionId(place.state, place.classification as never, place.name)
     : "",
 );
-const act = computed(() => states.find((s) => s.code === place.state)?.act);
 
 watch(
   () => place.state,
@@ -145,12 +142,11 @@ async function listBodies(): Promise<void> {
       issues.value = [result.error, ...(result.issues ?? [])];
       return;
     }
-    bodies.value = result.bodies.map((b, index) => ({
+    bodies.value = result.bodies.map((b) => ({
       identifier: b.identifier,
       name: b.name,
       pick: false,
       kind: guessBodyKind(b.name),
-      governing: index === 0,
     }));
   });
 }
@@ -162,7 +158,6 @@ function addBody(): void {
     name: "",
     pick: true,
     kind: "council",
-    governing: bodies.value.length === 0,
   });
 }
 
@@ -182,7 +177,6 @@ async function create(): Promise<void> {
         bodies: picked.map((b) => ({
           name: b.name,
           classification: b.kind,
-          governing: b.governing,
           scheme: b.identifier.scheme,
           value: b.identifier.value,
         })),
@@ -271,11 +265,6 @@ async function create(): Promise<void> {
       <label :for="`${id}-name`">Name</label>
       <input :id="`${id}-name`" v-model="place.name" type="text" required />
     </div>
-    <p v-if="act" class="hint">
-      Its governing body is presumed subject to the {{ act.name }} ({{
-        act.citation
-      }}) until someone verifies it.
-    </p>
     <div class="field-row">
       <div class="field">
         <label :for="`${id}-zone`">Time zone</label>
@@ -385,14 +374,6 @@ async function create(): Promise<void> {
             <option value="committee">Committee</option>
             <option value="subcommittee">Subcommittee</option>
           </select>
-        </div>
-        <div class="field field--check">
-          <input
-            :id="`${id}-governing-${index}`"
-            v-model="body.governing"
-            type="checkbox"
-          />
-          <label :for="`${id}-governing-${index}`">Governing body</label>
         </div>
       </div>
       <button type="button" class="button button--secondary" @click="addBody">

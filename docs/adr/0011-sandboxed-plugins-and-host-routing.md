@@ -53,4 +53,4 @@ and name (editable), takes the state's main time zone, detects the platform from
 a pasted address, lists its bodies, and adds the jurisdiction, bodies, source
 and mappings in one batch. The governing body gets a **presumed** legal basis
 citing the state's act from `@pma/legal` (`verified_at` empty until someone
-checks).
+checks). _ADR 0024 removed the legal basis._

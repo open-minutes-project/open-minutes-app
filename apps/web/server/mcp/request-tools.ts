@@ -138,9 +138,6 @@ export const requestTools = [
           z.object({
             name: z.string().min(1),
             classification: bodyType,
-            governing: z
-              .boolean()
-              .describe("Whether it's the place's governing body"),
             scheme: z.string().min(1).describe("From list_platform_bodies"),
             value: z.string().min(1).describe("From list_platform_bodies"),
           }),
@@ -175,10 +172,6 @@ export const requestTools = [
       jurisdictionId: typeId("jurisdiction"),
       name: z.string().min(1).max(200),
       classification: bodyType,
-      governing: z
-        .boolean()
-        .default(false)
-        .describe("Whether it's the place's governing body"),
       url: z.url().optional().describe("Its official page"),
     }),
     run: ({ jurisdictionId, ...body }, api) =>

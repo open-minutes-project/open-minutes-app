@@ -118,8 +118,8 @@ same on every push, with the e2e specs split over three runners
   Dynamic Worker sandbox (ADR 0011): `pnpm build:plugins` bundles them for the
   ingest Worker (`workers/ingest/src/sandbox*.ts`, `plugin-service.ts`); admins
   can also write plugin code at `/admin/plugins` (`plugin_version`).
-- `packages/legal`: each state's open meetings act, citation styles, OCD
-  division IDs and time zones. Nothing in core may assume one state.
+- `packages/legal`: each state's name, codes, OCD division IDs and time zones.
+  No law citations (ADR 0024). Nothing in core may assume one state.
 - Body choices are host settings, not plugin settings: `source_body` mappings,
   `source.title_rules`, and per-body `recording_channel` rows
   (`workers/ingest/src/recordings.ts`). Plugins implement `detect` and

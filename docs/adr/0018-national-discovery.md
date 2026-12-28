@@ -42,5 +42,5 @@ The Census list describes governments and school systems. It cannot prove that a
 body exists, that a particular law applies or that a website is current. The
 directory excludes pension systems and territories, and coverage of tribal
 governments is incomplete. Contributors can still suggest missing places. Verify
-the identity, legal basis, platform, time zone and body mappings for each
-requested source before activation.
+the identity, platform, time zone and body mappings for each requested source
+before activation.

@@ -135,10 +135,8 @@ Source (plugin + config) → ImportRun (status, counts, errors, plugin version)
 - **Which bodies count**: lean toward inclusion, but only bodies actually
   subject to open meeting laws in their jurisdiction. Groups listed on
   government sites that aren't subject to them, such as some neighborhood
-  associations, are left out. Record the legal basis for each tracked body, and
-  which artifacts the law requires, expects or leaves voluntary
-  ([ADR 0008](docs/adr/0008-legal-basis.md),
-  [ADR 0009](docs/adr/0009-artifact-rules-and-coverage.md)).
+  associations, are left out. The site doesn't record law citations
+  ([ADR 0024](docs/adr/0024-no-law-citations.md)).
 
 ## Source Plugins
 
@@ -351,10 +349,8 @@ tool became part of a nonprofit.
   ([docs/research/email-provider.md](docs/research/email-provider.md)). It's in
   beta and its terms say transactional only, so recheck before relying on it for
   a large public audience.
-- **Legal basis**: each body records the law that makes it subject and which
-  records that law requires
-  ([docs/research/oregon-public-meetings-law.md](docs/research/oregon-public-meetings-law.md),
-  [ADR 0008](docs/adr/0008-legal-basis.md)).
+- **Law citations**: none are kept, because nothing could keep them current
+  ([ADR 0024](docs/adr/0024-no-law-citations.md)).
 - **Transcription**: captions first, then Whisper within a monthly minutes
   budget
   ([docs/research/recordings-and-costs.md](docs/research/recordings-and-costs.md)).

@@ -6,7 +6,6 @@ const bodyForm = z.strictObject({
   classification: z.enum(BODY_CLASSIFICATIONS, {
     message: "Choose a valid type",
   }),
-  governing: z.boolean().default(false),
   url: z
     .url({ protocol: /^https?$/u, message: "Website: enter a full address" })
     .or(z.literal(""))

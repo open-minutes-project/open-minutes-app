@@ -66,7 +66,6 @@ const jurisdictionForm = z
             "committee",
             "subcommittee",
           ]),
-          governing: z.boolean(),
           scheme: z.string().min(1),
           value: z.string().min(1),
         }),

@@ -97,7 +97,7 @@ export const readTools = [
     name: "get_body",
     title: "Public body details",
     description:
-      "One public body: its editable fields, legal basis, related bodies and when an import last confirmed its records.",
+      "One public body: its editable fields, related bodies and when an import last confirmed its records.",
     effect: "read",
     input: z.object({ id: typeId("body") }),
     run: async ({ id }, api) => {

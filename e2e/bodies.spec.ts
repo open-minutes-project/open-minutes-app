@@ -51,9 +51,6 @@ test("a visitor browses from the home page to a body", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 2, name: "Subcommittees" }),
   ).toBeVisible();
-  await expect(
-    page.getByText("It chose to follow the law in its own rules"),
-  ).toBeVisible();
 });
 
 test("the directory distinguishes similarly named bodies by type and place", async ({
@@ -176,19 +173,6 @@ test("an empty directory explains what to try and offers places", async ({
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Browse places with public bodies" }),
-  ).toBeVisible();
-});
-
-test("an acting body links the body whose members meet as it", async ({
-  page,
-}) => {
-  await page.goto(
-    "/bodies/body_01m9nvzyrnf25txmvpk6b1n0gw/urban-renewal-agency-board",
-  );
-  const basis = page.getByRole("list").filter({ hasText: "ORS 457.045(3)" });
-  await basis.getByRole("link", { name: "City Council" }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: /City Council/u }),
   ).toBeVisible();
 });
 
