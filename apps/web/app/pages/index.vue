@@ -18,6 +18,11 @@ useStructuredData(() => ({
 }));
 
 const { data: nearby } = useNearby();
+const finderPlace = computed(() =>
+  nearby.value?.place
+    ? { state: nearby.value.place.state, name: finderName(nearby.value) }
+    : null,
+);
 
 const examples = ["budget", "data center", "public hearing"];
 </script>
@@ -42,7 +47,7 @@ const examples = ["budget", "data center", "public hearing"];
   </section>
 
   <section class="lookup" aria-label="National directory">
-    <PlaceFinder compact :near="nearby?.place" />
+    <PlaceFinder compact :near="finderPlace" />
     <p>
       Check coverage or request tracking across all 50 states and DC.
       <NuxtLink to="/find">Browse by state</NuxtLink>

@@ -118,6 +118,28 @@ rules.
    data release, restore the previous snapshot in Git and redeploy. Local edits
    and links survive a refresh.
 
+### ZIP codes
+
+The home page finds a visitor's county by ZIP code, from
+`packages/db/data/zip-counties.json.gz`, which loads with the directory. Each
+row is the share of a ZIP in one county, using the directory's county codes.
+
+- The shares come from land areas in the Census Bureau's [2020 ZCTA-to-county
+  file][zcta], read from a copy in the [sfcensus][] R package.
+- New York City's five boroughs count as one, as in the directory.
+- Connecticut's planning regions replaced its counties in 2022, so its shares
+  are of people instead, from the ZIP-to-town lookup in the [cwi][] R package.
+- Some ZIPs aren't in the Census file. They fall back to the visitor's city or
+  state.
+
+To rebuild it, clone both packages (the current file used sfcensus `99142fd` and
+cwi `9f0a2f8`) and run
+`uv run --with pyreadr==0.5.6 python tools/directory/prepare_zips.py path/to/sfcensus path/to/cwi`.
+
+[zcta]:
+  https://www.census.gov/programs-surveys/geography/technical-documentation/records-layout/2020-zcta-record-layout.html
+[sfcensus]: https://github.com/mvanhala/sfcensus
+[cwi]: https://github.com/CT-Data-Haven/cwi
 [census]:
   https://www2.census.gov/programs-surveys/gus/datasets/2026/gov_units_2026.zip
 

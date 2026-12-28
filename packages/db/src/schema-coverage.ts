@@ -51,3 +51,21 @@ export interface DirectoryTable {
   retired: Generated<number>;
   jurisdiction_id: string | null;
 }
+
+/** A county or its equivalent, by the directory's codes. */
+export interface CountyTable {
+  state: string;
+  /** Three digits, unique only within the state. */
+  county_fips: string;
+  /** With its kind, e.g. `Clackamas County`. */
+  name: string;
+}
+
+/** One of the counties a ZIP code is in. */
+export interface ZipCountyTable {
+  zip: string;
+  state: string;
+  county_fips: string;
+  /** Fraction of the ZIP's land, or in Connecticut of its people. */
+  share: number;
+}

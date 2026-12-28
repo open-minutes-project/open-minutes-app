@@ -10,12 +10,12 @@ import type { FindQuery } from "../../shared/utils/find-query.ts";
 const props = defineProps<{
   filters?: FindQuery;
   compact?: boolean;
-  near?: NearbyPlace | null;
+  near?: { state: string; name: string | null } | null;
 }>();
 
 const placeholder = computed(() => {
   if (!props.near) return "Try Kansas City";
-  return props.near.city ? `Try ${props.near.city}` : "Try a city or county";
+  return props.near.name ? `Try ${props.near.name}` : "Try a city or county";
 });
 
 // Set on the element, not bound, so a state the visitor chose is kept, even

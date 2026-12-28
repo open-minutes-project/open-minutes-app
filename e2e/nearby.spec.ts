@@ -37,7 +37,7 @@ test("a picked place shows its county's meetings and can be changed", async ({
   await page.getByRole("button", { name: "Change place" }).click();
   await expect(page.getByLabel("Your state")).toBeFocused();
   await page.getByLabel("Your state").selectOption("tx");
-  await page.getByLabel("Your city or town").fill("Austin");
+  await page.getByLabel("Your city, town or ZIP code").fill("Austin");
   await page.getByRole("button", { name: "Show meetings" }).click();
   await expect(
     page.getByRole("heading", { name: "Meetings in Texas" }),
@@ -69,7 +69,7 @@ test("a community without a government isn't called untracked", async ({
 
   // Nothing says which county this one is in.
   await page.getByRole("button", { name: "Change place" }).click();
-  await page.getByLabel("Your city or town").fill("Boring");
+  await page.getByLabel("Your city, town or ZIP code").fill("Boring");
   await page.getByRole("button", { name: "Show meetings" }).click();
   await expect(
     page.getByRole("heading", { name: "Meetings in Oregon" }),
@@ -78,6 +78,80 @@ test("a community without a government isn't called untracked", async ({
     "We couldn’t tell which county Boring is in",
   );
   await expect(near(page)).not.toContainText("We don’t track");
+});
+
+test("a ZIP code shows its main county and links to the others", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: "place", value: "tx~Austin", url: baseURL! },
+  ]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Change place" }).click();
+  // The ZIP decides the state, whichever is chosen.
+  await page.getByLabel("Your city, town or ZIP code").fill("97035");
+  await page.getByRole("button", { name: "Show meetings" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Near 97035, Oregon" }),
+  ).toBeVisible();
+  await expect(near(page)).toContainText(
+    "Showing Clackamas County, the largest part of this ZIP.",
+  );
+  await expect(near(page)).toContainText(
+    /Also in:\s+Multnomah County,\s+Washington County/u,
+  );
+  const finder = page.getByRole("search", { name: "Places" });
+  await expect(finder.getByPlaceholder("Try Clackamas County")).toBeVisible();
+
+  await near(page).getByRole("button", { name: "Multnomah County" }).click();
+  await expect(near(page)).toContainText("Showing Multnomah County.");
+  await expect(near(page)).toContainText(
+    /Also in:\s+Clackamas County,\s+Washington County/u,
+  );
+  await page.reload();
+  await expect(near(page)).toContainText("Showing Multnomah County.");
+  await expect(
+    page.getByRole("heading", { name: "Near 97035, Oregon" }),
+  ).toBeVisible();
+  expect(page.url()).not.toContain("97035");
+});
+
+test("an unknown ZIP code shows the state", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: "place", value: "or~00000", url: baseURL! },
+  ]);
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Meetings in Oregon" }),
+  ).toBeVisible();
+  await expect(near(page)).toContainText(
+    "We couldn’t tell which county ZIP code 00000 is in",
+  );
+});
+
+test("a ZIP code in a county without tracking can be found by its county", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    { name: "place", value: "ny~11201", url: baseURL! },
+  ]);
+  await page.goto("/");
+  await expect(near(page)).toContainText("This ZIP is in New York City.");
+  await near(page).getByRole("link", { name: "Find New York City" }).click();
+  await expect(page).toHaveURL(
+    /\/find\?q=New(?:\+|%20)York(?:\+|%20)City&state=ny$/u,
+  );
+  await expect(
+    page.getByRole("heading", { name: "City of New York", exact: true }),
+  ).toBeVisible();
 });
 
 test("a pick outlives the page until it's forgotten", async ({
@@ -107,8 +181,10 @@ test("the finder keeps a state chosen before the location is known", async ({
     await answer.promise;
     await route.fulfill({
       json: {
-        place: { state: "or", city: "Bend" },
+        place: { state: "or", city: "Bend", zip: null, county: null },
         picked: false,
+        state: "or",
+        county: null,
         scope: "state",
         cityFound: true,
         total: 0,

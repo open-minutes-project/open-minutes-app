@@ -1,9 +1,14 @@
-/** What's tracked around a visitor's city or state, for the home page. */
+/** What's tracked around a visitor's city, ZIP code or state, for the home page. */
 import { sql } from "kysely";
 
 import { directoryWords } from "./directory-text.ts";
 import { placeState, trackingFor } from "./directory.ts";
 import type { Db, JurisdictionClassification, MeetingStatus } from "./index.ts";
+import {
+  directoryCountyArea,
+  findZipCounty,
+  type ZipCounty,
+} from "./zip-county.ts";
 
 /** Most places named; the finder lists the rest. */
 const placeLimit = 6;
@@ -29,8 +34,12 @@ export interface Nearby {
    * are listed; otherwise `state`, listing the whole state's.
    */
   scope: "local" | "state";
+  /** The state searched: the county's, when a ZIP code placed it. */
+  state: string;
+  /** The county the ZIP code is in; `null` without one we know. */
+  county: ZipCounty | null;
   /**
-   * Whether the directory could place the city in a county. When it can't, an
+   * Whether the city or ZIP could be placed in a county. When it can't, an
    * empty county isn't known to be empty, so say nothing about coverage there.
    */
   cityFound: boolean;
@@ -43,7 +52,20 @@ export interface Nearby {
   recent: NearbyMeeting[];
 }
 
+/** Where a visitor is, as well as it's known. */
+export interface NearbyQuery {
+  /** Lowercase postal code. */
+  state: string;
+  /** City or town name. */
+  city: string | null;
+  /** Five digits. It decides the county, and the state too. */
+  zip?: string | null;
+  /** The code of a county in `state` to show instead of the ZIP's largest. */
+  county?: string | null;
+}
+
 interface CityListing {
+  kind: JurisdictionClassification;
   jurisdictionId: string | null;
   countyArea: string | null;
   countyFips: string | null;
@@ -66,7 +88,7 @@ async function cityListing(
   const words = directoryWords(city);
   if (!words) return undefined;
   const { rows } = await sql<CityListing>`
-    SELECT jurisdiction_id AS jurisdictionId, county_area AS countyArea,
+    SELECT kind, jurisdiction_id AS jurisdictionId, county_area AS countyArea,
       county_fips AS countyFips
     FROM jurisdiction_directory
     WHERE id IN (SELECT rowid FROM directory_search WHERE directory_search MATCH ${`"${words}"`})
@@ -74,6 +96,35 @@ async function cityListing(
       AND words IN (${words}, ${`${words} township`})
     ORDER BY kind = 'county', kind, active DESC, census_id LIMIT 1`.execute(db);
   return rows[0];
+}
+
+/**
+ * Places a visitor in a county: by ZIP code if it's listed, or else by city.
+ * @param db The database.
+ * @param near Where they are.
+ * @returns The ZIP's county, if that placed them, and the listing to look around.
+ */
+async function locate(
+  db: Db,
+  near: NearbyQuery,
+): Promise<{ county: ZipCounty | null; listing: CityListing | undefined }> {
+  const picked = near.county ? { state: near.state, fips: near.county } : null;
+  const [county, city] = await Promise.all([
+    near.zip ? findZipCounty(db, near.zip, picked) : undefined,
+    near.city ? cityListing(db, near.state, near.city) : undefined,
+  ]);
+  if (!county) return { county: null, listing: city };
+  return {
+    county,
+    listing: {
+      kind: "county",
+      // The city still comes first, but not a county that only shares its name.
+      jurisdictionId:
+        city && city.kind !== "county" ? city.jurisdictionId : null,
+      countyArea: await directoryCountyArea(db, county),
+      countyFips: county.fips,
+    },
+  };
 }
 
 /**
@@ -174,34 +225,36 @@ function around(
  * city's surroundings are its county: the directory has no coordinates.
  * @param db The database.
  * @param near Where they are.
- * @param near.state Lowercase postal code.
- * @param near.city City or town name, if known.
  * @param now The current time, UTC ISO 8601.
- * @returns What's tracked in the city's county, or else in the state.
+ * @returns What's tracked in their county, or else in the state.
  */
 export async function findNearby(
   db: Db,
-  near: { state: string; city: string | null },
+  near: NearbyQuery,
   now = new Date().toISOString(),
 ): Promise<Nearby> {
-  const [tracked, city] = await Promise.all([
-    trackedIn(db, near.state),
-    near.city ? cityListing(db, near.state, near.city) : undefined,
-  ]);
-  const local = city ? around(tracked, city, near.state) : [];
+  const { county, listing } = await locate(db, near);
+  const state = county?.state ?? near.state;
+  const tracked = await trackedIn(db, state);
+  const local = listing ? around(tracked, listing, state) : [];
   const scope = local.length > 0 ? "local" : "state";
-  const cityFound = city !== undefined;
+  const place = {
+    scope,
+    state,
+    county,
+    cityFound: listing !== undefined,
+  } as const;
   const found = scope === "local" ? local : tracked;
   const places = found
     .slice(0, placeLimit)
     .map(({ id, name, kind }) => ({ id, name, kind }));
   if (found.length === 0) {
-    return { scope, cityFound, total: 0, places, upcoming: [], recent: [] };
+    return { ...place, total: 0, places, upcoming: [], recent: [] };
   }
   const ids = found.map((p) => p.id);
   const [upcoming, recent] = await Promise.all([
     meetingsIn(db, ids, "upcoming", now),
     meetingsIn(db, ids, "recent", now),
   ]);
-  return { scope, cityFound, total: found.length, places, upcoming, recent };
+  return { ...place, total: found.length, places, upcoming, recent };
 }
