@@ -130,16 +130,22 @@ export async function listQueuedJobs(
 }
 
 /**
- * Counts jobs waiting for a worker or held by one.
+ * Counts the scan's jobs waiting for a worker or held by one. Recordings an
+ * admin asked for, whose runs aren't part of a scan, don't count, so a long
+ * list of redos can't keep new recordings out of the queue.
  * @param db The database.
  * @returns How many.
  */
 export async function countWorkerBacklog(db: Db): Promise<number> {
   const row = await db
-    .selectFrom("transcription_job")
+    .selectFrom("transcription_job as j")
+    .leftJoin("job_run as r", "r.id", "j.job_run_id")
     .select((eb) => eb.fn.countAll<number>().as("n"))
-    .where("engine", "=", "worker")
-    .where("status", "in", ["queued", "running"])
+    .where("j.engine", "=", "worker")
+    .where("j.status", "in", ["queued", "running"])
+    .where((eb) =>
+      eb.or([eb("r.id", "is", null), eb("r.parent_id", "is not", null)]),
+    )
     .executeTakeFirstOrThrow();
   return Number(row.n);
 }
