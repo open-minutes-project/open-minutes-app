@@ -122,18 +122,47 @@ async function checkZoom(
 }
 
 /**
- * Requests a URL with HEAD, falling back to GET for servers that refuse HEAD.
+ * Pages PrimeGov redirects to, answering 200, when it has no such document:
+ * the first for GET, the second for HEAD (seen 2026-12-28).
+ */
+const NOT_FOUND_PAGE = /\/(?:PublishedDocumentError|Errors\/NotFound)$/iu;
+
+/**
+ * Where a response was redirected to. A fragment never reaches the server,
+ * so losing one isn't a redirect.
+ * @param response The response.
+ * @param url The link requested.
+ * @returns The final URL, or null if it wasn't redirected.
+ */
+function redirectedTo(response: Response, url: string): string | null {
+  if (response.url === "") return null;
+  const requested = new URL(url);
+  requested.hash = "";
+  return response.url === requested.href ? null : response.url;
+}
+
+/**
+ * Requests a URL with HEAD, then with GET if HEAD fails or is redirected.
+ * PrimeGov redirects HEAD to a "not found" page for documents GET serves.
  * @param fetch The polite fetch.
  * @param url The link.
- * @returns The response, body discarded.
+ * @returns The response, body discarded, and where the link has moved to.
+ *   When HEAD and GET are redirected to different places, neither is a
+ *   lasting address (PrimeGov signs one per request), so it hasn't moved.
  */
-async function request(fetch: PluginFetch, url: string): Promise<Response> {
+async function request(
+  fetch: PluginFetch,
+  url: string,
+): Promise<{ response: Response; finalUrl: string | null }> {
   const head = await fetch(url, { method: "HEAD" });
-  if (head.ok) return head;
+  const headTo = redirectedTo(head, url);
+  if (head.ok && headTo === null) return { response: head, finalUrl: null };
   await head.body?.cancel();
   const get = await fetch(url);
   await get.body?.cancel();
-  return get;
+  const getTo = redirectedTo(get, url);
+  const lasting = !head.ok || headTo === getTo;
+  return { response: get, finalUrl: lasting ? getTo : null };
 }
 
 /**
@@ -152,15 +181,17 @@ export async function checkLink(
     }
     const zoom = parseZoomShareLink(url);
     if (zoom) return await checkZoom(fetch, zoom);
-    const response = await request(fetch, url);
+    const { response, finalUrl } = await request(fetch, url);
     const kind = classify(response.status);
     if (kind === "ok") {
-      const moved = response.url !== "" && response.url !== url;
-      return {
-        outcome: "ok",
-        httpStatus: response.status,
-        finalUrl: moved ? response.url : null,
-      };
+      if (response.url && NOT_FOUND_PAGE.test(new URL(response.url).pathname)) {
+        return {
+          outcome: "gone",
+          httpStatus: response.status,
+          detail: "Redirects to a “not found” page",
+        };
+      }
+      return { outcome: "ok", httpStatus: response.status, finalUrl };
     }
     return {
       outcome: kind,
