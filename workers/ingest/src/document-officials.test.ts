@@ -1,4 +1,6 @@
 // cspell:ignore nendobj nstartxref
+import examplePlugin from "@pma/source-example";
+import type { SourcePlugin } from "@pma/source-sdk";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { runImport } from "./run.ts";
@@ -50,11 +52,15 @@ function pdf(lines: string[]): string {
 /**
  * Imports December and lists who its documents name.
  * @param at When it runs.
+ * @param plugins Plugins to run with, if not the example plugin.
  * @returns Names, titles and who presided.
  */
-async function officialsAfterImport(at: string) {
+async function officialsAfterImport(
+  at: string,
+  plugins?: SourcePlugin<unknown>[],
+) {
   await runImport(
-    { ...h.deps(), now: () => new Date(at) },
+    { ...h.deps(plugins), now: () => new Date(at) },
     { sourceId: h.sourceId, trigger: "manual", range: DECEMBER },
   );
   return await h.db
@@ -82,5 +88,24 @@ test("an import saves the officials minutes name, and corrects them", async () =
   const later = new Date(Date.parse(h.now) + RECHECK_MS).toISOString();
   expect(await officialsAfterImport(later)).toEqual([
     { name: "June Whitlock", title: "Councilor", presided: 1 },
+  ]);
+});
+
+test("an import reads minutes and agendas the plugin gives as text", async () => {
+  const plugin = examplePlugin as SourcePlugin<unknown>;
+  const text = "<p>Mayor Rosa Delgado</p><p>Priya Raman spoke.</p>";
+  const withText: SourcePlugin<unknown> = {
+    ...plugin,
+    async getMeeting(ctx, ref) {
+      const { meeting, raw } = await plugin.getMeeting(ctx, ref);
+      for (const a of meeting.artifacts.filter((x) => x.url === MINUTES)) {
+        a.inline = { mediaType: "text/html", text };
+      }
+      return { meeting, raw };
+    },
+  };
+  const officials = await officialsAfterImport(h.now, [withText]);
+  expect(officials).toEqual([
+    { name: "Rosa Delgado", title: "Mayor", presided: 0 },
   ]);
 });

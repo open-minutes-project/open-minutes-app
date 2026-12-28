@@ -37,9 +37,14 @@ export interface DocumentChecker {
    * Fingerprints content a plugin returned inline.
    * @param text The content.
    * @param mediaType Its type.
+   * @param options What to note.
    * @returns Its fingerprint, with the text.
    */
-  fingerprintText(text: string, mediaType: string): Promise<Fingerprint>;
+  fingerprintText(
+    text: string,
+    mediaType: string,
+    options?: Pick<DownloadOptions, "listOfficials">,
+  ): Promise<Fingerprint>;
   /**
    * Downloads the document at a URL and fingerprints it. Failures are logged,
    * not thrown: the artifact is still recorded, and the next run tries again.
@@ -244,9 +249,14 @@ export function createDocumentChecker(options: {
   return {
     canDownload: fetch !== null,
     urgentFailures,
-    async fingerprintText(text, mediaType) {
-      const bytes = new TextEncoder().encode(text);
-      return await fingerprint(bytes.slice().buffer, mediaType, true);
+    async fingerprintText(text, mediaType, how = {}) {
+      const bytes = new TextEncoder().encode(text).slice().buffer;
+      const found = await fingerprint(bytes, mediaType, true);
+      if (how.listOfficials) {
+        const document = { bytes, mediaType: essence(mediaType) };
+        found.officials = await readOfficials("inline", document, log);
+      }
+      return found;
     },
     async download(url, how = {}) {
       if (!fetch) return null;
