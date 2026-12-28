@@ -10,7 +10,7 @@ const sizes: {
   active?: number;
 }[] = [
   { name: "WATER DISTRICT B" },
-  { name: "ARVADA", population: 100 },
+  { name: "AURORA", population: 100 },
   { name: "DENVER", population: 700 },
   { name: "DENVER SCHOOLS", enrollment: 300 },
   { name: "WATER DISTRICT A" },
@@ -39,7 +39,7 @@ test("lists larger places first, then those with no listed size by name", async 
   expect(rows.map((r) => r.name)).toEqual([
     "DENVER",
     "DENVER SCHOOLS",
-    "ARVADA",
+    "AURORA",
     "WATER DISTRICT A",
     "WATER DISTRICT B",
     "DORMANT TOWN",
