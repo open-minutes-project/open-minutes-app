@@ -43,6 +43,13 @@ limitations.
   shows "Speaker N" from the stored numbers, above that speaker's words, and
   gives a stray word cut off by a label change back to its sentence. Stored
   labels don't change.
+- The page shows each motion and its vote in one block without speakers, from "I
+  move" to the result, since even checked labels are least certain there
+  (`apps/web/app/utils/transcript-votes.ts`). A vote counts only when someone
+  calls for it ("call the poll", "all in favor") and answers or a result follow.
+  After a long discussion only the vote itself goes in the block, so the people
+  who spoke keep their labels. A vote worded some other way isn't recognized and
+  keeps the usual labels.
 - If the speaker pass fails, the worker logs it and still saves the text without
   labels.
 

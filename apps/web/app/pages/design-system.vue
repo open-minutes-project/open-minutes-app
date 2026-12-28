@@ -345,13 +345,23 @@ const rows: {
           },
           {
             start: 65000,
-            text: 'Is there a motion? The motion carries.',
+            text: 'Is there a motion? I move to approve the agreement. Second. Clerk, please call the poll. Commissioner Savas? Aye. Commissioner Helm? Aye. Motion passes.',
             href: 'https://www.youtube.com/watch?v=example&t=65s',
             turns: [
               {
                 speaker: 1,
                 start: 65000,
-                text: 'Is there a motion? The motion carries.',
+                text: 'Is there a motion?',
+              },
+              {
+                speaker: 2,
+                start: 67000,
+                text: 'I move to approve the agreement.',
+              },
+              {
+                speaker: 1,
+                start: 70000,
+                text: 'Second. Clerk, please call the poll. Commissioner Savas? Aye. Commissioner Helm? Aye. Motion passes.',
               },
             ],
           },

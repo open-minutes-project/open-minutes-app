@@ -112,6 +112,8 @@ test("speaker labels from the worker show who is talking", async ({ page }) => {
     "Speaker 1",
     "Speaker 2",
     "Speaker 1",
+    "Motion and vote",
+    "Speaker 1",
   ]);
   await expect(turns.nth(0)).toContainText(/Good morning\..* the roll\?/u);
   // Each turn plays the recording from its own start.
@@ -125,6 +127,33 @@ test("speaker labels from the worker show who is talking", async ({ page }) => {
   await expect(page.getByTestId("transcript-matches")).toHaveText(
     "No paragraphs mention “speaker”.",
   );
+});
+
+test("a motion and its vote share a block without speakers", async ({
+  page,
+}) => {
+  await page.goto(meetingPath, { waitUntil: "networkidle" });
+  const vote = page
+    .locator(".meeting-transcript__passage")
+    .filter({ hasText: "Motion and vote" });
+  await expect(vote).toContainText("speakers aren’t labeled here");
+  await expect(vote).not.toContainText(/Speaker \d/u);
+  await expect(
+    vote.getByRole("link", { name: "Play the recording from 2:12" }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=WihTFpJ9XLA&t=132s",
+  );
+  await expect(vote.getByRole("term")).toHaveText([
+    "Commissioner Savas?",
+    "Commissioner Helm?",
+  ]);
+  await expect(vote.getByRole("definition")).toHaveText(["Aye.", "Aye."]);
+  await expect(vote).toContainText("The motion carries.");
+  // Finding words keeps speakers off the vote too.
+  await page.getByLabel("Find in the transcript").fill("carries");
+  await expect(vote.locator("mark")).toHaveText("carries");
+  await expect(vote).not.toContainText(/Speaker \d/u);
 });
 
 test("old transcript links and search hits open the meeting's transcript", async ({

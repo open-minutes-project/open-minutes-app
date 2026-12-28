@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TranscriptBlock } from "../utils/transcript-turns";
+import type { TranscriptBlock } from "../utils/transcript-blocks";
 import type { TranscriptStatus } from "./TranscriptStatusTag.vue";
 
 /** One transcript, as the meeting API returns it. */
@@ -173,16 +173,10 @@ const speakers = computed(() =>
  * each matching paragraph on its own with a link back to the full text.
  */
 const blocks = computed<(TranscriptBlock & { context?: number })[]>(() => {
-  if (!needle.value) return transcriptBlocks(shown.value, speakers.value);
-  return shown.value.flatMap((p) => {
-    const own: (TranscriptBlock & { context?: number })[] = transcriptBlocks(
-      [p],
-      speakers.value,
-    );
-    const last = own.at(-1);
-    if (last) last.context = p.start;
-    return own;
-  });
+  const passages = active.value?.passages ?? [];
+  return needle.value
+    ? foundBlocks(passages, speakers.value, shown.value)
+    : transcriptBlocks(passages, speakers.value);
 });
 
 /** Whether anyone is labeled, which puts times opposite the names on phones. */
@@ -423,8 +417,12 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
           "
           :key="`${active.artifactId}-${b.start ?? `n${n}`}`"
           class="meeting-transcript__passage"
+          :class="{ 'meeting-transcript__passage--vote': b.vote }"
         >
-          <p v-if="b.speaker" class="meeting-transcript__speaker">
+          <p v-if="b.vote" class="meeting-transcript__speaker">
+            Motion and vote
+          </p>
+          <p v-else-if="b.speaker" class="meeting-transcript__speaker">
             {{ b.speaker }}
           </p>
           <template v-if="b.start !== null">
@@ -445,7 +443,19 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
             >
           </template>
           <div class="meeting-transcript__words">
-            <p>
+            <TranscriptVote
+              v-if="b.vote"
+              :lines="b.vote.lines"
+              :anchors="
+                needle
+                  ? []
+                  : b.vote.starts.map((s) =>
+                      passageAnchor(active!.artifactId, s),
+                    )
+              "
+              :mark="segments"
+            />
+            <p v-else>
               <HighlightedText v-if="needle" :segments="segments(b.text)" />
               <template v-else>{{ b.text }}</template>
             </p>
@@ -586,6 +596,14 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
 
 .meeting-transcript__passage:target {
   background: var(--color-highlight-tint);
+}
+
+/* A vote stands apart in a box, since nobody in it is labeled. */
+.meeting-transcript__passage--vote {
+  padding: 0.75rem;
+  border: var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper-muted);
 }
 
 .meeting-transcript__passage p + p {
