@@ -31,17 +31,28 @@ function codeFor(secret: string): string {
 }
 
 /**
- * Enters the disposable admin's email and password.
+ * Enters the disposable admin's email and password, waiting out the sign-in
+ * rate limit if other specs just used it.
  * @param page The page.
- * @returns Nothing.
+ * @param attemptsLeft Tries before giving up.
+ * @returns Nothing, once the password is accepted.
  */
-async function enterPassword(page: Page): Promise<void> {
+async function enterPassword(page: Page, attemptsLeft = 3): Promise<void> {
   await page.goto("/admin/sign-in?next=/admin/security", {
     waitUntil: "networkidle",
   });
   await page.getByLabel("Email").fill(e2eDisposableAdmin.email);
   await page.getByLabel("Password").fill(e2eDisposableAdmin.password);
+  const answered = page.waitForResponse("**/api/auth/sign-in/email");
   await page.getByRole("button", { name: "Sign in" }).click();
+  const status = (await answered).status();
+  if (status !== 429) {
+    expect(status).toBe(200);
+    return;
+  }
+  expect(attemptsLeft).toBeGreaterThan(1);
+  await page.waitForTimeout(10_000);
+  await enterPassword(page, attemptsLeft - 1);
 }
 
 /**
@@ -67,7 +78,7 @@ async function enroll(page: Page) {
 test("an admin enrolls, recovers with a backup code, and resets access", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await enterPassword(page);
   await page.waitForURL("**/admin/security");
   const { backupCodes } = await enroll(page);
