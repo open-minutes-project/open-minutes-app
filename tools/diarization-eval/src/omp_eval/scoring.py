@@ -209,7 +209,7 @@ def score_excerpt(
         out["diarization"] = diarization_scores(reference, turns, start, end, session)
         out["role_map"] = role_map(reference, turns, start, end)
     if words is not None:
-        if turns is not None and any(w.speaker is None for w in words):
+        if turns is not None and all(w.speaker is None for w in words):
             words = assign_speakers(words, turns)
         cropped = crop_words(words, start, end)
         out["wer"] = word_errors(reference_text(labels), " ".join(w.word for w in cropped))

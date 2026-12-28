@@ -65,20 +65,20 @@ Every run writes, in `runs/<system>/<meeting>/`:
 
 ## Commands
 
-| Command                                    | What it does                                                                                          |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `omp-eval check`                           | Lock holder, memory pressure, whether the worker is mid-job, the machine                              |
-| `omp-eval prepare [MEETING…]`              | Fetch audio as the worker does, make `full.wav`, cut excerpt WAVs (skips what exists)                 |
-| `omp-eval systems`                         | List registered model adapters                                                                        |
-| `omp-eval run SYSTEM [MEETING…] [--wait]`  | Run one adapter on whole recordings under the lock, writing the files above                           |
-| `omp-eval merge WORDS SPEAKERS [--name N]` | Give a transcriber's words the diarizer's speakers, as system `WORDS+SPEAKERS`                        |
-| `omp-eval labels [EXCERPT…]`               | Check `reference/<excerpt>.txt` and write `.rttm`, `.seglst.json` and `.ref.txt` beside it            |
-| `omp-eval captions [MEETING…]`             | Save existing captions as rough whole-meeting references: Zoom's speaker turns, YouTube's text        |
-| `omp-eval kit [EXCERPT…]`                  | Build each excerpt's labeling kit from the baseline's words and existing captions (see `LABELING.md`) |
-| `omp-eval review [--per-excerpt 1]`        | Cut Hunter's listening clips from the drafted labels; writes `reference/review/clips.json`            |
-| `omp-eval cost [SYSTEM]`                   | Time, RTF and peak memory per meeting; writes `results/baseline.json` for `cohere`                    |
-| `omp-eval score [--baseline cohere]`       | Score every run on every labeled excerpt; writes `results/summary.json`                               |
-| `omp-eval report`                          | Write `results/report.md`: every system against #147's bars, then each excerpt                        |
+| Command                                    | What it does                                                                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `omp-eval check`                           | Lock holder, memory pressure, whether the worker is mid-job, the machine                                                                   |
+| `omp-eval prepare [MEETING…]`              | Fetch audio as the worker does, make `full.wav`, cut excerpt WAVs (skips what exists)                                                      |
+| `omp-eval systems`                         | List registered model adapters                                                                                                             |
+| `omp-eval run SYSTEM [MEETING…] [--wait]`  | Run one adapter on whole recordings under the lock, writing the files above                                                                |
+| `omp-eval merge WORDS SPEAKERS [--name N]` | Give a transcriber's words the diarizer's speakers, as system `WORDS+SPEAKERS`; `--recheck` adds the worker's voice check of short remarks |
+| `omp-eval labels [EXCERPT…]`               | Check `reference/<excerpt>.txt` and write `.rttm`, `.seglst.json` and `.ref.txt` beside it                                                 |
+| `omp-eval captions [MEETING…]`             | Save existing captions as rough whole-meeting references: Zoom's speaker turns, YouTube's text                                             |
+| `omp-eval kit [EXCERPT…]`                  | Build each excerpt's labeling kit from the baseline's words and existing captions (see `LABELING.md`)                                      |
+| `omp-eval review [--per-excerpt 1]`        | Cut Hunter's listening clips from the drafted labels; writes `reference/review/clips.json`                                                 |
+| `omp-eval cost [SYSTEM]`                   | Time, RTF and peak memory per meeting; writes `results/baseline.json` for `cohere`                                                         |
+| `omp-eval score [--baseline cohere]`       | Score every run on every labeled excerpt; writes `results/summary.json`                                                                    |
+| `omp-eval report`                          | Write `results/report.md`: every system against #147's bars, then each excerpt                                                             |
 
 Audio sources are `archive` (an MP3 URL) and `youtube` (a video ID), fetched
 with the worker's own code, plus `zoom` (a share link) for Happy Valley, whose
@@ -108,8 +108,10 @@ omp-eval score && omp-eval report
 Systems run on full recordings; scoring crops to each excerpt's window.
 
 - **Merge:** each word takes the speaker whose turns cover most of it; a word in
-  a gap keeps the previous word's speaker. Lines follow the worker's
-  `words_to_lines` rules and also break at every speaker change.
+  a gap keeps the previous word's speaker. With `--recheck`, short remarks and
+  votes are then checked by voice (`omp_transcribe.recheck`), which changes the
+  word scores but not DER, since DER scores the diarizer's turns. Lines follow
+  the worker's `words_to_lines` rules and also break at every speaker change.
 - **DER:** pyannote.metrics with `collar=0.5` (±0.25 s) and overlap scored,
   restricted to the excerpt with a UEM; purity and coverage alongside.
 - **cpWER and tcpWER:** meeteval (tcpWER collar 5 s), on lines.

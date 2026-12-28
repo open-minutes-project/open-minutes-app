@@ -6,6 +6,17 @@ import {
   transcriptBlocks,
 } from "./transcript-turns.ts";
 
+test("says when a stored turn's speaker isn't known", () => {
+  const passage = {
+    start: 0,
+    text: "Aye.",
+    turns: [{ speaker: null, start: 0, text: "Aye." }],
+  };
+  expect(passageTurns(passage, null)).toEqual([
+    { speaker: "Unknown speaker", start: 0, text: "Aye." },
+  ]);
+});
+
 describe("passageTurns", () => {
   test("names stored speakers by number", () => {
     const passage = {

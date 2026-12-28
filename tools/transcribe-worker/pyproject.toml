@@ -14,7 +14,7 @@ dependencies = ["typer>=0.20,<1", "yt-dlp>=2025.1.26"]
 omp-transcribe = "omp_transcribe.cli:app"
 
 [dependency-groups]
-dev = ["pytest>=8.4,<10"]
+dev = ["numpy>=2,<3", "pytest>=8.4,<10"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/omp_transcribe"]

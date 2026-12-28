@@ -69,7 +69,7 @@ export function speakerLabelPattern(passages: TurnPassage[]): RegExp | null {
  * turns so the label shows only when the speaker changes.
  * @param passage The paragraph.
  * @param pattern The transcript's written labels, from `speakerLabelPattern`.
- * @returns Each turn's speaker (null before any label) and words.
+ * @returns Each turn's speaker (null before any written label) and words.
  */
 export function passageTurns(
   passage: TurnPassage,
@@ -77,7 +77,7 @@ export function passageTurns(
 ): Turn[] {
   if (passage.turns) {
     return passage.turns.map((t) => ({
-      speaker: t.speaker === null ? null : `Speaker ${t.speaker}`,
+      speaker: t.speaker === null ? "Unknown speaker" : `Speaker ${t.speaker}`,
       start: t.start,
       text: t.text,
     }));
