@@ -91,32 +91,35 @@ path for a linked place and a numeric tracking flag (1 when an enabled source
 maps to a body). This endpoint serves the finder. Its response contains no
 request history.
 
-The pinned [2026 Census Bureau Government Units Listing][census] covers all 50
-states and DC. The four government sheets contribute 93,052 records, including
-419 dormant units. Pension systems and mailing addresses are excluded. There is
-no nationwide list of individual boards here. See
+The [Census Bureau's Government Units Listing][census] covers all 50 states and
+DC. `packages/db/data/sources.json` records the release in use, its address and
+checksum, and the totals the tests expect. Pension systems and mailing addresses
+are excluded. There is no nationwide list of individual boards here. See
 [ADR 0018](docs/adr/0018-national-discovery.md) for linking, requests and opt-in
 rules.
 
-### Annual refresh
+### Refreshing the data
 
-1. Download the [Census archive][census]. For 2026 the original ZIP has SHA-256
-   `175d1346edcf374a9cf28b7d5d61b5b65395732bdaa6488e0bad0f106e368b1d`.
-2. From the repository root, replace the path and year in
-   `uv run --with openpyxl==3.1.5 python tools/directory/prepare.py gov_units_2026.zip 2026`.
-   A local XLSX works too. This overwrites only the compressed reference data
-   after validating sheet headers, state coverage and unique IDs.
-3. Compare counts, new and missing units and the reviewed links in
-   `scripts/lib/directory.ts` with the published release. Adjust the expected
-   totals in its test after review. Run `pnpm directory:load` locally after
-   migrations, then `pnpm test` and the browser suite. Commit the snapshot.
-   Neither CI nor production needs to fetch the archive.
-4. The deploy checks the snapshot digest after D1 migrations. A changed file
-   triggers one transactional D1 file import, which can briefly pause database
-   access. An unchanged snapshot is skipped. Actions records the totals and
-   compares source IDs and schedule flags before and after the load. To revert a
-   data release, restore the previous snapshot in Git and redeploy. Local edits
-   and links survive a refresh.
+The Census Bureau publishes a new listing each September. The
+[Refresh directory data](.github/workflows/directory-refresh.yml) workflow
+checks for one on the 3rd of each month, rebuilds the listing and the ZIP code
+file below, and opens a pull request when either changed. It reports the counts,
+new, missing and renamed units, and any missing unit that is linked to a place
+here (`scripts/lib/directory.ts`). Review those and merge.
+
+- Actions can open the pull request only if **Allow GitHub Actions to create and
+  approve pull requests** is on in the repository's Actions settings. Otherwise
+  it opens an issue that links to the branch.
+- GitHub turns off scheduled workflows in a public repository after 60 days
+  without activity, and emails about failed ones.
+- To refresh by hand, run the workflow from the Actions tab, or run
+  `uv run --no-project --with openpyxl==3.1.5 --with pyreadr==0.5.6 python tools/directory/refresh.py report.md`.
+- The deploy checks the snapshot digest after D1 migrations. A changed file
+  triggers one transactional D1 file import, which can briefly pause database
+  access. An unchanged snapshot is skipped. Actions records the totals and
+  compares source IDs and schedule flags before and after the load. To revert a
+  data release, restore the previous snapshot in Git and redeploy. Local edits
+  and links survive a refresh.
 
 ### ZIP codes
 
@@ -132,16 +135,14 @@ row is the share of a ZIP in one county, using the directory's county codes.
 - Some ZIPs aren't in the Census file. They fall back to the visitor's city or
   state.
 
-To rebuild it, clone both packages (the current file used sfcensus `99142fd` and
-cwi `9f0a2f8`) and run
-`uv run --with pyreadr==0.5.6 python tools/directory/prepare_zips.py path/to/sfcensus path/to/cwi`.
+The same workflow rebuilds this file from both packages' current data. The
+Census Bureau redraws these areas once a decade, so changes should be rare.
 
 [zcta]:
   https://www.census.gov/programs-surveys/geography/technical-documentation/records-layout/2020-zcta-record-layout.html
 [sfcensus]: https://github.com/mvanhala/sfcensus
 [cwi]: https://github.com/CT-Data-Haven/cwi
-[census]:
-  https://www2.census.gov/programs-surveys/gus/datasets/2026/gov_units_2026.zip
+[census]: https://www.census.gov/programs-surveys/gus/data/publicusefiles.html
 
 ## Admin sign-in
 
