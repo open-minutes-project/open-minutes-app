@@ -179,6 +179,14 @@ function startLink(
   };
 }
 
+/** Agenda items whose discussion starts at a known time, to jump to. */
+const timedItems = computed(() =>
+  m.value.agendaItems.flatMap((item) => {
+    const found = agendaItemStart(item.transcriptStart, m.value.transcripts);
+    return found ? [Object.assign(found, { title: item.title })] : [];
+  }),
+);
+
 /**
  * Follows an agenda item's transcript link in place: selects its transcript,
  * then moves to the paragraph, so the page doesn't reload.
@@ -437,6 +445,7 @@ onMounted(() => {
           :path="meeting.path"
           :find="String(route.query.find ?? '')"
           :playable="Boolean(spoken)"
+          :items="timedItems"
           @play="playing = { seconds: $event / 1000 }"
         />
       </div>

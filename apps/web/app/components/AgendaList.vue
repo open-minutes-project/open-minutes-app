@@ -147,7 +147,11 @@ function named(item: AgendaEntry, doc: AgendaDocument) {
 </template>
 
 <style scoped>
+/* Tall enough to tap beside a folded notice (WCAG 2.2, target size). */
 .agenda-list__start {
+  display: inline-block;
+  padding-block: 0.125rem;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
 

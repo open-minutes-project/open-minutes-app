@@ -78,3 +78,42 @@ test("a long description opens without JavaScript", async ({ browser }) => {
     .toBeGreaterThan(folded);
   await context.close();
 });
+
+const transcript = "artifact_01ma30ev3a7d2kq9w4x8tnbe5r";
+
+test("a roll call takes one line for each reply", async ({ page }) => {
+  await page.goto(hearing);
+  const replies = page.locator(".meeting-transcript__passage--short");
+  await expect(replies).toHaveCount(6);
+  await expect(replies.nth(1)).toHaveText(/Speaker 3\s*Link to 0:08\s*Here\./u);
+  // The name, time and words share a line, and each can still be linked.
+  const tops = await replies
+    .nth(1)
+    .locator("p, a")
+    .evaluateAll((all) =>
+      all.map((el) => {
+        const box = el.getBoundingClientRect();
+        return Math.round((box.top + box.bottom) / 2);
+      }),
+    );
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(8);
+  await page.goto(`${hearing}#t-${transcript}-0`);
+  await expect(page.locator(`#t-${transcript}-0`)).toBeInViewport();
+});
+
+test("agenda items with known times are named under Jump to", async ({
+  page,
+}) => {
+  await page.goto(hearing);
+  const jumps = page.getByRole("navigation", {
+    name: "Jump to an agenda item or time",
+  });
+  // 30:00 is left out, since an item starts before the next mark.
+  await expect(jumps.getByRole("link")).toHaveText([
+    "15:00",
+    "33:10 Consent agenda",
+    "45:00",
+  ]);
+  await jumps.getByRole("link", { name: "33:10 Consent agenda" }).click();
+  await expect(page.locator(`#t-${transcript}-2000000`)).toBeInViewport();
+});
