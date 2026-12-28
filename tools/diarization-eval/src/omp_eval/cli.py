@@ -96,19 +96,29 @@ def merge(
     words: Annotated[str, typer.Argument(help="The transcribing system, such as cohere.")],
     speakers: Annotated[str, typer.Argument(help="The diarizing system, such as pyannote.")],
     name: Annotated[str | None, typer.Option(help="Default: WORDS+SPEAKERS.")] = None,
+    recheck: Annotated[
+        bool, typer.Option(help="Check short remarks and votes by voice, as the worker does.")
+    ] = False,
     meetings: Annotated[list[str] | None, typer.Option("--meeting")] = None,
     manifest: ManifestOpt = None,
 ) -> None:
     """Gives each transcribed word a speaker and writes the combined system's lines."""
     testset, paths = _setup(manifest)
-    name = name or f"{words}+{speakers}"
+    name = name or f"{words}+{speakers}" + ("+recheck" if recheck else "")
     done = 0
     for meeting in _meetings(testset, meetings):
         words_dir = paths.run_dir(words, meeting.id)
         speakers_dir = paths.run_dir(speakers, meeting.id)
         if not (words_dir / "run.json").exists() or not (speakers_dir / "run.json").exists():
             continue
-        merge_runs(words_dir, speakers_dir, paths.run_dir(name, meeting.id), name, meeting.id)
+        folder = paths.run_dir(name, meeting.id)
+        if recheck:
+            with safety.model_lock(paths.work, f"{name} on {meeting.id}"):
+                safety.require_normal_memory()
+                wav = paths.full_wav(meeting.id)
+                merge_runs(words_dir, speakers_dir, folder, name, meeting.id, recheck_wav=wav)
+        else:
+            merge_runs(words_dir, speakers_dir, folder, name, meeting.id)
         done += 1
     typer.echo(f"{name}: merged {done} meetings")
 

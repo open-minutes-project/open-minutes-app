@@ -23,15 +23,6 @@ export interface Turn {
   text: string;
 }
 
-/** A paragraph of the transcript page. */
-export interface TranscriptBlock {
-  /** Who starts talking here; null while the same person goes on. */
-  speaker: string | null;
-  start: number | null;
-  href: string | null;
-  text: string;
-}
-
 /**
  * A short capitalized phrase before a colon, not crossing the end of a
  * sentence: maybe a speaker's name.
@@ -69,7 +60,7 @@ export function speakerLabelPattern(passages: TurnPassage[]): RegExp | null {
  * turns so the label shows only when the speaker changes.
  * @param passage The paragraph.
  * @param pattern The transcript's written labels, from `speakerLabelPattern`.
- * @returns Each turn's speaker (null before any label) and words.
+ * @returns Each turn's speaker (null before any written label) and words.
  */
 export function passageTurns(
   passage: TurnPassage,
@@ -77,7 +68,7 @@ export function passageTurns(
 ): Turn[] {
   if (passage.turns) {
     return passage.turns.map((t) => ({
-      speaker: t.speaker === null ? null : `Speaker ${t.speaker}`,
+      speaker: t.speaker === null ? "Unknown speaker" : `Speaker ${t.speaker}`,
       start: t.start,
       text: t.text,
     }));
@@ -103,7 +94,7 @@ export function passageTurns(
 }
 
 /** The end of a sentence at the end of a turn. */
-const sentenceEnd = /[.?!]["'”’)]*$/u;
+export const sentenceEnd = /[.?!]["'”’)]*$/u;
 
 /**
  * Whether a turn picks up in the middle of a sentence.
@@ -122,7 +113,7 @@ function continues(text: string): boolean {
  * as an "Aye", keeps its label.
  * @param turns Every turn, in order; changed in place.
  */
-function rejoinSentences(turns: Turn[]): void {
+export function rejoinSentences(turns: Turn[]): void {
   for (let i = 1; i < turns.length - 1; i += 1) {
     const [before, turn, after] = [turns[i - 1]!, turns[i]!, turns[i + 1]!];
     if (
@@ -156,72 +147,4 @@ function rejoinSentences(turns: Turn[]): void {
       turn.text = head[2]!;
     }
   }
-}
-
-/**
- * The recording at another moment.
- * @param href A paragraph's link into the recording, if any.
- * @param start Milliseconds into the recording.
- * @returns The link with its time changed, or null.
- */
-function hrefAt(
-  href: string | null | undefined,
-  start: number | null,
-): string | null {
-  if (!href || start === null) return null;
-  const url = new URL(href);
-  url.searchParams.set("t", `${Math.floor(start / 1000)}s`);
-  return url.href;
-}
-
-/**
- * Lays a transcript out by speaker: a paragraph for each turn, naming the
- * speaker only when it changes, and a new paragraph where each stored
- * paragraph starts, so links to those keep working. When one person talks
- * across that point, the paragraph waits for their sentence to end.
- * @param passages The transcript's paragraphs, in order.
- * @param pattern The transcript's written labels, from `speakerLabelPattern`.
- * @returns The page's paragraphs.
- */
-export function transcriptBlocks(
-  passages: TurnPassage[],
-  pattern: RegExp | null,
-): TranscriptBlock[] {
-  const grouped = passages.map((passage) => ({
-    passage,
-    turns: passageTurns(passage, pattern),
-  }));
-  if (passages.some((p) => p.turns)) {
-    rejoinSentences(grouped.flatMap((g) => g.turns));
-  }
-  const blocks: TranscriptBlock[] = [];
-  let speaker: string | null = null;
-  for (const { passage, turns } of grouped) {
-    for (const [i, turn] of turns.entries()) {
-      const last = blocks.at(-1);
-      const same = last !== undefined && turn.speaker === speaker;
-      let text = turn.text;
-      if (same && i > 0) {
-        last.text += ` ${text}`;
-        continue;
-      }
-      if (same && speaker !== null && !sentenceEnd.test(last.text)) {
-        const rest = /^(.*?[.?!]["'”’)]*)\s+(.+)$/su.exec(text);
-        if (rest) {
-          last.text += ` ${rest[1]!}`;
-          text = rest[2]!;
-        }
-      }
-      // A paragraph's own start, so links to it find it.
-      const start = i === 0 ? passage.start : turn.start;
-      blocks.push({
-        speaker: same ? null : turn.speaker,
-        start: start === last?.start ? null : start,
-        href: hrefAt(passage.href, start),
-        text,
-      });
-      speaker = turn.speaker;
-    }
-  }
-  return blocks;
 }

@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import sys
 import wave
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,8 @@ from typing import Any
 MODEL = "pyannote/speaker-diarization-community-1"
 # The revision the trials scored; a new one should be checked with the harness.
 REVISION = "3533c8cf8e369892e6b79ff1bf80f7b0286a54ee"
+# Less sound than this says nothing about whose voice it is.
+MIN_VOICE_SECONDS = 0.1
 MODEL_PAGE = f"https://huggingface.co/{MODEL}"
 
 
@@ -121,6 +124,29 @@ class Diarizer:
             # Hands memory back for Cohere, which runs next.
             torch.mps.empty_cache()
         return turns
+
+    def voice_embedder(self, wav: Path) -> Callable[[float, float], Any]:
+        """Turns stretches of a recording, in seconds, into unit-length voice vectors.
+
+        It uses the voice model the pipeline already holds, at the same pinned
+        revision. A stretch too short for the model gives None.
+        """
+        import numpy as np
+        import torch
+
+        # pyannote has no public name for it; the worker pins pyannote's version.
+        model = self.load()._embedding
+        samples, rate = read_pcm(wav)
+
+        def embed(start: float, end: float) -> Any:
+            clip = samples[max(0, round(start * rate)) : max(0, round(end * rate))]
+            if len(clip) < max(MIN_VOICE_SECONDS * rate, model.min_num_samples):
+                return None
+            vector = model(torch.from_numpy(clip.copy())[None, None])[0]
+            length = float(np.linalg.norm(vector))
+            return vector / length if np.isfinite(length) and length > 0 else None
+
+        return embed
 
 
 def assign_speakers(words: list[dict[str, Any]], turns: list[Turn]) -> list[str | None]:
