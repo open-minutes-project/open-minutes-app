@@ -88,8 +88,9 @@ body here and `?show=places` every place with records here (`/bodies` and
 only places with records here. Results include the release year, total, page
 size (25), page and rows. Each row has a Census ID or local jurisdiction ID, a
 path for a linked place and a numeric tracking flag (1 when an enabled source
-maps to a body). This endpoint serves the finder. Its response contains no
-request history.
+maps to a body), plus `population` or, for school districts, `enrollment` where
+the Census lists it. Larger places come first; those without a size follow by
+name. This endpoint serves the finder. Its response contains no request history.
 
 The pinned [2026 Census Bureau Government Units Listing][census] covers all 50
 states and DC. The four government sheets contribute 93,052 records, including

@@ -10,14 +10,19 @@ from pathlib import Path
 
 GENERAL = "General Purpose"
 SHEETS = {
-    GENERAL: ("FIPS_PLACE",),
+    GENERAL: ("FIPS_PLACE", "POPULATION"),
     "Special District": ("FUNCTION_NAME",),
-    "School District": (),
-    "DEP School Dist": ("PARENT_CENSUS_ID_PID6", "PARENT_UNIT_NAME"),
+    "School District": ("ENROLLMENT",),
+    "DEP School Dist": ("ENROLLMENT", "PARENT_CENSUS_ID_PID6", "PARENT_UNIT_NAME"),
 }
 REQUIRED = {"CENSUS_ID_PID6", "UNIT_NAME", "UNIT_TYPE", "FIPS_STATE",
             "FIPS_COUNTY", "COUNTY_AREA_NAME", "ACTIVE", "WEB_ADDRESS"}
 KINDS = {"1": "county", "2": "city", "3": "township"}
+
+
+def size(value):
+    """A count of residents or students, or None where the sheet has none."""
+    return None if value in (None, "") else int(value)
 
 
 def read_rows(workbook):
@@ -43,7 +48,8 @@ def read_rows(workbook):
             yield [unit, row["UNIT_NAME"].strip(), kind, row["FIPS_STATE"],
                    row["COUNTY_AREA_NAME"], row["FIPS_COUNTY"], row.get("FIPS_PLACE"),
                    row.get("FUNCTION_NAME"), row["WEB_ADDRESS"], int(row["ACTIVE"] == "Y"),
-                   row.get("PARENT_CENSUS_ID_PID6"), row.get("PARENT_UNIT_NAME")]
+                   row.get("PARENT_CENSUS_ID_PID6"), row.get("PARENT_UNIT_NAME"),
+                   size(row.get("POPULATION")), size(row.get("ENROLLMENT"))]
 
 
 def prepare(path, year):

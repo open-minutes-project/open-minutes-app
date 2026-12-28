@@ -46,6 +46,10 @@ export interface DirectoryTable {
   active: number;
   parent_id: string | null;
   parent_name: string | null;
+  /** Residents of a county, city or township. */
+  population: number | null;
+  /** Students in a school district. */
+  enrollment: number | null;
   words: string;
   release: number;
   retired: Generated<number>;

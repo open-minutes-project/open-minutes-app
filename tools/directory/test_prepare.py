@@ -9,6 +9,7 @@ from prepare import GENERAL, SHEETS, read_rows
 def workbook():
     """The smallest supported government workbook and an unrelated pension sheet."""
     book = {"Pension": None}
+    values = {"PARENT_CENSUS_ID_PID6": "100000", "POPULATION": 1200, "ENROLLMENT": "300"}
     for index, (name, columns) in enumerate(SHEETS.items()):
         row = {
             "CENSUS_ID_PID6": str(100000 + index), "UNIT_NAME": " TEST DISTRICT ",
@@ -17,7 +18,7 @@ def workbook():
             "WEB_ADDRESS": None, "MAILING_ADDRESS": "Excluded",
         }
         for column in columns:
-            row[column] = "100000" if column == "PARENT_CENSUS_ID_PID6" else "Example"
+            row[column] = values.get(column, "Example")
         book[name] = SimpleNamespace(values=iter([tuple(row), tuple(row.values())]))
     return book
 
@@ -30,7 +31,9 @@ class GovernmentSheets(unittest.TestCase):
         self.assertEqual(rows[0][1], "TEST DISTRICT")
         self.assertEqual(rows[0][3:6], ["06", "EXAMPLE", "001"])
         self.assertEqual(rows[1][9], 0)
-        self.assertEqual(rows[-1][-2:], ["100000", "Example"])
+        self.assertEqual(rows[-1][-4:-2], ["100000", "Example"])
+        self.assertEqual([r[-2:] for r in rows],
+                         [[1200, None], [None, None], [None, 300], [None, 300]])
         self.assertNotIn("Excluded", str(rows))
 
     def test_missing_column(self):

@@ -89,6 +89,15 @@ function loadRelease(db: DatabaseSync): void {
       "utf8",
     ),
   );
+  db.exec(
+    readFileSync(
+      new URL(
+        "../../packages/db/migrations/20261228185948_directory_population.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   db.exec(`INSERT INTO jurisdiction_directory
     (id,census_id,name,state,kind,active,words,release,jurisdiction_id)
     VALUES(42,'186236','Former name','mo','city',1,'former name',2025,'local'),
