@@ -126,6 +126,8 @@ export interface BodyTable {
   parent_id: string | null;
   name: string;
   classification: BodyClassification;
+  /** The body whose members also meet as this one. */
+  members_from_body_id: string | null;
   description: string | null;
   url: string | null;
   founding_date: string | null;

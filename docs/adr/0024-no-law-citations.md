@@ -20,6 +20,9 @@ source could update them automatically.
   means "not found online".
 - A closed session keeps what its agenda cites, in the agenda's own words, as
   plain text. That is part of the record, not our claim about the law.
+- `body.members_from_body_id` keeps one fact the legal basis held: the body
+  whose members also meet as this one, such as a city council sitting as its
+  urban renewal agency.
 - The `legal_authority`, `body_legal_basis` and `artifact_rule` tables, and the
   `legal_authority_id` column of `meeting_closed_authority`, stay for now with
   their data. The Worker being replaced reads them until a deploy finishes. A
@@ -29,8 +32,5 @@ source could update them automatically.
 
 - The site no longer says why a body's meetings are public, or which missing
   records the law requires.
-- Body pages no longer say that another body's members meet as it, such as a
-  city council sitting as its urban renewal agency. That was only recorded as
-  part of the legal basis.
 - Deciding whether a body belongs on the site is still a judgment made when it's
   added (PLAN.md), but the reason isn't stored.

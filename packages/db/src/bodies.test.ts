@@ -89,6 +89,15 @@ describe("getJurisdiction", () => {
 });
 
 describe("getBody", () => {
+  test("names the body whose members meet as it", async () => {
+    const housingAuthority = "body_01m9nvzyrnf25txmtaj79548ze";
+    expect((await getBody(db, housingAuthority))?.membersFrom).toEqual({
+      id: bcc,
+      name: "Board of County Commissioners",
+    });
+    expect((await getBody(db, bcc))?.membersFrom).toBeNull();
+  });
+
   test("joins jurisdiction, parent and subcommittees", async () => {
     const body = await getBody(db, c4Metro);
     expect(body?.jurisdiction).toEqual({

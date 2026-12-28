@@ -292,6 +292,17 @@ function nameSpan(name: {
       <SubscribeForm :body-id="body.id" :body-name="displayName" />
     </template>
 
+    <template v-if="body.membersFrom">
+      <h2>Who meets as it</h2>
+      <p>
+        The members of the
+        <NuxtLink :to="body.membersFrom.path">{{
+          body.membersFrom.name
+        }}</NuxtLink>
+        also meet as this body.
+      </p>
+    </template>
+
     <template v-if="body.subcommittees.length">
       <h2>Subcommittees</h2>
       <ul>

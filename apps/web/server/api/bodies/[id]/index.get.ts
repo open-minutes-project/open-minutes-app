@@ -32,6 +32,7 @@ export default defineEventHandler(async (event) => {
       path: jurisdictionPath(body.jurisdiction),
     },
     parent: body.parent ? withPath(body.parent) : null,
+    membersFrom: body.membersFrom ? withPath(body.membersFrom) : null,
     subcommittees: body.subcommittees.map(withPath),
     relations: body.relations.map((r) =>
       Object.assign(r, { body: withPath(r.body) }),

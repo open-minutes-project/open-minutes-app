@@ -24,6 +24,8 @@ export interface BodyDetail {
   isSoleBody: boolean;
   jurisdiction: BodyRef;
   parent: BodyRef | null;
+  /** The body whose members also meet as this one. */
+  membersFrom: BodyRef | null;
   subcommittees: BodyRef[];
   otherNames: {
     name: string;
@@ -53,6 +55,7 @@ async function loadBodyRow(db: Db, id: string) {
     .selectFrom("body as b")
     .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
     .leftJoin("body as p", "p.id", "b.parent_id")
+    .leftJoin("body as m", "m.id", "b.members_from_body_id")
     .select([
       "b.id",
       "b.name",
@@ -67,6 +70,8 @@ async function loadBodyRow(db: Db, id: string) {
       activeBodyCountInPlace().as("activeBodyCount"),
       "p.id as parentId",
       "p.name as parentName",
+      "m.id as membersFromId",
+      "m.name as membersFromName",
     ])
     .where("b.id", "=", id)
     .executeTakeFirst();
@@ -148,6 +153,8 @@ export async function getBody(
     jurisdictionName,
     parentId,
     parentName,
+    membersFromId,
+    membersFromName,
     activeBodyCount,
     ...body
   } = row;
@@ -175,6 +182,10 @@ export async function getBody(
     isSoleBody: isSoleActiveBody(body.dissolutionDate, activeBodyCount),
     jurisdiction: { id: jurisdictionId, name: jurisdictionName },
     parent: parentId && parentName ? { id: parentId, name: parentName } : null,
+    membersFrom:
+      membersFromId && membersFromName
+        ? { id: membersFromId, name: membersFromName }
+        : null,
     subcommittees,
     otherNames,
     relations,

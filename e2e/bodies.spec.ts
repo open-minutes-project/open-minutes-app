@@ -176,6 +176,19 @@ test("an empty directory explains what to try and offers places", async ({
   ).toBeVisible();
 });
 
+test("a body links the one whose members meet as it", async ({ page }) => {
+  await page.goto(
+    "/bodies/body_01m9nvzyrnf25txmvpk6b1n0gw/urban-renewal-agency-board",
+  );
+  await page
+    .getByText("also meet as this body")
+    .getByRole("link", { name: "City Council" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /City Council/u }),
+  ).toBeVisible();
+});
+
 for (const [label, path] of [
   ["missing", `/bodies/${c4}`],
   ["stale", `/bodies/${c4}/old-name`],
