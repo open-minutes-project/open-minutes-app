@@ -1,6 +1,6 @@
 # Administration
 
-How admins get an account and connect AI apps to the admin tools.
+How admins get an account, protect it, and connect AI apps to the admin tools.
 
 ## Admin sign-in
 
@@ -15,6 +15,48 @@ again for the same email resets the password and signs out every session. How
 Better Auth's tables fit with the migrations is in
 [ADR 0007](adr/0007-auth-schema-in-app-migrations.md).
 
+## Second factor
+
+Set one up at `/admin/security` with any authenticator app, and keep the backup
+codes away from the computer you sign in with. After that, signing in always
+takes a code. Connecting an app, approving a transcription worker, activating
+plugin code and changing the second factor take a code from the last 10 minutes,
+and an admin session ends after 12 hours
+([ADR 0024](adr/0024-admin-second-factor.md)).
+
+`ADMIN_MFA` in `apps/web/wrangler.jsonc` sets how strict the site is. Move from
+`enroll` to `required` in this order:
+
+1. Every admin sets up a second factor at `/admin/security`.
+2. Each signs out and back in with a code, then once more with a backup code.
+3. The owner checks that `pnpm admin:create --remote` can reach production, as
+   described above, without finishing it: it looks for the database before it
+   asks for a password.
+4. Change `ADMIN_MFA` to `required` and deploy. An admin without a second factor
+   can then only reach the page that sets one up.
+
+### Getting back in
+
+- **Lost the app:** sign in with a backup code, then turn the second factor off
+  and set it up again.
+- **Lost the app and the codes:** from a computer with Cloudflare access, run
+  the command below. It sets a new password, removes the second factor, signs
+  out every session and disconnects your apps. It doesn't need the site or any
+  connected app to be working.
+
+  ```sh
+  pnpm admin:create --email you@example.org --reset-second-factor --remote
+  ```
+
+- **Someone else may have your password:** use "Sign out everywhere and
+  disconnect apps" at `/admin/security`, then set a new password with
+  `pnpm admin:create`. Neither stops transcription workers, which have their own
+  access: revoke any you don't trust at `/admin/transcription`. If a Cloudflare
+  token may have leaked too, replace it in Cloudflare.
+
+To practice recovery safely, run the same command without `--remote` against a
+local site and a made-up address.
+
 ## Admin MCP server
 
 AI apps such as Claude can use the admin tools through the MCP server at
@@ -26,6 +68,20 @@ Code:
 claude mcp add --transport http open-minutes https://openminutesproject.org/mcp
 ```
 
-See or disconnect your apps at `/admin/connections`.
+An app can search and read what the site publishes. Tick more on that page only
+if you want it to see how imports are doing, read the review queue, or ask for
+changes. To give it more later, disconnect it and connect it again.
+
+An app never changes anything by itself. It asks, and gives you a link to
+`/admin/approvals`, which shows what would change. Approve it there, then tell
+the app to go ahead within 15 minutes. If a record changed in the meantime,
+nothing happens and the app has to ask again. Read what you approve: apps read
+text from the public, which can try to steer them.
+
+To disconnect an app, open `/admin/connections` on the site and choose
+Disconnect. It stops working at once, and changes it was waiting to make are
+cancelled. You don't need the app for this.
+
 [ADR 0019](adr/0019-admin-mcp-server.md) covers how it works and what it leaves
-out.
+out, and [ADR 0025](adr/0025-mcp-access-and-approvals.md) covers access and
+approvals.

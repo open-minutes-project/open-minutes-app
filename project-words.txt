@@ -27,6 +27,7 @@ contentinfo
 Councilmatic
 cpwer
 Crockford
+cyclonedx
 datamade
 Datasette
 Dataverse
@@ -54,6 +55,7 @@ gethostname
 getpid
 getrusage
 getuid
+gpgsign
 Granicus
 granularities
 GRDC

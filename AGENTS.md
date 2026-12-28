@@ -74,10 +74,14 @@ same on every push, with the e2e specs split over three runners
   Contributors' changes are `proposal` rows an admin approves at `/review`;
   every change by a person is an append-only `audit_event`, and a changed
   meeting field is locked in `field_provenance` so imports keep it.
-- Admin MCP server (ADR 0019): `apps/web/server/routes/mcp.ts`, with its tools
-  in `apps/web/server/mcp/`. A tool calls an existing API route through
+- Admin sign-in (ADR 0024): guard an admin route with `requireAdmin`, or with
+  `requireFreshAdmin` when it hands out access or runs new code
+  (`apps/web/server/utils/auth.ts`). Never trust `isAdmin` alone there.
+- Admin MCP server (ADR 0019, 0025): `apps/web/server/routes/mcp.ts`, with its
+  tools in `apps/web/server/mcp/`. A tool calls an existing API route through
   `useAdminApi` and holds no rules of its own; add the route first. Sign-in is
-  `packages/auth/src/mcp.ts`, apart from `createAuth`.
+  `packages/auth/src/mcp.ts`, apart from `createAuth`. Give each new tool a rule
+  in `policy.ts`; without one it is denied.
 - Speaker names (ADR 0021): `transcript_speaker` holds who a transcript
   version's numbered speakers are, as corrected or confirmed at
   `/speakers/suggest`. Other names are worked out when the page is made
@@ -161,7 +165,9 @@ same on every push, with the e2e specs split over three runners
 - Vendor tunnel (ADR 0023): `workers/ingest/src/vendor-tunnel.ts` sends only
   Metro's Legistar URLs through a Cloudflare Tunnel on an admin's computer. Add
   a host only after checking its vendor's terms, never for CivicPlus products.
-- `scripts/deploy.ts`: CI deploy; see its header comment.
+- `scripts/deploy.ts`: CI deploy; see its header comment. It ships only the
+  build that `scripts/release.ts` can verify, and only its step gets the
+  Cloudflare token. Pin actions in workflows to a full commit ID.
 
 ## Migrations
 

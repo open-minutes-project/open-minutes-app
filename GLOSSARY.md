@@ -122,6 +122,15 @@ admin tools. _Avoid_: Moderator (as a role; it names a **Provenance** setter)
 reports, waiting for an admin. Shown to people as a "suggestion" or "report".
 _Avoid_: Edit request, ticket
 
+**Second factor**: A code an **Admin** enters after their password, from an
+authenticator app or a backup code. _Avoid_: 2FA, two-step verification
+
+**Connected app**: An AI app an **Admin** lets use the site through the admin
+MCP server. _Avoid_: Client, integration, connector
+
+**Approval**: An **Admin**'s one-time permission for a change a **Connected
+app** asked for. _Avoid_: Confirmation
+
 **Audit event**: One change or decision by a person, kept forever. Corrections
 shown on a page come from these. _Avoid_: Log entry, history row
 

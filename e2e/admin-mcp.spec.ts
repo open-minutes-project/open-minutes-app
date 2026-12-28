@@ -11,6 +11,7 @@ import {
 
 import {
   allowApp,
+  askAgain,
   callTool,
   expectAccessibleInBothThemes,
   mcp,
@@ -38,7 +39,47 @@ async function expectClosedToStrangers(app: APIRequestContext): Promise<void> {
 }
 
 /**
- * Checks that every tool that needs no input answers.
+ * Lists the tools an app is offered.
+ * @param app An API context without cookies.
+ * @param token The access token.
+ * @returns The tools.
+ */
+async function listTools(app: APIRequestContext, token: string) {
+  const { result } = await mcp(app, token, "tools/list");
+  return result.tools as {
+    name: string;
+    annotations: { readOnlyHint: boolean };
+    inputSchema: { required?: string[] };
+  }[];
+}
+
+/**
+ * Checks that an app allowed nothing extra can only read public records.
+ * @param app An API context without cookies.
+ * @param token The access token.
+ * @returns Nothing.
+ */
+async function expectOnlyResearch(
+  app: APIRequestContext,
+  token: string,
+): Promise<void> {
+  const tools = await listTools(app, token);
+  expect(tools.map((t) => t.name)).toContain("search_records");
+  expect(tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
+  expect(tools.map((t) => t.name)).not.toContain("get_overview");
+  const place = await callTool(app, token, "get_place", {
+    id: clackamasCounty,
+  });
+  expect(place).toMatchObject({ isError: false });
+  const refused = await mcp(app, token, "tools/call", {
+    name: "add_body",
+    arguments: {},
+  });
+  expect(refused.result?.isError ?? true).toBe(true);
+}
+
+/**
+ * Checks that every look-up that needs no input answers.
  * @param app An API context without cookies.
  * @param token The access token.
  * @returns Nothing.
@@ -47,13 +88,10 @@ async function expectLookupsWork(
   app: APIRequestContext,
   token: string,
 ): Promise<void> {
-  const { result } = await mcp(app, token, "tools/list");
-  const tools = result.tools as {
-    name: string;
-    annotations: { readOnlyHint: boolean };
-    inputSchema: { required?: string[] };
-  }[];
-  expect(tools.map((t) => t.name)).toContain("start_backfill");
+  const tools = await listTools(app, token);
+  expect(tools.map((t) => t.name)).toContain("run_approved_change");
+  // Not ticked, so not offered.
+  expect(tools.map((t) => t.name)).not.toContain("delete_press_item");
   const lookups = tools
     .filter((t) => t.annotations.readOnlyHint && !t.inputSchema.required)
     .map((t) => t.name);
@@ -68,38 +106,82 @@ async function expectLookupsWork(
 }
 
 /**
- * Adds a public body and edits it, checking a refusal on the way.
+ * Asks for a new public body, which must wait for an answer.
+ * @param app An API context without cookies.
+ * @param token The access token.
+ * @param name The body's name.
+ * @returns The plan's ID.
+ */
+async function askForBody(
+  app: APIRequestContext,
+  token: string,
+  name: string,
+): Promise<string> {
+  const asked = await callTool(app, token, "add_body", {
+    jurisdictionId: clackamasCounty,
+    name,
+    classification: "board",
+  });
+  expect(asked).toMatchObject({ isError: false });
+  const { planId } = JSON.parse(asked.text) as { planId: string };
+  const early = await callTool(app, token, "run_approved_change", { planId });
+  expect(early.isError).toBe(true);
+  expect(early.text).toContain("still waiting");
+  return planId;
+}
+
+/**
+ * Asks for a change, answers it on the site, and runs it.
+ * @param page The signed-in admin page.
  * @param app An API context without cookies.
  * @param token The access token.
  * @returns Nothing.
  */
-async function expectEditsWork(
+async function expectChangesNeedApproval(
+  page: Page,
   app: APIRequestContext,
   token: string,
 ): Promise<void> {
   const name = `Assistant Test Board ${Date.now()}`;
-  const input = {
-    jurisdictionId: clackamasCounty,
-    name,
-    classification: "board",
+  const planId = await askForBody(app, token, name);
+  await page.goto("/admin/approvals", { waitUntil: "networkidle" });
+  const waiting = page.locator(`[id="${planId}"]`);
+  await expect(waiting).toContainText(name);
+  await expect(waiting).toContainText("Clackamas County");
+  await expect(waiting).toContainText("Visitors will see this change.");
+  await expectAccessibleInBothThemes(page);
+  await waiting.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Approved. Tell the app")).toBeVisible();
+
+  const run = await callTool(app, token, "run_approved_change", { planId });
+  expect(run).toMatchObject({ isError: false });
+  // Running it again repeats nothing.
+  const again = await callTool(app, token, "run_approved_change", { planId });
+  expect(again.text).toBe(run.text);
+
+  const { results } = JSON.parse(run.text) as {
+    results: { result: { id: string } }[];
   };
-  const added = await callTool(app, token, "add_body", input);
-  expect(added).toMatchObject({ isError: false });
-  const { id } = JSON.parse(added.text) as { id: string };
-  expect(await callTool(app, token, "add_body", input)).toEqual({
-    text: "This place already has a body with that name",
-    isError: true,
+  const id = results[0]?.result.id;
+  // Dissolved, so it stays out of other specs' lists.
+  const tidy = await page.request.get(`/api/admin/bodies/${id}`);
+  const fields = (await tidy.json()) as object;
+  const dissolved = await page.request.put(`/api/admin/bodies/${id}`, {
+    data: { ...fields, dissolutionDate: "2020" },
   });
-  await callTool(app, token, "update_body", {
-    id,
-    description: "Added by an app",
-    // Dissolved, so it stays out of other specs' lists.
-    dissolutionDate: "2020",
+  expect(dissolved.ok()).toBe(true);
+
+  const rejected = await askForBody(app, token, `${name} Again`);
+  await page.reload({ waitUntil: "networkidle" });
+  await page
+    .locator(`[id="${rejected}"]`)
+    .getByRole("button", { name: "Reject" })
+    .click();
+  await expect(page.getByText("Rejected. Nothing was changed.")).toBeVisible();
+  const refused = await callTool(app, token, "run_approved_change", {
+    planId: rejected,
   });
-  const body = await callTool(app, token, "get_body", { id });
-  expect(JSON.parse(body.text)).toMatchObject({
-    editable: { name, description: "Added by an app" },
-  });
+  expect(refused.isError).toBe(true);
 }
 
 /**
@@ -115,16 +197,24 @@ async function disconnectApp(page: Page): Promise<void> {
   await expect(page.getByText("Disconnected E2E Assistant.")).toBeVisible();
 }
 
-test("an app connects, uses the admin tools, and is disconnected", async ({
+test("an app reads by default, asks for changes, and is disconnected", async ({
   page,
   playwright,
   baseURL,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const app = await playwright.request.newContext({ baseURL });
   await expectClosedToStrangers(app);
   await openConnectPage(page);
-  const token = await allowApp(page, app);
+  await expectOnlyResearch(app, await allowApp(page, app));
+  // More access takes asking the admin again.
+  await askAgain(page);
+  const token = await allowApp(page, app, [
+    "The state of sources",
+    "Source settings",
+    "Requests, suggestions",
+    "Edit places",
+  ]);
   const headers = { authorization: `Bearer ${token}` };
 
   // The token works at the MCP server and nowhere else.
@@ -132,7 +222,7 @@ test("an app connects, uses the admin tools, and is disconnected", async ({
   expect(direct.status()).toBe(401);
 
   await expectLookupsWork(app, token);
-  await expectEditsWork(app, token);
+  await expectChangesNeedApproval(page, app, token);
 
   await disconnectApp(page);
   const after = await app.post("/mcp", { headers, data: {} });

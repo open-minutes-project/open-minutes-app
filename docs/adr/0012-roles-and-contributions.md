@@ -203,7 +203,7 @@ us, without making volunteers public.
 
 - "Held by" corrections (which body held a meeting is a relation, not a field,
   so it needs its own change type).
-- Requiring the second factor for every admin; for now the admin home asks.
+- Requiring the second factor for every admin. ADR 0024 now does.
 - Undoing a change from the audit trail; for now an admin edits the field back,
   which is itself recorded.
 

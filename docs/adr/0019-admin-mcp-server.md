@@ -1,5 +1,8 @@
 # 0019. An MCP server for admins, signed in with OAuth
 
+Changed by [ADR 0025](0025-mcp-access-and-approvals.md): apps read by default,
+and each change waits for an approval.
+
 ## Context
 
 Much of the admin's work is reading a queue, looking something up and making a
@@ -37,6 +40,7 @@ The Model Context Protocol (MCP) is how such apps connect.
   information and to check with the admin before acting on a request. Tools say
   whether they only read or can't be undone, so apps can ask first. People's
   names and email addresses are left out of the review queue.
-- Changes are audited under the admin's name, without saying an app made them.
+- Changes are audited under the admin's name; ADR 0025 adds an entry naming the
+  app.
 - Each call costs a few more D1 reads than the same page, for the signing key,
   approval and person.
