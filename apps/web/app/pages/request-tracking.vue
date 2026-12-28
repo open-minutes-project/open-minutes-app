@@ -40,16 +40,11 @@ useHead({
     />
     <PageHeading title="Request tracking">
       <p>
-        <strong
-          >{{ directoryLabel(entry.name) }},
-          {{ stateNames.get(entry.state) }}</strong
-        >
+        <strong>{{ directoryLabel(entry.name) }}</strong>
       </p>
       <p>
-        {{ jurisdictionKindLabels[entry.kind]
-        }}<template v-if="entry.area">
-          · {{ directoryLabel(entry.area) }} area</template
-        >
+        {{ jurisdictionKindLabels[entry.kind] }} ·
+        {{ placeLocation(entry.kind, entry.state, entry.area) }}
       </p>
     </PageHeading>
 
