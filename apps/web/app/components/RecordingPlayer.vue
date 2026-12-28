@@ -151,7 +151,7 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
     aria-label="Recording"
     data-testid="recording"
   >
-    <template v-if="opened === null">
+    <div v-if="opened === null" class="recording__start">
       <a
         ref="opener"
         :href="recording.href"
@@ -160,11 +160,10 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
         @click="open"
         ><span aria-hidden="true">▶</span> Play the recording</a
       >
-      <p class="recording__note">
-        Plays from {{ recording.host }}, which then learns that you're watching.
+      <InfoTip label="About playing recordings">
         <NuxtLink to="/privacy#recordings">How recordings play</NuxtLink>
-      </p>
-    </template>
+      </InfoTip>
+    </div>
     <template v-else>
       <p v-if="failed" class="recording__failed" role="alert">
         This recording can't be played here. Try it on {{ recording.host }}.
@@ -212,10 +211,10 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
   margin-bottom: var(--space-3);
 }
 
-.recording__note {
-  margin: var(--space-1) 0 0;
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+.recording__start {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
 }
 
 /* Stays in view while the transcript scrolls under it. */
