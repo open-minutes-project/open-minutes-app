@@ -20,6 +20,8 @@ beforeAll(async () => {
     ["100001", "CITY OF OREGON CITY", "city", "or", "005", null],
     ["100002", "CITY OF EUGENE", "city", "or", "039", null],
     ["100003", "CITY OF HAPPY VALLEY", "city", "tx", "005", null],
+    ["100005", "COUNTY OF LANE", "county", "or", "039", null],
+    ["100006", "CITY OF LANE", "city", "or", "005", null],
     ["100004", "HAPPY VALLEY FIRE DISTRICT", "special_district", "or", "039"],
   ] as const;
   await db
@@ -71,6 +73,18 @@ test("an untracked city still finds its county's places", async () => {
   expect(near.places.map((p) => p.id)).toContain(clackamas);
 });
 
+test("an unincorporated community is placed in the county it's named for", async () => {
+  const near = await findNearby(testDb.db, { state: "or", city: "Clackamas" });
+  expect(near.scope).toBe("local");
+  expect(near.cityFound).toBe(true);
+  expect(near.places.map((p) => p.id)).toContain(clackamas);
+});
+
+test("a city comes before a county of the same name", async () => {
+  const near = await findNearby(testDb.db, { state: "or", city: "Lane" });
+  expect(near.places.map((p) => p.id)).toContain(clackamas);
+});
+
 test("falls back to the state for other counties and unknown cities", async () => {
   const [state, eugene, unknown] = await Promise.all(
     [null, "Eugene", 'No "Such* Town'].map((city) =>
@@ -79,14 +93,23 @@ test("falls back to the state for other counties and unknown cities", async () =
   );
   expect(state?.scope).toBe("state");
   expect(state?.total).toBeGreaterThan(1);
-  expect(eugene).toEqual(state);
+  expect(state?.cityFound).toBe(false);
+  // Eugene's county is known to have nothing; the unknown town's isn't known.
+  expect(eugene).toEqual({ ...state, cityFound: true });
   expect(unknown).toEqual(state);
 });
 
 test("a state with nothing tracked is empty, even for a city named alike", async () => {
   expect(
     await findNearby(testDb.db, { state: "tx", city: "Happy Valley" }),
-  ).toEqual({ scope: "state", total: 0, places: [], upcoming: [], recent: [] });
+  ).toEqual({
+    scope: "state",
+    cityFound: true,
+    total: 0,
+    places: [],
+    upcoming: [],
+    recent: [],
+  });
 });
 
 test("lists a joint meeting once, on the right side of now", async () => {
