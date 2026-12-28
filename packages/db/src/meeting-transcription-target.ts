@@ -5,6 +5,7 @@
 import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
+import { nextRecording, type LoadedTranscript } from "./next-recording.ts";
 import type {
   CaptionCheckOutcome,
   TranscriptionEngine,
@@ -57,23 +58,6 @@ export interface MeetingTranscriptionTarget {
   recording: MeetingTranscriptionRecording | null;
   /** It has a video or audio record, but not a YouTube video the pipeline can use. */
   hasUnsupportedRecording: boolean;
-}
-
-/**
- * Picks the most authoritative transcript when a meeting has several.
- * @param transcripts The meeting's transcript artifacts.
- * @returns The official, caption, or first machine transcript, if any.
- */
-function bestTranscript(
-  transcripts: readonly ExistingMeetingTranscript[],
-): ExistingMeetingTranscript | null {
-  const rank = (transcript: ExistingMeetingTranscript): number => {
-    if (transcript.origin === "official") return 0;
-    if (transcript.origin === "machine" && transcript.model !== null) return 1;
-    if (transcript.origin === "platform_captions") return 2;
-    return 3;
-  };
-  return transcripts.toSorted((a, b) => rank(a) - rank(b))[0] ?? null;
 }
 
 /**
@@ -133,11 +117,17 @@ async function loadMeeting(
 async function loadMeetingTranscripts(
   db: Db,
   meetingId: string,
-): Promise<ExistingMeetingTranscript[]> {
+): Promise<LoadedTranscript[]> {
   const rows = await db
     .selectFrom("artifact as a")
     .leftJoin("transcript as t", "t.artifact_id", "a.id")
-    .select(["a.id", "a.origin", "a.title", "t.model"])
+    .select([
+      "a.id",
+      "a.origin",
+      "a.title",
+      "t.model",
+      sql<string | null>`json_extract(a.extras, '$.youtubeId')`.as("youtubeId"),
+    ])
     .where("a.meeting_id", "=", meetingId)
     .where("a.type", "=", "transcript")
     .orderBy("a.sequence")
@@ -148,6 +138,7 @@ async function loadMeetingTranscripts(
     origin: transcript.origin ?? "machine",
     model: transcript.model,
     title: transcript.title,
+    youtubeId: transcript.youtubeId,
   }));
 }
 
@@ -201,17 +192,17 @@ function toMeetingRecording(
 }
 
 /**
- * Finds the first YouTube video artifact for a meeting.
+ * Lists a meeting's YouTube video artifacts, in order.
  * @param db The database.
  * @param meetingId The meeting.
- * @returns The recording state, or undefined when there is no YouTube video.
+ * @returns The recordings; empty when there is no YouTube video.
  */
-async function loadMeetingRecording(
+async function loadMeetingRecordings(
   db: Db,
   meetingId: string,
-): Promise<MeetingTranscriptionRecording | undefined> {
+): Promise<MeetingTranscriptionRecording[]> {
   const youtubeId = sql<string | null>`json_extract(a.extras, '$.youtubeId')`;
-  const recording = await db
+  const recordings = await db
     .selectFrom("artifact as a")
     .leftJoin("caption_check as c", (join) =>
       join.on("c.youtube_id", "=", youtubeId),
@@ -237,9 +228,8 @@ async function loadMeetingRecording(
     .where(youtubeId, "is not", null)
     .orderBy("a.sequence")
     .orderBy("a.id")
-    .limit(1)
-    .executeTakeFirst();
-  return recording ? toMeetingRecording(recording) : undefined;
+    .execute();
+  return recordings.flatMap((row) => toMeetingRecording(row) ?? []);
 }
 
 /**
@@ -256,9 +246,9 @@ export async function getMeetingTranscriptionTarget(
   if (!parseTypeId(meetingId, "meeting")) return undefined;
   const meeting = await loadMeeting(db, meetingId);
   if (!meeting) return undefined;
-  const [transcripts, video, recordingArtifacts] = await Promise.all([
+  const [transcripts, videos, recordingArtifacts] = await Promise.all([
     loadMeetingTranscripts(db, meetingId),
-    loadMeetingRecording(db, meetingId),
+    loadMeetingRecordings(db, meetingId),
     db
       .selectFrom("artifact")
       .select("id")
@@ -275,8 +265,7 @@ export async function getMeetingTranscriptionTarget(
       timeZone: meeting.timeZone,
     },
     transcriptStatus: meeting.transcriptStatus,
-    existingTranscript: bestTranscript(transcripts),
-    recording: video ?? null,
-    hasUnsupportedRecording: !video && Boolean(recordingArtifacts),
+    ...nextRecording(videos, transcripts),
+    hasUnsupportedRecording: videos.length === 0 && Boolean(recordingArtifacts),
   };
 }

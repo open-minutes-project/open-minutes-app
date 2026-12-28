@@ -18,6 +18,9 @@ export type ClaimedJob = TranscriptionJobAudio & {
   leaseUntil: string;
 };
 
+/** Days a meeting counts as recent, so its recording goes before older ones. */
+const RECENT_DAYS = 30;
+
 /**
  * Selects the preferred waiting worker job, or one whose lease ran out.
  * @param db The database.
@@ -30,6 +33,9 @@ function nextWorkerJob(
   iso: string,
   supportedSources: readonly TranscriptionAudioSource[],
 ) {
+  const recent = new Date(
+    Date.parse(iso) - RECENT_DAYS * 86_400_000,
+  ).toISOString();
   return (
     db
       .selectFrom("transcription_job")
@@ -49,6 +55,14 @@ function nextWorkerJob(
         INNER JOIN transcript AS t ON t.artifact_id = a.id
         WHERE a.type = 'transcript' AND t.model IS NOT NULL
       )`,
+      )
+      // Then recent meetings go before older ones, such as a backfill.
+      .orderBy(
+        sql`CASE WHEN youtube_id IN (
+        SELECT json_extract(v.extras, '$.youtubeId') FROM artifact AS v
+        INNER JOIN meeting AS m ON m.id = v.meeting_id
+        WHERE v.type = 'video' AND m.start_at > ${recent}
+      ) THEN 0 ELSE 1 END`,
       )
       .orderBy(sql`CASE audio_source WHEN 'archive' THEN 0 ELSE 1 END`)
       .orderBy("started_at")
@@ -77,8 +91,9 @@ function jobAudio(row: {
 
 /**
  * Hands the preferred waiting worker job to a worker. Recordings without a
- * machine transcript come before ones being redone, then Archive audio before
- * YouTube, regardless of age; unsupported sources are skipped.
+ * machine transcript come before ones being redone, then recent meetings before
+ * older ones, then Archive audio before YouTube; unsupported sources are
+ * skipped.
  * @param db The database.
  * @param workerId The worker.
  * @param now The current time.
