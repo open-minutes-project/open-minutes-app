@@ -38,6 +38,10 @@ const pages = [
     path: "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03",
   },
   {
+    name: "meeting with speaker names",
+    path: "/meetings/meeting_01m9nx1hnafqv8dves3cspeak0/speaker-names-meeting-2019-03-07",
+  },
+  {
     name: "meeting with transcript versions",
     path: "/meetings/meeting_01ma30ev32f53sa6pvbbhawn7c/work-session-2026-11-12",
   },

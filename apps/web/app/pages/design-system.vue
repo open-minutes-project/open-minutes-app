@@ -325,6 +325,22 @@ const rows: {
         origin: 'machine',
         sourceUrl: 'https://archive.org/download/example/example.mp3',
         retrievedAt: '2026-12-04T17:00:00Z',
+        speakers: [
+          {
+            speaker: 1,
+            status: 'confirmed',
+            name: 'Craig Roberts',
+            role: 'Chair',
+            path: '/people/example',
+          },
+          {
+            speaker: 2,
+            status: 'likely',
+            name: 'Gary Schmidt',
+            role: 'County Administrator',
+            path: null,
+          },
+        ],
         passages: [
           {
             start: 0,

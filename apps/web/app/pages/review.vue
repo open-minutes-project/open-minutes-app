@@ -152,7 +152,8 @@ function show(field: string, value: unknown, timeZone: string | null): string {
 
     <ProposalAddition
       v-else-if="
-        !p.requests.length && ['record', 'channel', 'place'].includes(p.kind)
+        !p.requests.length &&
+        ['record', 'channel', 'place', 'speakers'].includes(p.kind)
       "
       :kind="p.kind"
       :changes="p.changes"

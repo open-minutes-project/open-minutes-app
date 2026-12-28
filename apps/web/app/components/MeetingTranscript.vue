@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TranscriptBlock } from "../utils/transcript-blocks";
+import type { SpeakerName } from "./TranscriptSpeaker.vue";
 import type { TranscriptStatus } from "./TranscriptStatusTag.vue";
 
 /** One transcript, as the meeting API returns it. */
@@ -11,6 +12,8 @@ export interface TranscriptEntry {
   retrievedAt: string;
   /** The model that made a machine transcript. */
   model?: string | null;
+  /** Who the numbered speakers are, where that's known. */
+  speakers?: SpeakerName[];
   passages: {
     start: number;
     text: string;
@@ -179,6 +182,24 @@ const blocks = computed<(TranscriptBlock & { context?: number })[]>(() => {
     : transcriptBlocks(passages, speakers.value);
 });
 
+const { can } = useViewer();
+
+/** Whether the active transcript's speakers are numbered, so can be named. */
+const numbered = computed(
+  () => active.value?.passages.some((p) => p.turns) ?? false,
+);
+
+/** Names for the active transcript's labels, such as "Speaker 3". */
+const names = computed(
+  () =>
+    new Map(
+      (active.value?.speakers ?? []).map((s) => [`Speaker ${s.speaker}`, s]),
+    ),
+);
+const guessed = computed(() =>
+  [...names.value.values()].some((s) => s.status === "likely"),
+);
+
 /** Whether anyone is labeled, which puts times opposite the names on phones. */
 const labeled = computed(() => blocks.value.some((b) => b.speaker));
 
@@ -332,6 +353,23 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
         >, retrieved
         {{ formatMeetingDate(active.retrievedAt, timeZone, locale) }}.
       </p>
+      <p
+        v-if="guessed || (numbered && can('propose'))"
+        class="meeting-transcript__about"
+        data-testid="speaker-names"
+      >
+        <template v-if="guessed"
+          >Names marked “likely” were worked out by software from what was said,
+          and nobody has checked them.{{ " " }}</template
+        >
+        <NuxtLink
+          v-if="numbered && can('propose')"
+          :to="`/speakers/suggest?transcript=${active.artifactId}`"
+          >{{
+            can("edit") ? "Name the speakers" : "Suggest speakers’ names"
+          }}</NuxtLink
+        >
+      </p>
       <!-- With JavaScript this filters the paragraphs below as you type;
            without it, the form reloads the page with the same filter. -->
       <form
@@ -423,7 +461,10 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
             Motion and vote
           </p>
           <p v-else-if="b.speaker" class="meeting-transcript__speaker">
-            {{ b.speaker }}
+            <TranscriptSpeaker
+              :label="b.speaker"
+              :person="names.get(b.speaker)"
+            />
           </p>
           <template v-if="b.start !== null">
             <a
