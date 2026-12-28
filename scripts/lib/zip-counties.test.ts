@@ -119,7 +119,7 @@ test("uses only counties the government directory has", () => {
   const { counties: used } = JSON.parse(
     gunzipSync(file("data/zip-counties.json.gz")).toString(),
   ) as { counties: string[][] };
-  // Kalawao County, Hawaii has no local government of its own.
+  // One Hawaii county has no local government of its own.
   expect(used.map(([code]) => code).filter((c) => !listed.has(c!))).toEqual([
     "15005",
   ]);
