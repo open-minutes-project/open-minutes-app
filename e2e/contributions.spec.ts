@@ -158,7 +158,7 @@ test("a contributor suggests a change, and it waits for review", async ({
   await page.getByRole("button", { name: "Send for review" }).click();
   await expect(page.getByText("Your suggestion was sent")).toBeVisible();
   await expect(
-    page.getByRole("definition").filter({ hasText: originalLocation }),
+    page.getByTestId("meeting-facts").getByText(originalLocation),
   ).toBeVisible();
   contributorState = await page.context().storageState();
 });
@@ -272,7 +272,7 @@ test("the meeting shows the approved correction", async ({ page }) => {
   await signInAsAdmin(page, "/review");
   await page.goto(meetingPath);
   await expect(
-    page.getByRole("definition").filter({ hasText: "Room 1" }),
+    page.getByTestId("meeting-facts").getByText("Room 1"),
   ).toBeVisible();
   const corrections = page.getByRole("region", { name: /Corrections/u });
   await expect(corrections).toContainText(

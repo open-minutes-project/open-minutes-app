@@ -10,7 +10,7 @@ const workMachine = "artifact_01ma30ev37eqba81wqvevbavwv";
 
 const player = (page: Page) => page.getByTestId("recording");
 const playLink = (page: Page) =>
-  player(page).getByRole("link", { name: "Play the recording" });
+  page.getByRole("link", { name: "Play the recording", exact: true });
 
 /** Stands in for YouTube's player: says it's ready, and lists what it hears. */
 const youtubeStub = `<ol id="heard"></ol><script>
@@ -94,7 +94,10 @@ test("how recordings play is linked beside the play button", async ({
   page,
 }) => {
   await page.goto(work);
-  await player(page).getByRole("link", { name: "How recordings play" }).click();
+  await page
+    .getByTestId("meeting-actions")
+    .getByRole("link", { name: "How recordings play" })
+    .click();
   await expect(page).toHaveURL(/\/privacy#recordings$/u);
 });
 
@@ -244,6 +247,7 @@ test("without JavaScript, or a recording, there's no player", async ({
     "https://www.youtube.com/watch?v=e2eVideoOne&t=30s",
   );
   await page.goto(special);
+  await expect(playLink(page)).toHaveCount(0);
   await expect(player(page)).toHaveCount(0);
   await context.close();
 });

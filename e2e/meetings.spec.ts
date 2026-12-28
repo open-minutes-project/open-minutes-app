@@ -41,14 +41,12 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
     /Board of County Commissioners, .+\s+Business Meeting, December 3, 2026/u,
   );
   // Stored in UTC (18:00), shown in the meeting's own time zone.
-  await expect(
-    page.getByText(/^Thursday, December 3, 2026 at 10:00\sAM PST$/u),
-  ).toBeVisible();
+  // The title has the date, so it isn't repeated.
+  await expect(page.getByTestId("meeting-facts")).toHaveText(
+    /^\s*Held\s+Thursday, 10:00\sAM PST · /u,
+  );
 
-  const joint = page
-    .getByRole("list")
-    .filter({ hasText: "(Water Environment Services)" })
-    .first();
+  const joint = page.getByRole("list", { name: "Meeting together:" });
   await expect(joint.getByRole("link")).toHaveText([
     "Board of County Commissioners",
     "Housing Authority Board of Commissioners",
@@ -207,11 +205,9 @@ test.describe("in a British English browser", () => {
       /Business Meeting, 3 December 2026/u,
     );
     // A 24-hour clock, still in the meeting's own time zone.
-    await expect(
-      page
-        .getByRole("definition")
-        .filter({ hasText: "Thursday, 3 December 2026 at 10:00 GMT-8" }),
-    ).toBeVisible();
+    await expect(page.getByTestId("meeting-facts")).toContainText(
+      "Thursday, 10:00 GMT-8",
+    );
   });
 });
 

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   afterMeetingStates,
+  agendaDocument,
   agendaState,
   agendaStateText,
+  missingRecordsText,
   type StatedArtifact,
 } from "./record-states.ts";
 
@@ -58,30 +60,42 @@ describe("agendaState", () => {
 });
 
 describe("afterMeetingStates", () => {
-  it("describes minutes by stage and the recording by kind", () => {
+  it("links minutes and a recording", () => {
     expect(
       afterMeetingStates([doc("minutes", "draft"), doc("audio")], true),
     ).toEqual([
-      {
-        label: "Minutes",
-        artifactId: "id-minutes",
-        text: "Draft, not yet approved",
-      },
-      { label: "Recording", artifactId: "id-audio", text: "Audio available" },
-    ]);
-  });
-
-  it("says what wasn't found once the meeting has happened", () => {
-    expect(afterMeetingStates([], true).map((s) => s.text)).toEqual([
-      "Not found in the sources we track yet",
-      "Not found in the sources we track yet",
+      { label: "Minutes", artifactId: "id-minutes" },
+      { label: "Recording", artifactId: "id-audio" },
     ]);
   });
 
   it("expects nothing of a meeting that hasn't happened", () => {
     expect(afterMeetingStates([], false)).toEqual([]);
     expect(afterMeetingStates([doc("video")], false)).toEqual([
-      { label: "Recording", artifactId: "id-video", text: "Video available" },
+      { label: "Recording", artifactId: "id-video" },
     ]);
+  });
+});
+
+describe("missingRecordsText", () => {
+  it("names what wasn't found once the meeting has happened", () => {
+    expect(missingRecordsText(afterMeetingStates([], true))).toBe(
+      "Minutes and recording not found in the sources we track yet",
+    );
+    expect(missingRecordsText(afterMeetingStates([doc("video")], true))).toBe(
+      "Minutes not found in the sources we track yet",
+    );
+  });
+
+  it("says nothing when nothing expected is missing", () => {
+    expect(missingRecordsText(afterMeetingStates([], false))).toBeNull();
+  });
+});
+
+describe("agendaDocument", () => {
+  it("prefers the agenda to a packet", () => {
+    expect(agendaDocument([doc("packet"), doc("agenda")])).toBe("id-agenda");
+    expect(agendaDocument([doc("packet")])).toBe("id-packet");
+    expect(agendaDocument([doc("minutes")])).toBeNull();
   });
 });

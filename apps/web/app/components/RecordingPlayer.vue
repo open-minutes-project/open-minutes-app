@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Plays a meeting's recording from its publisher (ADR 0020). Until someone
- * asks to play it, this is only a link, and nothing loads from the
- * publisher. Without JavaScript the link opens the recording there.
+ * asks to play it, with `MeetingActions` or a transcript's time, nothing
+ * shows here and nothing loads from the publisher.
  */
 import type { PlayableRecording } from "../../shared/utils/recordings";
 
@@ -17,7 +17,11 @@ const props = defineProps<{ recording: PlayableRecording }>();
 /** What to play from, or null while the player is closed. */
 const request = defineModel<PlayRequest | null>("request", { default: null });
 
-const opener = useTemplateRef<HTMLAnchorElement>("opener");
+const emit = defineEmits<{
+  /** The player closed, so keyboard focus needs somewhere to go. */
+  closed: [];
+}>();
+
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
 const media = useTemplateRef<HTMLMediaElement>("media");
 
@@ -118,26 +122,20 @@ watch(request, (next) => {
   }
 });
 
-/**
- * Opens the player from its link, unless the link is being opened elsewhere.
- * @param event The click.
- */
-async function open(event: MouseEvent): Promise<void> {
-  if (!isPlainClick(event)) return;
-  event.preventDefault();
-  request.value = { seconds: props.recording.start };
+/** Moves keyboard focus to the player, once it's open. */
+async function focus(): Promise<void> {
   await nextTick();
   await nextTick();
-  // The link is gone, so keyboard focus moves to what replaced it.
   (frame.value ?? media.value)?.focus();
 }
+defineExpose({ focus });
 
-/** Closes the player and returns to its link. */
+/** Closes the player. */
 async function close(): Promise<void> {
   request.value = null;
   await nextTick();
   await nextTick();
-  opener.value?.focus();
+  emit("closed");
 }
 
 onMounted(() => window.addEventListener("message", onMessage));
@@ -146,83 +144,58 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
 
 <template>
   <section
+    v-if="opened !== null"
     class="recording"
-    :class="{ 'recording--open': opened !== null }"
     aria-label="Recording"
     data-testid="recording"
   >
-    <div v-if="opened === null" class="recording__start">
-      <a
-        ref="opener"
-        :href="recording.href"
-        class="button"
-        rel="external noopener"
-        @click="open"
-        ><span aria-hidden="true">▶</span> Play the recording</a
+    <p v-if="failed" class="recording__failed" role="alert">
+      This recording can't be played here. Try it on {{ recording.host }}.
+    </p>
+    <iframe
+      v-else-if="recording.kind === 'youtube'"
+      ref="frame"
+      class="recording__screen"
+      :src="embedUrl"
+      title="Recording on YouTube"
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+      allowfullscreen
+      referrerpolicy="strict-origin-when-cross-origin"
+      @load="post(youtubeListen)"
+    />
+    <component
+      :is="recording.kind"
+      v-else
+      ref="media"
+      :class="`recording__${recording.kind === 'video' ? 'screen' : 'sound'}`"
+      :src="recording.src"
+      aria-label="Recording"
+      controls
+      playsinline
+      preload="auto"
+      tabindex="0"
+      @loadedmetadata="resumeFile"
+      @timeupdate="keepPlace"
+      @error="onFileError"
+    />
+    <p class="recording__actions">
+      <a :href="recording.href" rel="external noopener"
+        >Open on {{ recording.host }}</a
       >
-      <NuxtLink to="/privacy#recordings" class="side-link"
-        >How recordings play</NuxtLink
-      >
-    </div>
-    <template v-else>
-      <p v-if="failed" class="recording__failed" role="alert">
-        This recording can't be played here. Try it on {{ recording.host }}.
-      </p>
-      <iframe
-        v-else-if="recording.kind === 'youtube'"
-        ref="frame"
-        class="recording__screen"
-        :src="embedUrl"
-        title="Recording on YouTube"
-        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-        allowfullscreen
-        referrerpolicy="strict-origin-when-cross-origin"
-        @load="post(youtubeListen)"
-      />
-      <component
-        :is="recording.kind"
-        v-else
-        ref="media"
-        :class="`recording__${recording.kind === 'video' ? 'screen' : 'sound'}`"
-        :src="recording.src"
-        aria-label="Recording"
-        controls
-        playsinline
-        preload="auto"
-        tabindex="0"
-        @loadedmetadata="resumeFile"
-        @timeupdate="keepPlace"
-        @error="onFileError"
-      />
-      <p class="recording__actions">
-        <a :href="recording.href" rel="external noopener"
-          >Open on {{ recording.host }}</a
-        >
-        <button type="button" class="button button--secondary" @click="close">
-          Close<span class="visually-hidden"> the recording</span>
-        </button>
-      </p>
-    </template>
+      <button type="button" class="button button--secondary" @click="close">
+        Close<span class="visually-hidden"> the recording</span>
+      </button>
+    </p>
   </section>
 </template>
 
 <style scoped>
-.recording {
-  margin-bottom: var(--space-3);
-}
-
-.recording__start {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  align-items: center;
-}
-
 /* Stays in view while the transcript scrolls under it. */
-.recording--open {
+.recording {
   position: sticky;
   z-index: 1;
   top: 0;
+  margin-bottom: var(--space-3);
   padding: var(--space-1) 0;
   border-bottom: var(--border-strong);
   background: var(--color-canvas);
@@ -261,11 +234,8 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
 /* Below the page's facts, and the section bar that sticks to the top. */
 @media (max-width: 63.99rem) {
   .recording {
-    margin-top: var(--space-3);
-  }
-
-  .recording--open {
     top: 2.625rem;
+    margin-top: var(--space-3);
   }
 }
 
@@ -278,7 +248,7 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
 /* On a short screen, such as a phone on its side, it would leave no room to
    read. */
 @media (max-height: 32rem) {
-  .recording--open {
+  .recording {
     position: static;
   }
 }

@@ -58,6 +58,17 @@ watch(
   },
 );
 
+const actions = useTemplateRef("actions");
+const player = useTemplateRef("player");
+
+/** Opens the player from the play link, moving keyboard focus into it. */
+async function playFromStart(): Promise<void> {
+  if (!recording.value) return;
+  playing.value = { seconds: recording.value.start };
+  await nextTick();
+  await player.value?.focus();
+}
+
 /** Minutes and a recording are expected once a meeting has happened. */
 const recordsExpected = computed(
   () =>
@@ -131,19 +142,6 @@ useStructuredData(() => ({
   })),
   isAccessibleForFree: true,
 }));
-
-const details = computed(() => [
-  {
-    label: "When",
-    value: formatMeetingTime(m.value.startAt, m.value.timeZone, locale),
-  },
-  { label: "Where", value: m.value.location },
-  {
-    label: "Official page",
-    value: m.value.url ? "Meeting page" : null,
-    href: m.value.url ?? undefined,
-  },
-]);
 
 /** Transcripts shown in full, so not listed again among the records. */
 const shownTranscripts = computed(
@@ -303,33 +301,20 @@ onMounted(() => {
       ]"
     />
     <PageHeading :title="`${meeting.displayTitle}, ${date}`" :caption="holder">
-      <p>
-        <MeetingStatusTag
-          :status="meeting.status"
-          :past="isPast"
-          place="page"
-        />
-        <template v-if="meeting.closed">
-          {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
-        </template>
-      </p>
-      <p v-if="meeting.notice">
-        The publisher's notice: “{{ meeting.notice }}”
-      </p>
-      <p v-if="meeting.rescheduledTo">
-        Moved to
-        <NuxtLink :to="meeting.rescheduledTo.path">{{
-          formatMeetingTime(
-            meeting.rescheduledTo.startAt,
-            meeting.rescheduledTo.timeZone,
-            locale,
-          )
-        }}</NuxtLink
-        >.
-      </p>
+      <MeetingFacts :meeting="meeting" :past="isPast" />
     </PageHeading>
 
     <ChangedNotice />
+
+    <MeetingActions
+      ref="actions"
+      :artifacts="meeting.artifacts"
+      :url="meeting.url"
+      :expected="recordsExpected"
+      :recording="recording"
+      :playing="playing !== null"
+      @play="playFromStart"
+    />
 
     <!-- On phones the sections are far apart, so this bar stays in reach. -->
     <nav class="meeting-sections" aria-label="Sections of this meeting">
@@ -355,39 +340,6 @@ onMounted(() => {
 
     <div class="meeting-layout">
       <aside class="meeting-layout__side" aria-label="About this meeting">
-        <DetailList :items="details" />
-
-        <MeetingOverview
-          :artifacts="meeting.artifacts"
-          :agenda-item-count="meeting.agendaItems.length"
-          :transcript-count="meeting.transcripts.length"
-          :transcript-status="meeting.transcript"
-          :expected="recordsExpected"
-        />
-
-        <template v-if="meeting.bodies.length > 1">
-          <h2>Meeting together</h2>
-          <ul class="together">
-            <li v-for="body in meeting.bodies" :key="body.id">
-              <NuxtLink :to="body.path">{{ body.name }}</NuxtLink>
-              <span class="text-muted"> ({{ body.jurisdiction.name }})</span>
-            </li>
-          </ul>
-        </template>
-
-        <template v-if="meeting.closed">
-          <h2>Why it was closed</h2>
-          <ul v-if="meeting.closedAuthorities.length">
-            <li
-              v-for="(cited, index) in meeting.closedAuthorities"
-              :key="index"
-            >
-              {{ cited }}
-            </li>
-          </ul>
-          <p v-else>The agenda didn't cite an authority.</p>
-        </template>
-
         <!-- Collapsed on phones so the transcript starts near the top; opened
              on wide screens, where they sit beside it. -->
         <details id="agenda" class="meeting-section">
@@ -432,10 +384,12 @@ onMounted(() => {
         :class="{ 'meeting-layout__main--playing': playing }"
       >
         <RecordingPlayer
+          ref="player"
           v-if="recording"
           :key="recording.artifactId"
           v-model:request="playing"
           :recording="recording"
+          @closed="actions?.focusPlay()"
         />
         <MeetingTranscript
           v-model:selected="selectedTranscript"
@@ -466,8 +420,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* Phones: the meeting's facts, then the agenda and records collapsed, then the
-   transcript. Wide screens: the transcript, with the facts, agenda and
+/* Phones: the agenda and records collapsed, then the
+   transcript. Wide screens: the transcript, with the agenda and
    records in a column beside it that stays in view while reading. */
 .meeting-layout {
   display: grid;
@@ -568,28 +522,6 @@ onMounted(() => {
   margin-left: 0.25em;
   color: var(--color-ink-muted);
   font-weight: 400;
-}
-
-/* The meeting's facts as short rows, label beside value, so they take a few
-   lines rather than a screen. */
-.meeting-layout__side :deep(.detail-list) {
-  margin-bottom: 0;
-  font-size: var(--text-sm);
-}
-
-.meeting-layout__side :deep(.detail-list__row) {
-  grid-template-columns: 6.5rem minmax(0, 1fr);
-  gap: var(--space-1);
-  padding: 0.5rem var(--space-2);
-}
-
-.meeting-layout__side :deep(.detail-list dt) {
-  line-height: inherit;
-}
-
-.together {
-  padding-left: var(--space-3);
-  font-size: var(--text-sm);
 }
 
 /* A collapsible section whose heading is the toggle. */
