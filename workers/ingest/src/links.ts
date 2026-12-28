@@ -13,7 +13,11 @@ import {
   trackJobStep,
   type LinkCheckResult,
 } from "@pma/db";
-import { RobotsDisallowedError, type PluginFetch } from "@pma/source-sdk";
+import {
+  RobotsDisallowedError,
+  systemClock,
+  type PluginFetch,
+} from "@pma/source-sdk";
 
 import { runArchiveLookups, type WaybackDeps } from "./wayback.ts";
 import {
@@ -25,6 +29,16 @@ import {
 
 /** Links checked per run. At one request a second per host, a few minutes. */
 const LINKS_PER_RUN = 60;
+
+/**
+ * How long after it starts a run stops taking on work, waits included.
+ * Cloudflare ends a scheduled run at 15 minutes, losing its results, and one
+ * request with its retries can take a few.
+ */
+const RUN_BUDGET_MS = 12 * 60_000;
+
+/** The part of that link checks may use, leaving time for the lookups. */
+const CHECKS_BUDGET_MS = 6 * 60_000;
 
 /** A link is checked again after this long. */
 export const RECHECK_LINK_MS = LINK_RECHECK_MS;
@@ -173,7 +187,8 @@ export interface LinkCheckSummary {
 
 /**
  * Checks the links that are due, then looks up the Internet Archive's
- * snapshots, asking it to save records it has none of.
+ * snapshots, asking it to save records it has none of. Links it has no time
+ * for stay due.
  * @param deps What the job runs against.
  * @param deps.db The database.
  * @param deps.fetch The polite fetch.
@@ -187,6 +202,9 @@ export async function runLinkChecks(
   deps: WaybackDeps & { now?: () => Date; jobRunId?: string | undefined },
 ): Promise<LinkCheckSummary> {
   const now = deps.now ?? (() => new Date());
+  const clock = deps.clock ?? systemClock;
+  const startedAt = clock.now();
+  const deadline = startedAt + RUN_BUDGET_MS;
   const summary: LinkCheckSummary = {
     checked: 0,
     broken: 0,
@@ -198,6 +216,7 @@ export async function runLinkChecks(
   await queuePressLinks(deps.db);
   const before = new Date(now().getTime() - LINK_RECHECK_MS).toISOString();
   for (const url of await dueLinks(deps.db, before, LINKS_PER_RUN)) {
+    if (clock.now() >= startedAt + CHECKS_BUDGET_MS) break;
     // oxlint-disable-next-line no-await-in-loop -- one request at a time is polite
     const result = await checkLink(deps.fetch, url);
     // oxlint-disable-next-line no-await-in-loop -- records follow requests
@@ -214,7 +233,7 @@ export async function runLinkChecks(
     deps.db,
     deps.jobRunId ? { kind: "wayback", parentId: deps.jobRunId } : null,
     now,
-    async () => await runArchiveLookups(deps, now()),
+    async () => await runArchiveLookups({ ...deps, clock, deadline }, now()),
     (done) => ({
       status: done.errors.length > 0 ? "partial" : "succeeded",
       summary: { archived: done.archived, saveRequests: done.saveRequests },
