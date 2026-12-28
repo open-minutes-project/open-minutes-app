@@ -23,15 +23,31 @@ if (route.path !== jurisdiction.value.path) {
   });
 }
 
-useHead({ title: () => jurisdiction.value?.name ?? "Place" });
+/**
+ * Adds the state to a place's name, unless the name already has it.
+ * @param name The place or area.
+ * @returns Such as "City of Portland, Oregon".
+ */
+function inState(name: string): string {
+  const state = jurisdiction.value?.state;
+  return state && !name.includes(state) ? `${name}, ${state}` : name;
+}
+
+useHead({
+  title: () =>
+    jurisdiction.value ? inState(jurisdiction.value.name) : "Place",
+});
 
 const { siteUrl } = useRuntimeConfig().public;
 const description = computed(() => {
   const j = jurisdiction.value!;
-  return (
-    j.description ??
-    `Public bodies of ${j.name} and their meetings: agendas, minutes, recordings and transcripts.`
-  );
+  const name = inState(j.name);
+  if (!j.description) {
+    return `Public bodies of ${name} and their meetings: agendas, minutes, recordings and transcripts.`;
+  }
+  return j.state && !j.description.includes(j.state)
+    ? `${name}. ${j.description}`
+    : j.description;
 });
 useSeoMeta({ description, ogDescription: description });
 useStructuredData(() => {
@@ -49,7 +65,7 @@ const details = computed(() => {
   const j = jurisdiction.value!;
   return [
     { label: "Type", value: jurisdictionKindLabels[j.classification] },
-    { label: "Area", value: j.division.name },
+    { label: "Area", value: inState(j.division.name) },
     {
       label: "Founded",
       value: j.foundingDate ? formatDate(j.foundingDate, locale) : null,

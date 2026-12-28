@@ -8,7 +8,8 @@ import {
 
 const meeting = {
   id: "meeting_01",
-  title: "Business Meeting <draft>",
+  title: "Business Meeting <draft> - Dec. 17, 2026",
+  displayTitle: "Business Meeting <draft>",
   startAt: "2026-12-17T18:00:00Z",
   timeZone: "America/Los_Angeles",
 };
@@ -32,7 +33,11 @@ describe("subscription emails", () => {
   test("a notice lists news, escapes HTML, and has one-click headers", () => {
     const email = noticeEmail(
       {
-        body: { id: "body_01", name: "City Council" },
+        body: {
+          id: "body_01",
+          name: "City Council",
+          place: "City of Portland",
+        },
         meetings: [meeting],
         documents: [
           { type: "agenda", meeting },
@@ -42,7 +47,7 @@ describe("subscription emails", () => {
       { siteUrl: "https://example.org", unsubscribeUrl: "https://u/x" },
     );
     expect(email.subject).toBe(
-      "City Council: new meeting; agenda, minutes posted",
+      "City Council, City of Portland: new meeting; agenda, minutes posted",
     );
     expect(email.text).toContain(
       "- New meeting: Business Meeting <draft>, Thursday, December 17, 2026 at 10:00 AM PST\n  https://example.org/meetings/meeting_01",

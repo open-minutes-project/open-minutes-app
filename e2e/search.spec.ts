@@ -15,9 +15,9 @@ test("the form searches and filters, and results link to the meeting", async ({
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/[?&]q=bridge/u);
 
-  await page.getByLabel("Held by", { exact: true }).selectOption({
-    label: "Board of County Commissioners",
-  });
+  await page
+    .getByLabel("Held by", { exact: true })
+    .selectOption("body_01m9nvzyrnf25txmsjrdjbrec4");
   await page.getByLabel("Meetings from").fill("2026-12-01");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(
@@ -32,6 +32,9 @@ test("the form searches and filters, and results link to the meeting", async ({
   const results = page.getByRole("list", { name: /results for/u });
   const item = results.getByRole("listitem").filter({ hasText: "VI.B.2" });
   await expect(item.locator("mark")).toHaveText("Bridge");
+  await expect(item).toContainText(
+    /Business Meeting,\s+Board of County Commissioners,\s+.+,\s+December 3, 2026/u,
+  );
   await item.getByRole("link", { name: /Bull Run River Bridge/u }).click();
   await expect(page).toHaveURL(
     new RegExp(`${meetingPath}#agenda_item_01m9nx1hnve7c95f25nztxjdjk$`, "u"),

@@ -4,9 +4,15 @@ import { describe, expect, test } from "vitest";
 
 import { buildNewsFeed, escapeXml } from "./rss.ts";
 
+const bcc = {
+  name: "Board of County Commissioners",
+  place: "Clackamas County",
+};
+
 const meeting: FeedMeeting = {
   id: "meeting_1",
   title: "Business Meeting",
+  displayTitle: "Business Meeting",
   status: "scheduled",
   startAt: "2026-12-03T18:00:00Z",
   endAt: null,
@@ -14,7 +20,10 @@ const meeting: FeedMeeting = {
   location: null,
   closed: false,
   rescheduledTo: null,
-  bodies: ["Board of County Commissioners", "WES Board of Directors"],
+  bodies: [
+    bcc,
+    { name: "WES Board of Directors", place: "Water Environment Services" },
+  ],
   createdAt: "2026-11-20T00:00:00Z",
   updatedAt: "2026-11-20T00:00:00Z",
 };
@@ -24,7 +33,7 @@ const minutes: FeedArtifact = {
   type: "minutes",
   title: "Draft minutes & notes",
   createdAt: "2026-12-05T00:00:00Z",
-  meeting,
+  meeting: { ...meeting, body: bcc },
 };
 
 const options = {
@@ -54,19 +63,20 @@ describe("buildNewsFeed", () => {
     expect(item).toEqual([
       {
         title:
-          "Minutes posted: Business Meeting, Thursday, December 3, 2026 at 10:00 AM PST",
+          "Minutes posted: Business Meeting, Board of County Commissioners, Clackamas County, Thursday, December 3, 2026 at 10:00 AM PST",
         link: "https://meetings.example.org/meetings/meeting_1",
         guid: "artifact_1",
         pubDate: "Sat, 05 Dec 2026 00:00:00 GMT",
         description: "Minutes for Business Meeting (Draft minutes & notes).",
       },
       {
-        title: "Business Meeting, Thursday, December 3, 2026 at 10:00 AM PST",
+        title:
+          "Business Meeting, Board of County Commissioners, Clackamas County, Thursday, December 3, 2026 at 10:00 AM PST",
         link: "https://meetings.example.org/meetings/meeting_1",
         guid: "meeting_1",
         pubDate: "Fri, 20 Nov 2026 00:00:00 GMT",
         description:
-          "Board of County Commissioners, WES Board of Directors, Thursday, December 3, 2026 at 10:00 AM PST.",
+          "Board of County Commissioners, Clackamas County; WES Board of Directors, Water Environment Services, Thursday, December 3, 2026 at 10:00 AM PST.",
       },
     ]);
   });

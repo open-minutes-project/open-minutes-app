@@ -15,7 +15,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: "No such link" });
   }
   return {
-    body: { id: found.id, name: found.name, path: bodyPath(found) },
+    body: {
+      id: found.id,
+      name: found.name,
+      place: found.place,
+      path: bodyPath(found),
+    },
     confirmed: found.confirmed,
   };
 });

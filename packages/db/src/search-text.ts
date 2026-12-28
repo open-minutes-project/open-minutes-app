@@ -44,3 +44,26 @@ export function toSegments(marked: string): TextSegment[] {
   }
   return segments;
 }
+
+/**
+ * Cuts highlighted text to a shorter version of itself.
+ * @param segments The full text's runs.
+ * @param text What to keep.
+ * @returns Runs spelling `text`: cut to it when the full text starts with it,
+ *   or else without highlights, since the words that matched aren't shown.
+ */
+export function trimSegments(
+  segments: TextSegment[],
+  text: string,
+): TextSegment[] {
+  const full = segments.map((s) => s.text).join("");
+  if (!full.startsWith(text)) return [{ text, match: false }];
+  const kept: TextSegment[] = [];
+  let left = text.length;
+  for (const s of segments) {
+    if (left <= 0) break;
+    kept.push({ text: s.text.slice(0, left), match: s.match });
+    left -= s.text.length;
+  }
+  return kept;
+}

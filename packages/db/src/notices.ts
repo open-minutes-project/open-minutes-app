@@ -4,6 +4,7 @@
  * row's `created_at`, so a window of creation times finds them.
  */
 import type { Db } from "./index.ts";
+import { conveningBodyName, withDisplayTitle } from "./meeting-title.ts";
 import type { ArtifactType } from "./schema.ts";
 
 /** Documents worth an email. Video and attachments aren't. */
@@ -20,6 +21,8 @@ export const NOTICE_DOCUMENT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 export interface NoticeMeeting {
   id: string;
   title: string;
+  /** The title to show; see `meetingDisplayTitle`. */
+  displayTitle: string;
   startAt: string;
   timeZone: string;
 }
@@ -32,7 +35,7 @@ export interface NoticeDocument {
 
 /** Everything new for one body. */
 export interface BodyNotice {
-  body: { id: string; name: string };
+  body: { id: string; name: string; place: string };
   meetings: NoticeMeeting[];
   documents: NoticeDocument[];
 }
@@ -47,8 +50,10 @@ interface NoticeWindow {
 const meetingColumns = [
   "b.id as bodyId",
   "b.name as bodyName",
+  "j.name as place",
   "m.id",
   "m.title",
+  "m.status",
   "m.start_at as startAt",
   "m.time_zone as timeZone",
 ] as const;
@@ -64,7 +69,9 @@ async function newMeetings(db: Db, window: NoticeWindow) {
     .selectFrom("meeting as m")
     .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
     .innerJoin("body as b", "b.id", "mb.body_id")
+    .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
     .select(meetingColumns)
+    .select(conveningBodyName().as("conveningBody"))
     .where("m.created_at", ">", window.after)
     .where("m.created_at", "<=", window.through)
     .where("m.start_at", ">=", window.now)
@@ -88,7 +95,9 @@ async function newDocuments(db: Db, window: NoticeWindow) {
     .innerJoin("meeting as m", "m.id", "a.meeting_id")
     .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
     .innerJoin("body as b", "b.id", "mb.body_id")
+    .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
     .select(meetingColumns)
+    .select(conveningBodyName().as("conveningBody"))
     .select("a.type")
     .distinct()
     .where("a.created_at", ">", window.after)
@@ -97,6 +106,18 @@ async function newDocuments(db: Db, window: NoticeWindow) {
     .where("m.start_at", ">=", oldest)
     .orderBy("m.start_at")
     .execute();
+}
+
+/**
+ * Shapes one meeting row.
+ * @param row The selected row, without its body.
+ * @returns The meeting, with the title to show.
+ */
+function toNoticeMeeting(
+  row: Parameters<typeof withDisplayTitle>[0] & { id: string },
+): NoticeMeeting {
+  const { id, title, displayTitle, startAt, timeZone } = withDisplayTitle(row);
+  return { id, title, displayTitle, startAt, timeZone };
 }
 
 /**
@@ -114,11 +135,15 @@ export async function collectNotices(
     newDocuments(db, window),
   ]);
   const notices = new Map<string, BodyNotice>();
-  const noticeFor = (row: { bodyId: string; bodyName: string }) => {
+  const noticeFor = (row: {
+    bodyId: string;
+    bodyName: string;
+    place: string;
+  }) => {
     let notice = notices.get(row.bodyId);
     if (!notice) {
       notice = {
-        body: { id: row.bodyId, name: row.bodyName },
+        body: { id: row.bodyId, name: row.bodyName, place: row.place },
         meetings: [],
         documents: [],
       };
@@ -126,13 +151,15 @@ export async function collectNotices(
     }
     return notice;
   };
-  for (const { bodyId, bodyName, ...meeting } of meetings) {
-    noticeFor({ bodyId, bodyName }).meetings.push(meeting);
+  for (const { bodyId, bodyName, place, ...meeting } of meetings) {
+    noticeFor({ bodyId, bodyName, place }).meetings.push(
+      toNoticeMeeting(meeting),
+    );
   }
-  for (const { bodyId, bodyName, type, ...meeting } of documents) {
-    noticeFor({ bodyId, bodyName }).documents.push({
+  for (const { bodyId, bodyName, place, type, ...meeting } of documents) {
+    noticeFor({ bodyId, bodyName, place }).documents.push({
       type: type as NoticeDocument["type"],
-      meeting,
+      meeting: toNoticeMeeting(meeting),
     });
   }
   return [...notices.values()].toSorted((a, b) =>

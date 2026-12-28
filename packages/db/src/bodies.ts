@@ -2,6 +2,8 @@
  * Read helpers for divisions, jurisdictions and bodies. Pages and
  * API routes call these instead of writing queries inline.
  */
+import { profileFor } from "@pma/legal";
+
 import type { Db } from "./index.ts";
 import type {
   BodyClassification,
@@ -35,6 +37,8 @@ export interface JurisdictionDetail {
   foundingDate: string | null;
   dissolutionDate: string | null;
   division: { id: string; name: string; censusGeoid: string | null };
+  /** The name of the state it lies in; `null` outside the US. */
+  state: string | null;
   bodies: BodySummary[];
 }
 
@@ -109,6 +113,7 @@ export async function getJurisdiction(
   const { divisionId, divisionName, censusGeoid, ...jurisdiction } = row;
   return Object.assign(jurisdiction, {
     division: { id: divisionId, name: divisionName, censusGeoid },
+    state: profileFor(divisionId)?.name ?? null,
     bodies,
   });
 }

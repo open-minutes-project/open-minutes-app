@@ -1,4 +1,5 @@
 import {
+  bodyInPlace,
   countRecentEmails,
   markConfirmationSent,
   requestSubscription,
@@ -56,7 +57,7 @@ export async function signUp(
     {
       from: { email: env.NOTICES_FROM, name: SITE_NAME },
       to: email.trim(),
-      ...confirmationEmail(result.body.name, confirmUrl),
+      ...confirmationEmail(bodyInPlace(result.body), confirmUrl),
     },
     now,
   );

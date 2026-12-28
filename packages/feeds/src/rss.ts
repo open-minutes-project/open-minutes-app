@@ -2,7 +2,12 @@
  * RSS 2.0 feed of what's new for a body: meetings as they're
  * announced, and agendas, packets, minutes and recordings as they're found.
  */
-import type { FeedArtifact, FeedMeeting } from "@pma/db";
+import {
+  bodyInPlace,
+  meetingFullName,
+  type FeedArtifact,
+  type FeedMeeting,
+} from "@pma/db";
 
 import { readableDateTime } from "./time-zone.ts";
 
@@ -69,11 +74,13 @@ function meetingItem(meeting: FeedMeeting, options: NewsOptions): Item {
       : meeting.status === "rescheduled"
         ? "Rescheduled: "
         : "";
-  const lines = [`${meeting.bodies.join(", ")}, ${when}.`];
+  const lines = [
+    `${meeting.bodies.map((b) => bodyInPlace(b)).join("; ")}, ${when}.`,
+  ];
   if (meeting.location) lines.push(`Location: ${meeting.location}.`);
   if (meeting.closed) lines.push("Executive session, closed to the public.");
   return {
-    title: `${prefix}${meeting.title}, ${when}`,
+    title: `${prefix}${meetingFullName(meeting.displayTitle, meeting.bodies[0])}, ${when}`,
     link: options.meetingUrl(meeting),
     guid: meeting.id,
     date: meeting.createdAt,
@@ -92,7 +99,7 @@ function artifactItem(artifact: FeedArtifact, options: NewsOptions): Item {
   const when = readableDateTime(meeting.startAt, meeting.timeZone);
   const name = artifactNames[artifact.type] ?? artifact.type;
   return {
-    title: `${name} posted: ${meeting.title}, ${when}`,
+    title: `${name} posted: ${meetingFullName(meeting.displayTitle, meeting.body)}, ${when}`,
     link: options.meetingUrl(meeting),
     guid: artifact.id,
     date: artifact.createdAt,
@@ -111,8 +118,8 @@ function describeArtifact(artifact: FeedArtifact, name: string): string {
   const label = artifact.title?.trim();
   const plain = [name, artifact.type].map((n) => n.toLowerCase());
   return label && !plain.includes(label.toLowerCase())
-    ? `${name} for ${artifact.meeting.title} (${label}).`
-    : `${name} for ${artifact.meeting.title}.`;
+    ? `${name} for ${artifact.meeting.displayTitle} (${label}).`
+    : `${name} for ${artifact.meeting.displayTitle}.`;
 }
 
 /**

@@ -6,6 +6,10 @@ const { data: link } = await useFetch("/api/subscriptions", {
   query: { token },
 });
 
+const bodyName = computed(() =>
+  link.value ? bodyWithPlace(link.value.body.name, link.value.body.place) : "",
+);
+
 useHead({
   title: () => (link.value?.confirmed ? "You're subscribed" : "Confirm"),
   meta: [{ name: "robots", content: "noindex" }],
@@ -24,11 +28,11 @@ useHead({
     <PageHeading title="You're subscribed" />
     <p>
       We'll email you about new meetings and records from
-      <NuxtLink :to="link.body.path">{{ link.body.name }}</NuxtLink>.
+      <NuxtLink :to="link.body.path">{{ bodyName }}</NuxtLink>.
     </p>
   </template>
   <template v-else>
-    <PageHeading :title="`Confirm email updates for ${link.body.name}`" />
+    <PageHeading :title="`Confirm email updates for ${bodyName}`" />
     <form action="/subscriptions/confirm" method="post">
       <input type="hidden" name="token" :value="token" />
       <button type="submit" class="button">Confirm</button>

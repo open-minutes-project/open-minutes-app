@@ -15,7 +15,13 @@ if (!body.value || !coverage.value) {
   });
 }
 
-useHead({ title: () => `Missing records: ${body.value?.name ?? ""}` });
+const bodyName = computed(() =>
+  body.value
+    ? bodyWithPlace(body.value.name, body.value.jurisdiction.name)
+    : "",
+);
+
+useHead({ title: () => `Missing records: ${bodyName.value}` });
 
 const columnLabels = {
   agenda: "Agenda",
@@ -63,7 +69,7 @@ const meetingRows = computed(() =>
     id: m.id,
     path: m.path,
     date: formatMeetingDate(m.startAt, m.timeZone, locale),
-    title: m.title,
+    title: m.displayTitle,
     status: m.status,
     closed: m.closed,
     timeZone: m.timeZone,
@@ -108,11 +114,11 @@ function dueText(days: number | null): string {
       :items="[
         { label: 'Home', to: '/' },
         { label: 'Bodies', to: '/find?show=bodies' },
-        { label: body.name, to: body.path },
+        { label: bodyName, to: body.path },
         { label: 'Missing records' },
       ]"
     />
-    <PageHeading title="Missing records" :caption="body.name">
+    <PageHeading title="Missing records" :caption="bodyName">
       <p>
         Which of its meetings are missing which records. Gaps are shown, not
         hidden: "Missing" means this site hasn't found the record online, not

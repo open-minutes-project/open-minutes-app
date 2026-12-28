@@ -11,7 +11,9 @@ test("a body page scopes the search bar to that body", async ({ page }) => {
   const search = page.getByRole("search").first();
   const scope = search.getByRole("group", { name: "Search only within" });
   await expect(
-    scope.getByRole("checkbox", { name: /Board of County Commissioners/u }),
+    scope.getByRole("checkbox", {
+      name: /Board of County Commissioners/u,
+    }),
   ).toBeChecked();
   await search.getByLabel("Search for").fill("bridge");
   await search.getByRole("button", { name: "Search" }).click();

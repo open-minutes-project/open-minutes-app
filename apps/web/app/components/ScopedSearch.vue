@@ -6,6 +6,8 @@ interface ScopeToken {
   value: string;
   kind: string;
   label: string;
+  /** The body's place, kept whole when a long label is cut. */
+  place?: string;
 }
 
 const route = useRoute();
@@ -61,7 +63,13 @@ function placeTokens(): ScopeToken[] {
   const body = n.bodies.find((b) => b.id === n.bodyId);
   const found: ScopeToken[] = [
     body
-      ? { name: "body", value: body.id, kind: "in", label: body.name }
+      ? {
+          name: "body",
+          value: body.id,
+          kind: "in",
+          label: body.name,
+          place: n.jurisdiction.name,
+        }
       : {
           name: "jurisdiction",
           value: n.jurisdiction.id,
@@ -171,7 +179,14 @@ const placeholder = computed(() =>
             checked
           />
           <span class="scoped-search__kind">{{ token.kind }}</span>
-          <span class="scoped-search__label">{{ token.label }}</span>
+          <span class="scoped-search__label"
+            ><span class="scoped-search__name">{{
+              token.place ? `${token.label},` : token.label
+            }}</span
+            ><span v-if="token.place" class="scoped-search__place">{{
+              ` ${token.place}`
+            }}</span></span
+          >
         </label>
       </fieldset>
       <label for="site-search" class="visually-hidden">Search for</label>
@@ -277,16 +292,33 @@ const placeholder = computed(() =>
 }
 
 .scoped-search__label {
+  display: flex;
   min-width: 0;
-  max-width: 16rem;
-  overflow: hidden;
+  max-width: 18rem;
   font-weight: var(--weight-strong);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* A long body name is cut first, so its place stays readable. */
+.scoped-search__name,
+.scoped-search__place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scoped-search__name {
+  flex: 0 1 auto;
+  min-width: 3rem;
+}
+
+.scoped-search__place {
+  flex: 0 0 auto;
+  max-width: 70%;
+  white-space: pre;
+}
+
 .scoped-search__input {
-  flex: 1 1 10rem;
+  flex: 1 1 7rem;
   min-width: 0;
   min-height: 2rem;
   padding: 0 0.25rem;

@@ -13,6 +13,16 @@ const { data: body } = await useFetch(
   { immediate: done.value && Boolean(route.query.body) },
 );
 
+/** The body followed, from the link or, once done, from the page address. */
+const bodyName = computed(() => {
+  if (link.value) {
+    return bodyWithPlace(link.value.body.name, link.value.body.place);
+  }
+  return body.value
+    ? bodyWithPlace(body.value.name, body.value.jurisdiction.name)
+    : "";
+});
+
 useHead({
   title: () => (done.value ? "You're unsubscribed" : "Unsubscribe"),
   meta: [{ name: "robots", content: "noindex" }],
@@ -26,7 +36,7 @@ useHead({
       Your address has been deleted, and you won't get any more email<template
         v-if="body"
       >
-        about {{ body.name }}</template
+        about {{ bodyName }}</template
       >.
     </p>
     <p v-if="body">
@@ -35,7 +45,7 @@ useHead({
     </p>
   </template>
   <template v-else-if="link">
-    <PageHeading :title="`Unsubscribe from ${link.body.name}`" />
+    <PageHeading :title="`Unsubscribe from ${bodyName}`" />
     <form
       :action="`/subscriptions/unsubscribe?token=${encodeURIComponent(token)}`"
       method="post"

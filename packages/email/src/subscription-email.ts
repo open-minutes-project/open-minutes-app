@@ -3,7 +3,12 @@
  * notices of new meetings and documents. Each notice carries RFC 8058
  * one-click unsubscribe headers pointing at the app.
  */
-import type { BodyNotice, NoticeDocument, NoticeMeeting } from "@pma/db";
+import {
+  bodyInPlace,
+  type BodyNotice,
+  type NoticeDocument,
+  type NoticeMeeting,
+} from "@pma/db";
 import { readableDateTime } from "@pma/feeds";
 
 import type { EmailContent } from "./alert-email.ts";
@@ -35,7 +40,7 @@ function htmlDocument(paragraphs: string[]): string {
 
 /**
  * The double opt-in email.
- * @param bodyName The body being followed.
+ * @param bodyName The body being followed, with its place.
  * @param confirmUrl The link that confirms.
  * @returns The subject, text and HTML.
  */
@@ -88,15 +93,15 @@ function meetingLine(
   const when = readableDateTime(meeting.startAt, meeting.timeZone);
   const url = `${siteUrl}/meetings/${meeting.id}`;
   return {
-    text: `- ${prefix}${meeting.title}, ${when}\n  ${url}`,
-    html: `<li>${escapeHtml(prefix)}<a href="${escapeHtml(url)}">${escapeHtml(meeting.title)}</a>, ${escapeHtml(when)}</li>`,
+    text: `- ${prefix}${meeting.displayTitle}, ${when}\n  ${url}`,
+    html: `<li>${escapeHtml(prefix)}<a href="${escapeHtml(url)}">${escapeHtml(meeting.displayTitle)}</a>, ${escapeHtml(when)}</li>`,
   };
 }
 
 /**
  * The subject for a notice.
  * @param notice What's new.
- * @returns e.g. `City Council: 2 new meetings, agenda posted`.
+ * @returns e.g. `City Council, City of Portland: 2 new meetings; agenda posted`.
  */
 function noticeSubject(notice: BodyNotice): string {
   const parts: string[] = [];
@@ -109,7 +114,7 @@ function noticeSubject(notice: BodyNotice): string {
     const names = types.map((t) => documentNames[t].toLowerCase());
     parts.push(`${names.join(", ")} posted`);
   }
-  return `${notice.body.name}: ${parts.join("; ")}`;
+  return `${bodyInPlace(notice.body)}: ${parts.join("; ")}`;
 }
 
 /**
@@ -132,11 +137,11 @@ export function noticeEmail(
     ),
   ];
   const bodyUrl = `${siteUrl}/bodies/${notice.body.id}`;
-  const name = escapeHtml(notice.body.name);
+  const name = escapeHtml(bodyInPlace(notice.body));
   return {
     subject: noticeSubject(notice),
     text: [
-      `New from ${notice.body.name}:`,
+      `New from ${bodyInPlace(notice.body)}:`,
       "",
       ...lines.map((l) => l.text),
       "",

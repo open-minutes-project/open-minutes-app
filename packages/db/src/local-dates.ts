@@ -104,3 +104,18 @@ function offset(instant: number, timeZone: string): number {
   );
   return wall - Math.floor(instant / 1000) * 1000;
 }
+
+/**
+ * The calendar date of a moment in a time zone.
+ * @param instant UTC ISO 8601, such as a meeting's `start_at`.
+ * @param timeZone IANA time zone, such as `America/Los_Angeles`.
+ * @returns The local date as `YYYY-MM-DD`.
+ */
+export function localDate(instant: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(instant));
+}

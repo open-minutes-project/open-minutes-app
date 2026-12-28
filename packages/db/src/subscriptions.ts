@@ -35,7 +35,11 @@ function newToken(): string {
 
 /** What to do after a sign-up request. */
 export type SignUpResult =
-  | { action: "send"; token: string; body: { id: string; name: string } }
+  | {
+      action: "send";
+      token: string;
+      body: { id: string; name: string; place: string };
+    }
   | { action: "none"; reason: "confirmed" | "recently-sent" | "no-body" };
 
 /**
@@ -56,9 +60,10 @@ export async function requestSubscription(
   const email = normalizeEmail(request.email);
   const body = parseTypeId(request.bodyId, "body")
     ? await db
-        .selectFrom("body")
-        .select(["id", "name"])
-        .where("id", "=", request.bodyId)
+        .selectFrom("body as b")
+        .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
+        .select(["b.id", "b.name", "j.name as place"])
+        .where("b.id", "=", request.bodyId)
         .executeTakeFirst()
     : undefined;
   if (!body) return { action: "none", reason: "no-body" };
@@ -110,6 +115,8 @@ export async function markConfirmationSent(
 export interface SubscriptionBody {
   id: string;
   name: string;
+  /** The name of the place it belongs to. */
+  place: string;
   confirmed: boolean;
 }
 
@@ -127,11 +134,17 @@ export async function findSubscription(
   const row = await db
     .selectFrom("email_subscription as s")
     .innerJoin("body as b", "b.id", "s.body_id")
-    .select(["b.id", "b.name", "s.confirmed_at"])
+    .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
+    .select(["b.id", "b.name", "j.name as place", "s.confirmed_at"])
     .where("s.token", "=", token)
     .executeTakeFirst();
   return row
-    ? { id: row.id, name: row.name, confirmed: row.confirmed_at !== null }
+    ? {
+        id: row.id,
+        name: row.name,
+        place: row.place,
+        confirmed: row.confirmed_at !== null,
+      }
     : undefined;
 }
 

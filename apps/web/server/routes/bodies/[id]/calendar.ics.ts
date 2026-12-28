@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
     "cache-control": "public, max-age=900",
   });
   return buildCalendar(meetings, {
-    name: `${body.name} meetings`,
+    name: `${body.name} meetings, ${body.jurisdiction.name}`,
     description: `Meetings of ${body.name}, ${body.jurisdiction.name}.`,
     host: new URL(siteOrigin(event)).hostname,
     meetingUrl: absoluteMeetingUrl(event),

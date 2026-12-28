@@ -4,6 +4,7 @@ import { sql } from "kysely";
 import { directoryWords } from "./directory-text.ts";
 import { placeState, trackingFor } from "./directory.ts";
 import type { Db, JurisdictionClassification, MeetingStatus } from "./index.ts";
+import { withDisplayTitle } from "./meeting-title.ts";
 import {
   directoryCountyArea,
   findZipCounty,
@@ -19,6 +20,8 @@ const recentLimit = 3;
 export interface NearbyMeeting {
   id: string;
   title: string;
+  /** The title to show; see `meetingDisplayTitle`. */
+  displayTitle: string;
   status: MeetingStatus;
   /** UTC ISO 8601. */
   startAt: string;
@@ -46,7 +49,7 @@ export interface Nearby {
   /** Tracked places in scope, however many are listed. */
   total: number;
   places: { id: string; name: string; kind: JurisdictionClassification }[];
-  /** Soonest first. */
+  /** Soonest first, without cancelled ones. */
   upcoming: NearbyMeeting[];
   /** Latest first, without cancelled ones. */
   recent: NearbyMeeting[];
@@ -144,27 +147,30 @@ async function meetingsIn(
 ): Promise<NearbyMeeting[]> {
   const when =
     side === "upcoming"
-      ? sql`m.start_at >= ${now} ORDER BY m.start_at, m.id LIMIT ${upcomingLimit}`
+      ? sql`m.start_at >= ${now} AND m.status <> 'cancelled'
+          ORDER BY m.start_at, m.id LIMIT ${upcomingLimit}`
       : sql`m.start_at < ${now} AND m.status <> 'cancelled'
           ORDER BY m.start_at DESC, m.id LIMIT ${recentLimit}`;
   // One JSON parameter, since D1 allows only 100 per query.
   const held = sql`FROM meeting_body mb JOIN body b ON b.id = mb.body_id
     WHERE mb.meeting_id = m.id
       AND b.jurisdiction_id IN (SELECT value FROM json_each(${JSON.stringify(places)}))`;
-  const { rows } = await sql<NearbyMeeting>`
+  const { rows } = await sql<
+    Omit<NearbyMeeting, "displayTitle"> & { conveningBody: string | null }
+  >`
     WITH picked AS (
       SELECT m.id, m.title, m.status, m.start_at, m.time_zone,
         (SELECT b.id ${held} ORDER BY mb.position LIMIT 1) AS body_id
       FROM meeting m WHERE EXISTS (SELECT 1 ${held}) AND ${when}
     )
     SELECT p.id, p.title, p.status, p.start_at AS startAt,
-      p.time_zone AS timeZone, b.name AS body, j.name AS place
+      p.time_zone AS timeZone, b.name AS body, j.name AS place, b.name AS conveningBody
     FROM picked p JOIN body b ON b.id = p.body_id
     JOIN jurisdiction j ON j.id = b.jurisdiction_id
     ORDER BY p.start_at ${side === "upcoming" ? sql`` : sql`DESC`}, p.id`.execute(
     db,
   );
-  return rows;
+  return rows.map((row) => withDisplayTitle(row));
 }
 
 interface TrackedPlace {

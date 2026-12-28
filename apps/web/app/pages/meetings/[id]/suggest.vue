@@ -51,8 +51,12 @@ const messages: Record<string, string> = {
 const error = (field: string) =>
   errors.has(field) ? messages[field] : undefined;
 
+const name = computed(() => `${m.value.displayTitle}, ${date.value}`);
+const holder = computed(() => heldBy(m.value.displayTitle, m.value.bodies[0]));
+
 useHead({
-  title: () => `${heading}: ${m.value.title}, ${date.value}`,
+  title: () =>
+    `${heading}: ${name.value}${holder.value ? `: ${holder.value}` : ""}`,
   meta: [{ name: "robots", content: "noindex" }],
 });
 </script>
@@ -61,11 +65,11 @@ useHead({
   <AppBreadcrumbs
     :items="[
       { label: 'Home', to: '/' },
-      { label: `${m.title}, ${date}`, to: m.path },
+      { label: holder ? `${name}, ${holder}` : name, to: m.path },
       { label: heading },
     ]"
   />
-  <PageHeading :title="heading" :caption="`${m.title}, ${date}`">
+  <PageHeading :title="heading" :caption="holder ? `${name}, ${holder}` : name">
     <p>
       Change what's wrong, say how you know, and send it. An admin checks every
       suggestion before it appears on the site.

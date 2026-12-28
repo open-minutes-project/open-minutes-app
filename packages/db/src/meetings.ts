@@ -4,7 +4,8 @@
 import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
-import { zonedRanges } from "./local-dates.ts";
+import { localDate, zonedRanges } from "./local-dates.ts";
+import { conveningBodyName, withDisplayTitle } from "./meeting-title.ts";
 import type { ArtifactType, MeetingStatus } from "./schema.ts";
 import {
   transcriptStatus,
@@ -14,6 +15,8 @@ import {
 export interface MeetingSummary {
   id: string;
   title: string;
+  /** The title to show; see `meetingDisplayTitle`. */
+  displayTitle: string;
   status: MeetingStatus;
   /** UTC ISO 8601. */
   startAt: string;
@@ -43,6 +46,7 @@ function bodyMeetings(db: Db, bodyId: string, now: string) {
       "m.start_at as startAt",
       "m.time_zone as timeZone",
       "m.closed",
+      conveningBodyName().as("conveningBody"),
       sql<
         string | null
       >`(SELECT group_concat(DISTINCT a.type) FROM artifact AS a WHERE a.meeting_id = m.id)`.as(
@@ -172,6 +176,7 @@ export async function listPastMeetingsInYear(
 function toSummary(row: {
   id: string;
   title: string;
+  conveningBody: string | null;
   status: MeetingStatus;
   startAt: string;
   timeZone: string;
@@ -180,23 +185,8 @@ function toSummary(row: {
   transcript: TranscriptStatus;
 }): MeetingSummary {
   const { closed, types, ...rest } = row;
-  return Object.assign(rest, {
+  return Object.assign(withDisplayTitle(rest), {
     closed: closed === 1,
     artifactTypes: types ? (types.split(",").toSorted() as ArtifactType[]) : [],
   });
-}
-
-/**
- * The calendar date of a moment in a time zone.
- * @param instant UTC ISO 8601, such as a meeting's `start_at`.
- * @param timeZone IANA time zone, such as `America/Los_Angeles`.
- * @returns The local date as `YYYY-MM-DD`.
- */
-export function localDate(instant: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(instant));
 }
