@@ -41,12 +41,12 @@ const outbox: Map<string, string> = ((
 ).signInOutbox ??= new Map<string, string>()) as Map<string, string>;
 
 /**
- * The latest sign-in token for an address, in e2e runs only.
+ * The latest sign-in link for an address, in e2e runs only.
  * @param event The current request.
  * @param email The address.
- * @returns The token, or undefined outside e2e runs.
+ * @returns The link's path, or undefined outside e2e runs.
  */
-export function e2eSignInToken(
+export function e2eSignInLink(
   event: H3Event,
   email: string,
 ): string | undefined {
@@ -94,12 +94,14 @@ async function checkSignInBudget(event: H3Event, now: Date): Promise<void> {
  * @param event The current request.
  * @param email The address.
  * @param token The link's token.
+ * @param next The page to open after signing in.
  * @returns Nothing; throws an `APIError` to refuse.
  */
 async function sendSignInLink(
   event: H3Event,
   email: string,
   token: string,
+  next: string,
 ): Promise<void> {
   const db = useDb(event);
   const env = event.context.cloudflare?.env;
@@ -116,7 +118,7 @@ async function sendSignInLink(
     });
   }
   if (env?.E2E_OUTBOX === "1") {
-    outbox.set(address, token);
+    outbox.set(address, signInLinkUrl("", token, next));
     return;
   }
   await checkSignInBudget(event, now);
@@ -133,7 +135,7 @@ async function sendSignInLink(
       from: { email: env.NOTICES_FROM, name: SITE_NAME },
       to: address,
       ...signInEmail(
-        signInLinkUrl(siteOrigin(event), token),
+        signInLinkUrl(siteOrigin(event), token, next),
         SIGN_IN_LINK_SECONDS / 60,
       ),
     },
@@ -164,7 +166,8 @@ export function useAuth(event: H3Event): Auth {
     db: useDb(event),
     secret,
     baseURL: getRequestURL(event).origin,
-    sendSignInLink: ({ email, token }) => sendSignInLink(event, email, token),
+    sendSignInLink: ({ email, token, next }) =>
+      sendSignInLink(event, email, token, safeNext(next)),
     // Catches a schema drift early in `nuxt dev`; too slow per request in prod.
     validateSchema: import.meta.dev,
   });

@@ -23,32 +23,28 @@ const statusColumns = [
 ];
 
 const typeSizes = [
-  { token: "--text-2xl", size: "32 px, or 26 on phones", use: "h1" },
-  { token: "--text-xl", size: "22 px", use: "h2" },
+  { token: "--text-2xl", use: "h1" },
+  { token: "--text-xl", use: "h2" },
   {
     token: "--text-lg",
-    size: "18 px",
     use: "h3, table captions and side-column headings",
   },
   {
     token: "--text-base",
-    size: "16 px",
     use: "Body text, transcripts and list titles",
   },
   {
     token: "--text-sm",
-    size: "14 px",
     use: "Tables, details, form labels, buttons and side notes",
   },
   {
     token: "--text-xs",
-    size: "12 px",
     use: "Tags, column headings and counts",
   },
 ];
 const typeColumns = [
   { key: "token", label: "Token" },
-  { key: "size", label: "Size" },
+  { key: "sample", label: "Sample" },
   { key: "use", label: "Use" },
 ];
 
@@ -131,6 +127,9 @@ const rows: {
   >
     <template #cell-token="{ row }">
       <code>{{ row.token }}</code>
+    </template>
+    <template #cell-sample="{ row }">
+      <span :style="{ fontSize: `var(${row.token})` }">City Council</span>
     </template>
   </DataTable>
 
@@ -560,11 +559,6 @@ const rows: {
     <p>An admin will check it.</p>
   </StatusNotice>
 
-  <h2>Info tip</h2>
-  <InfoTip label="About playing recordings">
-    <NuxtLink to="/privacy#recordings">How recordings play</NuxtLink>
-  </InfoTip>
-
   <h2>Corrections</h2>
   <CorrectionHistory
     time-zone="America/Los_Angeles"
@@ -597,8 +591,9 @@ const rows: {
 
   <h2>Text</h2>
   <p>
-    Body text is 16 pixels, with lines kept under 70 characters. Links and
-    controls show a yellow focus highlight when reached by keyboard.
+    Body text uses <code>--text-base</code>, with lines no longer than
+    <code>--measure</code>. Links and controls show a yellow focus highlight
+    when reached by keyboard.
   </p>
 </template>
 

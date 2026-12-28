@@ -10,7 +10,10 @@ test("the form searches and filters, and results link to the meeting", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Search", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Search" })
+    .click();
   await page.getByLabel("Search for").fill("bridge");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/[?&]q=bridge/u);
@@ -59,6 +62,13 @@ test("a date range outside the meeting finds nothing", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "0 results for “bridge”" }),
   ).toBeVisible();
+  const help = page.getByText("Nothing matched.");
+  await expect(help).toContainText("untick a filter");
+
+  // Without a filter there's nothing to untick.
+  await page.goto("/search?q=unmatched+words&sort=newest");
+  await expect(help).toContainText("Try fewer words.");
+  await expect(help).not.toContainText("untick");
 });
 
 test("a transcript filter keeps meetings with or without one", async ({

@@ -20,6 +20,8 @@ export const SIGN_IN_LINK_SECONDS = 15 * 60;
 export type SendSignInLink = (link: {
   email: string;
   token: string;
+  /** The `callbackURL` that was asked for: where to go after signing in. */
+  next: string | null;
   request: Request | undefined;
 }) => Promise<void>;
 
@@ -151,14 +153,20 @@ function signInLinks(config: AuthConfig) {
     storeToken: "hashed",
     // Per IP; per-address limits are up to `sendSignInLink`.
     rateLimit: { window: 60 * 60, max: 10 },
-    sendMagicLink: async ({ email, token }, ctx) => {
+    sendMagicLink: async ({ email, token, url }, ctx) => {
       if (!config.sendSignInLink) {
         throw new Error("Sign-in links aren't configured");
       }
       // Admins sign in with a password and second factor; an emailed link
       // would skip both. Answer as if sent, so the form reveals nothing.
       if (await isAdminEmail(config.db, email)) return;
-      await config.sendSignInLink({ email, token, request: ctx?.request });
+      const next = new URL(url).searchParams.get("callbackURL");
+      await config.sendSignInLink({
+        email,
+        token,
+        next,
+        request: ctx?.request,
+      });
     },
   });
 }

@@ -72,7 +72,7 @@ useHead({
     </p>
   </PageHeading>
 
-  <form class="card" action="/proposals/meeting" method="post">
+  <form class="card card--form" action="/proposals/meeting" method="post">
     <input type="hidden" name="meeting" :value="m.id" />
     <FormField label="Title" :error="error('title')">
       <template #default="f">
