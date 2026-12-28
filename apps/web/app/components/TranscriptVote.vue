@@ -60,7 +60,7 @@ defineProps<{
 /* Takes no room of its own, but links still scroll to it. */
 .transcript-vote__anchor {
   position: absolute;
-  scroll-margin-top: 4rem;
+  scroll-margin-top: calc(4rem + var(--recording-height, 0rem));
 }
 
 /* One grid for all the names, so the answers line up. */

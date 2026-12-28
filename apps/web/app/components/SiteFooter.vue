@@ -14,6 +14,7 @@
         belong to the public bodies that publish them. They are linked to their
         original source, not relicensed.
       </p>
+      <p><NuxtLink to="/privacy">Privacy</NuxtLink></p>
       <ThemeSwitcher />
     </div>
   </footer>

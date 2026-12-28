@@ -30,6 +30,13 @@ const props = defineProps<{
   path: string;
   /** Words to find when the page opens, such as from a search result. */
   find?: string;
+  /** Whether the page can play the recording this transcript is of. */
+  playable?: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** Plays the recording from this many milliseconds. */
+  play: [start: number];
 }>();
 
 /**
@@ -147,11 +154,7 @@ async function applyChoice(): Promise<void> {
   selected.value = choice.value;
   // The parent passes the choice back down before `active` follows it.
   await nextTick();
-  history.replaceState(
-    history.state,
-    "",
-    `${addressFor(query.value.trim())}#transcript`,
-  );
+  keepFindInAddress();
 }
 
 /** Keeps the address in step with the words being found. */
@@ -161,6 +164,21 @@ function keepFindInAddress(): void {
     "",
     `${addressFor(query.value.trim())}#transcript`,
   );
+}
+
+/**
+ * Plays the recording from a paragraph in the page, and puts the paragraph
+ * in the address, ready to share.
+ * @param event A click on the paragraph's time.
+ * @param start The paragraph's start, in ms.
+ */
+function playFrom(event: MouseEvent, start: number): void {
+  if (!props.playable || !active.value || !isPlainClick(event)) return;
+  event.preventDefault();
+  emit("play", start);
+  if (needle.value) return;
+  const id = passageAnchor(active.value.artifactId, start);
+  history.replaceState(history.state, "", `${addressFor("")}#${id}`);
 }
 
 /** Speaker labels written into the active transcript's text, if any. */
@@ -431,6 +449,7 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
               :href="b.href"
               rel="external noopener"
               class="meeting-transcript__time"
+              @click="playFrom($event, b.start)"
               ><span class="visually-hidden">Play the recording from </span
               >{{ formatOffset(b.start) }}</a
             >
@@ -590,8 +609,9 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   column-gap: var(--space-2);
   margin-bottom: 1.25rem;
   border-radius: var(--radius-sm);
-  /* Clears the section bar that sticks to the top on phones. */
-  scroll-margin-top: 4rem;
+  /* Clears the section bar that sticks to the top on phones, and the player
+     while it's open. */
+  scroll-margin-top: calc(4rem + var(--recording-height, 0rem));
 }
 
 .meeting-transcript__passage:target {

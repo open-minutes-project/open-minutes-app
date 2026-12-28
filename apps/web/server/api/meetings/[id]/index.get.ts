@@ -4,7 +4,7 @@ import { getMeeting, listCorrections } from "@pma/db";
  * One meeting with its transcripts, bodies, agenda and artifacts.
  * @param event The current request; `id` is a meeting TypeID.
  * @returns The meeting, with canonical paths for every linked record, and
- *   the corrections people made to it.
+ *   the corrections people made to it and the recordings its page can play.
  */
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") ?? "";
@@ -21,6 +21,7 @@ export default defineEventHandler(async (event) => {
     path: meetingPath(meeting),
     corrections,
     transcripts,
+    recordings: playableRecordings(meeting.artifacts),
     rescheduledTo: meeting.rescheduledTo
       ? Object.assign(meeting.rescheduledTo, {
           path: meetingPath(meeting.rescheduledTo),

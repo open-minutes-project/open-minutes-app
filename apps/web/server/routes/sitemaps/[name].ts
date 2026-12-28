@@ -9,6 +9,7 @@ const staticPaths = [
   findPath(),
   findPath({ show: "bodies" }),
   findPath({ show: "places" }),
+  "/privacy",
 ];
 
 /**
