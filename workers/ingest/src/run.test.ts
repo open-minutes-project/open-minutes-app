@@ -78,12 +78,10 @@ describe("runImport", () => {
     expect(joint?.artifacts).toHaveLength(7);
   });
 
-  it("links an executive session to its ORS 192.660 authority", async () => {
+  it("keeps what an agenda cites for a closed session", async () => {
     await importDecember();
     const executive = await getMeeting(h.db, await meetingId("105"));
-    expect(executive?.closedAuthorities).toMatchObject([
-      { citedText: "ORS 192.660(2)(e)", citation: "ORS 192.660(2)(e)" },
-    ]);
+    expect(executive?.closedAuthorities).toEqual(["ORS 192.660(2)(e)"]);
   });
 
   it("keeps every raw payload in R2 with a row per payload", async () => {

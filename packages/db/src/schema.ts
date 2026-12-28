@@ -20,7 +20,6 @@ import type {
   RateCounterTable,
 } from "./schema-auth.ts";
 import type {
-  ArtifactRuleTable,
   CountyTable,
   DirectoryTable,
   ZipCountyTable,
@@ -127,6 +126,8 @@ export interface BodyTable {
   parent_id: string | null;
   name: string;
   classification: BodyClassification;
+  /** The body whose members also meet as this one. */
+  members_from_body_id: string | null;
   description: string | null;
   url: string | null;
   founding_date: string | null;
@@ -155,47 +156,6 @@ export interface BodyRelationTable {
   other_body_id: string;
   date: string | null;
   note: string | null;
-}
-
-export type LegalAuthorityKind =
-  | "open_meetings_act"
-  | "executive_session"
-  | "enabling"
-  | "recording"
-  | "retention";
-
-/** A citable provision of law. */
-export interface LegalAuthorityTable {
-  id: string;
-  division_id: string;
-  citation: string;
-  label: string;
-  kind: LegalAuthorityKind;
-  source_url: string | null;
-  effective_from: string | null;
-  effective_to: string | null;
-  amended_by: string | null;
-}
-
-export type SubjectKind =
-  | "governing_body"
-  | "advisory_body"
-  | "subcommittee"
-  | "acting_body"
-  | "declared";
-
-/** One reason a body is subject to open meeting law. */
-export interface BodyLegalBasisTable {
-  id: Generated<number>;
-  body_id: string;
-  subject_kind: SubjectKind;
-  legal_authority_id: string | null;
-  acts_through_body_id: string | null;
-  valid_from: string | null;
-  valid_to: string | null;
-  evidence_url: string | null;
-  note: string | null;
-  verified_at: string | null;
 }
 
 export type SetBy = "plugin" | "user" | "moderator";
@@ -235,7 +195,6 @@ export interface Database {
   agenda_item: AgendaItemTable;
   app_meta: AppMetaTable;
   artifact: ArtifactTable;
-  artifact_rule: ArtifactRuleTable;
   artifact_version: ArtifactVersionTable;
   audit_event: AuditEventTable;
   auth_user: AuthUserTable;
@@ -249,7 +208,6 @@ export interface Database {
   auth_verification: AuthVerificationTable;
   auth_rate_limit: AuthRateLimitTable;
   body: BodyTable;
-  body_legal_basis: BodyLegalBasisTable;
   body_other_name: BodyOtherNameTable;
   body_relation: BodyRelationTable;
   caption_check: CaptionCheckTable;
@@ -263,7 +221,6 @@ export interface Database {
   job_run: JobRunTable;
   jurisdiction: JurisdictionTable;
   jurisdiction_directory: DirectoryTable;
-  legal_authority: LegalAuthorityTable;
   link_check: LinkCheckTable;
   matter: MatterTable;
   meeting: MeetingTable;

@@ -24,13 +24,6 @@ separate decisions.
 council, board, commission or committee. Belongs to one **Jurisdiction**.
 _Avoid_: Organization, committee (as the general term), group
 
-**Legal basis**: The law that makes a **Body** subject to open meeting
-requirements, and so the reason it is tracked.
-
-**Legal authority**: One citable provision of law, such as `ORS 192.660(2)(e)`,
-that a **Legal basis** or a **Closed session** cites. _Avoid_: Statute (alone),
-rule, code section
-
 ## Meetings and their records
 
 **Meeting**: One convening of one or more **Bodies** at a time and place. A
@@ -42,7 +35,7 @@ rescheduled. A **Meeting** is held only when a source or an **Artifact** shows
 it. _Avoid_: Passed, confirmed, tentative
 
 **Closed session**: A **Meeting**, or part of one, that the public may not
-attend, held under a cited legal authority. Oregon calls these executive
+attend, usually citing the law that allows it. Oregon calls these executive
 sessions. _Avoid_: Private meeting
 
 **Agenda item**: One entry on one **Meeting**'s agenda. _Avoid_: Minutes item,
@@ -81,12 +74,6 @@ agree, otherwise "likely") or confirmed by a person. A member of the public is a
 
 **Coverage**: Which expected **Artifacts** exist for each **Meeting** of a
 **Body**, and which are missing.
-
-**Artifact rule**: Which **Artifacts** a **Meeting** should have, by when and
-why: `required` by a **Legal authority**, `expected` from the **Body**'s
-practice, or `voluntary` (never a gap). **Coverage** judges each meeting by
-these and a default that expects every kind. _Avoid_: Requirement (alone),
-policy
 
 ## Press
 
@@ -154,7 +141,6 @@ instead; labels live in `apps/web/app/utils/labels.ts`.
 | **Coverage**          | Missing records                                                                                                               |
 | **Closed session**    | "Closed to the public" (tag); closed session (text). Never Oregon's "executive session"                                       |
 | **Matter**            | Topic                                                                                                                         |
-| **Legal basis**       | Why its meetings are public                                                                                                   |
 | **Press item**        | In the news                                                                                                                   |
 | **Source** (URL)      | Official page; official website                                                                                               |
 

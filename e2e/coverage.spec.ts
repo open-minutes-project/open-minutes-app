@@ -29,7 +29,6 @@ test("a body's coverage shows which records each meeting is missing", async ({
   // Agenda, packet, minutes, recording.
   await expect(row.getByRole("cell").nth(1)).toHaveText(/Found/u);
   await expect(row.getByRole("cell").nth(2)).toHaveText(/Missing/u);
-  await expect(page.getByRole("link", { name: "ORS 192.650" })).toBeVisible();
 });
 
 test("an unknown body's coverage is a 404", async ({ page }) => {

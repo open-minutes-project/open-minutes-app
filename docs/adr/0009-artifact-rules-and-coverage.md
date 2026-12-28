@@ -1,5 +1,8 @@
 # Coverage judges each meeting by artifact rules plus a default
 
+_Partly superseded by [ADR 0024](0024-no-law-citations.md): only the default
+expectation of all four records remains._
+
 The coverage view (issue #24) shows, for each meeting of a body, whether its
 agenda, packet, minutes and recording were found. To tell a legal gap from a
 missing courtesy copy, the law's expectations are data: an **artifact rule**

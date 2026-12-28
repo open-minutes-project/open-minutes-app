@@ -1,4 +1,3 @@
-// cspell:ignore ILCS
 import { expect, test } from "@playwright/test";
 
 import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
@@ -73,7 +72,6 @@ test("the admin fills in a place by hand", async ({ page }) => {
   await page.getByLabel("State").selectOption({ label: "Illinois" });
   await expect(page.getByLabel("Time zone")).toHaveValue("America/Chicago");
   await page.getByLabel("Name", { exact: true }).fill("City of Springfield");
-  await expect(page.getByText("Open Meetings Act (5 ILCS 120)")).toBeVisible();
   await expect(
     page.getByText("ocd-division/country:us/state:il/place:springfield"),
   ).toBeVisible();
@@ -82,6 +80,6 @@ test("the admin fills in a place by hand", async ({ page }) => {
   await page.getByRole("button", { name: "Add the place" }).click();
   await expect(page.getByRole("alert")).toContainText("Pick at least one body");
   await page.getByRole("button", { name: "Add a body by hand" }).click();
-  await expect(page.getByLabel("Governing body")).toBeChecked();
+  await expect(page.getByLabel("Kind").last()).toHaveValue("council");
   await expectAccessible(page);
 });

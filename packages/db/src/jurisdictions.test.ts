@@ -1,4 +1,4 @@
-// cspell:ignore ILCS Sangamon sangamon
+// cspell:ignore Sangamon sangamon
 import type { D1Database } from "@cloudflare/workers-types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -31,14 +31,12 @@ const springfield: JurisdictionInput = {
     {
       name: "City Council",
       classification: "council",
-      governing: true,
       scheme: "legistar:body",
       value: "138",
     },
     {
       name: "Plan Commission",
       classification: "commission",
-      governing: false,
       scheme: "legistar:body",
       value: "140",
     },
@@ -66,37 +64,31 @@ async function add(input: JurisdictionInput) {
 }
 
 /**
- * A jurisdiction's bodies with their basis and mapping.
+ * A jurisdiction's bodies with their mapping.
  * @param jurisdictionId The jurisdiction.
  * @returns One row per body.
  */
 async function bodiesOf(jurisdictionId: string) {
   return await db
     .selectFrom("body as b")
-    .leftJoin("body_legal_basis as l", "l.body_id", "b.id")
-    .leftJoin("legal_authority as a", "a.id", "l.legal_authority_id")
     .leftJoin("source_body as s", "s.body_id", "b.id")
-    .select(["b.name", "a.citation", "l.verified_at", "s.value", "s.source_id"])
+    .select(["b.name", "s.value", "s.source_id"])
     .where("b.jurisdiction_id", "=", jurisdictionId)
     .orderBy("b.name")
     .execute();
 }
 
 describe("adding a place", () => {
-  it("adds its place, bodies, source and a presumed basis", async () => {
+  it("adds its place, bodies and source", async () => {
     const { jurisdictionId, sourceId } = await add(springfield);
     expect(await bodiesOf(jurisdictionId)).toEqual([
       {
         name: "City Council",
-        citation: "5 ILCS 120",
-        verified_at: null,
         value: "138",
         source_id: sourceId,
       },
       {
         name: "Plan Commission",
-        citation: null,
-        verified_at: null,
         value: "140",
         source_id: sourceId,
       },
@@ -112,7 +104,7 @@ describe("adding a place", () => {
     });
   });
 
-  it("reuses the state and its act for the next place", async () => {
+  it("reuses the state for the next place", async () => {
     await add({
       ...springfield,
       name: "Sangamon County",
@@ -120,11 +112,11 @@ describe("adding a place", () => {
       divisionId: "ocd-division/country:us/state:il/county:sangamon",
       source: undefined,
     });
-    const authorities = await db
-      .selectFrom("legal_authority")
-      .select("citation")
-      .where("division_id", "=", "ocd-division/country:us/state:il")
+    const divisions = await db
+      .selectFrom("division")
+      .select("id")
+      .where("id", "=", "ocd-division/country:us/state:il")
       .execute();
-    expect(authorities).toEqual([{ citation: "5 ILCS 120" }]);
+    expect(divisions).toHaveLength(1);
   });
 });

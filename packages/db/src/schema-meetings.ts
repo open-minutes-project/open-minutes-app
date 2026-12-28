@@ -39,11 +39,10 @@ export interface MeetingBodyTable {
   position: Generated<number>;
 }
 
-/** An authority a closed session cites, with the agenda's words. */
+/** What an agenda cites for closing a session, in its own words. */
 export interface MeetingClosedAuthorityTable {
   id: Generated<number>;
   meeting_id: string;
-  legal_authority_id: string | null;
   cited_text: string;
 }
 

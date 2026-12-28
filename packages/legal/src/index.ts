@@ -1,10 +1,8 @@
 /**
- * State legal profiles: each state's open meetings law and how its
- * closed-session citations are written. Pure data and functions, so the
- * ingest Worker and the web app share them, and so they can move to a
- * community-maintained repository later.
+ * The states: their names and codes, Open Civic Data division IDs and time
+ * zones. Pure data and functions, shared by the web app, the database package
+ * and the scripts. It holds no laws or citations (ADR 0024).
  */
-export * from "./citations.ts";
 export * from "./divisions.ts";
 export * from "./profile.ts";
 export * from "./states.ts";

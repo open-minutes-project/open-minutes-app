@@ -32,7 +32,6 @@ const summaryColumns = [
   { key: "percent", label: "Found (%)", numeric: true },
   { key: "present", label: "Found", numeric: true },
   { key: "missing", label: "Missing", numeric: true },
-  { key: "requiredMissing", label: "Missing, required by law", numeric: true },
   { key: "pending", label: "Not yet due", numeric: true },
 ];
 
@@ -45,7 +44,6 @@ const summaryRows = computed(() =>
       percent: s.percent === null ? "Nothing due yet" : `${s.percent}%`,
       present: s.present,
       missing: s.missing,
-      requiredMissing: s.requiredMissing,
       pending: s.pending,
     };
   }),
@@ -73,37 +71,6 @@ const meetingRows = computed(() =>
     timeZone: m.timeZone,
   })),
 );
-
-const ruleLevelLabels: Record<string, string> = {
-  required: "Required by law",
-  expected: "Expected",
-  voluntary: "Voluntary",
-};
-
-/**
- * Names a rule's records in words.
- * @param types Artifact types, any one of which meets the rule.
- * @returns Such as "Minutes, audio or video".
- */
-function typeList(types: string[]): string {
-  const names = types.map((t, i) => {
-    const label = artifactTypeLabels[t] ?? t;
-    return i === 0 ? label : label.toLowerCase();
-  });
-  return names.length > 1
-    ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`
-    : (names[0] ?? "");
-}
-
-/**
- * Says when a rule's records are due.
- * @param days Days after the meeting; 0 is before it.
- * @returns Such as "within 21 days", or an empty string.
- */
-function dueText(days: number | null): string {
-  if (days === null) return "";
-  return days === 0 ? "before the meeting" : `within ${days} days`;
-}
 </script>
 
 <template>
@@ -160,7 +127,6 @@ function dueText(days: number | null): string {
       >
         <CoverageStatus
           :state="row[column].state"
-          :level="row[column].level"
           :due="
             row[column].dueAt
               ? formatMeetingDate(row[column].dueAt, row.timeZone, locale)
@@ -177,37 +143,5 @@ function dueText(days: number | null): string {
       before it starts, minutes within 21 days, and a recording within 7 days.
       Cancelled meetings and closed sessions aren't expected to have any.
     </p>
-    <template v-if="coverage.rules.length">
-      <p>These rules apply to it as well:</p>
-      <ul class="rules">
-        <li v-for="rule in coverage.rules" :key="rule.id ?? 0">
-          <strong>{{ ruleLevelLabels[rule.level] }}:</strong>
-          {{ typeList(rule.types) }}
-          <template v-if="dueText(rule.dueDays)">
-            {{ dueText(rule.dueDays) }}</template
-          ><template v-if="rule.online">, posted online</template>
-          <template v-if="rule.validFrom">
-            for meetings from {{ formatDate(rule.validFrom, locale) }}</template
-          ><template v-if="rule.citation">
-            (<a
-              v-if="rule.sourceUrl"
-              :href="rule.sourceUrl"
-              rel="external noopener"
-              >{{ rule.citation }}</a
-            ><template v-else>{{ rule.citation }}</template>)</template
-          >. {{ rule.note }}
-        </li>
-      </ul>
-    </template>
-    <p v-else>
-      We haven't recorded which law applies to it yet, so only the general
-      expectations above apply.
-    </p>
   </template>
 </template>
-
-<style scoped>
-.rules li + li {
-  margin-top: var(--space-1);
-}
-</style>

@@ -236,7 +236,6 @@ async function rejectsUnconfirmedSource(admin: Page): Promise<void> {
         {
           name: "Council",
           classification: "council",
-          governing: true,
           scheme: "manual",
           value: "1",
         },
