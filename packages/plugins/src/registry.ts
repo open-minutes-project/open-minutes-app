@@ -8,6 +8,7 @@ import civicclerk from "@pma/source-civicclerk";
 import clackamasCounty from "@pma/source-clackamas-county";
 import diligentCommunity from "@pma/source-diligent-community";
 import example from "@pma/source-example";
+import granicus from "@pma/source-granicus";
 import legistar from "@pma/source-legistar";
 import portlandGov from "@pma/source-portland-gov";
 import primegov from "@pma/source-primegov";
@@ -21,6 +22,7 @@ export const plugins: ReadonlyMap<string, SourcePlugin<unknown>> = new Map(
     civicclerk,
     clackamasCounty,
     diligentCommunity,
+    granicus,
     legistar,
     portlandGov,
     primegov,
