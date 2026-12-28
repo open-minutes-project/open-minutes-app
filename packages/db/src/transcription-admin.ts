@@ -59,8 +59,8 @@ export async function setTranscriptionEngine(
 
 /**
  * Moves every machine transcription another engine made, or is waiting
- * for, to the chosen engine's queue, so it makes them again. Each new transcript is added as
- * a new version, so the old one is kept.
+ * for, to the chosen engine's queue, so it makes them again. Each new
+ * transcript replaces the old text; only the old version's hash is kept.
  * @param db The database.
  * @param engine The engine to redo them with.
  * @param now The current time.

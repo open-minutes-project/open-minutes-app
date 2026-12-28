@@ -153,7 +153,7 @@ the worker in the admin takes effect on its next request.
 | Request                                             | What it does                                                          |
 | --------------------------------------------------- | --------------------------------------------------------------------- |
 | `GET /api/transcription-worker/status`              | Checks that the stored worker credential is still valid.              |
-| `POST /api/transcription-worker/jobs/claim`         | Takes the oldest waiting job for an hour, or answers 204 when none.   |
+| `POST /api/transcription-worker/jobs/claim`         | Takes the next waiting job for an hour, or answers 204 when none.     |
 | `POST /api/transcription-worker/jobs/:id/heartbeat` | Extends the hour; sent after each 10-minute piece.                    |
 | `POST /api/transcription-worker/jobs/:id/result`    | `{ model, diarizer?, segments: [{ start, text, speaker? }] }`. Saves. |
 | `POST /api/transcription-worker/jobs/:id/fail`      | `{ error }`. Requeues the job; after three tries it's marked failed.  |
@@ -175,6 +175,11 @@ The speaker pass adds about 1.6 minutes per hour of audio on an M5 Pro. The
 worker sends a heartbeat after it. If it fails, the worker logs why and saves
 the text without labels. Labels are reliable for turns of a few seconds or more.
 One-word roll-call votes often land on the clerk's or a neighbor's number.
+
+To add labels to a transcript made without them, an admin chooses **Redo with
+speaker labels** on the meeting's page, or for a whole public body under
+**Transcription**. The worker does these after any new recordings, and the new
+text replaces the old.
 
 pyannote is pinned to the revision the trials scored (`speakers.py`). Score a
 new revision with `tools/diarization-eval` before moving the pin, and see

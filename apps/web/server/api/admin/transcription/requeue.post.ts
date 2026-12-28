@@ -2,8 +2,8 @@ import { getTranscriptionEngine, requeueForEngine } from "@pma/db";
 
 /**
  * Queues every machine transcription another engine made, or is waiting
- * for, for the chosen engine to make again. New transcripts are added as new
- * versions, so the old ones are kept.
+ * for, for the chosen engine to make again. Each new transcript replaces the
+ * old text.
  * @param event The current request.
  * @returns How many were queued.
  */

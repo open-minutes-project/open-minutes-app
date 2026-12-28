@@ -106,8 +106,8 @@ async function revoke(workerId: string): Promise<void> {
       Recordings are transcribed from their Internet Archive audio when there is
       an MP3. An updated transcription worker can also fetch a public YouTube
       recording directly when the Archive has no audio. Choose what does it.
-      Each transcript records the model and source URL, and redoing one adds a
-      new version, so the old text is kept.
+      Each transcript records the model and source URL. Redoing one replaces its
+      text.
     </p>
   </PageHeading>
   <p role="status" data-testid="transcription-status">{{ message }}</p>
@@ -134,11 +134,13 @@ async function revoke(workerId: string): Promise<void> {
   <h2>Redo existing transcripts</h2>
   <p>
     Queues every machine transcript made by another engine to be made again by
-    the saved engine. Existing text versions are kept.
+    the saved engine, replacing their text.
   </p>
   <button type="button" class="button button--secondary" @click="requeue">
     Redo with the saved engine
   </button>
+
+  <SpeakerLabelRedo @queued="refresh" />
 
   <h2>Transcription workers</h2>
   <p>

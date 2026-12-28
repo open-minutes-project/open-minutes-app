@@ -77,6 +77,7 @@ export * from "./source-list.ts";
 export * from "./source-overview.ts";
 export * from "./source-save.ts";
 export * from "./sources.ts";
+export * from "./speaker-label-redo.ts";
 export * from "./source-runs.ts";
 export * from "./subscriptions.ts";
 export * from "./title-rules.ts";

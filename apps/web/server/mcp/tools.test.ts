@@ -112,6 +112,21 @@ describe("transcripts", () => {
   });
 });
 
+describe("speaker labels", () => {
+  test("a redo names one public body", async () => {
+    const { requests } = await run("redo_with_speaker_labels", {
+      bodyId: council,
+    });
+    expect(requests).toEqual([
+      {
+        method: "POST",
+        path: "/api/admin/transcription/redo",
+        body: { bodyId: council },
+      },
+    ]);
+  });
+});
+
 describe("lists", () => {
   test("links are filtered, then paged", async () => {
     const link = { url: "https://example.org", detail: "x" };
