@@ -2,14 +2,12 @@
 // Transcripts are shown on the meeting page itself; old links land there.
 const route = useRoute();
 
-const { data } = await useFetch(() => `/api/meetings/${route.params.id}`);
+const { data, error: failed } = await useFetch(
+  () => `/api/meetings/${route.params.id}`,
+);
 
 if (!data.value) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "Meeting not found",
-    fatal: true,
-  });
+  throw createError(pageError(failed.value, "Meeting not found"));
 }
 
 await navigateTo(`${data.value.path}#transcript`, {

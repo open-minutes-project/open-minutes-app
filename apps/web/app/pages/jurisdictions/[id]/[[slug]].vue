@@ -2,16 +2,12 @@
 const locale = useLocale();
 const route = useRoute();
 
-const { data: jurisdiction } = await useFetch(
+const { data: jurisdiction, error: failed } = await useFetch(
   () => `/api/jurisdictions/${route.params.id}`,
 );
 
 if (!jurisdiction.value) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "Page not found",
-    fatal: true,
-  });
+  throw createError(pageError(failed.value));
 }
 
 // IDs are permanent; the slug follows the current name. Send old or missing

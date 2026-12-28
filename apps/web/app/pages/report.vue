@@ -1,13 +1,11 @@
 <script setup lang="ts">
 const route = useRoute();
 const about = computed(() => String(route.query.about ?? ""));
-const { data: target } = await useFetch(() => `/api/targets/${about.value}`);
+const { data: target, error: failed } = await useFetch(
+  () => `/api/targets/${about.value}`,
+);
 if (!target.value) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "Page not found",
-    fatal: true,
-  });
+  throw createError(pageError(failed.value));
 }
 
 useHead({

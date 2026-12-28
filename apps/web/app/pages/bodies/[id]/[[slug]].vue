@@ -7,20 +7,18 @@ const route = useRoute();
 // The body and its meetings load at once, not one after another.
 // Past meetings come a year at a time (`?year=`), so long histories stay
 // short enough to scan, on phones too.
-const [{ data: body }, { data: meetings }] = await Promise.all([
-  useFetch(() => `/api/bodies/${route.params.id}`),
-  useFetch(() => `/api/bodies/${route.params.id}/meetings`, {
-    query: computed(() => ({ year: route.query.year })),
-    default: () => ({ upcoming: [], years: [], year: null, past: [] }),
-  }),
-]);
+const [{ data: body, error: failed }, { data: meetings, error: noMeetings }] =
+  await Promise.all([
+    useFetch(() => `/api/bodies/${route.params.id}`),
+    useFetch(() => `/api/bodies/${route.params.id}/meetings`, {
+      query: computed(() => ({ year: route.query.year })),
+      default: () => ({ upcoming: [], years: [], year: null, past: [] }),
+    }),
+  ]);
 
-if (!body.value) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "Page not found",
-    fatal: true,
-  });
+// Without its meetings, the page would wrongly say that it has none.
+if (!body.value || noMeetings.value) {
+  throw createError(pageError(failed.value ?? noMeetings.value));
 }
 
 // IDs are permanent; the slug follows the current name. Send old or missing

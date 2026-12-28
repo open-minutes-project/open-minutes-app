@@ -6,16 +6,12 @@ const locale = useLocale();
 
 const route = useRoute();
 
-const { data: meeting } = await useFetch(
+const { data: meeting, error: failed } = await useFetch(
   () => `/api/meetings/${route.params.id}`,
 );
 
 if (!meeting.value) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "Meeting not found",
-    fatal: true,
-  });
+  throw createError(pageError(failed.value, "Meeting not found"));
 }
 
 // IDs are permanent; the slug follows the current title and date. Send old or

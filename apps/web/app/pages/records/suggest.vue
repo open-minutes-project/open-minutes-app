@@ -2,13 +2,9 @@
 const route = useRoute();
 const { can } = useViewer();
 const about = String(route.query.about ?? "");
-const { data: target } = await useFetch(`/api/targets/${about}`);
+const { data: target, error: failed } = await useFetch(`/api/targets/${about}`);
 if (!target.value || !about.startsWith("meeting_")) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: "Page not found",
-    fatal: true,
-  });
+  throw createError(pageError(failed.value));
 }
 
 const isEdit = computed(() => can("edit"));
