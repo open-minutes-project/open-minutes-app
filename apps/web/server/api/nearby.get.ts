@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
     place,
     picked: saved !== null,
     scope: nearby.scope,
+    cityFound: nearby.cityFound,
     total: nearby.total,
     places: nearby.places.map((p) =>
       Object.assign(p, { path: jurisdictionPath(p) }),

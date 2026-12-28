@@ -52,6 +52,34 @@ test("a picked place shows its county's meetings and can be changed", async ({
   ).toBeFocused();
 });
 
+test("a community without a government isn't called untracked", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // Named for its county, which places it.
+  await context.addCookies([
+    { name: "place", value: "or~Clackamas", url: baseURL! },
+  ]);
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Near Clackamas, Oregon" }),
+  ).toBeVisible();
+  await expect(near(page)).not.toContainText("We don’t track");
+
+  // Nothing says which county this one is in.
+  await page.getByRole("button", { name: "Change place" }).click();
+  await page.getByLabel("Your city or town").fill("Boring");
+  await page.getByRole("button", { name: "Show meetings" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Meetings in Oregon" }),
+  ).toBeVisible();
+  await expect(near(page)).toContainText(
+    "We couldn’t tell which county Boring is in",
+  );
+  await expect(near(page)).not.toContainText("We don’t track");
+});
+
 test("a pick outlives the page until it's forgotten", async ({
   page,
   context,
@@ -82,6 +110,7 @@ test("the finder keeps a state chosen before the location is known", async ({
         place: { state: "or", city: "Bend" },
         picked: false,
         scope: "state",
+        cityFound: true,
         total: 0,
         places: [],
         upcoming: [],
