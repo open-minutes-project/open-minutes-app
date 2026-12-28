@@ -67,7 +67,6 @@ const isAdmin = computed(() => can("admin:tools"));
 
 .contribute__heading {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
 }
 
 .contribute ul {

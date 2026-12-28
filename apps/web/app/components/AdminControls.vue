@@ -71,7 +71,6 @@ const editLabel = computed(() => {
 
 .admin-controls__heading {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
 }
 
 .admin-controls__nav ul {

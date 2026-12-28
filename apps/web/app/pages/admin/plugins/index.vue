@@ -54,7 +54,7 @@ const rows = computed(() =>
     <template #cell-id="{ row }">
       <NuxtLink :to="row.path">{{ row.id }}</NuxtLink>
       <template v-if="!row.bundled">
-        {{ " " }}<AppTag tone="blue">Editor only</AppTag>
+        {{ " " }}<AppTag>Editor only</AppTag>
       </template>
     </template>
   </DataTable>

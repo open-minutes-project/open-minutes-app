@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/** Tag colors. Each tone pairs dark text with a pale tint (8:1 or better). */
-export type TagTone = "blue" | "green" | "red" | "yellow" | "gray";
+import type { TagTone } from "~/utils/status-looks";
 
+/** A pill that marks an exception. Usual states are plain text instead. */
 withDefaults(defineProps<{ tone?: TagTone }>(), { tone: "gray" });
 </script>
 

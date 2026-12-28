@@ -243,6 +243,5 @@ async function submit(): Promise<void> {
 
 .press-form__problems h2 {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
 }
 </style>

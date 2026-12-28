@@ -64,7 +64,7 @@ const headingId = useId();
           }}</time>
           <template v-if="item.archiveUrl && !item.broken">
             ·
-            <a :href="item.archiveUrl" rel="external noopener"
+            <a :href="item.archiveUrl" class="side-link" rel="external noopener"
               >Archived copy<span class="visually-hidden">
                 of “{{ item.headline }}”</span
               ></a
@@ -101,7 +101,6 @@ const headingId = useId();
 
 .press__heading {
   margin-top: 0;
-  font-size: var(--text-lg);
 }
 
 .press__note,

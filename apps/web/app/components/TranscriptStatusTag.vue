@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TagTone } from "./AppTag.vue";
+import type { StatusPlace } from "~/utils/status-looks";
 
 /** Whether a meeting has a transcript, or why not (`TranscriptStatus`). */
 export type TranscriptStatus =
@@ -13,23 +13,20 @@ export type TranscriptStatus =
   | "upcoming"
   | "not_held";
 
-const props = defineProps<{ status: TranscriptStatus }>();
+const props = withDefaults(
+  defineProps<{
+    status: TranscriptStatus;
+    /** Shows nothing where the list or the page's own sentence covers it. */
+    place?: StatusPlace;
+  }>(),
+  { place: "list" },
+);
 
-const display: Record<TranscriptStatus, { label: string; tone: TagTone }> = {
-  official: { label: "Official transcript", tone: "green" },
-  captions: { label: "Automatic captions", tone: "green" },
-  machine: { label: "Computer transcript", tone: "green" },
-  transcribing: { label: "Transcribing now", tone: "blue" },
-  waiting: { label: "Waiting to be transcribed", tone: "yellow" },
-  unavailable: { label: "Audio not available", tone: "gray" },
-  no_recording: { label: "No recording found", tone: "gray" },
-  upcoming: { label: "After the meeting", tone: "gray" },
-  not_held: { label: "Not held", tone: "gray" },
-};
-
-const tag = computed(() => display[props.status]);
+const shown = computed(() =>
+  transcriptStatusDisplay(props.status, props.place),
+);
 </script>
 
 <template>
-  <AppTag :tone="tag.tone">{{ tag.label }}</AppTag>
+  <StatusLabel v-if="shown" :look="shown.look">{{ shown.label }}</StatusLabel>
 </template>

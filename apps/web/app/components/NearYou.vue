@@ -328,12 +328,10 @@ async function submit(): Promise<void> {
 
 .near h2 {
   margin: 0 0 0.25rem;
-  font-size: var(--text-2xl);
 }
 
 .near h3 {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
 }
 
 .near p {
@@ -403,7 +401,7 @@ async function submit(): Promise<void> {
 
 .near .near__elsewhere {
   margin-bottom: var(--space-2);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-heading);
 }
 
@@ -446,8 +444,7 @@ async function submit(): Promise<void> {
 }
 
 .meeting__date strong {
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xl);
   font-weight: var(--weight-heading);
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -459,7 +456,6 @@ async function submit(): Promise<void> {
 }
 
 .meeting__link {
-  font-size: var(--text-lg);
   font-weight: var(--weight-strong);
   line-height: 1.35;
 }

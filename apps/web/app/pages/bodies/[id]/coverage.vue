@@ -55,7 +55,7 @@ const summaryRows = computed(() =>
 );
 
 const meetingColumns = [
-  { key: "date", label: "Date", mono: true },
+  { key: "date", label: "Date" },
   { key: "title", label: "Meeting" },
   ...Object.entries(columnLabels).map(([key, label]) => ({ key, label })),
 ];
@@ -72,6 +72,7 @@ const meetingRows = computed(() =>
     title: m.displayTitle,
     status: m.status,
     closed: m.closed,
+    past: new Date(m.startAt) < new Date(),
     timeZone: m.timeZone,
   })),
 );
@@ -137,6 +138,7 @@ function dueText(days: number | null): string {
     <DataTable
       v-if="meetingRows.length"
       caption="Records by meeting"
+      note="Past meetings were held unless marked."
       :columns="meetingColumns"
       :rows="meetingRows"
       row-key="id"
@@ -147,11 +149,7 @@ function dueText(days: number | null): string {
       </template>
       <template #cell-title="{ row }">
         {{ row.title }}
-        <template
-          v-if="row.status === 'cancelled' || row.status === 'rescheduled'"
-        >
-          {{ " " }}<MeetingStatusTag :status="row.status" />
-        </template>
+        <MeetingStatusTag :status="row.status" :past="row.past" />
         <template v-if="row.closed">
           {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
         </template>

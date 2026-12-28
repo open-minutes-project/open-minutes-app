@@ -31,13 +31,13 @@ const open = computed(() =>
 
 const statusTags: Record<
   BackfillSummary["status"],
-  { label: string; tone: "blue" | "green" | "red" | "yellow" | "gray" }
+  { label: string; look: StatusLook }
 > = {
-  active: { label: "Importing", tone: "blue" },
-  paused: { label: "Paused", tone: "yellow" },
-  done: { label: "Done", tone: "green" },
-  failed: { label: "Failed", tone: "red" },
-  cancelled: { label: "Cancelled", tone: "gray" },
+  active: { label: "Importing", look: "blue" },
+  paused: { label: "Paused", look: "yellow" },
+  done: { label: "Done", look: "plain" },
+  failed: { label: "Failed", look: "red" },
+  cancelled: { label: "Cancelled", look: "muted" },
 };
 
 /**
@@ -110,9 +110,9 @@ async function act(
     <ul v-if="backfills.length" class="backfills">
       <li v-for="b in backfills" :key="b.id" class="backfill">
         <p class="backfill__title">
-          <AppTag :tone="statusTags[b.status].tone">
-            {{ statusTags[b.status].label }}
-          </AppTag>
+          <StatusLabel :look="statusTags[b.status].look"
+            >{{ statusTags[b.status].label }}:</StatusLabel
+          >
           {{ day(b.rangeFrom) }} to {{ day(b.rangeTo) }}
         </p>
         <progress

@@ -309,7 +309,11 @@ onMounted(() => {
     />
     <PageHeading :title="`${meeting.displayTitle}, ${date}`" :caption="holder">
       <p>
-        <MeetingStatusTag :status="meeting.status" :past="isPast" />
+        <MeetingStatusTag
+          :status="meeting.status"
+          :past="isPast"
+          place="page"
+        />
         <template v-if="meeting.closed">
           {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
         </template>
@@ -431,7 +435,7 @@ onMounted(() => {
             <li v-for="row in records" :key="row.id">
               <DocumentLinks :links="row.links" :label="row.record" />
               <template v-if="row.origin">
-                {{ " " }}<AppTag tone="yellow">{{ row.origin }}</AppTag>
+                <span class="text-muted"> ({{ row.origin }})</span>
               </template>
               <br />
               <span class="records__checked"
@@ -535,7 +539,7 @@ onMounted(() => {
 
 .meeting-layout__side h2 {
   margin-top: var(--space-3);
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
 }
 
 @media (min-width: 64rem) {
@@ -659,7 +663,7 @@ onMounted(() => {
 
 .meeting-section > summary h2 {
   margin: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
 }
 
 .meeting-section__count {

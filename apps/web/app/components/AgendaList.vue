@@ -47,7 +47,7 @@ defineProps<{ items: AgendaEntry[] }>();
         >
         {{ item.title }}
         <template v-if="item.body">
-          {{ " " }}<AppTag tone="blue">{{ item.body.name }}</AppTag>
+          <span class="text-muted"> ({{ item.body.name }})</span>
         </template>
       </p>
       <p v-if="item.start" class="agenda-list__meta">
@@ -144,7 +144,6 @@ defineProps<{ items: AgendaEntry[] }>();
 .agenda-list__number {
   display: inline-block;
   min-width: 3.5em;
-  font-variant-numeric: tabular-nums;
   font-weight: var(--weight-strong);
 }
 

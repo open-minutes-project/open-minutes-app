@@ -123,7 +123,7 @@ const rows = computed<Row[]>(() => {
 <style scoped>
 .meeting-overview h2 {
   margin: var(--space-3) 0 var(--space-1);
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
 }
 
 .meeting-overview dl {

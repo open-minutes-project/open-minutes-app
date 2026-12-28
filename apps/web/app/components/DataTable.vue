@@ -3,15 +3,15 @@
 export interface Column {
   key: string;
   label: string;
-  /** Right-align figures so they line up by place value. */
+  /** Right-align figures, set to one width, so they line up. */
   numeric?: boolean;
-  /** Set in monospace, for dates, times and identifiers. */
-  mono?: boolean;
 }
 
 defineProps<{
   /** Visible title of the table; also its accessible name. */
   caption: string;
+  /** What the rows leave out, read with the caption. */
+  note?: string;
   columns: Column[];
   rows: Row[];
   /** Field that uniquely identifies a row. */
@@ -37,8 +37,9 @@ const captionId = useId();
     tabindex="0"
   >
     <table class="data-table" role="table">
-      <caption :id="captionId">
-        {{ caption }}
+      <caption>
+        <span :id="captionId">{{ caption }}</span>
+        <span v-if="note" class="caption__note">{{ note }}</span>
       </caption>
       <thead role="rowgroup">
         <tr role="row">
@@ -60,7 +61,7 @@ const captionId = useId();
               :is="column.key === rowHeader ? 'th' : 'td'"
               :scope="column.key === rowHeader ? 'row' : undefined"
               :role="column.key === rowHeader ? 'rowheader' : 'cell'"
-              :class="{ numeric: column.numeric, mono: column.mono }"
+              :class="{ numeric: column.numeric }"
               :data-label="column.label"
             >
               <div class="cell">
@@ -86,23 +87,29 @@ const captionId = useId();
   border: var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--color-paper);
-  box-shadow: var(--shadow-card);
 }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
 }
 
 caption {
   padding: 0.875rem 1.25rem;
   border-bottom: 1px solid var(--color-border);
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
   font-weight: var(--weight-heading);
   letter-spacing: var(--tracking-heading);
   text-align: left;
+}
+
+.caption__note {
+  display: block;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
 th,
@@ -142,10 +149,11 @@ tbody tr:hover > * {
 }
 
 tbody th {
-  font-weight: var(--weight-label);
+  font-weight: var(--weight-strong);
 }
 
 .numeric {
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 

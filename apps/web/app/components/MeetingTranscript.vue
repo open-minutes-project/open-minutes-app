@@ -297,7 +297,8 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   >
     <h2 id="transcript-heading">Transcript</h2>
     <p v-if="!active" data-testid="no-transcript">
-      <TranscriptStatusTag :status="status" />{{ " " }}{{ missing }}
+      <TranscriptStatusTag :status="status" place="page" />
+      {{ missing }}
     </p>
     <template v-else>
       <!-- Picks the version to read. A plain GET form, so it works without
@@ -329,10 +330,7 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
         </div>
       </form>
       <p class="meeting-transcript__about" data-testid="transcript-source">
-        <AppTag :tone="active.origin === 'official' ? 'green' : 'yellow'">{{
-          transcriptOriginLabels[active.origin] ?? "Transcript"
-        }}</AppTag>
-        {{ " " }}
+        {{ transcriptOriginLabels[active.origin] ?? "Transcript" }}.
         <template v-if="active.origin !== 'official'">
           Made by software<template v-if="active.model">
             ({{ transcriptModelLabel(active.model) }})</template
@@ -652,7 +650,7 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
 
 .meeting-transcript__passage p {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-base);
   line-height: 1.7;
 }
 
@@ -699,7 +697,6 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   }
 
   .meeting-transcript__passage p {
-    font-size: var(--text-base);
     line-height: 1.6;
   }
 

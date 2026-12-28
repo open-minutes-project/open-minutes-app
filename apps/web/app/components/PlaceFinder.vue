@@ -149,7 +149,7 @@ onMounted(() => {
 
 .places :is(input:not([type="checkbox"]), select, button) {
   min-height: 3rem;
-  font-size: 1rem;
+  font-size: var(--text-base);
   padding-inline: 0.875rem;
 }
 

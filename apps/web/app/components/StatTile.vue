@@ -75,7 +75,6 @@ a.stat-tile:hover {
 
 .stat-tile__value {
   font-size: var(--text-xl);
-  font-variant-numeric: tabular-nums;
   font-weight: var(--weight-strong);
   line-height: 1.2;
 }

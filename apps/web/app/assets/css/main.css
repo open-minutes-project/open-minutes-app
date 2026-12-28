@@ -68,7 +68,10 @@
   --color-hover: var(--color-paper-muted);
   --color-link: var(--color-ink);
   --color-link-hover: var(--color-ink);
-  --color-link-underline: light-dark(#b9bec6, #5d626a);
+  --color-link-underline: light-dark(
+    #7f858f,
+    #6e737b
+  ); /* 3.7:1 on paper; 3.6:1 on dark paper */
   --color-link-visited: light-dark(#5a3a9e, #c9b8ff); /* 8.6:1 on paper */
   --color-focus: #ffd52e; /* focus fill */
   --color-focus-text: #1f2328;
@@ -99,12 +102,12 @@
     "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --text-xs: 0.75rem; /* 12px, table headings and labels */
-  --text-sm: 0.8125rem; /* 13px, captions, metadata and tables */
-  --text-base: 0.9375rem; /* 15px, body text */
-  --text-lg: 1.0625rem; /* 17px, section headings */
-  --text-xl: 1.25rem; /* 20px */
-  --text-2xl: 1.75rem; /* 28px, page titles */
+  --text-xs: 0.75rem; /* 12px, tags, column headings and counts */
+  --text-sm: 0.875rem; /* 14px, tables, details, labels and side notes */
+  --text-base: 1rem; /* 16px, body text and list titles */
+  --text-lg: 1.125rem; /* 18px, h3, table captions, side-column headings */
+  --text-xl: 1.375rem; /* 22px, h2 */
+  --text-2xl: 2rem; /* 32px, h1 (26px on phones) */
   --weight-heading: 650;
   --weight-strong: 600; /* labels, names, emphasis */
   --weight-label: 500; /* tags, table headings, quiet labels */
@@ -201,12 +204,12 @@ h1 {
 
 h2 {
   margin-top: var(--space-5);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
 }
 
 h3 {
   margin-top: var(--space-4);
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
 }
 
 p,
@@ -420,12 +423,16 @@ a:focus-visible {
   margin-bottom: 0;
 }
 
-/* Dates, times and identifiers in tables. */
-.mono {
-  font-variant-numeric: tabular-nums;
+.text-muted {
+  color: var(--color-ink-muted);
 }
 
-.text-muted {
+/* A side note's link, such as an archived copy: quieter than the record's. */
+.side-link {
+  font-size: var(--text-sm);
+}
+
+.side-link:not(:visited, :hover, :focus-visible) {
   color: var(--color-ink-muted);
 }
 
@@ -457,11 +464,11 @@ a:focus-visible {
 
 @media (max-width: 40rem) {
   :root {
-    --text-2xl: 1.5rem;
+    --text-2xl: 1.625rem;
   }
 
   /* 16px fields keep phones from zooming in on focus. */
   :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
-    font-size: 1rem;
+    font-size: var(--text-base);
   }
 }

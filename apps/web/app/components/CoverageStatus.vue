@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TagTone } from "./AppTag.vue";
+import type { StatusLook } from "~/utils/status-looks";
 
 /** One cell of a body's coverage table. */
 export type CoverageState = "present" | "missing" | "pending" | "not_expected";
@@ -15,12 +15,12 @@ const props = defineProps<{
 // Text and a symbol name every state, so color is never the only signal.
 const display: Record<
   CoverageState,
-  { symbol: string; label: string; tone: TagTone }
+  { symbol: string; label: string; look: StatusLook }
 > = {
-  present: { symbol: "✓", label: "Found", tone: "green" },
-  missing: { symbol: "✗", label: "Missing", tone: "red" },
-  pending: { symbol: "…", label: "Not yet due", tone: "yellow" },
-  not_expected: { symbol: "–", label: "Not expected", tone: "gray" },
+  present: { symbol: "✓", label: "Found", look: "plain" },
+  missing: { symbol: "✗", label: "Missing", look: "red" },
+  pending: { symbol: "…", label: "Not yet due", look: "muted" },
+  not_expected: { symbol: "–", label: "Not expected", look: "muted" },
 };
 
 const tag = computed(() => display[props.state]);
@@ -28,11 +28,11 @@ const tag = computed(() => display[props.state]);
 
 <template>
   <span class="coverage-status" :class="`coverage-status--${state}`">
-    <AppTag :tone="tag.tone"
+    <StatusLabel :look="tag.look"
       ><span class="coverage-status__symbol" aria-hidden="true">{{
         tag.symbol
       }}</span
-      >{{ tag.label }}</AppTag
+      >{{ tag.label }}</StatusLabel
     >
     <span
       v-if="state === 'missing' && level === 'required'"
@@ -59,11 +59,7 @@ const tag = computed(() => display[props.state]);
   outline-offset: -2px;
 }
 
-.coverage-status--not_expected :deep(.tag) {
-  font-weight: 400;
-}
-
-/* The ✓ and × symbols already mark the state, so the pill drops its dot. */
+/* The ✓ and × symbols already mark the state, so the tag drops its dot. */
 .coverage-status :deep(.tag)::before {
   display: none;
 }

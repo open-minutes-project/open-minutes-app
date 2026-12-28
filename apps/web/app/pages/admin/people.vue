@@ -52,7 +52,7 @@ async function change(
     :columns="[
       { key: 'email', label: 'Email' },
       { key: 'role', label: 'Role' },
-      { key: 'joined', label: 'Joined', mono: true },
+      { key: 'joined', label: 'Joined' },
       { key: 'actions', label: 'Actions' },
     ]"
     :rows="

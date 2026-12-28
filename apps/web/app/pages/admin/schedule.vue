@@ -231,13 +231,17 @@ function details(row: ScheduleRow): Detail[] {
     >
       <h2 :id="`schedule-${row.key}-heading`">
         {{ row.label }}
-        <AppTag v-if="row.pause" tone="yellow">Paused</AppTag>
-        <JobStatusTag
-          v-if="row.lastRun"
-          :status="row.lastRun.status"
-          :stuck="row.lastRun.stuck"
-        />
       </h2>
+      <p v-if="row.pause || row.lastRun">
+        <AppTag v-if="row.pause" tone="yellow">Paused</AppTag>
+        <template v-if="row.lastRun">
+          Last run:
+          <JobStatusTag
+            :status="row.lastRun.status"
+            :stuck="row.lastRun.stuck"
+          />
+        </template>
+      </p>
       <DetailList :items="details(row)" />
       <p class="schedule-actions">
         <button

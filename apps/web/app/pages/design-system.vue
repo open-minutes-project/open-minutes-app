@@ -2,16 +2,54 @@
 import type { MeetingStatus } from "~/components/MeetingStatusTag.vue";
 import type { TranscriptStatus } from "~/components/TranscriptStatusTag.vue";
 
-const transcriptStatuses: TranscriptStatus[] = [
-  "official",
-  "captions",
-  "machine",
-  "transcribing",
-  "waiting",
-  "unavailable",
-  "no_recording",
-  "upcoming",
-  "not_held",
+const meetingStatuses: {
+  label: string;
+  status: MeetingStatus;
+  past: boolean;
+}[] = [
+  { label: "Scheduled", status: "scheduled", past: false },
+  { label: "Held", status: "held", past: true },
+  { label: "Not confirmed as held", status: "scheduled", past: true },
+  { label: "Cancelled", status: "cancelled", past: false },
+  { label: "Rescheduled", status: "rescheduled", past: false },
+];
+const transcriptStatuses = Object.entries(transcriptStatusLabels).map(
+  ([status, label]) => ({ status: status as TranscriptStatus, label }),
+);
+const statusColumns = [
+  { key: "label", label: "Status" },
+  { key: "list", label: "In a list" },
+  { key: "page", label: "On the meeting page" },
+];
+
+const typeSizes = [
+  { token: "--text-2xl", size: "32 px, or 26 on phones", use: "h1" },
+  { token: "--text-xl", size: "22 px", use: "h2" },
+  {
+    token: "--text-lg",
+    size: "18 px",
+    use: "h3, table captions and side-column headings",
+  },
+  {
+    token: "--text-base",
+    size: "16 px",
+    use: "Body text, transcripts and list titles",
+  },
+  {
+    token: "--text-sm",
+    size: "14 px",
+    use: "Tables, details, form labels, buttons and side notes",
+  },
+  {
+    token: "--text-xs",
+    size: "12 px",
+    use: "Tags, column headings and counts",
+  },
+];
+const typeColumns = [
+  { key: "token", label: "Token" },
+  { key: "size", label: "Size" },
+  { key: "use", label: "Use" },
 ];
 
 // Reference page for the shared components, and the fixture the automated
@@ -22,9 +60,8 @@ useHead({
 });
 
 const columns = [
-  { key: "date", label: "Date", mono: true },
+  { key: "date", label: "Date" },
   { key: "body", label: "Body" },
-  { key: "status", label: "Status" },
   { key: "agenda", label: "Agenda" },
   { key: "items", label: "Agenda items", numeric: true },
 ];
@@ -80,25 +117,73 @@ const rows: {
     <p>The shared components every page is built from.</p>
   </PageHeading>
 
-  <h2>Meeting status tags</h2>
+  <h2>Type</h2>
   <p>
-    <MeetingStatusTag status="scheduled" />
-    {{ " " }}
-    <MeetingStatusTag status="held" />
-    {{ " " }}
-    <MeetingStatusTag status="cancelled" />
-    {{ " " }}
-    <MeetingStatusTag status="rescheduled" />
-    {{ " " }}
-    <MeetingStatusTag status="scheduled" past />
+    Every size comes from a token. Figures share one width only in number
+    columns and recording times, never in dates.
   </p>
-
-  <h2>Transcript status tags</h2>
-  <p>
-    <template v-for="s in transcriptStatuses" :key="s">
-      <TranscriptStatusTag :status="s" />{{ " " }}
+  <DataTable
+    caption="Type sizes"
+    :columns="typeColumns"
+    :rows="typeSizes"
+    row-key="token"
+    row-header="token"
+  >
+    <template #cell-token="{ row }">
+      <code>{{ row.token }}</code>
     </template>
+  </DataTable>
+
+  <h2>Tags and statuses</h2>
+  <p>
+    A tag marks an exception. Usual states are plain text, or are left out where
+    a sentence on the page covers them. Every status is in words, so nothing
+    depends on color. On public pages, yellow means only the current place, a
+    choice, a match, a notice or keyboard focus.
   </p>
+  <DataTable
+    caption="Meeting status"
+    :columns="statusColumns"
+    :rows="meetingStatuses"
+    row-key="label"
+    row-header="label"
+  >
+    <template #cell-list="{ row }">
+      <span
+        v-if="!meetingStatusDisplay(row.status, row.past, 'list')"
+        class="text-muted"
+        >Left out</span
+      >
+      <MeetingStatusTag :status="row.status" :past="row.past" />
+    </template>
+    <template #cell-page="{ row }">
+      <MeetingStatusTag :status="row.status" :past="row.past" place="page" />
+    </template>
+  </DataTable>
+  <DataTable
+    caption="Transcript status"
+    :columns="statusColumns"
+    :rows="transcriptStatuses"
+    row-key="status"
+    row-header="label"
+  >
+    <template #cell-list="{ row }">
+      <span
+        v-if="!transcriptStatusDisplay(row.status, 'list')"
+        class="text-muted"
+        >Left out</span
+      >
+      <TranscriptStatusTag :status="row.status" />
+    </template>
+    <template #cell-page="{ row }">
+      <span
+        v-if="!transcriptStatusDisplay(row.status, 'page')"
+        class="text-muted"
+        >A sentence instead</span
+      >
+      <TranscriptStatusTag :status="row.status" place="page" />
+    </template>
+  </DataTable>
 
   <h2>Coverage status</h2>
   <p>
@@ -113,7 +198,7 @@ const rows: {
     <CoverageStatus state="not_expected" />
   </p>
 
-  <h2>Import status tags</h2>
+  <h2>Import status</h2>
   <p>
     <ImportStatusTag status="running" />
     {{ " " }}
@@ -124,7 +209,7 @@ const rows: {
     <ImportStatusTag status="failed" />
   </p>
 
-  <h2>Job status tags</h2>
+  <h2>Job status</h2>
   <p>
     <JobStatusTag status="queued" />
     {{ " " }}
@@ -137,6 +222,8 @@ const rows: {
     <JobStatusTag status="failed" />
     {{ " " }}
     <JobStatusTag status="cancelled" />
+    {{ " " }}
+    <JobStatusTag status="paused" />
   </p>
 
   <h2>Stat tiles</h2>
@@ -151,7 +238,20 @@ const rows: {
     <StatTile label="Broken links" :value="0" detail="14 due for checking" />
   </div>
 
-  <h2>Buttons</h2>
+  <h2>Links and buttons</h2>
+  <ol>
+    <li>Main action: a filled button, at most one in a section.</li>
+    <li>Other action: an outlined button.</li>
+    <li>
+      A record or page:
+      <a href="#main-content">an underlined link in ink</a>, semi-bold when it
+      names a row.
+    </li>
+    <li>
+      A side note, such as an archived copy:
+      <a href="#main-content" class="side-link">a smaller, muted link</a>.
+    </li>
+  </ol>
   <p>
     <button type="button" class="button">Primary action</button>
     {{ " " }}
@@ -241,15 +341,17 @@ const rows: {
   </ul>
 
   <h2>Tables</h2>
+  <p>For three or more columns, mostly filled, that people compare.</p>
   <DataTable
     caption="Recent meetings"
+    note="Held unless marked."
     :columns="columns"
     :rows="rows"
     row-key="id"
     row-header="date"
   >
-    <template #cell-status="{ row }">
-      <MeetingStatusTag :status="row.status" />
+    <template #cell-body="{ row }">
+      {{ row.body }} <MeetingStatusTag :status="row.status" />
     </template>
     <template #cell-agenda="{ row }">
       <ExternalDocumentLink
@@ -262,7 +364,18 @@ const rows: {
     </template>
   </DataTable>
 
+  <h2>Lists</h2>
+  <p>For a name and one or two facts.</p>
+  <RowList :rows="rows" row-key="id" label="Example meetings">
+    <template #name="{ row }">
+      <a href="#main-content">{{ row.body }}</a>
+      {{ " " }}<MeetingStatusTag :status="row.status" />
+    </template>
+    <template #facts="{ row }">{{ row.date }}</template>
+  </RowList>
+
   <h2>Detail lists</h2>
+  <p>For labeled facts about one record.</p>
   <DetailList
     :items="[
       {
@@ -486,10 +599,8 @@ const rows: {
 
   <h2>Text</h2>
   <p>
-    Body text is 19 pixels on wider screens and 16 on phones, with lines kept
-    under 70 characters.
-    <a href="#main-content">Links are underlined</a> and show a yellow focus
-    highlight when reached by keyboard.
+    Body text is 16 pixels, with lines kept under 70 characters. Links and
+    controls show a yellow focus highlight when reached by keyboard.
   </p>
 </template>
 

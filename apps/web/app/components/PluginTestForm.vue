@@ -107,8 +107,8 @@ async function submit(): Promise<void> {
     <section v-for="step in steps" :key="step.name" class="plugin-test__step">
       <h3>
         {{ step.name }}:
-        <AppTag v-if="!step.result">Skipped</AppTag>
-        <AppTag v-else-if="step.result.ok" tone="green">Worked</AppTag>
+        <StatusLabel v-if="!step.result" look="muted">Skipped</StatusLabel>
+        <template v-else-if="step.result.ok">Worked</template>
         <AppTag v-else tone="red">Failed</AppTag>
       </h3>
       <template v-if="step.result">
@@ -179,10 +179,6 @@ pre {
   font-size: var(--text-sm);
 }
 
-.plugin-test__step h3 {
-  font-size: var(--text-base);
-}
-
 .plugin-test__problems {
   margin-bottom: var(--space-3);
   padding: var(--space-1) var(--space-2);
@@ -193,6 +189,5 @@ pre {
 
 .plugin-test__problems h3 {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
 }
 </style>
