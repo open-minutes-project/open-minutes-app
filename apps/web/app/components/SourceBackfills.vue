@@ -41,6 +41,16 @@ const statusTags: Record<
 };
 
 /**
+ * Says who or what started a backfill.
+ * @param b The backfill.
+ * @returns The end of the "Started" sentence.
+ */
+function startedBy(b: BackfillSummary): string {
+  if (b.recheck) return "automatically, as a weekly recheck";
+  return b.requestedBy ? `by ${b.requestedBy}` : "by a migration";
+}
+
+/**
  * Reads a failed request's problems.
  * @param error What `$fetch` threw.
  * @returns Lines to show.
@@ -101,7 +111,8 @@ async function act(
     <p>
       Routine runs import recent meetings. A backfill imports older ones a chunk
       of dates at a time, newest first, with a pause between chunks so other
-      imports keep running.
+      imports keep running. Once a week, a recheck reads the last six months
+      again for late minutes and replaced files.
       <template v-if="earliestDate">
         This source goes back to {{ day(earliestDate) }}.
       </template>
@@ -133,8 +144,7 @@ async function act(
           {{ b.meetingsCreated }} new and {{ b.meetingsUpdated }} updated
           meetings<template v-if="b.meetingsFailed">
             , {{ b.meetingsFailed }} failed</template
-          >. Started {{ adminTime(b.createdAt) }}
-          {{ b.requestedBy ? `by ${b.requestedBy}` : "by a migration" }}.
+          >. Started {{ adminTime(b.createdAt) }} {{ startedBy(b) }}.
         </p>
         <p v-if="b.lastError" class="backfill__error">
           Last problem: {{ b.lastError }}

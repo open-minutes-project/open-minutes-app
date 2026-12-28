@@ -110,6 +110,8 @@ export interface SourceBackfillTable {
   last_run_id: string | null;
   last_error: string | null;
   requested_by: string | null;
+  /** 1 for a weekly recheck the ingest Worker started. */
+  recheck: Generated<number>;
   created_at: Generated<string>;
   updated_at: Generated<string>;
   finished_at: string | null;

@@ -4,6 +4,7 @@ import { gzipSync } from "node:zlib";
 
 import { expect, test } from "vitest";
 
+import sources from "../../packages/db/data/sources.json" with { type: "json" };
 import { directorySql, listedWebsite } from "./directory.ts";
 
 test("rejects incomplete releases before executing any statements", () => {
@@ -36,7 +37,11 @@ test("a full refresh preserves reviewed links, local edits and internal IDs, and
     expect(
       row(`SELECT count(*) AS total, sum(active) AS active, count(DISTINCT state) AS states
         FROM jurisdiction_directory WHERE retired=0`),
-    ).toEqual({ total: 93052, active: 92633, states: 51 });
+    ).toEqual({
+      total: sources.governments.total,
+      active: sources.governments.active,
+      states: 51,
+    });
     expect(
       row(
         "SELECT id,name,jurisdiction_id FROM jurisdiction_directory WHERE census_id='186236'",

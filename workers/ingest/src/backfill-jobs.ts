@@ -14,6 +14,7 @@ import {
   isSchedulePaused,
   listIdleBackfills,
   recordBackfillChunk,
+  startDueRechecks,
   waitBackfillRun,
   type BackfillChunkMessage,
   type ChunkOutcome,
@@ -98,6 +99,24 @@ export async function queueIdleBackfills(
     }
   }
   return queued;
+}
+
+/**
+ * Starts the weekly rechecks that are due and queues their first chunks,
+ * unless backfills are paused. Runs with the imports, whose times avoid
+ * BoardBook's maintenance window, and after them, so they go first.
+ * @param env The bindings.
+ * @param now The time.
+ * @returns The job run IDs queued.
+ */
+export async function queueDueRechecks(
+  env: BackfillEnv,
+  now = new Date(),
+): Promise<string[]> {
+  const db = createDb(env.DB);
+  if (await isSchedulePaused(db, "backfills")) return [];
+  const started = await startDueRechecks(db, now);
+  return started.length > 0 ? await queueIdleBackfills(env, now) : [];
 }
 
 /**

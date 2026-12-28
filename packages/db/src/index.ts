@@ -18,6 +18,7 @@ export * from "./audit.ts";
 export * from "./backfills.ts";
 export * from "./backfill-actions.ts";
 export * from "./backfill-list.ts";
+export * from "./backfill-rechecks.ts";
 export * from "./backfill-runs.ts";
 export * from "./body-detail.ts";
 export * from "./body-edits.ts";

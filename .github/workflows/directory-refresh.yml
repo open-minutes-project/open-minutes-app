@@ -1,0 +1,106 @@
+name: Refresh directory data
+
+# Checks monthly for new government and ZIP code data (README.md, "National
+# directory") and proposes any change as a pull request. Merging it deploys it.
+on:
+  schedule:
+    - cron: "17 15 3 * *"
+  workflow_dispatch:
+  # Tests the refresh itself; nothing is proposed.
+  pull_request:
+    paths:
+      - tools/directory/**
+      - .github/workflows/directory-refresh.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directory-refresh-${{ github.ref }}
+
+jobs:
+  # Reads files from other sites, so it gets no write access.
+  build:
+    name: Rebuild from the sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Fetch and rebuild
+        run: >-
+          uv run --no-project --with openpyxl==3.1.5 --with pyreadr==0.5.6
+          python tools/directory/refresh.py "$RUNNER_TEMP/report.md"
+      - name: Compare with the snapshots in use
+        id: diff
+        run: |
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          mkdir refreshed
+          cp "$RUNNER_TEMP/report.md" packages/db/data/*.json* refreshed/
+          if git diff --quiet -- packages/db/data; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: refreshed
+          path: refreshed/
+          retention-days: 7
+
+  propose:
+    name: Open a pull request
+    needs: build
+    if:
+      github.event_name != 'pull_request' && needs.build.outputs.changed ==
+      'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: refreshed
+          path: ${{ runner.temp }}/refreshed
+      - name: Push the change and ask for a review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: automation/directory-refresh
+          TITLE: Refresh the government and ZIP code data
+        run: |
+          cp "$RUNNER_TEMP"/refreshed/*.json* packages/db/data/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -m "$TITLE" -- packages/db/data
+          git push --force origin "$BRANCH"
+          # A push with this token starts no workflows, so start CI by hand.
+          gh workflow run ci.yml --ref "$BRANCH"
+
+          body="$RUNNER_TEMP/body.md"
+          {
+            cat "$RUNNER_TEMP/refreshed/report.md"
+            printf '\nMerging deploys this data. Before merging, check that no linked place is missing and that the totals look right.\n'
+          } > "$body"
+          number=$(gh pr list --head "$BRANCH" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --body-file "$body"
+          elif ! gh pr create --head "$BRANCH" --title "$TITLE" --body-file "$body"; then
+            # The repository may not let Actions open pull requests.
+            printf '\nOpen the pull request: %s/%s/compare/%s?expand=1\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$BRANCH" >> "$body"
+            issue=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+            if [ -n "$issue" ]; then
+              gh issue edit "$issue" --body-file "$body"
+            else
+              gh issue create --title "$TITLE" --body-file "$body"
+            fi
+          fi

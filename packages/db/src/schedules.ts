@@ -70,7 +70,7 @@ export const SCHEDULES: readonly ScheduleDefinition[] = [
     label: "Backfills",
     cadence: "Every hour, and with the imports",
     queues:
-      "The next chunk of any backfill that has none queued. Each chunk then queues the next one itself.",
+      "The next chunk of any backfill that has none queued. Each chunk then queues the next one itself. Once a week for each source, the imports also start a recheck of its last six months, for late minutes and replaced files.",
     crons: [IMPORT_CRON, LINK_CHECK_CRON],
     kind: "backfill",
     runNow: null,
