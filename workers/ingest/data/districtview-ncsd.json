@@ -5,7 +5,7 @@
   "license": "CC0-1.0",
   "transcriptsFileId": 14526342,
   "channelId": "UCzbqv6ZzSAwdI9zaydC1NuQ",
-  "note": "North Clackamas School District videos from meta_districtview.parquet (channel_id = channelId). Regenerate with scripts/districtview-extract.ts.",
+  "note": "North Clackamas School District videos from meta_districtview.parquet (channel_id = channelId). A one-time backfill: newer meetings come from the channel feed, so this is not refreshed.",
   "videos": [
     {
       "id": "HnVssO194r4",

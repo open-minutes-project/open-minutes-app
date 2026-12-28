@@ -8,7 +8,7 @@ import { LINK_CHECK_CRON } from "@pma/db";
  */
 import { env as bindings } from "cloudflare:workers";
 
-import { queueIdleBackfills } from "./backfill-jobs.ts";
+import { queueDueRechecks, queueIdleBackfills } from "./backfill-jobs.ts";
 import {
   runScheduledJobs,
   runScheduledLinkCheck,
@@ -82,6 +82,7 @@ export default {
       return;
     }
     await runScheduledJobs(env);
+    await queueDueRechecks(env);
   },
 
   async queue(batch, env, ctx): Promise<void> {

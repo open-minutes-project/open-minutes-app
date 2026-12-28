@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 import { afterAll, beforeAll, expect, test } from "vitest";
 
+import sources from "../../packages/db/data/sources.json" with { type: "json" };
 import { zipCountySql } from "./zip-counties.ts";
 
 const db = new DatabaseSync(":memory:");
@@ -61,7 +62,7 @@ test("covers every state, with each ZIP's shares adding up to one", () => {
         "SELECT count(DISTINCT zip) AS zips, count(DISTINCT state) AS states FROM zip_county",
       )
       .get(),
-  ).toEqual({ zips: 33_642, states: 51 });
+  ).toEqual({ zips: sources.zips.zips, states: 51 });
   expect(
     db
       .prepare(
@@ -107,5 +108,19 @@ test("names counties the way people write them", () => {
     "City of Alexandria",
     "Doña Ana County",
     "District of Columbia",
+  ]);
+});
+
+test("uses only counties the government directory has", () => {
+  const { rows } = JSON.parse(
+    gunzipSync(file("data/governments.json.gz")).toString(),
+  ) as { rows: string[][] };
+  const listed = new Set(rows.map((row) => `${row[3]}${row[5]}`));
+  const { counties: used } = JSON.parse(
+    gunzipSync(file("data/zip-counties.json.gz")).toString(),
+  ) as { counties: string[][] };
+  // One Hawaii county has no local government of its own.
+  expect(used.map(([code]) => code).filter((c) => !listed.has(c!))).toEqual([
+    "15005",
   ]);
 });

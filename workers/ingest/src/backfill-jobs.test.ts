@@ -7,6 +7,7 @@ import {
 import { afterEach, expect, it } from "vitest";
 
 import {
+  queueDueRechecks,
   queueIdleBackfills,
   runBackfillChunk,
   type BackfillEnv,
@@ -235,4 +236,26 @@ it("waits while backfills are paused, then picks up where it stopped", async () 
     .execute();
   expect(await queueIdleBackfills(env, new Date(h.now))).toHaveLength(1);
   expect((await getBackfill(h.db, id))?.status).toBe("active");
+});
+
+it("queues a weekly recheck of older meetings, unless backfills are paused", async () => {
+  h = await createHarness();
+  const { id, env, sent } = await setUp(h);
+  await h.db.deleteFrom("source_backfill").where("id", "=", id).execute();
+  await h.db
+    .updateTable("source")
+    .set({ last_success_at: h.now, earliest_date: "2026-01-01" })
+    .where("id", "=", h.sourceId)
+    .execute();
+  const now = new Date("2026-12-28T12:00:00.000Z");
+  const pause = { key: "schedule_pause:backfills", value: "{}" };
+  await h.db.insertInto("app_meta").values(pause).execute();
+  expect(await queueDueRechecks(env, now)).toStrictEqual([]);
+  await h.db.deleteFrom("app_meta").where("key", "=", pause.key).execute();
+  expect(await queueDueRechecks(env, now)).toHaveLength(1);
+  expect(sent[0]!.body).toMatchObject({
+    sourceId: h.sourceId,
+    range: { from: "2026-08-30", to: "2026-11-27" },
+  });
+  expect(await queueDueRechecks(env, now)).toStrictEqual([]);
 });

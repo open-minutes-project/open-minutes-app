@@ -43,6 +43,7 @@ dpop
 DTEND
 DTSTAMP
 DTSTART
+elif
 embedder
 enablejsapi
 esbuild
