@@ -1,4 +1,4 @@
-"""Build the offline ZIP-to-county snapshot. Usage and provenance in README.md."""
+"""Build the offline ZIP-to-county snapshot. Usage and provenance in docs/national-directory.md."""
 
 import gzip
 import json

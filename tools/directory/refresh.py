@@ -1,6 +1,6 @@
 """Fetch the directory's reference data and rebuild the snapshots that changed.
 
-Run monthly by .github/workflows/directory-refresh.yml. Usage in README.md.
+Run monthly by .github/workflows/directory-refresh.yml. Usage in docs/national-directory.md.
 """
 
 import gzip

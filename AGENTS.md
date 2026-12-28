@@ -2,8 +2,8 @@
 
 Read [PLAN.md](PLAN.md) for what the app is and why, [GLOSSARY.md](GLOSSARY.md)
 for the domain terms, and the ADRs in [docs/adr](docs/adr) for decisions already
-made. The GitHub issues are the work queue. [README.md](README.md) covers setup
-and commands.
+made. The GitHub issues are the work queue.
+[docs/development.md](docs/development.md) covers setup and commands.
 
 ## Agent skills
 
