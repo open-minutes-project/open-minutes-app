@@ -111,6 +111,7 @@ it("records the Archive lookups as a run under the link check", async () => {
   await runLinkChecks({
     db: h.db,
     fetch: network,
+    clock: { now: () => 0, sleep: () => Promise.resolve() },
     now: () => new Date(h.now),
     jobRunId,
   });

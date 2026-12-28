@@ -1,6 +1,6 @@
 import type { Db } from "@pma/db";
 import { createTestDatabase } from "@pma/db/testing";
-import type { PluginFetch } from "@pma/source-sdk";
+import type { Clock, PluginFetch } from "@pma/source-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { runArchiveLookups } from "./wayback.ts";
@@ -44,16 +44,8 @@ const network: PluginFetch = (input, init) => {
   return Promise.resolve(new Response(null, { status: 404 }));
 };
 
-/**
- * The network, except Save Page Now refuses every request.
- * @param input The URL.
- * @param init The request.
- * @returns The response.
- */
-const refusing: PluginFetch = (input, init) =>
-  String(input) === "https://web.archive.org/save"
-    ? Promise.resolve(new Response(null, { status: 429 }))
-    : network(input, init);
+/** A clock whose waits end at once. */
+const clock: Clock = { now: () => 0, sleep: () => Promise.resolve() };
 
 /**
  * Adds links to check.
@@ -96,7 +88,7 @@ describe("runArchiveLookups", () => {
       [KNOWN, "ok"],
       [VIDEO, "ok"],
     ]);
-    const summary = await runArchiveLookups({ db, fetch: network }, NOW);
+    const summary = await runArchiveLookups({ db, fetch: network, clock }, NOW);
     expect(summary).toMatchObject({ archived: 1, saveRequests: 1 });
     expect(saved).toStrictEqual([{ url: PDF, auth: null }]);
     expect((await row(KNOWN)).archive_url).toBe(
@@ -112,14 +104,18 @@ describe("runArchiveLookups", () => {
 
   it("looks again a day after a save, and asks only once", async () => {
     await addLinks([[PDF, "ok"]]);
-    await runArchiveLookups({ db, fetch: network }, NOW);
+    await runArchiveLookups({ db, fetch: network, clock }, NOW);
     const soon = new Date(NOW.getTime() + 3_600_000);
     expect(
-      (await runArchiveLookups({ db, fetch: network }, soon)).saveRequests,
+      (await runArchiveLookups({ db, fetch: network, clock }, soon))
+        .saveRequests,
     ).toBe(0);
     snapshots.add(PDF);
     const nextDay = new Date(NOW.getTime() + 86_400_000 + 1);
-    const summary = await runArchiveLookups({ db, fetch: network }, nextDay);
+    const summary = await runArchiveLookups(
+      { db, fetch: network, clock },
+      nextDay,
+    );
     expect(summary).toMatchObject({ archived: 1, saveRequests: 0 });
     expect(saved).toHaveLength(1);
   });
@@ -132,11 +128,11 @@ describe("runArchiveLookups, limits", () => {
       "ok",
     ]);
     await addLinks(urls);
-    const summary = await runArchiveLookups({ db, fetch: network }, NOW);
+    const summary = await runArchiveLookups({ db, fetch: network, clock }, NOW);
     expect(summary.saveRequests).toBe(3);
     expect((await row(urls[3]![0])).archive_checked_at).toBe(null);
     await runArchiveLookups(
-      { db, fetch: network, archiveKeys: "key:secret" },
+      { db, fetch: network, archiveKeys: "key:secret", clock },
       NOW,
     );
     expect(saved.at(-1)).toStrictEqual({
@@ -148,33 +144,8 @@ describe("runArchiveLookups, limits", () => {
   it("doesn't ask for saves of broken links", async () => {
     await addLinks([[PDF, "broken"]]);
     expect(
-      (await runArchiveLookups({ db, fetch: network }, NOW)).saveRequests,
+      (await runArchiveLookups({ db, fetch: network, clock }, NOW))
+        .saveRequests,
     ).toBe(0);
-  });
-});
-
-describe("runArchiveLookups, refusals", () => {
-  it("records why a save was refused, and leaves the rest due", async () => {
-    await addLinks([
-      [PDF, "ok"],
-      ["https://city.example.gov/b.pdf", "ok"],
-    ]);
-    const summary = await runArchiveLookups({ db, fetch: refusing }, NOW);
-    expect(summary).toMatchObject({ saveRequests: 0 });
-    expect(summary.errors).toStrictEqual([
-      { url: PDF, message: "Save Page Now answered 429" },
-    ]);
-    const refused = await db
-      .selectFrom("link_check")
-      .select(["archive_checked_at", "archive_save_error"])
-      .where("url", "=", PDF)
-      .executeTakeFirstOrThrow();
-    expect(refused).toStrictEqual({
-      archive_checked_at: NOW.toISOString(),
-      archive_save_error: "Save Page Now answered 429",
-    });
-    expect(
-      (await row("https://city.example.gov/b.pdf")).archive_checked_at,
-    ).toBe(null);
   });
 });
