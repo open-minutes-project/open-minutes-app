@@ -21,14 +21,13 @@ export interface PressItemTable {
   updated_at: Generated<string>;
 }
 
-/** Connects a press item to exactly one meeting, agenda item, body or person. */
+/** Connects a press item to exactly one meeting, agenda item or body. */
 export interface PressLinkTable {
   id: string;
   press_item_id: string;
   meeting_id: string | null;
   agenda_item_id: string | null;
   body_id: string | null;
-  person_id: string | null;
   /** The admin (`auth_user.id`) who added the link. */
   added_by: string;
   added_at: Generated<string>;

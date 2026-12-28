@@ -29,7 +29,6 @@ export interface TranscriptSpeakerTable {
   artifact_version_id: string;
   speaker: number;
   kind: SpeakerKind;
-  person_id: string | null;
   name: string | null;
   role: string | null;
   confirmed_at: string;

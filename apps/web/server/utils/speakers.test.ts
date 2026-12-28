@@ -12,8 +12,8 @@ const sheet: SpeakerSheet = {
   meetingId: "meeting_1",
   youtubeId: null,
   people: [
-    { personId: "person_1", name: "Paul Savas", role: "Commissioner" },
-    { personId: null, name: "Lena Ortiz", role: "Budget Manager" },
+    { name: "Paul Savas", role: "Commissioner" },
+    { name: "Lena Ortiz", role: "Budget Manager" },
   ],
   speakers: [1, 2, 3, 4, 5].map((speaker) => ({
     speaker,
@@ -27,7 +27,7 @@ const sheet: SpeakerSheet = {
 test("reads each kind of choice and skips speakers left alone", () => {
   const { choices, errors } = parseSpeakerForm(
     {
-      "who-1": "person_1",
+      "who-1": "as:Paul Savas",
       "who-2": "as:Lena Ortiz",
       "who-3": "commenter",
       // Typed, but nobody was picked.
@@ -42,13 +42,11 @@ test("reads each kind of choice and skips speakers left alone", () => {
   expect(choices).toEqual({
     1: {
       kind: "named",
-      personId: "person_1",
       name: "Paul Savas",
       role: "Commissioner",
     },
     2: {
       kind: "named",
-      personId: null,
       name: "Lena Ortiz",
       role: "Budget Manager",
     },

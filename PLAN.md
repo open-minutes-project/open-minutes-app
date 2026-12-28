@@ -80,8 +80,8 @@ Outcomes, not features:
 - Subscriptions: iCal and RSS feeds, and email notifications per body (double
   opt-in, one-click unsubscribe, no account required)
 - Transcripts: existing captions first; speech-to-text within a budget
-- Press coverage: link news articles to the meetings, agenda items, bodies, and
-  people they cover, added by hand from the admin pages (see Data Model)
+- Press coverage: link news articles to the meetings, agenda items, and bodies
+  they cover, added by hand from the admin pages (see Data Model)
 - \[Future\] Suggested press links: a press feed (e.g. a local outlet's RSS)
   proposes articles that likely match a meeting by body, date, and topic, for
   approval in the admin page
@@ -97,9 +97,8 @@ vocabulary to borrow from and extend for artifacts, transcripts, and provenance.
 
 ```
 Division (geography) → Jurisdiction → Body ⇄ Meeting → AgendaItem
-                                        ↘ Membership ← Person
 Meeting / AgendaItem → Artifact (typed, versioned)
-PressItem ⇄ PressLink ⇄ Meeting / AgendaItem / Body / Person
+PressItem ⇄ PressLink ⇄ Meeting / AgendaItem / Body
 Source (plugin + config) → ImportRun (status, counts, errors, plugin version)
                          → RawPayload (untouched, re-parseable)
 ```
@@ -121,8 +120,8 @@ Source (plugin + config) → ImportRun (status, counts, errors, plugin version)
   government record. A press item stores the URL, headline, outlet, author,
   published date, and an archived-copy link (e.g. Internet Archive), but not the
   article text. A link table connects one press item to any number of meetings,
-  agenda items, bodies, or people, with who added the link and when. Re-check
-  press URLs with the same link-health job as artifacts.
+  agenda items, or bodies, with who added the link and when. Re-check press URLs
+  with the same link-health job as artifacts.
 - **Raw payloads** are stored untouched; normalized records are derived from
   them, so an improved parser can re-run without re-fetching.
 - **Provenance per field**: who set it (plugin, user, moderator) and when. If

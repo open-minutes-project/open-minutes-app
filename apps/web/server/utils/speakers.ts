@@ -50,12 +50,12 @@ export function parseSpeakerForm(
       if (!name || name.length > NAME_LENGTH) errors.push(`name-${speaker}`);
       // The title shows they're an official or staff, not a commenter.
       if (!role || role.length > NAME_LENGTH) errors.push(`role-${speaker}`);
-      choices[speaker] = { kind: "named", personId: null, name, role };
+      choices[speaker] = { kind: "named", name, role };
     } else {
       const person = sheet.people.find((p) => speakerOption(p) === who);
       if (person) {
-        const { personId, name, role } = person;
-        choices[speaker] = { kind: "named", personId, name, role };
+        const { name, role } = person;
+        choices[speaker] = { kind: "named", name, role };
       } else errors.push(`who-${speaker}`);
     }
   }

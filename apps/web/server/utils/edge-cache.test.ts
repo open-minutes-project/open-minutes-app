@@ -63,7 +63,6 @@ const pages = [
   "/bodies/3/coverage",
   "/meetings/9/regular-meeting",
   "/meetings/9/transcript",
-  "/people/4/jane-doe",
 ];
 
 const data = [

@@ -20,8 +20,6 @@ export type TypeIdPrefix =
   | "matter"
   | "artifact"
   | "artifact_version"
-  | "person"
-  | "membership"
   | "source"
   | "source_alert"
   | "email_send"

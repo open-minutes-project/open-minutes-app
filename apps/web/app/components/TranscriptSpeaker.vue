@@ -5,8 +5,6 @@ export interface SpeakerName {
   status: "confirmed" | "matched" | "likely" | "commenter";
   name: string;
   role: string | null;
-  /** Their page, when they have one. */
-  path: string | null;
 }
 
 /** A speaker's name and title above their words, or only their number. */
@@ -28,13 +26,7 @@ const checked = computed(() => {
 <template>
   <template v-if="!person">{{ label }}</template>
   <template v-else>
-    <NuxtLink
-      v-if="person.path"
-      :to="person.path"
-      class="transcript-speaker__name"
-      >{{ person.name }}</NuxtLink
-    >
-    <template v-else>{{ person.name }}</template>
+    {{ person.name }}
     <span v-if="person.role" class="transcript-speaker__about"
       >{{ " " }}{{ person.role }}</span
     >

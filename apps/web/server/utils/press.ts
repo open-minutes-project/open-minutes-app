@@ -38,7 +38,7 @@ function reject(issues: string[]): never {
 }
 
 /**
- * Resolves each pasted link to a meeting, agenda item, body or person here.
+ * Resolves each pasted link to a meeting, agenda item or body here.
  * @param event The current request.
  * @param links What the admin entered, one per link.
  * @returns The records' TypeIDs, without duplicates.
@@ -54,9 +54,7 @@ async function resolveLinks(
     const id = parsePressTarget(text);
     if (id) ids.push(id);
     else {
-      issues.push(
-        `Link ${index + 1}: not a meeting, agenda item, body or person page`,
-      );
+      issues.push(`Link ${index + 1}: not a meeting, agenda item or body page`);
     }
   }
   const found = await describePressTargets(useDb(event), ids);
@@ -151,13 +149,6 @@ export function describeTarget(target: PressTarget): {
     }
     case "body": {
       return { label: target.name, path: bodyPath(target), kindLabel: "Body" };
-    }
-    case "person": {
-      return {
-        label: target.name,
-        path: personPath(target),
-        kindLabel: "Person",
-      };
     }
   }
 }

@@ -140,7 +140,6 @@ export async function getSpeakerSheet(
         current: current ? withoutNumber(current) : null,
         likely: suggested
           ? {
-              personId: suggested.personId,
               name: suggested.name,
               role: suggested.role,
               sure: suggested.sure,
@@ -158,6 +157,6 @@ export async function getSpeakerSheet(
  */
 function withoutNumber(confirmed: ConfirmedSpeaker): SpeakerChoice {
   if (confirmed.kind !== "named") return { kind: confirmed.kind };
-  const { kind, personId, name, role } = confirmed;
-  return { kind, personId, name, role };
+  const { kind, name, role } = confirmed;
+  return { kind, name, role };
 }

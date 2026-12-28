@@ -45,7 +45,7 @@ export function changedSpeakers(
 function sameChoice(a: SpeakerChoice | null, b: SpeakerChoice): boolean {
   if (a?.kind !== b.kind) return false;
   if (a.kind !== "named" || b.kind !== "named") return true;
-  return a.personId === b.personId && a.name === b.name && a.role === b.role;
+  return a.name === b.name && a.role === b.role;
 }
 
 /**
@@ -70,7 +70,6 @@ export async function buildNameSpeakers(
       const named = choice.kind === "named" ? choice : null;
       const values = {
         kind: choice.kind,
-        person_id: named?.personId ?? null,
         name: named?.name ?? null,
         role: named?.role ?? null,
         confirmed_at: context.now,
