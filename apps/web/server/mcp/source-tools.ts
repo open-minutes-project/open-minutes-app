@@ -231,19 +231,6 @@ export const sourceTools = [
       api({ method: "POST", path: `/api/admin/jobs/${job}` }),
   }),
   defineTool({
-    name: "transcribe_meeting",
-    title: "Transcribe a meeting",
-    description:
-      "Queues a transcription of one meeting's recording. get_meeting says whether it's eligible.",
-    effect: "write",
-    input: z.object({ meetingId: typeId("meeting") }),
-    run: ({ meetingId }, api) =>
-      api({
-        method: "POST",
-        path: `/api/admin/meetings/${meetingId}/transcription`,
-      }),
-  }),
-  defineTool({
     name: "retry_run",
     title: "Retry a run",
     description: "Queues a failed or partly failed run's work again.",

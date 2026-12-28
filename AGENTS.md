@@ -129,11 +129,13 @@ same on every push, with the e2e specs split over three runners
   transcription worker, a computer such as an admin's Mac running
   `tools/transcribe-worker`, which claims jobs from
   `apps/web/server/api/transcription-worker/` with a token and posts the text
-  back. Every machine transcript records its model (`transcript.model`). Sources
-  (plugin, settings, date limits) and their body mappings are rows in `source`
-  and `source_body`, added by migration like other seed data;
-  `src/sources.test.ts` checks each against its plugin's settings schema. Tests
-  use `src/test-harness.ts` (in-memory D1 and R2, example plugin fixtures).
+  back. Every machine transcript records its model (`transcript.model`). Admins
+  redo unlabeled ones with speaker labels through
+  `packages/db/src/speaker-label-redo.ts`. Sources (plugin, settings, date
+  limits) and their body mappings are rows in `source` and `source_body`, added
+  by migration like other seed data; `src/sources.test.ts` checks each against
+  its plugin's settings schema. Tests use `src/test-harness.ts` (in-memory D1
+  and R2, example plugin fixtures).
 - `scripts/deploy.ts`: CI deploy; see its header comment.
 
 ## Migrations

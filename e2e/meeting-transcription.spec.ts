@@ -15,6 +15,8 @@ const youtubeFallbackMeeting =
   "/meetings/meeting_01m9v650r0fhq8k8pdtpw9xzmw/e2e-transcription-youtube-2026-12-05";
 const existingTranscriptMeeting =
   "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03";
+const unlabeledMeeting =
+  "/meetings/meeting_01m9v650r0fhr8k8pdtpw9xzmw/e2e-transcript-without-labels-2026-12-04";
 const availableApi =
   "/api/admin/meetings/meeting_01m9v650qyets935qkefhdyvdf/transcription";
 
@@ -39,11 +41,42 @@ async function expectMeetingControlsAccessible(
   await expectAccessible(page);
 }
 
+/**
+ * Answers the browser's request for unlabeled transcripts with one body. A
+ * seeded body's transcripts would show up in other specs' lists.
+ * @param page The page.
+ * @returns Nothing.
+ */
+async function mockUnlabeledBody(page: Page): Promise<void> {
+  await page.route("**/api/admin/transcription/unlabeled", (route) =>
+    route.fulfill({
+      json: {
+        workerReady: true,
+        bodies: [
+          {
+            id: "body_01m9nvzyrnf25txmsjrdjbrec4",
+            name: "Board of County Commissioners",
+            jurisdiction: "Clackamas County",
+            recordings: 174,
+            active: 0,
+            audioSeconds: 900_000,
+            unknownLength: 3,
+          },
+        ],
+      },
+    }),
+  );
+}
+
 test.describe.configure({ mode: "serial" });
 
 test("targeted transcription APIs refuse visitors", async ({ request }) => {
   expect((await request.get(availableApi)).status()).toBe(401);
   expect((await request.post(availableApi)).status()).toBe(401);
+  const unlabeled = "/api/admin/transcription/unlabeled";
+  expect((await request.get(unlabeled)).status()).toBe(401);
+  const redo = "/api/admin/transcription/redo";
+  expect((await request.post(redo, { data: {} })).status()).toBe(401);
 });
 
 test("an admin sees each meeting's transcript state", async ({ page }) => {
@@ -152,6 +185,71 @@ test("an admin requests an unarchived YouTube recording from the worker engine",
       data: { engine: "workers-ai" },
     });
   }
+});
+
+test("an admin redoes a transcript with speaker labels, once", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const page = await openAdminPage(browser, adminState);
+  await page.goto(existingTranscriptMeeting);
+  await expect(page.getByTestId("meeting-transcription")).toBeVisible();
+  await expect(page.getByTestId("redo-with-labels")).toHaveCount(0);
+
+  await page.goto(unlabeledMeeting);
+  await expect(page.getByTestId("redo-explanation")).toContainText(
+    "replaces the text",
+  );
+  await expectAccessible(page);
+  await page.getByTestId("redo-with-labels").click();
+  await expect(page.getByTestId("transcription-status")).toContainText(
+    "Redo requested",
+  );
+  await expect(page.getByTestId("latest-transcription-request")).toContainText(
+    "Waiting for a transcription worker",
+  );
+  await expect(page.getByTestId("redo-with-labels")).toHaveCount(0);
+
+  const redo = "/api/admin/transcription/redo";
+  const meetingId = "meeting_01m9v650r0fhr8k8pdtpw9xzmw";
+  const again = await page.request.post(redo, { data: { meetingId } });
+  expect(again.status()).toBe(409);
+  const unscoped = await page.request.post(redo, { data: {} });
+  expect(unscoped.status()).toBe(422);
+});
+
+test("an admin confirms before redoing a whole public body", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const page = await openAdminPage(browser, adminState);
+  await mockUnlabeledBody(page);
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/transcription/redo", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 202, json: { queued: 100, remaining: 74 } });
+  });
+  await page.goto("/admin", { waitUntil: "networkidle" });
+  await page
+    .getByRole("link", { name: "Transcription", exact: true })
+    .first()
+    .click();
+  const row = page
+    .getByRole("table", { name: "Transcripts without speaker labels" })
+    .getByRole("row")
+    .filter({ hasText: "Board of County Commissioners" });
+  await expect(row).toContainText("250.0 h, plus 3 of unknown length");
+  await row.getByRole("button", { name: "Redo" }).click();
+  expect(sent).toEqual([]);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectAccessible(page);
+  await row.getByRole("button", { name: "Yes, queue 100" }).click();
+  await expect(page.getByTestId("redo-status")).toContainText(
+    "100 recordings queued for Board of County Commissioners. 74 more",
+  );
+  expect(sent).toEqual([{ bodyId: "body_01m9nvzyrnf25txmsjrdjbrec4" }]);
 });
 
 test("the meeting Admin controls meet WCAG 2.2 AA in both themes", async ({
