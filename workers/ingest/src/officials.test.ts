@@ -75,6 +75,47 @@ describe("officialsIn, in minutes", () => {
   });
 });
 
+describe("officialsIn, with people from outside", () => {
+  test("leaves out the leaders of outside groups, however they're named", () => {
+    expect(
+      titles(
+        [
+          "Hilltop Education Foundation (HEF) Board\nChair Lena Ortiz gave a report. Chair Ortiz took questions.",
+          "President Sam Reyes of the Harbor Alliance",
+          "HTA President Omar Haddad commented to the board.",
+          "June Whitlock, President of the\nHTA presenting",
+          "Wendy Bell (Vice President, Planning, ACME USA)",
+          "Rosa Delgado - President, Hilltop Federation of Teachers",
+          "President Priya Raman, Hilltop Teachers Association",
+          "Superintendent Ana Bell thanked the Foundation.",
+        ].join("\n"),
+      ),
+    ).toEqual({ "Ana Bell": "Superintendent" });
+  });
+
+  test("leaves out officials of other places who comment", () => {
+    expect(
+      titles(
+        [
+          "Community Comments -",
+          "- Mayor Lena Ortiz, Milwaukie, spoke about the creek.",
+          "- Councilor Sam Reyes spoke about parks.",
+          "- Priya Raman, Mayor of Milwaukie, spoke about roads.",
+          "Superintendent Ana Bell spoke about the budget.",
+        ].join("\n"),
+      ),
+    ).toEqual({ "Ana Bell": "Superintendent" });
+  });
+
+  test("keeps an official who is also named with an outside group", () => {
+    expect(
+      titles(
+        "Commissioner Ana Bell\nHarbor Alliance Chair Ana Bell gave a report.",
+      ),
+    ).toEqual({ "Ana Bell": "Commissioner" });
+  });
+});
+
 describe("documentText", () => {
   test("reads a web page a line for each element", async () => {
     const { buffer } = new TextEncoder().encode(
