@@ -120,6 +120,13 @@ const shown = computed(() =>
 );
 
 useHead({
+  link: () => [
+    {
+      rel: "alternate",
+      type: "text/markdown",
+      href: `/meetings/${m.value?.id}/record.md`,
+    },
+  ],
   title: () =>
     `${m.value.displayTitle}, ${date.value}${holder.value ? `: ${holder.value}` : ""}`,
 });

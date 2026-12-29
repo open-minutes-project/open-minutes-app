@@ -21,6 +21,8 @@ export default defineEventHandler((event) => {
 - [Browse public bodies](${origin}/find?show=bodies)
 - [XML sitemap index](${origin}/sitemap.xml)
 
+For Markdown, follow the text/markdown alternate link on each body or meeting page. Use /bodies/{body ID}/record.md?year={year}&month={month} for a month of past meetings or /meetings/{meeting ID}/record.md for one meeting with all its transcripts.
+
 Body pages link to RSS feeds of updates, iCalendar feeds of meetings and coverage details. Check which meetings and records are available before drawing conclusions. A search with no matches cannot establish that a topic never came up.
 
 ## Example research question

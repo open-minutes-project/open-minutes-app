@@ -56,6 +56,11 @@ useHead({
   link: () => [
     {
       rel: "alternate",
+      type: "text/markdown",
+      href: `/bodies/${body.value?.id}/record.md${meetings.value.shown ? "?year=" + meetings.value.shown.year + "&month=" + meetings.value.shown.month : ""}`,
+    },
+    {
+      rel: "alternate",
       type: "application/rss+xml",
       title: `${fullName.value}: new meetings and records`,
       href: body.value?.feeds.news,
