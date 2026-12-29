@@ -18,6 +18,8 @@ const props = defineProps<{
   /** Records with at least one version. */
   artifacts: MeetingRecord[];
   timeZone: string;
+  /** What's expected but wasn't found. Said here only on phones. */
+  missing: string | null;
 }>();
 
 const locale = useLocale();
@@ -85,6 +87,7 @@ const site = computed(() =>
       </details>
     </li>
   </ul>
+  <p v-if="missing" class="records__missing">{{ missing }}</p>
 </template>
 
 <style scoped>
@@ -100,6 +103,19 @@ const site = computed(() =>
 .records__checked {
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
+}
+
+/* Wider screens say it beside the meeting's actions. */
+.records__missing {
+  display: none;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 36rem) {
+  .records__missing {
+    display: block;
+  }
 }
 
 .versions {

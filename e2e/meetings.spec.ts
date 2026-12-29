@@ -41,20 +41,19 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
     /Board of County Commissioners, .+\s+Business Meeting, December 3, 2026/u,
   );
   // Stored in UTC (18:00), shown in the meeting's own time zone.
-  await expect(
-    page.getByText(/^Thursday, December 3, 2026 at 10:00\sAM PST$/u),
-  ).toBeVisible();
+  // The title has the date, so it isn't repeated.
+  await expect(page.getByTestId("meeting-facts")).toHaveText(
+    /^\s*Held\s+Thursday, 10:00\sAM PST · /u,
+  );
 
-  const joint = page
-    .getByRole("list")
-    .filter({ hasText: "(Water Environment Services)" })
-    .first();
+  const joint = page.getByRole("list", { name: "Meeting together:" });
   await expect(joint.getByRole("link")).toHaveText([
     "Board of County Commissioners",
     "Housing Authority Board of Commissioners",
     "WES Board of Directors",
   ]);
 
+  await page.goto(`${meetingPath}#records`);
   const records = page.getByTestId("records");
   await expect(
     records.getByRole("link", { name: /Draft minutes/u }),
@@ -65,6 +64,7 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
   );
   await expect(records.locator('svg[data-kind="video"]')).toHaveCount(1);
 
+  await page.goto(`${meetingPath}#agenda`);
   const item = page
     .locator("[id^=agenda_item_]")
     .filter({
@@ -87,11 +87,9 @@ test("the transcript comes first, each paragraph playing the recording", async (
   page,
 }) => {
   await page.goto(meetingPath);
-  const main = page.locator(".meeting-layout__main");
-  await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText(
-    "Transcript",
-  );
-  const transcript = page.locator("#transcript");
+  const transcript = page.getByRole("region", { name: "Transcript" });
+  await expect(transcript).toBeVisible();
+  await expect(page.locator("#agenda")).toBeHidden();
   await expect(transcript).toContainText("Computer transcript");
   await expect(transcript).toContainText("The minutes are the official record");
   await expect(
@@ -207,11 +205,9 @@ test.describe("in a British English browser", () => {
       /Business Meeting, 3 December 2026/u,
     );
     // A 24-hour clock, still in the meeting's own time zone.
-    await expect(
-      page
-        .getByRole("definition")
-        .filter({ hasText: "Thursday, 3 December 2026 at 10:00 GMT-8" }),
-    ).toBeVisible();
+    await expect(page.getByTestId("meeting-facts")).toContainText(
+      "Thursday, 10:00 GMT-8",
+    );
   });
 });
 

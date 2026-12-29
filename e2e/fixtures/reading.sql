@@ -9,7 +9,8 @@
 --    one inside the computer transcript, one past the end of the captions.
 --    Each transcript is of its own YouTube recording.
 -- 3. A held meeting with no records found.
--- 4. An agenda with sections, whose documents and topics repeat its titles.
+-- 4. An agenda with sections, whose documents and topics repeat its titles,
+--    and a computer transcript with a roll call. One item's start is known.
 INSERT OR IGNORE INTO meeting (id, title, status, start_at, time_zone, location, url) VALUES
   ('meeting_01ma30ev2vft7tde4b9kb6kaac', 'Policy Session', 'held', '2026-11-10T17:00:00Z', 'America/Los_Angeles', NULL, NULL),
   ('meeting_01ma30ev32f53sa6pvbbhawn7c', 'Work Session', 'held', '2026-11-12T17:00:00Z', 'America/Los_Angeles', NULL, NULL),
@@ -81,3 +82,51 @@ INSERT OR IGNORE INTO artifact_version (id, artifact_id, source_url, retrieved_a
   ('artifact_version_01ma30ev39bev8nk8qrexj1hts', 'artifact_01ma30ev393hg5r0gwjyqr39ds', 'https://docs.example.org/e2e/contract.pdf', '2026-11-08T09:00:00Z', 'application/pdf'),
   ('artifact_version_01ma30ev39wypybdm0ebq7yj3v', 'artifact_01ma30ev39jz3w01g4k1ds9kb2', 'https://docs.example.org/e2e/exhibit.pdf', '2026-11-08T09:00:00Z', 'application/pdf'),
   ('artifact_version_01ma30ev39h39mnjs2p1w3zbb3', 'artifact_01ma30ev3991d1j39r56mwhje6', 'https://docs.example.org/e2e/resolution.doc', '2026-11-08T09:00:00Z', 'application/msword');
+
+INSERT OR IGNORE INTO artifact (id, meeting_id, type, title, sequence, origin, extras) VALUES
+  ('artifact_01ma30ev3a7d2kq9w4x8tnbe5r', 'meeting_01ma30ev39q5v459a725akjt1t', 'transcript', 'Speech recognition', 0, 'machine', '{}');
+
+INSERT OR IGNORE INTO artifact_version (id, artifact_id, source_url, retrieved_at, media_type) VALUES
+  ('artifact_version_01ma30ev3a1mvz6h0y3cgpjsf2', 'artifact_01ma30ev3a7d2kq9w4x8tnbe5r', 'https://example.org/e2e/budget.mp3', '2026-11-09T09:00:00Z', 'text/vtt');
+
+INSERT OR IGNORE INTO transcript (artifact_id, artifact_version_id, segments) VALUES
+  ('artifact_01ma30ev3a7d2kq9w4x8tnbe5r', 'artifact_version_01ma30ev3a1mvz6h0y3cgpjsf2', '[[0,"Welcome to the budget hearing. Would the clerk please call the roll?",1],[6000,"Rivera?",2],[8000,"Here.",3],[9000,"Zimmerman? Absent. Is Baker here?",2],[13000,"Here.",4],[14000,"Clark?",2],[16000,"Here, good morning.",5],[18000,"Thank you. We have five members and a quorum, so we will start.",1],[1000000,"The first contract is for janitorial services at the clinic, and staff recommend it.",6],[2000000,"Next is the consent agenda, which the board takes in one motion.",1],[2800000,"That was the last item, so this hearing is closed. Thank you all for coming.",1]]');
+
+UPDATE agenda_item SET transcript_artifact_id = 'artifact_01ma30ev3a7d2kq9w4x8tnbe5r', transcript_start_ms = 1990000
+WHERE meeting_id = 'meeting_01ma30ev39q5v459a725akjt1t' AND number = 'II';
+
+INSERT OR IGNORE INTO transcript_speaker (artifact_version_id, speaker, kind, name, role, confirmed_at) VALUES
+  ('artifact_version_01ma30ev3a1mvz6h0y3cgpjsf2', 2, 'named', 'Jordan Example', 'Clerk', '2026-11-10T09:00:00Z');
+
+-- 5. A city council's meeting with everything: a place, a recording, an agenda
+--    and an official page, but no minutes. Measures a phone's first screen.
+INSERT OR IGNORE INTO meeting (id, title, status, start_at, time_zone, location, url) VALUES
+  ('meeting_01ma30ev3bkq7d2xw9s4tnc6hz', 'City Council', 'held', '2026-11-06T22:00:00Z', 'America/Los_Angeles', 'City Hall, Council Chambers, 2nd Floor – 1221 SW Example Avenue, Example, OR 97204', 'https://www.example.org/council/2026-11-06');
+INSERT OR IGNORE INTO meeting_body (meeting_id, body_id, position) VALUES
+  ('meeting_01ma30ev3bkq7d2xw9s4tnc6hz', 'body_01kcfedjc0ehsatgeevxc31dth', 0);
+INSERT OR IGNORE INTO agenda_item (id, meeting_id, position, number, title) VALUES
+  ('agenda_item_01ma30ev3b5w8r1yq6gkmzv0dt', 'meeting_01ma30ev3bkq7d2xw9s4tnc6hz', 1, '1', 'Agenda approval');
+INSERT OR IGNORE INTO artifact (id, meeting_id, type, title, sequence, origin, extras) VALUES
+  ('artifact_01ma30ev3b0a1gd2he3jk4mn5p', 'meeting_01ma30ev3bkq7d2xw9s4tnc6hz', 'agenda', 'Agenda', 0, NULL, '{}'),
+  ('artifact_01ma30ev3b1b2hd3je4km5np6q', 'meeting_01ma30ev3bkq7d2xw9s4tnc6hz', 'video', 'Video', 0, NULL, '{"youtubeId":"e2eCouncil1"}'),
+  ('artifact_01ma30ev3b2c3jd4ke5mn6pq7r', 'meeting_01ma30ev3bkq7d2xw9s4tnc6hz', 'transcript', 'Speech recognition', 0, 'machine', '{"youtubeId":"e2eCouncil1"}');
+INSERT OR IGNORE INTO artifact_version (id, artifact_id, source_url, retrieved_at, media_type) VALUES
+  ('artifact_version_01ma30ev3b3d4ke5mf6np7qr8s', 'artifact_01ma30ev3b0a1gd2he3jk4mn5p', 'https://www.example.org/council/agenda', '2026-11-06T09:00:00Z', 'text/html'),
+  ('artifact_version_01ma30ev3b4e5mf6ng7pq8rs9t', 'artifact_01ma30ev3b1b2hd3je4km5np6q', 'https://www.youtube.com/watch?v=e2eCouncil1', '2026-11-07T09:00:00Z', NULL),
+  ('artifact_version_01ma30ev3b5f6ng7ph8qr9stav', 'artifact_01ma30ev3b2c3jd4ke5mn6pq7r', 'https://archive.org/download/e2e/council.mp3', '2026-11-07T09:00:00Z', 'text/vtt');
+INSERT OR IGNORE INTO transcript (artifact_id, artifact_version_id, segments, model) VALUES
+  ('artifact_01ma30ev3b2c3jd4ke5mn6pq7r', 'artifact_version_01ma30ev3b5f6ng7ph8qr9stav', '[[574000,"Good afternoon. I am calling to order this meeting of the City Council.",1],[1900000,"The next item is a hearing.",1],[3700000,"We are adjourned.",1]]', 'mlx-community/cohere-transcribe-2.0-8bit');
+
+-- 6. A meeting with an agenda, minutes and a recording, not transcribed yet.
+INSERT OR IGNORE INTO meeting (id, title, status, start_at, time_zone, url) VALUES
+  ('meeting_01ma30ev4c5t9x2wq7m8zkd3ha', 'Planning Session', 'held', '2026-11-04T22:00:00Z', 'America/Los_Angeles', 'https://www.example.org/council/2026-11-04');
+INSERT OR IGNORE INTO meeting_body (meeting_id, body_id, position) VALUES
+  ('meeting_01ma30ev4c5t9x2wq7m8zkd3ha', 'body_01kcfedjc0ehsatgeevxc31dth', 0);
+INSERT OR IGNORE INTO agenda_item (id, meeting_id, position, number, title) VALUES
+  ('agenda_item_01ma30ev4c6v0y3xr8n9amd4jb', 'meeting_01ma30ev4c5t9x2wq7m8zkd3ha', 1, '1', 'Sidewalk plan');
+INSERT OR IGNORE INTO artifact (id, meeting_id, type, title, sequence, origin, extras) VALUES
+  ('artifact_01ma30ev4c7w1z4ys9p0bne5kc', 'meeting_01ma30ev4c5t9x2wq7m8zkd3ha', 'minutes', 'Minutes', 0, NULL, '{}'),
+  ('artifact_01ma30ev4c8x2a5zt0q1cpf6md', 'meeting_01ma30ev4c5t9x2wq7m8zkd3ha', 'video', 'Video', 0, NULL, '{"youtubeId":"e2ePlan0001"}');
+INSERT OR IGNORE INTO artifact_version (id, artifact_id, source_url, retrieved_at, media_type) VALUES
+  ('artifact_version_01ma30ev4c9y3b60v1r2dqg7ne', 'artifact_01ma30ev4c7w1z4ys9p0bne5kc', 'https://www.example.org/council/minutes', '2026-11-05T09:00:00Z', 'text/html'),
+  ('artifact_version_01ma30ev4caz4c71w2s3erh8pf', 'artifact_01ma30ev4c8x2a5zt0q1cpf6md', 'https://www.youtube.com/watch?v=e2ePlan0001', '2026-11-05T09:00:00Z', NULL);

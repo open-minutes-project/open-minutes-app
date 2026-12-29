@@ -54,6 +54,7 @@ export * from "./meeting-admin-edits.ts";
 export * from "./meeting-admin-form.ts";
 export * from "./meeting-transcription.ts";
 export * from "./meeting-edits.ts";
+export * from "./meeting-neighbors.ts";
 export * from "./meeting-title.ts";
 export * from "./meetings.ts";
 export * from "./nav.ts";

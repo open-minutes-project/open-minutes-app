@@ -57,8 +57,7 @@ export function agendaState(
 }
 
 /**
- * One sentence on the agenda's state, for the overview and the agenda
- * section.
+ * One sentence on the agenda's state, for the agenda section.
  * @param state The agenda's state.
  * @returns Such as "The agenda document is available, but its items haven't
  *   been extracted yet."
@@ -79,17 +78,45 @@ export function agendaStateText(state: AgendaState): string {
   }
 }
 
-/** A meeting-level record type the overview reports on. */
+/** A meeting-level record type that's present or expected. */
 export interface RecordState {
   /** Such as "Minutes". */
   label: string;
   /** The artifact to link, when there is one. */
   artifactId: string | null;
-  /** Such as "Approved" or "Not found in the sources we track yet". */
-  text: string;
 }
 
-const NOT_FOUND = "Not found in the sources we track yet";
+const NOT_FOUND = "not found in the sources we track yet";
+
+/**
+ * One sentence naming every record that's expected but wasn't found.
+ * @param states From `afterMeetingStates`.
+ * @returns Such as "Minutes and recording not found in the sources we track
+ *   yet", or null when nothing expected is missing.
+ */
+export function missingRecordsText(
+  states: readonly RecordState[],
+): string | null {
+  const missing = states
+    .filter((s) => s.artifactId === null)
+    .map((s, i) => (i === 0 ? s.label : s.label.toLowerCase()));
+  if (missing.length === 0) return null;
+  const last = missing.pop()!;
+  const names = missing.length > 0 ? `${missing.join(", ")} and ${last}` : last;
+  return `${names} ${NOT_FOUND}`;
+}
+
+/**
+ * The meeting's agenda document, or the packet that stands in for one.
+ * @param artifacts The meeting's artifacts.
+ * @returns The document's ID, or null when there's none.
+ */
+export function agendaDocument(
+  artifacts: readonly StatedArtifact[],
+): string | null {
+  const state = agendaState(0, artifacts);
+  return state.kind === "unextracted" ? state.artifactId : null;
+}
 
 /**
  * The minutes and recording states. Both are only expected once a meeting
@@ -105,31 +132,36 @@ export function afterMeetingStates(
 ): RecordState[] {
   const out: RecordState[] = [];
   const minutes = documentOf(artifacts, "minutes");
-  if (minutes) {
-    const stage = minutes.versions[0]?.stage;
-    out.push({
-      label: "Minutes",
-      artifactId: minutes.id,
-      text:
-        stage === "approved"
-          ? "Approved"
-          : stage === "draft"
-            ? "Draft, not yet approved"
-            : "Available",
-    });
-  } else if (expected) {
-    out.push({ label: "Minutes", artifactId: null, text: NOT_FOUND });
+  if (minutes || expected) {
+    out.push({ label: "Minutes", artifactId: minutes?.id ?? null });
   }
   const recording =
     documentOf(artifacts, "video") ?? documentOf(artifacts, "audio");
-  if (recording) {
-    out.push({
-      label: "Recording",
-      artifactId: recording.id,
-      text: recording.type === "video" ? "Video available" : "Audio available",
-    });
-  } else if (expected) {
-    out.push({ label: "Recording", artifactId: null, text: NOT_FOUND });
+  if (recording || expected) {
+    out.push({ label: "Recording", artifactId: recording?.id ?? null });
   }
   return out;
+}
+
+/**
+ * What a meeting's page says is missing.
+ * @param artifacts The meeting's artifacts.
+ * @param expected Whether minutes and a recording are expected by now.
+ * @param agendaExpected Whether an agenda is: not once a meeting is called off.
+ * @returns One sentence, or null when nothing expected is missing.
+ */
+export function missingMeetingRecords(
+  artifacts: readonly StatedArtifact[],
+  expected: boolean,
+  agendaExpected: boolean,
+): string | null {
+  const agenda = {
+    label: "Agenda",
+    artifactId:
+      agendaDocument(artifacts) ??
+      artifacts.find((a) => a.agendaItemId)?.id ??
+      null,
+  };
+  const after = afterMeetingStates(artifacts, expected);
+  return missingRecordsText(agendaExpected ? [agenda, ...after] : after);
 }

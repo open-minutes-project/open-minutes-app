@@ -7,7 +7,7 @@ const hearing = "/meetings/meeting_01ma30ev39q5v459a725akjt1t";
 test("titles line up beside their numbers, in sections too", async ({
   page,
 }) => {
-  await page.goto(hearing, { waitUntil: "networkidle" });
+  await page.goto(`${hearing}#agenda`, { waitUntil: "networkidle" });
   const names = page.locator("#agenda .agenda-list .agenda-list__name");
   // The entries inside "II": numbers of different lengths, one long title.
   const nested = page.locator(
@@ -28,7 +28,7 @@ test("titles line up beside their numbers, in sections too", async ({
 });
 
 test("text that repeats an item's title is left out", async ({ page }) => {
-  await page.goto(hearing, { waitUntil: "networkidle" });
+  await page.goto(`${hearing}#agenda`, { waitUntil: "networkidle" });
   const agenda = page.locator("#agenda");
   const contract = "agenda_item_01ma30ev392szb2zz3tdrevsfk";
   const item = page.locator(`#${contract}`);
@@ -50,7 +50,7 @@ test("text that repeats an item's title is left out", async ({ page }) => {
 });
 
 test("the site that all documents share is named once", async ({ page }) => {
-  await page.goto(hearing, { waitUntil: "networkidle" });
+  await page.goto(`${hearing}#agenda`, { waitUntil: "networkidle" });
   const agenda = page.locator("#agenda");
   await expect(
     agenda.getByText("Documents are on docs.example.org."),
@@ -68,8 +68,7 @@ test("the site that all documents share is named once", async ({ page }) => {
 test("a long description opens without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(hearing);
-  await page.locator("#agenda > summary").click();
+  await page.goto(`${hearing}#agenda`);
   const text = page.getByText(/^\(These items are routine/u);
   const folded = await text.evaluate((el) => el.clientHeight);
   await page.locator(".agenda-list__fold > summary").click();
@@ -77,4 +76,43 @@ test("a long description opens without JavaScript", async ({ browser }) => {
     .poll(() => text.evaluate((el) => el.getBoundingClientRect().height))
     .toBeGreaterThan(folded);
   await context.close();
+});
+
+const transcript = "artifact_01ma30ev3a7d2kq9w4x8tnbe5r";
+
+test("a roll call takes one line for each reply", async ({ page }) => {
+  await page.goto(hearing);
+  const replies = page.locator(".meeting-transcript__passage--short");
+  await expect(replies).toHaveCount(6);
+  await expect(replies.nth(1)).toHaveText(/Speaker 3\s*Link to 0:08\s*Here\./u);
+  // The name, time and words share a line, and each can still be linked.
+  const tops = await replies
+    .nth(1)
+    .locator("p, a")
+    .evaluateAll((all) =>
+      all.map((el) => {
+        const box = el.getBoundingClientRect();
+        return Math.round((box.top + box.bottom) / 2);
+      }),
+    );
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(8);
+  await page.goto(`${hearing}#t-${transcript}-0`);
+  await expect(page.locator(`#t-${transcript}-0`)).toBeInViewport();
+});
+
+test("agenda items with known times are named under Jump to", async ({
+  page,
+}) => {
+  await page.goto(hearing);
+  const jumps = page.getByRole("navigation", {
+    name: "Jump to an agenda item or time",
+  });
+  // 30:00 is left out, since an item starts before the next mark.
+  await expect(jumps.getByRole("link")).toHaveText([
+    "15:00",
+    "33:10 Consent agenda",
+    "45:00",
+  ]);
+  await jumps.getByRole("link", { name: "33:10 Consent agenda" }).click();
+  await expect(page.locator(`#t-${transcript}-2000000`)).toBeInViewport();
 });

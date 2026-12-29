@@ -23,6 +23,11 @@ export interface RecordingCandidate {
   title: string;
   startAt: string;
   timeZone: string;
+  location: string | null;
+  /** Titles of its agenda items, to tell meetings on one day apart. */
+  agendaTitles: string[];
+  /** Its recordings: YouTube IDs, or the artifact's ID for other videos. */
+  videoIds: string[];
 }
 
 /** An upload linked as a meeting's recording. */
@@ -59,48 +64,62 @@ export async function listRecordingChannels(
 }
 
 /**
- * Open, uncancelled meetings a body convened between two instants that have
- * no `video` artifact yet.
+ * Open, uncancelled meetings a body convened between two instants, with the
+ * recordings they already have: a day's other meetings help tell which one an
+ * upload records.
  * @param db The database.
  * @param bodyId The body.
  * @param from First start, UTC ISO 8601.
  * @param to Last start, UTC ISO 8601.
  * @returns The meetings, oldest first.
  */
-export async function listBodyMeetingsWithoutVideo(
+export async function listRecordingCandidates(
   db: Db,
   bodyId: string,
   from: string,
   to: string,
 ): Promise<RecordingCandidate[]> {
-  return await db
+  const meetings = db
     .selectFrom("meeting as m")
     .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
-    .select([
-      "m.id",
-      "m.title",
-      "m.start_at as startAt",
-      "m.time_zone as timeZone",
-    ])
     .where("mb.body_id", "=", bodyId)
     .where("mb.position", "=", 0)
     .where("m.closed", "=", 0)
     .where("m.status", "!=", "cancelled")
     .where("m.start_at", ">=", from)
-    .where("m.start_at", "<=", to)
-    .where((eb) =>
-      eb.not(
-        eb.exists(
-          eb
-            .selectFrom("artifact as a")
-            .select("a.id")
-            .whereRef("a.meeting_id", "=", "m.id")
-            .where("a.type", "=", "video"),
-        ),
-      ),
-    )
+    .where("m.start_at", "<=", to);
+  const rows = await meetings
+    .select([
+      "m.id",
+      "m.title",
+      "m.start_at as startAt",
+      "m.time_zone as timeZone",
+      "m.location",
+    ])
     .orderBy("m.start_at")
     .execute();
+  const items = await meetings
+    .innerJoin("agenda_item as i", "i.meeting_id", "m.id")
+    .select(["i.meeting_id as meetingId", "i.title"])
+    .execute();
+  const videos = await meetings
+    .innerJoin("artifact as a", "a.meeting_id", "m.id")
+    .select(["a.id", "a.meeting_id as meetingId", "a.extras"])
+    .where("a.type", "=", "video")
+    .execute();
+  return rows.map((row) =>
+    Object.assign(row, {
+      agendaTitles: items
+        .filter((i) => i.meetingId === row.id)
+        .map((i) => i.title),
+      videoIds: videos
+        .filter((v) => v.meetingId === row.id)
+        .map(
+          (v) =>
+            (JSON.parse(v.extras) as { youtubeId?: string }).youtubeId ?? v.id,
+        ),
+    }),
+  );
 }
 
 /**

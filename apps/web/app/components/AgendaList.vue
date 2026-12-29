@@ -61,6 +61,19 @@ const shared = computed(() =>
 );
 
 /**
+ * Whether an entry stands out as a section. Some agendas come without their
+ * nesting, so an item such as "IV.A" is told apart by its number.
+ * @param item The agenda entry.
+ * @returns True for sections, and items on their own.
+ */
+function standsOut(item: AgendaEntry): boolean {
+  return (
+    !nested.value &&
+    (item.children.length > 0 || !/\w\.\w/u.test(item.number ?? ""))
+  );
+}
+
+/**
  * How a document is named: by its title, unless that repeats the item's.
  * @param item The agenda entry.
  * @param doc Its document.
@@ -81,7 +94,10 @@ function named(item: AgendaEntry, doc: AgendaDocument) {
     <!-- Each item's ID is its anchor, so an item can be linked directly. -->
     <li v-for="item in items" :id="item.id" :key="item.id">
       <!-- The number has its own column, so titles line up beside it. -->
-      <p class="agenda-list__title">
+      <p
+        class="agenda-list__title"
+        :class="{ 'agenda-list__title--section': standsOut(item) }"
+      >
         <span v-if="item.number" class="agenda-list__number"
           >{{ item.number }}<span class="visually-hidden">: </span></span
         ><span class="agenda-list__name"
@@ -147,7 +163,11 @@ function named(item: AgendaEntry, doc: AgendaDocument) {
 </template>
 
 <style scoped>
+/* Tall enough to tap beside a folded notice (WCAG 2.2, target size). */
 .agenda-list__start {
+  display: inline-block;
+  padding-block: 0.125rem;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
 
@@ -219,13 +239,20 @@ function named(item: AgendaEntry, doc: AgendaDocument) {
   grid-column: 2;
 }
 
-/* Sections stand out from the items inside them. */
-.agenda-list > li > .agenda-list__title {
-  font-weight: var(--weight-strong);
+/* Lines stay short enough to read where the list has the whole page. */
+.agenda-list__name,
+.agenda-list__meta {
+  max-width: 44rem;
 }
 
-.agenda-list .agenda-list > li > .agenda-list__title {
-  font-weight: 400;
+/* An item linked to lands below the meeting's view links. */
+.agenda-list li {
+  scroll-margin-top: calc(var(--views-bar, 0rem) + var(--space-2));
+}
+
+/* Sections stand out from the items inside them. */
+.agenda-list__title--section {
+  font-weight: var(--weight-strong);
 }
 
 /* An item linked from search lands highlighted. */

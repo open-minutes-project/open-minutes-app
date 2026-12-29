@@ -3,6 +3,7 @@
  * votes in blocks of their own.
  */
 
+import { markShortReplies } from "./transcript-replies.ts";
 import {
   passageTurns,
   rejoinSentences,
@@ -25,6 +26,8 @@ export interface TranscriptBlock {
     /** Where stored paragraphs start inside it, so links to them work. */
     starts: number[];
   };
+  /** One of several short replies in a row, which take one line each. */
+  short?: true;
 }
 
 /**
@@ -221,7 +224,8 @@ function layOut(pieces: Piece[], passages: TurnPassage[]): TranscriptBlock[] {
  * speaker only when it changes, and a new paragraph where each stored
  * paragraph starts, so links to those keep working. When one person talks
  * across that point, the paragraph waits for their sentence to end. A motion
- * and its vote become one block without speakers.
+ * and its vote become one block without speakers. Runs of short replies are
+ * marked.
  * @param passages The transcript's paragraphs, in order.
  * @param pattern The transcript's written labels, from `speakerLabelPattern`.
  * @returns The page's paragraphs.
@@ -230,7 +234,9 @@ export function transcriptBlocks(
   passages: TurnPassage[],
   pattern: RegExp | null,
 ): TranscriptBlock[] {
-  return layOut(transcriptPieces(passages, pattern), passages);
+  return markShortReplies(
+    layOut(transcriptPieces(passages, pattern), passages),
+  );
 }
 
 /**

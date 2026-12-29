@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TranscriptBlock } from "../utils/transcript-blocks";
+import type { TimedItem } from "../utils/transcript-marks";
 import type { SpeakerName } from "./TranscriptSpeaker.vue";
-import type { TranscriptStatus } from "./TranscriptStatusTag.vue";
 
 /** One transcript, as the meeting API returns it. */
 export interface TranscriptEntry {
@@ -27,14 +27,16 @@ const props = defineProps<{
   transcripts: TranscriptEntry[];
   /** The meeting's time zone, for the retrieval date. */
   timeZone: string;
-  /** Whether the meeting has a transcript, or why not. */
-  status: TranscriptStatus;
   /** The meeting's path, for links to each paragraph. */
   path: string;
   /** Words to find when the page opens, such as from a search result. */
   find?: string;
   /** Whether the page can play the recording this transcript is of. */
   playable?: boolean;
+  /** Whether the player in the `player` slot is open. */
+  playing?: boolean;
+  /** Agenda items with a time, each in one of the transcripts. */
+  items?: (TimedItem & { artifactId: string })[];
 }>();
 
 const emit = defineEmits<{
@@ -90,6 +92,16 @@ const active = computed(() =>
   pickTranscript(props.transcripts, selected.value),
 );
 const many = computed(() => props.transcripts.length > 1);
+
+/** Where to jump to in the transcript being read. */
+const marks = computed(() =>
+  transcriptMarks(
+    active.value?.passages ?? [],
+    (props.items ?? []).filter(
+      (i) => i.artifactId === active.value?.artifactId,
+    ),
+  ),
+);
 
 /** The version picked in the selector, applied by its button. */
 const choice = ref(active.value?.artifactId ?? "");
@@ -268,39 +280,23 @@ onMounted(() => {
   window.addEventListener("hashchange", onHash);
   onBeforeUnmount(() => window.removeEventListener("hashchange", onHash));
 });
-
-/** Why there's no transcript, in one sentence. */
-const missing = computed(
-  () => missingText[props.status] ?? missingText.waiting,
-);
-
-const missingText: Partial<Record<TranscriptStatus, string>> = {
-  upcoming: "The transcript will appear here after the meeting.",
-  not_held:
-    "This meeting wasn't held as scheduled, so there's no transcript of it.",
-  transcribing:
-    "The recording is being transcribed now. The transcript will appear here when it's done, usually within a day.",
-  waiting:
-    "This meeting's recording is waiting to be transcribed. The transcript will appear here when it's done.",
-  unavailable:
-    "A recording of this meeting was found, but its audio can't be fetched to transcribe yet. We'll keep trying.",
-  no_recording:
-    "No recording of this meeting has been found, so there's no transcript yet.",
-};
 </script>
 
 <template>
-  <section
-    id="transcript"
+  <div
     class="meeting-transcript"
-    aria-labelledby="transcript-heading"
+    :class="{ 'meeting-transcript--playing': playing }"
   >
-    <h2 id="transcript-heading">Transcript</h2>
-    <p v-if="!active" data-testid="no-transcript">
-      <TranscriptStatusTag :status="status" place="page" />
-      {{ missing }}
-    </p>
-    <template v-else>
+    <!-- Beside the transcript on wide screens, and above it on phones. -->
+    <div class="meeting-transcript__side">
+      <slot name="player" />
+      <TranscriptJumps
+        v-if="active && !needle"
+        :marks="marks"
+        :artifact-id="active.artifactId"
+      />
+    </div>
+    <template v-if="active">
       <!-- Picks the version to read. A plain GET form, so it works without
            JavaScript and the choice stays in a shareable address. -->
       <form
@@ -330,12 +326,12 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
         </div>
       </form>
       <p class="meeting-transcript__about" data-testid="transcript-source">
-        {{ transcriptOriginLabels[active.origin] ?? "Transcript" }}.
-        <template v-if="active.origin !== 'official'">
-          Made by software<template v-if="active.model">
-            ({{ transcriptModelLabel(active.model) }})</template
-          >, so expect mistakes. The minutes are the official record.
-        </template>
+        {{ transcriptOriginLabels[active.origin] ?? "Transcript"
+        }}<template v-if="active.origin !== 'official'"
+          ><template v-if="active.model">
+            by {{ transcriptModelLabel(active.model) }}</template
+          >, so expect mistakes. The minutes are the official record</template
+        >.
         <a :href="active.sourceUrl" rel="external noopener">{{
           isTranscriptAudioSource(active.sourceUrl)
             ? "Audio it was transcribed from"
@@ -372,7 +368,9 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
         method="get"
         @submit.prevent="keepFindInAddress"
       >
-        <label for="transcript-find">Find in the transcript</label>
+        <label for="transcript-find" class="visually-hidden"
+          >Find in the transcript</label
+        >
         <div class="meeting-transcript__find-row">
           <input
             v-if="many"
@@ -387,6 +385,7 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
             name="find"
             autocomplete="off"
             enterkeyhint="search"
+            placeholder="Find in the transcript"
           />
           <a
             v-if="needle"
@@ -420,23 +419,6 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
           </template>
         </p>
       </form>
-      <nav
-        v-if="!needle && transcriptMarks(active.passages).length"
-        class="meeting-transcript__marks"
-        aria-label="Jump to a time"
-      >
-        <span aria-hidden="true">Jump to</span>
-        <ul>
-          <li
-            v-for="mark in transcriptMarks(active.passages)"
-            :key="mark.start"
-          >
-            <a :href="`#${passageAnchor(active.artifactId, mark.start)}`">{{
-              mark.label
-            }}</a>
-          </li>
-        </ul>
-      </nav>
       <ol
         class="meeting-transcript__passages"
         :class="{ 'meeting-transcript__passages--labeled': labeled }"
@@ -450,7 +432,10 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
           "
           :key="`${active.artifactId}-${b.start ?? `n${n}`}`"
           class="meeting-transcript__passage"
-          :class="{ 'meeting-transcript__passage--vote': b.vote }"
+          :class="{
+            'meeting-transcript__passage--vote': b.vote,
+            'meeting-transcript__passage--short': b.short,
+          }"
         >
           <p v-if="b.vote" class="meeting-transcript__speaker">
             Motion and vote
@@ -512,10 +497,47 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
         </li>
       </ol>
     </template>
-  </section>
+  </div>
 </template>
 
 <style scoped>
+/* Paragraphs jumped to land below the player, where it's above them. */
+.meeting-transcript--playing {
+  --recording-height: 16.5rem;
+}
+
+@media (max-height: 32rem) {
+  .meeting-transcript--playing {
+    --recording-height: 0rem;
+  }
+}
+
+/* On phones the player sticks for the whole transcript, not only its box. */
+.meeting-transcript__side {
+  display: contents;
+}
+
+@media (min-width: 64rem) {
+  .meeting-transcript {
+    --recording-height: 0rem;
+
+    display: grid;
+    grid-template-columns: minmax(0, 44rem) minmax(0, 1fr);
+    column-gap: var(--space-5);
+  }
+
+  .meeting-transcript > * {
+    grid-column: 1;
+  }
+
+  /* As tall as the transcript, so the player stays in view beside it. */
+  .meeting-transcript__side {
+    display: block;
+    grid-row: 1 / span 20;
+    grid-column: 2;
+  }
+}
+
 .meeting-transcript__about {
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
@@ -543,14 +565,6 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   margin-bottom: var(--space-2);
 }
 
-.meeting-transcript__find label {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-label);
-}
-
 .meeting-transcript__find-row {
   display: flex;
   gap: var(--space-1);
@@ -565,46 +579,6 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   min-height: 1lh;
   margin: 0.25rem 0 0;
   font-size: var(--text-sm);
-}
-
-/* Time marks wrap as a row of small links. */
-.meeting-transcript__marks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem var(--space-1);
-  align-items: baseline;
-  margin-bottom: var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.meeting-transcript__marks span {
-  color: var(--color-ink-muted);
-}
-
-.meeting-transcript__marks ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Jump marks are small quiet chips. */
-.meeting-transcript__marks li a,
-.meeting-transcript__marks li a:visited {
-  display: inline-block;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--radius-sm);
-  background: var(--color-paper-muted);
-  color: var(--color-ink);
-  text-decoration: none;
-}
-
-.meeting-transcript__marks li a:hover {
-  background: var(--color-highlight-tint);
-  color: var(--color-on-highlight-tint);
 }
 
 .meeting-transcript__context {
@@ -627,9 +601,10 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   column-gap: var(--space-2);
   margin-bottom: 1.25rem;
   border-radius: var(--radius-sm);
-  /* Clears the section bar that sticks to the top on phones, and the player
-     while it's open. */
-  scroll-margin-top: calc(4rem + var(--recording-height, 0rem));
+  /* Clears the view links that stick to the top, and the player above it. */
+  scroll-margin-top: calc(
+    var(--views-bar, 0rem) + var(--space-2) + var(--recording-height, 0rem)
+  );
 }
 
 .meeting-transcript__passage:target {
@@ -642,6 +617,20 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
   border: var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--color-paper-muted);
+}
+
+/* A run of short replies, such as a roll call, takes a line for each. */
+.meeting-transcript__passage--short {
+  grid-template: "time speaker words" auto / 3.5rem fit-content(60%) minmax(
+      0,
+      1fr
+    );
+  margin-bottom: 0.25rem;
+}
+
+.meeting-transcript__passage--short
+  + .meeting-transcript__passage:not(.meeting-transcript__passage--short) {
+  margin-top: 1.25rem;
 }
 
 .meeting-transcript__passage p + p {
@@ -689,6 +678,14 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
       "words words" auto / minmax(0, 1fr) auto;
   }
 
+  .meeting-transcript__passage--short {
+    grid-template: "speaker words time" auto / fit-content(60%) minmax(
+        0,
+        1fr
+      ) auto;
+    column-gap: var(--space-1);
+  }
+
   .meeting-transcript__passages:not(.meeting-transcript__passages--labeled)
     .meeting-transcript__passage {
     grid-template:
@@ -698,6 +695,10 @@ const missingText: Partial<Record<TranscriptStatus, string>> = {
 
   .meeting-transcript__passage p {
     line-height: 1.6;
+  }
+
+  .meeting-transcript__count {
+    min-height: 0;
   }
 
   .meeting-transcript__speaker,

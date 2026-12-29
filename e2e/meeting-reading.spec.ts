@@ -8,45 +8,38 @@ const captions = "artifact_01ma30ev37eh0tktdtpq7e79wr";
 const machine = "artifact_01ma30ev37fyf8kr8w9gxwwyys";
 const workMachine = "artifact_01ma30ev37eqba81wqvevbavwv";
 
-test("the overview says an unextracted agenda's document is available", async ({
+test("an unextracted agenda's document is linked near the top", async ({
   page,
 }) => {
   await page.goto(policy);
-  const summary = page.getByTestId("record-summary");
-  await expect(summary).toContainText(
+  const actions = page.getByTestId("meeting-actions");
+  await expect(
+    actions.getByRole("link", { name: "Agenda packet (PDF, example.org)" }),
+  ).toHaveAttribute("href", "https://example.org/e2e/worksheet.pdf");
+  await expect(actions).toContainText(
+    "Minutes not found in the sources we track yet",
+  );
+  await page.goto(`${policy}#agenda`);
+  await expect(page.getByTestId("agenda-state")).toContainText(
     "The agenda packet is available, but its agenda items haven't been extracted yet.",
   );
   await expect(
-    summary.getByRole("link", { name: /Agenda packet \(PDF, example\.org\)/u }),
-  ).toHaveAttribute("href", "https://example.org/e2e/worksheet.pdf");
-  await expect(summary).toContainText("2 versions");
-  await expect(page.getByTestId("agenda-state")).toContainText(
-    "agenda items haven't been extracted",
-  );
+    page.locator("#agenda").getByRole("link", { name: /^Agenda packet/u }),
+  ).toBeVisible();
   await expect(page.locator("body")).not.toContainText(
     "No agenda items have been recorded",
   );
-});
-
-test("the overview links extracted agenda items", async ({ page }) => {
-  await page.goto(work);
-  const summary = page.getByTestId("record-summary");
-  await expect(summary).toContainText("3 items");
-  await expect(
-    summary.getByRole("link", { name: "See the agenda" }),
-  ).toHaveAttribute("href", "#agenda");
 });
 
 test("a meeting with no records says none were found, not that none exist", async ({
   page,
 }) => {
   await page.goto(special);
-  const summary = page.getByTestId("record-summary");
-  await expect(summary).toContainText(
-    "No agenda document has been found in the sources we track yet.",
+  const actions = page.getByTestId("meeting-actions");
+  await expect(actions).toHaveText(
+    "Agenda, minutes and recording not found in the sources we track yet",
   );
-  await expect(summary).toContainText("Not found in the sources we track yet");
-  await expect(summary.getByRole("link")).toHaveCount(0);
+  await expect(actions.getByRole("link")).toHaveCount(0);
 });
 
 test("readers pick one transcript version at a time", async ({ page }) => {
@@ -133,7 +126,7 @@ test("a paragraph link names its version, so it survives reordering", async ({
 test("an agenda item with a verified start links into its transcript", async ({
   page,
 }) => {
-  await page.goto(work, { waitUntil: "networkidle" });
+  await page.goto(`${work}#agenda`, { waitUntil: "networkidle" });
   const agenda = page.locator("#agenda");
   const start = agenda.getByRole("link", {
     name: /^Read the transcript from 2:10\s?, for Transportation plan update$/u,
@@ -161,9 +154,7 @@ test("an agenda item with a verified start links into its transcript", async ({
 test("an agenda start link works without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(work);
-  // Without JavaScript the agenda starts collapsed.
-  await page.locator("#agenda > summary").click();
+  await page.goto(`${work}#agenda`);
   await page
     .getByRole("link", { name: /Read the transcript from 2:10/u })
     .click();
