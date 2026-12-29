@@ -3,8 +3,20 @@
  * in a block of its own without speaker labels: software often mixes up the
  * voices in quick votes. Public bodies word their votes differently, so a vote
  * counts only when someone calls for it and answers follow; anything else is
- * left as it was.
+ * left as it was. Attendance roll calls get the same treatment, since "Here"
+ * is as short as "Aye".
  */
+
+import { attendance, attendanceAnswer } from "./transcript-attendance.ts";
+import {
+  callForVote,
+  isName,
+  readAnswer,
+  sentences,
+  voteAnswer,
+  wordCount,
+} from "./transcript-sentences.ts";
+import type { Sentence } from "./transcript-sentences.ts";
 
 /** A name called in a vote, with the answer to it. */
 export interface VoteCall {
@@ -15,18 +27,13 @@ export interface VoteCall {
 /** Part of a vote: words as spoken, or names called one after another. */
 export type VoteLine = { text: string } | { calls: VoteCall[] };
 
-/** A sentence and where it is in the text searched. */
-interface Sentence {
+/** Where a vote or an attendance roll call is in the text searched. */
+export interface VoteSpan {
   start: number;
   end: number;
-  text: string;
-  /** Which turn it starts in, counting changes of speaker. */
-  turn: number;
+  /** Whether it takes attendance rather than votes. */
+  rollCall: boolean;
 }
-
-/** Someone asks for the vote: "please call the poll", "all in favor". */
-const callForVote =
-  /\b(?:call|take|do|have|need)\b[^.?!]{0,40}\b(?:roll|poll|vote)\b|\broll[- ]call\b|\ball (?:of )?(?:those |you )?in fav(?:or|our)\b|\bplease vote\b/iu;
 
 /** A motion made in the first person: "I move to approve", "So moved". */
 const motionMade =
@@ -40,20 +47,8 @@ const motionRepeated =
 const voteResult =
   /\b(?:pass(?:es|ed)?|carr(?:y|ies|ied)|fail(?:s|ed)?|approved|adopted|defeated|unanimous(?:ly)?)\b/iu;
 
-/** An answer at the end of a short sentence: "Aye.", "Zimmerman absent." */
-const voteAnswer =
-  /^(?:(.*[^\s,]),?\s+)?((?:aye|yes|yea|nay|no|absent|abstain(?:s|ed|ing)?|recused?))[.?!,]*$/iu;
-
 /** An answer nobody gives to anything but a vote. */
 const plainVote = /\b(?:aye|nay|yea|absent|abstain)/iu;
-
-/** A name called with a title: "Commissioner Savas". */
-const titledName =
-  /\b(?:chair|commissioner|council(?:l?or|member)|director|mayor|member|president|supervisor|trustee)\b/iu;
-
-/** A name called alone: "Zimmerman?" */
-const plainName =
-  /^(?!Okay|Thanks|Sure|Great|Right|Opposed)(?:\p{Lu}[\p{L}.'’-]*[\s,?.]*)+$/u;
 
 /** The most words that can come between a motion and the call to vote. */
 const DISCUSSION_WORDS = 120;
@@ -63,81 +58,6 @@ const COMMENT_WORDS = 60;
 
 /** Sentences without an answer that end the search for more of them. */
 const GAP_SENTENCES = 5;
-
-/** The most words in a name called, such as "And Vice Chair Van Der Berg". */
-const NAME_WORDS = 6;
-
-/**
- * Where a sentence ends: at its punctuation, unless that follows a title or an
- * initial, or at a new line, which marks a change of speaker. A label can land
- * a word early or late, so a new line after a title ("Commissioner / Helm?") or
- * inside a sentence ("I / believe") doesn't end one; an answer still stands
- * alone ("Commissioner Helm / aye").
- */
-const sentenceBreak =
-  /(?<!\b(?:Mr|Mrs|Ms|Dr|St|Jr|[A-HJ-Z]))[.?!]["'”’)]*(?=\s|$)|(?<!\b(?:Mr\.|Mrs\.|Ms\.|Dr\.|Commissioner|Council(?:l?or|member)|Director|Mayor))\n(?!(?!(?:aye|yes|yea|nay|no|absent|abstain)\b)\p{Ll})|$/gu;
-
-/**
- * Splits text into sentences.
- * @param text The text.
- * @returns Each sentence and its place.
- */
-function sentences(text: string): Sentence[] {
-  const out: Sentence[] = [];
-  let start = 0;
-  let turn = 0;
-  for (const m of text.matchAll(sentenceBreak)) {
-    const stop = m.index + m[0].length;
-    const raw = text.slice(start, stop);
-    const said = raw.trim();
-    if (said) {
-      const from = start + raw.indexOf(said);
-      turn += text.slice(out.at(-1)?.start ?? 0, from).split("\n").length - 1;
-      out.push({
-        start: from,
-        end: from + said.length,
-        text: said.replaceAll(/\s+/gu, " "),
-        turn,
-      });
-    }
-    start = stop;
-  }
-  return out;
-}
-
-/**
- * Counts words.
- * @param text The text.
- * @returns How many it has.
- */
-function wordCount(text: string): number {
-  return text.split(/\s+/u).filter(Boolean).length;
-}
-
-/**
- * Reads an answer to a vote from a sentence.
- * @param text The sentence.
- * @returns The answer and any name said with it, or null.
- */
-function readAnswer(text: string): { name: string; answer: string } | null {
-  const m = voteAnswer.exec(text);
-  if (!m) return null;
-  const name = m[1] ?? "";
-  if (wordCount(name) > NAME_WORDS) return null;
-  return { name, answer: text.slice(name.length).replace(/^[,\s]+/u, "") };
-}
-
-/**
- * Whether a sentence is a name called in a vote.
- * @param text The sentence, or the part of it before an answer.
- * @returns True for a title and name, or capitalized words alone.
- */
-function isName(text: string): boolean {
-  return (
-    wordCount(text) <= NAME_WORDS &&
-    (titledName.test(text) || plainName.test(text))
-  );
-}
 
 /**
  * Follows a vote from the call for it to its result.
@@ -208,20 +128,37 @@ function voteStart(all: Sentence[], call: number, after: number): number {
 }
 
 /**
- * Finds each vote in a transcript, from its motion to its result.
+ * Finds each vote in a transcript, from its motion to its result, and each
+ * attendance roll call.
  * @param text The transcript, with a new line at each change of speaker.
- * @returns Where each vote starts and ends in the text, in order.
+ * @returns Where each one starts and ends in the text, in order.
  */
-export function findVotes(text: string): { start: number; end: number }[] {
+export function findVotes(text: string): VoteSpan[] {
   const all = sentences(text);
-  const votes: { start: number; end: number }[] = [];
+  const votes: VoteSpan[] = [];
   let after = 0;
   for (let i = 0; i < all.length; i += 1) {
     if (!callForVote.test(all[i]!.text)) continue;
+    const roll = attendance(all, i);
+    if (roll) {
+      const { first, last } = roll;
+      votes.push({
+        start: all[first]!.start,
+        end: all[last]!.end,
+        rollCall: true,
+      });
+      after = last + 1;
+      i = last;
+      continue;
+    }
     const last = voteEnd(all, i);
     if (last === null) continue;
     const first = voteStart(all, i, after);
-    votes.push({ start: all[first]!.start, end: all[last]!.end });
+    votes.push({
+      start: all[first]!.start,
+      end: all[last]!.end,
+      rollCall: false,
+    });
     after = last + 1;
     i = last;
   }
@@ -232,9 +169,11 @@ export function findVotes(text: string): { start: number; end: number }[] {
  * Lays out a vote's words: each name called beside its answer, and the rest as
  * spoken, with a new paragraph where the speaker changes.
  * @param text The vote's words, with a new line at each change of speaker.
+ * @param rollCall Whether it takes attendance rather than votes.
  * @returns The vote, in order.
  */
-export function voteLines(text: string): VoteLine[] {
+export function voteLines(text: string, rollCall = false): VoteLine[] {
+  const pattern = rollCall ? attendanceAnswer : voteAnswer;
   const out: VoteLine[] = [];
   let previousEnd = 0;
   /** A short sentence that is a name if an answer comes next. */
@@ -251,7 +190,7 @@ export function voteLines(text: string): VoteLine[] {
   for (const s of sentences(text)) {
     const joined = !text.slice(previousEnd, s.start).includes("\n");
     previousEnd = s.end;
-    const answer = readAnswer(s.text);
+    const answer = readAnswer(s.text, pattern);
     // "All those in favor, aye." isn't a name and its answer.
     const said =
       answer && (!answer.name || isName(answer.name)) ? answer : null;

@@ -49,7 +49,8 @@ limitations.
   calls for it ("call the poll", "all in favor") and answers or a result follow.
   After a long discussion only the vote itself goes in the block, so the people
   who spoke keep their labels. A vote worded some other way isn't recognized and
-  keeps the usual labels.
+  keeps the usual labels. An attendance roll call gets a block too, from the
+  first name to the last "Here", since its answers are as short.
 - If the speaker pass fails, the worker logs it and still saves the text without
   labels.
 

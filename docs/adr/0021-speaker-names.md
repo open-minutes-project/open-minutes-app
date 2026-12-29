@@ -40,7 +40,8 @@ officials and staff are shown by name and public commenters stay unnamed.
   Each is an audit event. `transcript_speaker` stores the choice for one speaker
   number of one transcript version, since a redone transcript numbers its voices
   afresh. The table refuses a name on a public commenter.
-- Motions and votes stay without speakers, even when everyone is named.
+- Motions, votes and attendance roll calls stay without speakers, even when
+  everyone is named.
 - Names are not part of the transcript's text, so they aren't searched. The
   meeting API returns them in `speakers`, beside the numbers.
 
