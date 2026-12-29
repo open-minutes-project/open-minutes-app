@@ -152,12 +152,10 @@ test("the directory links to places as a secondary way in", async ({
   page,
 }) => {
   await page.goto("/find?show=bodies");
-  await page
-    .getByRole("link", { name: "Browse places with public bodies" })
-    .click();
-  await expect(page).toHaveURL(/\/find\?show=places$/u);
+  await page.getByRole("link", { name: "Browse places" }).last().click();
+  await expect(page).toHaveURL(/\/find$/u);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Places with public bodies" }),
+    page.getByRole("heading", { level: 1, name: "Browse places" }),
   ).toBeVisible();
 });
 
@@ -172,7 +170,7 @@ test("an empty directory explains what to try and offers places", async ({
     page.getByText(/No bodies match\. Try fewer or different words/u),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Browse places with public bodies" }),
+    page.getByRole("main").getByRole("link", { name: "Browse places" }).last(),
   ).toBeVisible();
 });
 
@@ -217,7 +215,7 @@ test("a body page says when its records were last verified", async ({
 });
 
 test("the list of places can be narrowed by name", async ({ page }) => {
-  await page.goto("/find?show=places", { waitUntil: "networkidle" });
+  await page.goto("/find?show=places&state=or", { waitUntil: "networkidle" });
   await page.getByLabel("Place or public body").fill("housing");
   await page.getByRole("button", { name: "Find", exact: true }).click();
   await expect(page).toHaveURL(/show=places&q=housing/u);

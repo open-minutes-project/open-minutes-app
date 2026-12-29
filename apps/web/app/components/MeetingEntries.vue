@@ -6,6 +6,8 @@ const props = defineProps<{
   meetings: (NearbyMeeting & { path: string })[];
   /** The one meeting to mark in yellow. */
   highlightId?: string;
+  /** Says why that one is marked, such as "Next meeting". */
+  highlightLabel?: string;
   /** Says which place each body belongs to. */
   showPlace?: boolean;
 }>();
@@ -35,6 +37,12 @@ const entries = computed(() =>
         :time-zone="m.timeZone"
         :highlight="m.id === highlightId"
       >
+        <p
+          v-if="highlightLabel && m.id === highlightId"
+          class="meeting-entries__label"
+        >
+          {{ highlightLabel }}
+        </p>
         <NuxtLink :to="m.path" class="meeting-entries__link"
           >{{ m.body
           }}<span class="visually-hidden"
@@ -65,6 +73,11 @@ const entries = computed(() =>
 .meeting-entries li {
   margin: 0;
   padding-block: 0.625rem;
+}
+
+.meeting-entries li .meeting-entries__label {
+  color: var(--color-ink);
+  font-weight: var(--weight-label);
 }
 
 .meeting-entries__link {

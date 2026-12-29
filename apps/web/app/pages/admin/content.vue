@@ -19,7 +19,7 @@ const sections = computed(() => {
       count: c.places,
       text: "Each place's page lists its bodies, and has an Edit link for admins.",
       links: [
-        { label: "See places", to: "/find?show=places" },
+        { label: "See places", to: "/find" },
         { label: "Add a place", to: "/admin/jurisdictions/new" },
       ],
     },

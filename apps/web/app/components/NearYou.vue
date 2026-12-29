@@ -235,6 +235,7 @@ async function submit(): Promise<void> {
         <MeetingEntries
           :meetings="list.meetings"
           :highlight-id="nextId"
+          highlight-label="Next meeting"
           show-place
         />
       </div>

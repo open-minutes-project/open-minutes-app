@@ -107,7 +107,9 @@ test("the lists the finder replaced redirect with their filters", async ({
       "/bodies?q=ZZ+E2E&dissolved=1&page=2",
       "/find?show=bodies&q=ZZ+E2E&dissolved=1&page=2",
     ],
-    ["/jurisdictions", "/find?show=places"],
+    ["/jurisdictions", "/find"],
+    ["/find?show=places", "/find"],
+    ["/find?show=places&q=&state=&kind=", "/find"],
     [
       "/jurisdictions?find=housing&kind=city",
       "/find?show=places&q=housing&kind=city",
@@ -120,6 +122,35 @@ test("the lists the finder replaced redirect with their filters", async ({
   expect(responses.map((r) => r.headers().location)).toEqual(
     moved.map(([, to]) => to),
   );
+});
+
+test("Browse lists the places with records first, each linked once", async ({
+  page,
+}) => {
+  await page.goto("/find");
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { level: 1, name: "Browse places" }),
+  ).toBeVisible();
+  const headings = await main
+    .getByRole("heading", { level: 2 })
+    .allTextContents();
+  expect(headings[0]).toBe("Oregon");
+  expect(headings.slice(-2)).toEqual([
+    "Look up any local government",
+    "Every local government, by state",
+  ]);
+  const oregon = main.getByRole("region", { name: "Oregon" });
+  const names = await oregon.getByRole("link").allTextContents();
+  expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b, "en")));
+  await expect(
+    main.getByRole("link", { name: "Clackamas County", exact: true }),
+  ).toHaveCount(1);
+  await expect(main.getByText(/Kansas City/u)).toHaveCount(0);
+
+  await page.goto("/find?show=places&state=or");
+  const row = main.getByRole("listitem").filter({ hasText: "Metro" }).first();
+  await expect(row.locator('a[href^="/jurisdictions/"]')).toHaveCount(1);
 });
 
 test("the public API omits requests and the form requires a session", async ({

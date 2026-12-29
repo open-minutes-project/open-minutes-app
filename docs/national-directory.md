@@ -5,9 +5,11 @@ is refreshed.
 
 ## Searching the directory
 
-Search places and public bodies at `/find`; `?show=bodies` lists every public
-body here and `?show=places` every place with records here (`/bodies` and
-`/jurisdictions` redirect to them). For the same places as JSON, use
+Browse is at `/find`. It opens with every place that has records here, by state,
+then searches the whole directory. `?show=bodies` lists every public body here,
+and `?show=places` with a name, state or type filters the places with records
+here. `/bodies` and `/jurisdictions` redirect with their filters. For the same
+places as JSON, use
 `GET /api/directory?q=Kansas+City&state=mo&kind=city&page=1`. The query, state
 (two-letter code), type and one-based page are optional, and `show=places` keeps
 only places with records here. Results include the release year, total, page

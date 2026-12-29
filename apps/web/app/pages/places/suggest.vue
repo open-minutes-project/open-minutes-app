@@ -39,7 +39,7 @@ useHead({
           ]
         : [
             { label: 'Home', to: '/' },
-            { label: 'Places', to: '/find?show=places' },
+            { label: 'Places', to: '/find' },
             { label: heading },
           ]
     "

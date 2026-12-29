@@ -4,6 +4,7 @@
  */
 import { profileFor } from "@pma/legal";
 
+import { placeState, trackingFor } from "./directory.ts";
 import type { Db } from "./index.ts";
 import type {
   BodyClassification,
@@ -17,7 +18,11 @@ export interface JurisdictionSummary {
   classification: JurisdictionClassification;
   divisionId: string;
   divisionName: string;
+  /** Lowercase postal code. */
+  state: string;
   bodyCount: number;
+  /** 1 when an enabled source covers one of its bodies. */
+  tracking: number;
 }
 
 export interface BodySummary {
@@ -53,18 +58,23 @@ export async function listJurisdictions(
 ): Promise<JurisdictionSummary[]> {
   return await db
     .selectFrom("jurisdiction as j")
-    .innerJoin("division as d", "d.id", "j.division_id")
+    .innerJoin("division", "division.id", "j.division_id")
+    .leftJoin("jurisdiction_directory as d", (join) =>
+      join.onRef("d.jurisdiction_id", "=", "j.id").on("d.retired", "=", 0),
+    )
     .leftJoin("body as b", "b.jurisdiction_id", "j.id")
     .select((eb) => [
       "j.id",
       "j.name",
       "j.classification",
-      "d.id as divisionId",
-      "d.name as divisionName",
+      "division.id as divisionId",
+      "division.name as divisionName",
+      placeState.as("state"),
       eb.fn.count<number>("b.id").as("bodyCount"),
+      trackingFor("j.id").as("tracking"),
     ])
     .groupBy("j.id")
-    .orderBy("d.name")
+    .orderBy("division.name")
     .orderBy("j.name")
     .execute();
 }

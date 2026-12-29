@@ -74,11 +74,14 @@ export function findParams(
 }
 
 /**
- * The finder's address for some filters.
+ * The finder's address for some filters. Browse, at `/find`, opens with every
+ * place that has records here, so the unfiltered list of them is that page.
  * @param filters The filters to apply.
  * @returns A path such as `/find?show=bodies&q=council`.
  */
 export function findPath(filters: Partial<FindQuery> = {}): string {
+  const { show, query, state, kind } = filters;
+  if (show === "places" && !query && !state && !kind) return "/find";
   const search = new URLSearchParams(findParams(filters)).toString();
   return search ? `/find?${search}` : "/find";
 }

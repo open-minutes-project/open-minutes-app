@@ -9,7 +9,7 @@ const pages = [
   "/find?q=Clackamas",
   "/find?show=bodies",
   "/find?show=bodies&q=ZZ+E2E&dissolved=1&page=2",
-  "/find?show=places",
+  "/find?show=places&state=or",
   "/jurisdictions/jurisdiction_01m9nvzyrmf25txmqrqmgdywqe/clackamas-county",
   "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
   "/bodies/body_01m9nvzyrnf25txmvrys5agerp/school-board",

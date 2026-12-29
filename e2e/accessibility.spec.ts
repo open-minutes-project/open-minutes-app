@@ -17,7 +17,7 @@ const pages = [
     name: "missing meeting",
     path: "/meetings/meeting_00000000000000000000000000/nothing",
   },
-  { name: "jurisdiction list", path: "/find?show=places" },
+  { name: "jurisdiction list", path: "/find?show=places&state=or" },
   { name: "body directory", path: "/find?show=bodies" },
   {
     name: "body directory filtered",
