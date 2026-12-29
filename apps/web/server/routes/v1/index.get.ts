@@ -24,6 +24,12 @@ Replace {id} with the full stable ID from a previous result. All data routes ret
 - GET meetings/{id}/transcript?artifactId={artifact ID}&page=1 returns 100 passages per page. Omit artifactId for the first transcript. Passage start values are milliseconds into the recording. Cite the passage url and use recordingUrl when available.
 - GET search?q=budget&from=2026-01-01&to=2026-12-31 searches meeting and document titles, agenda items and transcripts. Only q is required. Dates are inclusive local dates (YYYY-MM-DD). Optional filters are jurisdiction, body or meeting IDs, transcript=yes or no (meeting has a transcript), type (agenda, minutes, packet, attachment, video, audio or transcript), sort (relevance or newest) and page. Each page groups 10 meetings with up to three matches each. Set meeting to page through 20 matches at a time for one meeting. Check pages and coverage before drawing conclusions from empty results.
 
+## Transcript excerpts
+
+GET meetings/{id}/transcript?artifactId={artifact ID}&start=120000&end=240000 returns two minutes of context around minute three. Supply both offsets as nonnegative integer milliseconds into the recording. Include start and exclude end. The end must be later than the start and at most 600000 ms (ten minutes) after it. Omit both for the full paginated transcript.
+
+The archive has start times only. Each passage covers a 60000 ms interval from its first line for selection purposes. Overlapping passages appear in full, preserving timestamps, speaker turns and citation URLs. Text may extend past either bound. The response echoes range, and total counts passages in that range before pagination. A range with no overlaps returns an empty passages array.
+
 ## Examples
 
 GET ${siteOrigin(event)}/v1/search?q=budget&type=transcript

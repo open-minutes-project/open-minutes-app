@@ -81,3 +81,54 @@ test("invalid filters, private routes and writes cannot return research data", a
   ]);
   expect((await request.post("/v1/search?q=bridge")).status()).toBe(405);
 });
+
+test("two minutes of a selected recording keep the original citation links", async ({
+  request,
+}) => {
+  const route = `/v1/meetings/${meeting}/transcript?artifactId=${artifact}`;
+  const full = await (await request.get(route)).json();
+  const excerpt = await (
+    await request.get(route + "&start=130000&end=250000")
+  ).json();
+  expect(excerpt).toMatchObject({
+    artifactId: artifact,
+    total: 2,
+    range: { start: 130000, end: 250000 },
+    provenance: full.provenance,
+    speakers: full.speakers,
+  });
+  expect(excerpt.passages).toEqual(full.passages.slice(1));
+  expect(excerpt.passages[0]).toMatchObject({
+    start: 120000,
+    url: expect.stringContaining(`#t-${artifact}-120000`),
+    recordingUrl: "https://www.youtube.com/watch?v=e2eVideoTwo&t=120s",
+  });
+  const empty = await request.get(route + "&start=60000&end=120000");
+  expect(await empty.json()).toMatchObject({ total: 0, passages: [] });
+  const other = await request.get(
+    `/v1/meetings/${meeting}/transcript?start=60000&end=120000`,
+  );
+  expect((await other.json()).passages[0].recordingUrl).toContain(
+    "e2eVideoOne",
+  );
+});
+
+test("invalid transcript offsets return a client error", async ({
+  request,
+}) => {
+  const responses = await Promise.all(
+    [
+      "start=0",
+      "end=1",
+      "start=-1&end=1",
+      "start=1&end=1",
+      "start=2&end=1",
+      "start=1.5&end=2",
+      "start=0&end=600001",
+      "start=9007199254740992&end=9007199254740994",
+    ].map((query) =>
+      request.get(`/v1/meetings/${meeting}/transcript?${query}`),
+    ),
+  );
+  for (const response of responses) expect(response.status()).toBe(400);
+});

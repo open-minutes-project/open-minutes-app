@@ -70,6 +70,24 @@ export interface TranscriptPassage {
 const PASSAGE_SECONDS = 60;
 
 /**
+ * Keep complete paragraphs that overlap the requested recording interval.
+ * Only start times are recorded, so use the same minute buckets as toPassages.
+ * @param passages The transcript in default paragraphs.
+ * @param start Inclusive start in milliseconds.
+ * @param end Exclusive end in milliseconds.
+ * @returns Citable paragraphs with their original anchors and speaker turns.
+ */
+export function passagesInRange(
+  passages: TranscriptPassage[],
+  start: number,
+  end: number,
+) {
+  return passages.filter(
+    (p) => p.start < end && p.start + PASSAGE_SECONDS * 1000 > start,
+  );
+}
+
+/**
  * Joins caption lines into paragraphs of about a minute each, keeping who
  * said what when the lines have speakers.
  * @param segments The lines, in order.
