@@ -38,6 +38,21 @@ export interface AuthTwoFactorTable {
   locked_until: string | null;
 }
 
+/** A discoverable credential for admin sign-in. */
+export interface AuthPasskeyTable {
+  id: string;
+  name: string | null;
+  public_key: string;
+  user_id: string;
+  credential_id: string;
+  counter: number;
+  device_type: string;
+  backed_up: number;
+  transports: string | null;
+  created_at: string | null;
+  aaguid: string | null;
+}
+
 export interface AuthSessionTable {
   id: string;
   expires_at: string;

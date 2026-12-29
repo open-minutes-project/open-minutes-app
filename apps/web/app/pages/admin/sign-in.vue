@@ -1,4 +1,15 @@
 <script setup lang="ts">
+import {
+  browserSupportsWebAuthn,
+  startAuthentication,
+  type PublicKeyCredentialRequestOptionsJSON,
+} from "@simplewebauthn/browser";
+
+const supportsPasskeys = ref(false);
+onMounted(() => {
+  supportsPasskeys.value = browserSupportsWebAuthn();
+});
+
 const route = useRoute();
 const email = ref("");
 const password = ref("");
@@ -13,6 +24,31 @@ useHead({
   title: "Sign in",
   meta: [{ name: "robots", content: "noindex" }],
 });
+
+/** A verified passkey replaces both password and authenticator code. */
+async function usePasskey(): Promise<void> {
+  pending.value = true;
+  error.value = "";
+  try {
+    const optionsJSON = await $fetch<PublicKeyCredentialRequestOptionsJSON>(
+      "/api/auth/passkey/generate-authenticate-options",
+      { retry: 0 },
+    );
+    const response = await startAuthentication({ optionsJSON });
+    await $fetch("/api/auth/passkey/verify-authentication", {
+      method: "POST",
+      body: { response },
+    });
+    await navigateTo(afterSignInPath(route.query.next));
+  } catch (caught) {
+    error.value =
+      (caught as { statusCode?: number }).statusCode === 429
+        ? "Too many attempts. Wait a minute and try again."
+        : "Passkey sign-in didn't finish. Try again or use your password.";
+  } finally {
+    pending.value = false;
+  }
+}
 
 /** Checks the second factor, then continues to the admin page asked for. */
 async function verifyCode(): Promise<void> {
@@ -114,6 +150,16 @@ async function signIn(): Promise<void> {
     </div>
     <p v-if="error" role="alert" class="sign-in__error">{{ error }}</p>
     <button type="submit" class="button" :disabled="pending">Sign in</button>
+    <p v-if="supportsPasskeys">
+      <button
+        type="button"
+        class="button button--secondary"
+        :disabled="pending"
+        @click="usePasskey"
+      >
+        Use a passkey
+      </button>
+    </p>
   </form>
 </template>
 

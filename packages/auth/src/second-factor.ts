@@ -17,6 +17,7 @@ import {
 } from "better-auth/api";
 
 import { isFresh, type AssuredUser, type SessionProof } from "./assurance.ts";
+import { guardPasskeys } from "./passkeys.ts";
 import { roleOf } from "./roles.ts";
 
 /** Endpoints that check a code. */
@@ -27,6 +28,8 @@ const VERIFY_PATHS: ReadonlySet<string> = new Set([
 
 /** Endpoints that change an existing second factor. */
 const CHANGE_PATHS: ReadonlyMap<string, SecurityAction> = new Map([
+  ["/passkey/verify-registration", "security.passkey_add"],
+  ["/passkey/delete-passkey", "security.passkey_remove"],
   ["/two-factor/disable", "security.disable"],
   ["/two-factor/generate-backup-codes", "security.backup_codes"],
 ]);
@@ -40,6 +43,7 @@ const TRIES = { windowMs: 15 * 60 * 1000, max: 10 };
  * authenticator secret again would let a password stand in for the code.
  */
 export const CLOSED_AUTH_PATHS = [
+  "/passkey/update-passkey",
   "/change-email",
   "/change-password",
   "/delete-user",
@@ -107,6 +111,7 @@ async function whoIsActing(ctx: Context, db: Db) {
  * @returns Nothing; throws to refuse.
  */
 async function before(ctx: Context, db: Db): Promise<void> {
+  if (ctx.path.startsWith("/passkey/")) await guardPasskeys(ctx);
   const verifying = VERIFY_PATHS.has(ctx.path);
   if (!verifying && !CHANGE_PATHS.has(ctx.path)) return;
   if ((ctx.body as { trustDevice?: boolean } | undefined)?.trustDevice) {
@@ -178,6 +183,12 @@ async function updateSessions(
       .updateTable("auth_session")
       .set({ mfa_verified_at: verified ? now : null })
       .where("token", "=", token)
+      .where("user_id", "=", who.user.id)
+      .execute();
+  }
+  if (ctx.path === "/two-factor/disable") {
+    await db
+      .deleteFrom("auth_passkey")
       .where("user_id", "=", who.user.id)
       .execute();
   }

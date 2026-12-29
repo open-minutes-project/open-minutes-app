@@ -1,3 +1,4 @@
+aaguid
 Acquia
 addopts
 advancedsearch
@@ -27,6 +28,7 @@ contentinfo
 Councilmatic
 cpwer
 Crockford
+ctap
 cyclonedx
 datamade
 Datasette
@@ -123,6 +125,7 @@ osea
 otpauth
 oxfmt
 oxlint
+passwordless
 PKCE
 playsinline
 Popolo
@@ -150,6 +153,7 @@ sfcensus
 shellcheck
 shellcheckrc
 shfmt
+simplewebauthn
 sitemapindex
 Sparq
 strftime

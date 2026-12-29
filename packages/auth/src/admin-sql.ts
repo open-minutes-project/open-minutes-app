@@ -66,6 +66,7 @@ ON CONFLICT (email) DO UPDATE SET role = 'admin', updated_at = excluded.updated_
 WHERE status IN ('pending', 'approved') AND (user_id = ${userId} OR decided_by = ${userId})`,
     ...(account.resetSecondFactor
       ? [
+          `DELETE FROM auth_passkey WHERE user_id = ${userId}`,
           `DELETE FROM auth_two_factor WHERE user_id = ${userId}`,
           `UPDATE auth_user SET two_factor_enabled = 0 WHERE id = ${userId}`,
         ]

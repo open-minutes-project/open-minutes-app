@@ -100,6 +100,8 @@ async function resetAccess(): Promise<void> {
 }
 
 const eventLabels: Record<string, string> = {
+  "security.passkey_add": "Add passkey",
+  "security.passkey_remove": "Remove passkey",
   "security.enroll": "Second factor set up",
   "security.disable": "Second factor turned off",
   "security.recover": "Backup code used",
@@ -135,7 +137,7 @@ const eventRows = computed(() =>
   <PageHeading title="Sign-in security">
     <p>
       A second factor asks for a code from an authenticator app after your
-      password, so a leaked password alone can't reach the admin tools.
+      password. Once it’s on, you can also set up a passkey.
     </p>
   </PageHeading>
   <StatusNotice v-if="done" :title="done">
@@ -149,7 +151,12 @@ const eventRows = computed(() =>
   />
 
   <template v-if="admin?.twoFactorEnabled && !setup">
-    <p>A second factor is on for {{ admin.email }}.</p>
+    <AdminPasskeys v-if="security" @changed="refreshSecurity()" />
+    <h2>Authenticator app</h2>
+    <p>
+      A second factor is on for {{ admin.email }}. Turning it off also removes
+      all your passkeys.
+    </p>
     <form class="card" @submit.prevent="disable">
       <FormField label="Password" :error="error || undefined">
         <template #default="f">

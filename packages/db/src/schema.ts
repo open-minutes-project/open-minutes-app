@@ -12,6 +12,7 @@ import type {
   AuthOauthClientTable,
   AuthOauthConsentTable,
   AuthOauthRefreshTokenTable,
+  AuthPasskeyTable,
   AuthRateLimitTable,
   AuthSessionTable,
   AuthTwoFactorTable,
@@ -200,6 +201,7 @@ export interface Database {
   audit_event: AuditEventTable;
   mcp_plan: McpPlanTable;
   auth_user: AuthUserTable;
+  auth_passkey: AuthPasskeyTable;
   auth_session: AuthSessionTable;
   auth_two_factor: AuthTwoFactorTable;
   auth_account: AuthAccountTable;
