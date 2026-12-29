@@ -192,11 +192,13 @@ export interface MeetingTranscript {
  * Loads a meeting's transcripts as paragraphs.
  * @param db The database.
  * @param meetingId The meeting.
+ * @param artifactId Limit the query to one transcript of this meeting.
  * @returns Its transcripts in artifact order; empty if it has none.
  */
 export async function getMeetingTranscripts(
   db: Db,
   meetingId: string,
+  artifactId?: string,
 ): Promise<MeetingTranscript[]> {
   const rows = await db
     .selectFrom("artifact as a")
@@ -212,6 +214,7 @@ export async function getMeetingTranscripts(
     ])
     .where("a.meeting_id", "=", meetingId)
     .where("a.type", "=", "transcript")
+    .$if(artifactId !== undefined, (q) => q.where("a.id", "=", artifactId!))
     .orderBy("a.sequence")
     .orderBy("a.id")
     .execute();
