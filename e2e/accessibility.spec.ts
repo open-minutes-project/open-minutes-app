@@ -55,6 +55,14 @@ const pages = [
     name: "meeting with a sectioned agenda",
     path: "/meetings/meeting_01ma30ev39q5v459a725akjt1t/budget-hearing-2026-11-08",
   },
+  {
+    name: "cancelled meeting",
+    path: "/meetings/meeting_01mayvkdtffqxbr6twtqj0dx42",
+  },
+  {
+    name: "meeting without a transcript",
+    path: "/meetings/meeting_01ma30ev4c5t9x2wq7m8zkd3ha",
+  },
   { name: "search", path: "/search" },
   {
     name: "search results",

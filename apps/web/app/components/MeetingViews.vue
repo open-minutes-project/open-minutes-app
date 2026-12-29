@@ -61,7 +61,10 @@ async function open(name: MeetingView): Promise<void> {
 async function follow(): Promise<void> {
   const { hash } = location;
   const name = viewOf(hash);
-  if (!name) return;
+  if (!name || !props.views.some((v) => v.name === name)) {
+    view.value ??= props.first;
+    return;
+  }
   if (hash === `#${name}` || hash.length < 2) {
     await open(name);
     return;
