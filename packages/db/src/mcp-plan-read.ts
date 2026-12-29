@@ -13,6 +13,17 @@ export interface PlanTarget {
   /** Its TypeID, or a word such as `new` or `site`. */
   id: string;
   label: string;
+  /** The record's own name, when it has one. */
+  name?: string;
+  /** Its page on the site. */
+  path?: string;
+  /** For a meeting: whose it is, when it's known, and when it starts. */
+  meeting?: {
+    bodyName?: string;
+    placeName?: string;
+    startAt: string;
+    timeZone: string;
+  };
   /** SHA-256 of the parts of the record that matter; null for a new one. */
   version: string | null;
 }
@@ -39,6 +50,8 @@ export interface PlanPreview {
   irreversible: string | null;
   /** The limit on what it can cost, in words. */
   cost: string | null;
+  /** Anything else to know, in words. Missing from plans made before it. */
+  note?: string | null;
 }
 
 /** How one step went. */

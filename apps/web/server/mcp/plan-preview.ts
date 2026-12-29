@@ -108,15 +108,40 @@ export function needsAccess(tool: string, access: McpAccess): string {
 }
 
 /**
- * What to call a record.
+ * What a record calls itself.
  * @param state Its current state.
- * @param fallback What it is.
- * @returns Its name, or what it is.
+ * @returns Its name, or undefined.
  */
-function labelOf(state: unknown, fallback: string): string {
+function nameOf(state: unknown): string | undefined {
   const { name, title, headline } = (state ?? {}) as Record<string, unknown>;
   const own = name ?? title ?? headline;
-  return typeof own === "string" && own ? `${fallback}: ${own}` : fallback;
+  return typeof own === "string" && own ? own : undefined;
+}
+
+/**
+ * What helps an admin recognize a record: its page and, for a meeting, whose
+ * it is and when.
+ * @param answer The API's whole answer.
+ * @returns The parts the answer has.
+ */
+function whereabouts(answer: unknown): Pick<PlanTarget, "path" | "meeting"> {
+  const whole = answer as Record<string, unknown>;
+  // The transcription route keeps the meeting's details one level down.
+  const { path, startAt, timeZone, bodyName, placeName } = (whole.meeting ??
+    whole) as Record<string, unknown>;
+  return {
+    ...(typeof path === "string" && path.startsWith("/") ? { path } : {}),
+    ...(typeof startAt === "string" && typeof timeZone === "string"
+      ? {
+          meeting: {
+            ...(typeof bodyName === "string" ? { bodyName } : {}),
+            ...(typeof placeName === "string" ? { placeName } : {}),
+            startAt,
+            timeZone,
+          },
+        }
+      : {}),
+  };
 }
 
 /**
@@ -136,10 +161,13 @@ async function readTarget(
   if (state === undefined || state === null) {
     throw new ToolError(`${label} ${id} wasn't found`);
   }
+  const name = nameOf(state);
   return {
     target: {
       id,
-      label: labelOf(state, label),
+      label: name ? `${label}: ${name}` : label,
+      ...(name ? { name } : {}),
+      ...whereabouts(answer),
       version: await digestOf(state),
     },
     answer,
@@ -179,5 +207,6 @@ export async function previewStep(
     jobs: change.jobs ?? null,
     irreversible: change.irreversible ?? null,
     cost: change.cost ?? null,
+    note: change.note ?? null,
   };
 }
