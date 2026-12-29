@@ -70,6 +70,7 @@ async function confirm(): Promise<void> {
       body: { code: code.value.replaceAll(/\s/gu, "") },
     });
     done.value = "Second factor is on.";
+    setup.value = undefined;
     code.value = "";
     await Promise.all([refresh(), refreshSecurity()]);
   }, "That code didn't work. Check the app's clock and try again.");
