@@ -59,6 +59,7 @@ export * from "./meeting-label.ts";
 export * from "./meeting-neighbors.ts";
 export * from "./meeting-title.ts";
 export * from "./meetings.ts";
+export * from "./meeting-downloads.ts";
 export * from "./nav.ts";
 export * from "./nearby.ts";
 export type { County, ZipCounty } from "./zip-county.ts";
