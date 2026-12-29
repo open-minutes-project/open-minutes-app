@@ -15,7 +15,7 @@ const props = defineProps<{
 }>();
 
 const placeholder = computed(() => {
-  if (!props.near) return "Try Kansas City";
+  if (!props.near) return "Try Clackamas County";
   return props.near.name ? `Try ${props.near.name}` : "Try a city or county";
 });
 

@@ -28,6 +28,8 @@ test("a picked place shows its county's meetings and can be changed", async ({
     near(page).locator('a[href^="/meetings/"]').first(),
   ).toBeVisible();
 
+  await expect(near(page).getByText("Next meeting")).toHaveCount(1);
+
   // The finder starts from the same place.
   const finder = page.getByRole("search", { name: "Places" });
   const finderState = finder.getByLabel("State");

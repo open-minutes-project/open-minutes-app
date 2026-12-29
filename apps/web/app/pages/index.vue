@@ -60,7 +60,7 @@ const examples = ["budget", "data center", "public hearing"];
           Find meetings by council, board or commission. See which dates have
           agendas, minutes and recordings.
         </p>
-        <NuxtLink to="/find?show=places">Browse by place</NuxtLink>
+        <NuxtLink to="/find">Browse by place</NuxtLink>
       </li>
       <li>
         <h2>

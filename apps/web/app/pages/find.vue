@@ -17,6 +17,10 @@ const filters = parseFindQuery(useRoute().query);
 const { show, query: q, state, kind, includeDissolved } = filters;
 const filtered = Boolean(q || state || kind || includeDissolved);
 const everything = show === "all" && filtered;
+const browsing = findPath(filters) === "/find";
+// Browse opens with the same list as `?show=places`.
+if (browsing && show === "places")
+  await navigateTo("/find", { redirectCode: 301, replace: true });
 
 /** Bodies shown above the places, with a link to the rest. */
 const bodyPreviewSize = 5;
@@ -27,7 +31,7 @@ const [
 ] = await Promise.all([
   useFetch("/api/directory", {
     query: findParams(filters),
-    immediate: everything || show === "places",
+    immediate: everything || (show === "places" && !browsing),
   }),
   useFetch("/api/bodies", {
     query: findParams({ ...filters, page: 1 }),
@@ -51,9 +55,9 @@ const pageLink = (page: number) => findPath({ ...filters, page });
 /** Each view's title, breadcrumb and search description. */
 const views: Record<FindView, { title: string; description: string }> = {
   all: {
-    title: "Find a place or public body",
+    title: filtered ? "Places and public bodies" : "Browse places",
     description:
-      "Find local governments, school districts and their public bodies across all 50 states and DC. Check meeting coverage or request a public body.",
+      "Browse the places with public meeting records here, or look up any local government or school district in all 50 states and DC to request it.",
   },
   bodies: {
     title: "Public bodies",
@@ -82,7 +86,7 @@ if (show !== "all") {
     v-if="show !== 'all'"
     :items="[
       { label: 'Home', to: '/' },
-      { label: 'Find', to: '/find' },
+      { label: 'Browse places', to: '/find' },
       { label: title },
     ]"
   />
@@ -92,35 +96,45 @@ if (show !== "all") {
       alphabetical list.
     </p>
     <p v-else-if="show === 'places'">
-      Open a place to see the councils, boards and commissions that meet there
-      and the records found for each. If yours isn’t here, search all 50 states
-      and DC to request it.
+      These places have records here. If yours isn’t listed, search all 50
+      states and DC to request it.
     </p>
     <p v-else-if="!filtered">
-      Search local governments, school districts and their public bodies across
-      all 50 states and DC. You can request coverage for a council, board or
-      commission where we don’t track meetings yet.
+      Open a place to see who meets there and the records we’ve found.
+      <NuxtLink :to="findPath({ show: 'bodies' })"
+        >All public bodies, A to Z</NuxtLink
+      >
     </p>
   </PageHeading>
-  <PlaceFinder :filters="filters" />
-  <p class="tools">
+  <BrowsePlaces v-if="browsing" />
+  <section v-if="browsing" class="look-up" aria-labelledby="look-up">
+    <h2 id="look-up">Look up any local government</h2>
+    <p>See whether we track it, or request it. Covers all 50 states and DC.</p>
+    <PlaceFinder />
+    <p v-if="can('propose')">
+      Not in the directory?
+      <NuxtLink to="/places/suggest">Suggest a missing place</NuxtLink>
+    </p>
+  </section>
+  <PlaceFinder v-else :filters="filters" />
+  <p v-if="!browsing" class="tools">
     <NuxtLink v-if="filtered" :to="findPath({ show })">Clear filters</NuxtLink>
-    <NuxtLink v-if="show !== 'all'" :to="findPath({ query: q, state, kind })"
+    <NuxtLink
+      v-if="show !== 'all' && (q || state || kind)"
+      :to="findPath({ query: q, state, kind })"
       >Search all 50 states and DC</NuxtLink
     >
     <NuxtLink v-if="show !== 'bodies'" :to="findPath({ show: 'bodies' })"
       >Browse public bodies</NuxtLink
     >
-    <NuxtLink v-if="show !== 'places'" :to="findPath({ show: 'places' })"
-      >Browse places with public bodies</NuxtLink
-    >
+    <NuxtLink v-if="show === 'bodies'" to="/find">Browse places</NuxtLink>
     <NuxtLink v-if="show === 'places' && can('propose')" to="/places/suggest"
       >Suggest a missing place</NuxtLink
     >
   </p>
   <BodyDirectory v-if="show === 'bodies'" :filters="filters" />
-  <template v-else-if="show === 'all' && !filtered">
-    <h2>Browse by state</h2>
+  <template v-else-if="browsing">
+    <h2>Every local government, by state</h2>
     <ul class="states">
       <li v-for="s in states" :key="s.code">
         <NuxtLink :to="findPath({ state: s.code })">{{ s.name }}</NuxtLink>
@@ -231,11 +245,6 @@ if (show !== "all") {
           <span v-if="row.tracking">Tracking meetings</span>
           <span v-else-if="row.active" class="text-muted">Not tracked</span>
           <AppTag v-if="!row.active">Dormant</AppTag>
-          <NuxtLink v-if="row.path" :to="row.path"
-            >View public bodies<span class="visually-hidden">
-              in {{ row.name }}</span
-            ></NuxtLink
-          >
           <NuxtLink
             v-if="
               row.active &&
@@ -304,6 +313,25 @@ if (show !== "all") {
   font-size: var(--text-sm);
 }
 
+.look-up {
+  margin-block: var(--space-5);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper-muted);
+}
+
+.look-up h2 {
+  margin: 0 0 0.25rem;
+}
+
+.look-up > p {
+  font-size: var(--text-sm);
+}
+
+.look-up > :last-child {
+  margin-bottom: 0;
+}
+
 .count {
   margin: var(--space-4) 0 var(--space-2);
   font-weight: var(--weight-strong);
@@ -318,8 +346,8 @@ if (show !== "all") {
 }
 
 .states {
-  columns: 4 12rem;
-  column-gap: var(--space-4);
+  columns: 4 8rem;
+  column-gap: var(--space-3);
 }
 
 .states li {

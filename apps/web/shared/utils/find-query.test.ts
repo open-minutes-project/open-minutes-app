@@ -51,6 +51,14 @@ describe("findPath", () => {
     expect(findPath(parseFindQuery({ show: "nope", page: "1" }))).toBe("/find");
   });
 
+  it("sends the unfiltered list of places to Browse, which opens with it", () => {
+    expect(findPath({ show: "places", page: 2 })).toBe("/find");
+    expect(findPath({ show: "places", state: "or" })).toBe(
+      "/find?show=places&state=or",
+    );
+    expect(findPath({ show: "bodies" })).toBe("/find?show=bodies");
+  });
+
   it("round-trips every filter", () => {
     const filters = parseFindQuery({
       show: "bodies",

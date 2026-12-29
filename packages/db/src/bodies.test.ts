@@ -54,7 +54,7 @@ describe("seed data", () => {
 });
 
 describe("listJurisdictions", () => {
-  test("counts bodies and names the division", async () => {
+  test("counts bodies and names the division and state", async () => {
     const found = (await listJurisdictions(db)).find(
       (j) => j.name === "Clackamas County",
     );
@@ -62,6 +62,7 @@ describe("listJurisdictions", () => {
       classification: "county",
       divisionId: "ocd-division/country:us/state:or/county:clackamas",
       divisionName: "Clackamas County",
+      state: "or",
       bodyCount: 3,
     });
   });

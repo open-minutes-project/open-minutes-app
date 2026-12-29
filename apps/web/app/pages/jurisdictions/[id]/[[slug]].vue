@@ -91,7 +91,7 @@ const highlightId = computed(() => {
     <AppBreadcrumbs
       :items="[
         { label: 'Home', to: '/' },
-        { label: 'Places', to: '/find?show=places' },
+        { label: 'Places', to: '/find' },
         { label: jurisdiction.name },
       ]"
     />
@@ -118,6 +118,7 @@ const highlightId = computed(() => {
             v-if="jurisdiction.upcoming.length"
             :meetings="jurisdiction.upcoming"
             :highlight-id="highlightId"
+            highlight-label="Next meeting"
           />
           <p v-else>No upcoming meetings are known.</p>
         </section>
