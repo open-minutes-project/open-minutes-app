@@ -32,9 +32,12 @@ if (!body.value || noMeetings.value) {
 }
 
 // IDs are permanent; the slug follows the current name. Send old or missing
-// slugs to the canonical URL.
+// slugs to the canonical URL, keeping the month they ask for.
 if (route.path !== body.value.path) {
-  await navigateTo(body.value.path, { redirectCode: 301, replace: true });
+  await navigateTo(
+    { path: body.value.path, query: route.query },
+    { redirectCode: 301, replace: true },
+  );
 }
 
 const display = computed(() =>

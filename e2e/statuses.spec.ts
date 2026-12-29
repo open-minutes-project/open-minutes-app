@@ -67,9 +67,11 @@ test("the next meeting is one going ahead, with cancelled ones under it", async 
 
   const later = page.getByText("1 later meeting");
   await later.click();
-  await expect(
-    page.getByRole("listitem").filter({ hasText: "Private Session" }),
-  ).toContainText("Closed to the public");
+  const closed = page
+    .getByRole("listitem")
+    .filter({ hasText: "Private Session" });
+  await expect(closed).toContainText("Closed to the public");
+  await expect(closed).toContainText("Monday, 10:00 AM PDT");
 
   // Two meetings on one day show its date once.
   const past = page.getByTestId("past-meetings");
@@ -93,6 +95,13 @@ test("a place lists its bodies' meetings, and dissolved bodies apart", async ({
   await main.getByText(/^No longer meeting \(\d+\)$/u).click();
   await expect(former).toBeVisible();
   await expect(main).toContainText("dissolved June 30, 2020");
+});
+
+test("an old slug keeps the month it asks for", async ({ page }) => {
+  const old = council.replace("city-council", "old-name");
+  await page.goto(`${old}?year=2026&month=11`);
+  await expect(page).toHaveURL(`${council}?year=2026&month=11`);
+  await expect(page.getByTestId("past-meetings")).toContainText("Work Session");
 });
 
 test("choosing a year goes to its meetings", async ({ page }) => {
