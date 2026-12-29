@@ -170,8 +170,12 @@ test("old transcript links and search hits open the meeting's transcript", async
   await expect(page).toHaveURL(`${meetingPath}#transcript`);
   await page.goto("/search?q=seconded&type=transcript");
   const results = page.getByRole("list", { name: /results? for/u });
-  await results.getByRole("link", { name: "Transcript", exact: true }).click();
-  await expect(page).toHaveURL(`${meetingPath}?find=seconded#transcript`);
+  await results
+    .getByRole("link", { name: "See all matches in this transcript" })
+    .click();
+  await expect(page).toHaveURL(
+    `${meetingPath}?transcript=artifact_01m9nx1hnvfzzzzzzzzzzzzzzz&find=seconded#transcript`,
+  );
   await expect(page.getByTestId("transcript-matches")).toHaveText(
     "1 paragraph mentions “seconded”.",
   );

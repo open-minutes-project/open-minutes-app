@@ -164,3 +164,30 @@ test.describe("on a phone", () => {
     await expect(body).toBeVisible();
   });
 });
+
+test("a copied hit opens the matching passage in the second transcript", async ({
+  page,
+  browser,
+}) => {
+  await page.goto(
+    "/search?q=transportation&type=transcript&meeting=meeting_01ma30ev32f53sa6pvbbhawn7c",
+  );
+  const artifact = "artifact_01ma30ev37eqba81wqvevbavwv";
+  const anchor = `t-${artifact}-180000`;
+  const hit = results(page).getByRole("link", { name: /Speech recognition/u });
+  const href = await hit.getAttribute("href");
+  expect(href).toContain(`?transcript=${artifact}#${anchor}`);
+  await expect(
+    results(page).getByRole("link", { name: "Play recording here" }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=e2eVideoTwo&t=180s",
+  );
+  const fresh = await browser.newPage({ javaScriptEnabled: false });
+  await fresh.goto(new URL(href!, page.url()).href);
+  await expect(fresh.locator(`#${anchor}`)).toContainText(
+    "transportation plan",
+  );
+  await expect(fresh.locator("#transcript")).toContainText("come to order");
+  await fresh.close();
+});

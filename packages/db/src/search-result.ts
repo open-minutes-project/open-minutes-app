@@ -11,6 +11,7 @@ import {
   trimSegments,
   type TextSegment,
 } from "./search-text.ts";
+import { readSegments, toPassages } from "./transcript-lines.ts";
 import type { TranscriptStatus } from "./transcript-status.ts";
 
 /** A match within a meeting. */
@@ -25,6 +26,12 @@ export interface SearchResult {
    * transcript's text.
    */
   excerpt: TextSegment[] | null;
+  /** First highlighted word in the selected excerpt, by paragraph start in ms. */
+  passage: {
+    artifactId: string;
+    start: number;
+    youtubeId: string | null;
+  } | null;
   /** The agenda's own label, such as "VI.C.2", for agenda items. */
   agendaNumber: string | null;
   /** The document's type, for documents. */
@@ -128,11 +135,39 @@ export function toMeeting(row: {
 }
 
 /**
+ * Locate the selected FTS snippet, which can begin in a previous paragraph
+ * or pick a later occurrence of a repeated term. The index joins caption
+ * lines with spaces, just as toPassages does (migration 0012).
+ * @param segments Stored transcript lines.
+ * @param excerpt The highlighted FTS snippet.
+ * @returns Start of the paragraph holding the first highlighted word, in ms.
+ */
+function passageStart(segments: string, excerpt: string): number | null {
+  const passages = toPassages(readSegments(segments));
+  const text = passages.map((p) => p.text).join(" ");
+  const snippet = excerpt.replace(/^…/u, "").replace(/…$/u, "");
+  const position = text.indexOf(
+    toSegments(snippet)
+      .map((s) => s.text)
+      .join(""),
+  );
+  if (position < 0) return null;
+  let offset = position + snippet.indexOf(open);
+  for (const passage of passages) {
+    if (offset < passage.text.length) return passage.start;
+    offset -= passage.text.length + 1;
+  }
+  return null;
+}
+
+/**
  * Shapes one match within a meeting.
  * @param row The selected row.
  * @param row.id The matched record's TypeID.
  * @param row.title Its marked title.
  * @param row.excerpt Marked text around the matches in its body.
+ * @param row.segments Transcript lines, when parsed.
+ * @param row.youtubeId Recording ID when known.
  * @param row.agendaNumber An agenda item's label.
  * @param row.artifactType A document's type.
  * @param row.agendaItemId A document's agenda item.
@@ -145,6 +180,8 @@ export function toResult(
     id: string;
     title: string;
     excerpt: string | null;
+    segments: string | null;
+    youtubeId: string | null;
     agendaNumber: string | null;
     artifactType: ArtifactType | null;
     agendaItemId: string | null;
@@ -153,9 +190,17 @@ export function toResult(
   kind: SearchResult["kind"],
 ): SearchResult {
   const { excerpt } = row;
+  const start =
+    row.segments && excerpt?.includes(open)
+      ? passageStart(row.segments, excerpt)
+      : null;
   return {
     kind,
     id: row.id,
+    passage:
+      start === null
+        ? null
+        : { artifactId: row.id, start, youtubeId: row.youtubeId },
     title: toSegments(row.title),
     excerpt:
       (kind === "agenda_item" || row.artifactType === "transcript") &&

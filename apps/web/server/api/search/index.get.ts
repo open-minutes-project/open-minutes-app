@@ -5,6 +5,8 @@ import {
   type SearchResult,
 } from "@pma/db";
 
+import { passageHref } from "../../../app/utils/transcript-anchors";
+
 const artifactTypes = new Set<string>([
   "agenda",
   "packet",
@@ -42,20 +44,30 @@ function date(value: unknown): string | undefined {
  * Where a result opens on its meeting's page.
  * @param result The result.
  * @param meeting The meeting page's path.
- * @param query The words searched for, to find in a transcript.
- * @returns A path to the record: a transcript's first match, or an agenda
- *   item or the item a document belongs to.
+ * @param query The words to find in the transcript.
+ * @returns The target path, an optional transcript filter and a recording link.
  */
-function resultPath(
-  result: SearchResult,
-  meeting: string,
-  query: string,
-): string {
+function resultLinks(result: SearchResult, meeting: string, query: string) {
+  const { passage } = result;
   if (result.artifactType === "transcript") {
-    return `${meeting}?${new URLSearchParams({ find: query })}#transcript`;
+    const transcript = result.id;
+    const section = `${meeting}?transcript=${encodeURIComponent(transcript)}#transcript`;
+    return {
+      path: passage ? passageHref(meeting, transcript, passage.start) : section,
+      allMatchesPath: result.excerpt
+        ? `${meeting}?${new URLSearchParams({ transcript, find: query })}#transcript`
+        : null,
+      recordingUrl: passage
+        ? recordingHref(passage.youtubeId, passage.start)
+        : null,
+    };
   }
   const item = result.kind === "agenda_item" ? result.id : result.agendaItemId;
-  return item ? `${meeting}#${item}` : meeting;
+  return {
+    path: item ? `${meeting}#${item}` : meeting,
+    allMatchesPath: null,
+    recordingUrl: null,
+  };
 }
 
 /**
@@ -96,7 +108,7 @@ export default defineEventHandler(async (event) => {
       return Object.assign(group, {
         path,
         results: group.results.map((r) =>
-          Object.assign(r, { path: resultPath(r, path, params.query) }),
+          Object.assign(r, resultLinks(r, path, params.query)),
         ),
       });
     }),

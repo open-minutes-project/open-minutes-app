@@ -3,9 +3,13 @@ import type { SearchGroup, SearchResult } from "@pma/db";
 
 /** One meeting and what matched in it. */
 const props = defineProps<{
-  group: SearchGroup & {
+  group: Omit<SearchGroup, "results"> & {
     path: string;
-    results: (SearchResult & { path: string })[];
+    results: (SearchResult & {
+      path: string;
+      allMatchesPath: string | null;
+      recordingUrl: string | null;
+    })[];
   };
   /** Whether the search is within this meeting, so nothing is left out. */
   only: boolean;
@@ -69,11 +73,24 @@ const allInMeeting = computed(() => ({
       </p>
       <h3 class="match__title">
         <NuxtLink :to="r.path"
-          ><HighlightedText :segments="r.title"
-        /></NuxtLink>
+          ><HighlightedText :segments="r.title" /><template v-if="r.passage">
+            at {{ formatOffset(r.passage.start) }}</template
+          ></NuxtLink
+        >
       </h3>
       <p v-if="r.excerpt" class="match__excerpt">
         <HighlightedText :segments="r.excerpt" />
+      </p>
+      <p v-if="r.allMatchesPath" class="group__more">
+        <NuxtLink :to="r.allMatchesPath"
+          >See all matches in this transcript</NuxtLink
+        >
+        <template v-if="r.recordingUrl">
+          ·
+          <a :href="r.recordingUrl" rel="external noopener"
+            >Play recording here</a
+          >
+        </template>
       </p>
     </li>
   </ul>
