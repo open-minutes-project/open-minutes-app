@@ -7,8 +7,42 @@ test("robots.txt keeps crawlers off private pages and names the sitemap", async 
   request,
 }) => {
   const text = await (await request.get("/robots.txt")).text();
-  expect(text).toContain("Disallow: /admin");
+  const lines = text.split("\n");
+  expect(lines).toContain("User-agent: *");
+  expect(lines).toContain("Allow: /v1/");
+  for (const path of [
+    "/account",
+    "/admin",
+    "/api/",
+    "/mcp",
+    "/review",
+    "/sign-in",
+    "/subscriptions",
+    "/*/suggest",
+    "/request-tracking",
+    "/report",
+  ])
+    expect(lines).toContain("Disallow: " + path);
+  expect(text).not.toMatch(/^Disallow: \/v1/mu);
   expect(text).toMatch(/^Sitemap: https?:\/\/\S+\/sitemap\.xml$/mu);
+});
+
+test("the public API is discoverable while admin tools still require authentication", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Footer" })
+      .getByRole("link", { name: "Public API documentation" }),
+  ).toHaveAttribute("href", "/v1/");
+  const docs = await request.get("/v1/");
+  expect(docs.status()).toBe(200);
+  expect(docs.headers()["content-type"]).toContain("text/markdown");
+  expect((await request.get("/v1/bodies")).status()).toBe(200);
+  expect((await request.get("/api/admin/overview")).status()).toBe(401);
+  expect((await request.post("/mcp")).status()).toBe(401);
 });
 
 test("the sitemap index leads to every meeting page", async ({ request }) => {
@@ -105,6 +139,9 @@ test("the public research guide links to live pages and a usable citation format
   expect(guide.status()).toBe(200);
   expect(guide.headers()["content-type"]).toContain("text/plain");
   const text = await guide.text();
+  expect(text).toContain(
+    "[Public API documentation](https://openminutesproject.org/v1/)",
+  );
   const links = [...text.matchAll(/\]\((https?:\/\/[^)]+)\)/gu)];
   expect(links.length).toBeGreaterThanOrEqual(5);
   await Promise.all(
