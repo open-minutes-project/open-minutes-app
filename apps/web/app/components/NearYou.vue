@@ -9,7 +9,6 @@ import { states } from "@pma/legal";
 import { findPath } from "../../shared/utils/find-query.ts";
 
 const { data, error, refresh } = useNearby();
-const locale = useLocale();
 const saved = useCookie<string | null>(placeCookie, {
   maxAge: placeMaxAge,
   sameSite: "lax",
@@ -27,35 +26,12 @@ const title = computed(() => {
     ? `Near ${name}, ${stateNames.get(placeState)}`
     : `Meetings in ${stateName.value}`;
 });
-/** Past this far away, a month and day alone could mean another year's. */
-const yearNeededMs = 300 * 24 * 60 * 60 * 1000;
-const lists = computed(() => {
-  const now = Date.now();
-  return [
+const lists = computed(() =>
+  [
     { label: "Coming up", meetings: near.value?.upcoming ?? [] },
     { label: "Recent", meetings: near.value?.recent ?? [] },
-  ]
-    .filter((list) => list.meetings.length > 0)
-    .map(({ label, meetings }) => ({
-      label,
-      meetings: meetings.map((m) => {
-        const { month, day, time, year } = meetingDateParts(
-          m.startAt,
-          m.timeZone,
-          locale,
-        );
-        return Object.assign({}, m, {
-          month,
-          day,
-          time:
-            Math.abs(Date.parse(m.startAt) - now) < yearNeededMs
-              ? time
-              : `${time} (${year})`,
-          date: formatMeetingDate(m.startAt, m.timeZone, locale),
-        });
-      }),
-    }));
-});
+  ].filter((list) => list.meetings.length > 0),
+);
 /** The next meeting going ahead, the one marked in yellow. */
 const nextId = computed(() => near.value?.upcoming[0]?.id);
 
@@ -256,40 +232,11 @@ async function submit(): Promise<void> {
       </p>
       <div v-for="list in lists" :key="list.label" class="near__list">
         <h3>{{ list.label }}</h3>
-        <ul>
-          <li v-for="m in list.meetings" :key="m.id" class="meeting">
-            <span
-              class="meeting__date"
-              :class="{ 'meeting__date--next': m.id === nextId }"
-              aria-hidden="true"
-            >
-              <span>{{ m.month }}</span>
-              <strong>{{ m.day }}</strong>
-            </span>
-            <div>
-              <NuxtLink :to="m.path" class="meeting__link"
-                >{{ m.body
-                }}<span class="visually-hidden"
-                  ><template v-if="titleBesideBody(m.displayTitle, m.body)"
-                    >, {{ titleBesideBody(m.displayTitle, m.body) }}</template
-                  >, {{ m.place }}, {{ m.date }}</span
-                ></NuxtLink
-              >
-              <MeetingStatusTag
-                v-if="m.status === 'rescheduled'"
-                :status="m.status"
-              />
-              <p>
-                <template v-if="titleBesideBody(m.displayTitle, m.body)"
-                  >{{ titleBesideBody(m.displayTitle, m.body) }}, </template
-                >{{ m.place }}
-              </p>
-              <p>
-                <time :datetime="m.startAt">{{ m.time }}</time>
-              </p>
-            </div>
-          </li>
-        </ul>
+        <MeetingEntries
+          :meetings="list.meetings"
+          :highlight-id="nextId"
+          show-place
+        />
       </div>
 
       <div v-if="near.total" class="near__places">
@@ -418,55 +365,6 @@ async function submit(): Promise<void> {
   height: 3.75rem;
   border-radius: var(--radius);
   background: var(--color-paper-muted);
-}
-
-.meeting {
-  display: grid;
-  grid-template-columns: 3.75rem minmax(0, 1fr);
-  gap: var(--space-2);
-  align-items: center;
-  padding-block: 0.625rem;
-  overflow-wrap: anywhere;
-}
-
-/* A page from a desk calendar; the next meeting's is highlighted. */
-.meeting__date {
-  display: grid;
-  align-content: center;
-  align-self: start;
-  min-height: 3.75rem;
-  border-radius: var(--radius);
-  background: var(--color-paper-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-label);
-  line-height: 1.2;
-  text-align: center;
-}
-
-.meeting__date strong {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-heading);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.meeting__date--next {
-  background: var(--color-highlight);
-  color: var(--color-on-highlight);
-}
-
-.meeting__link {
-  font-weight: var(--weight-strong);
-  line-height: 1.35;
-}
-
-.meeting__link + .tag {
-  margin-left: var(--space-1);
-}
-
-.meeting p {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
 }
 
 .near__places ul {

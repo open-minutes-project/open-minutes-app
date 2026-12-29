@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import {
+  getLatestMeeting,
   getMeeting,
   listBodyMeetings,
-  listPastMeetingsInYear,
-  listPastMeetingYears,
+  listPastMeetingMonths,
+  listPastMeetingsInMonth,
   localDate,
   type Db,
 } from "./index.ts";
@@ -93,25 +94,68 @@ describe("listBodyMeetings", () => {
   });
 });
 
-describe("past meetings by year", () => {
-  test("counts years by the meeting's local date", async () => {
-    expect(await listPastMeetingYears(db, bcc, "2026-12-12T00:00:00Z")).toEqual(
-      [{ year: 2026, count: 1 }],
-    );
-    expect(await listPastMeetingYears(db, council)).toEqual([]);
+// A meeting added below.
+const month = (n: string) => `meeting_7${n}`;
+
+// Four meetings around January 2027.
+async function addJanuaryMeetings() {
+  // 6 PM on December 31 in Oregon is already January in UTC.
+  const rows = [
+    ["1", "2027-01-01T02:00:00Z", "held"],
+    ["2", "2027-01-12T18:00:00Z", "held"],
+    ["3", "2027-01-19T18:00:00Z", "cancelled"],
+    ["4", "2027-01-26T18:00:00Z", "rescheduled"],
+  ] as const;
+  await db
+    .insertInto("meeting")
+    .values(
+      rows.map(([n, start, status]) => ({
+        id: month(n),
+        title: "Business Meeting",
+        status,
+        start_at: start,
+        time_zone: "America/Los_Angeles",
+      })),
+    )
+    .execute();
+  await db
+    .insertInto("meeting_body")
+    .values(
+      rows.map(([n]) => ({
+        meeting_id: month(n),
+        body_id: bcc,
+        position: 0,
+      })),
+    )
+    .execute();
+}
+
+describe("past meetings by month", () => {
+  const now = "2027-02-01T00:00:00Z";
+  beforeAll(async () => {
+    await addJanuaryMeetings();
   });
 
-  test("lists one year's meetings", async () => {
-    const in2026 = await listPastMeetingsInYear(
-      db,
-      bcc,
-      2026,
-      "2026-12-12T00:00:00Z",
-    );
-    expect(in2026.map((m) => m.id)).toEqual([seeded]);
+  test("counts months by the meeting's local date", async () => {
+    expect(await listPastMeetingMonths(db, bcc, now)).toEqual([
+      { year: 2027, month: 1, count: 3 },
+      { year: 2026, month: 12, count: 2 },
+    ]);
+    expect(await listPastMeetingMonths(db, council, now)).toEqual([]);
+  });
+
+  test("lists one month's meetings, latest first", async () => {
+    const december = { year: 2026, month: 12 };
+    const found = await listPastMeetingsInMonth(db, bcc, december, now);
+    expect(found.map((m) => m.id)).toEqual([month("1"), seeded]);
     expect(
-      await listPastMeetingsInYear(db, bcc, 2025, "2026-12-12T00:00:00Z"),
+      await listPastMeetingsInMonth(db, bcc, { year: 2026, month: 2 }, now),
     ).toEqual([]);
+  });
+
+  test("the latest meeting passes over ones that didn't go ahead", async () => {
+    expect((await getLatestMeeting(db, bcc, now))?.id).toBe(month("2"));
+    expect(await getLatestMeeting(db, council, now)).toBeNull();
   });
 });
 

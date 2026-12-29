@@ -136,22 +136,23 @@ async function locate(
  * listed once, under the first of its bodies in those places.
  * @param db The database.
  * @param places Jurisdiction IDs.
- * @param side Upcoming or recent.
+ * @param side Upcoming or recent, and how many at most.
+ * @param side.upcoming Whether to look ahead.
+ * @param side.limit Most to list.
  * @param now The dividing moment, UTC ISO 8601.
  * @returns The nearest in time, first.
  */
-async function meetingsIn(
+export async function meetingsIn(
   db: Db,
   places: string[],
-  side: "upcoming" | "recent",
+  { upcoming, limit }: { upcoming: boolean; limit: number },
   now: string,
 ): Promise<NearbyMeeting[]> {
-  const when =
-    side === "upcoming"
-      ? sql`m.start_at >= ${now} AND m.status <> 'cancelled'
-          ORDER BY m.start_at, m.id LIMIT ${upcomingLimit}`
-      : sql`m.start_at < ${now} AND m.status <> 'cancelled'
-          ORDER BY m.start_at DESC, m.id LIMIT ${recentLimit}`;
+  const when = upcoming
+    ? sql`m.start_at >= ${now} AND m.status <> 'cancelled'
+          ORDER BY m.start_at, m.id LIMIT ${limit}`
+    : sql`m.start_at < ${now} AND m.status <> 'cancelled'
+          ORDER BY m.start_at DESC, m.id LIMIT ${limit}`;
   // One JSON parameter, since D1 allows only 100 per query.
   const held = sql`FROM meeting_body mb JOIN body b ON b.id = mb.body_id
     WHERE mb.meeting_id = m.id
@@ -174,9 +175,7 @@ async function meetingsIn(
       p.same_title AS sameTitle, b.name AS body, j.name AS place, b.name AS conveningBody
     FROM picked p JOIN body b ON b.id = p.body_id
     JOIN jurisdiction j ON j.id = b.jurisdiction_id
-    ORDER BY p.start_at ${side === "upcoming" ? sql`` : sql`DESC`}, p.id`.execute(
-    db,
-  );
+    ORDER BY p.start_at ${upcoming ? sql`` : sql`DESC`}, p.id`.execute(db);
   return rows.map((row) => withDisplayTitle(row));
 }
 
@@ -266,8 +265,8 @@ export async function findNearby(
   }
   const ids = found.map((p) => p.id);
   const [upcoming, recent] = await Promise.all([
-    meetingsIn(db, ids, "upcoming", now),
-    meetingsIn(db, ids, "recent", now),
+    meetingsIn(db, ids, { upcoming: true, limit: upcomingLimit }, now),
+    meetingsIn(db, ids, { upcoming: false, limit: recentLimit }, now),
   ]);
   return { ...place, total: found.length, places, upcoming, recent };
 }

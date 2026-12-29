@@ -369,6 +369,26 @@ const rows: {
     <template #facts="{ row }">{{ row.date }}</template>
   </RowList>
 
+  <h2>Meetings by date</h2>
+  <p>
+    For a few meetings that matter now. Only one is yellow: the next one going
+    ahead, or else the latest.
+  </p>
+  <div class="date-entries">
+    <MeetingEntry
+      v-for="(startAt, i) in ['2026-12-18T02:30:00Z', '2026-12-04T18:00:00Z']"
+      :key="startAt"
+      :start-at="startAt"
+      time-zone="America/Los_Angeles"
+      :highlight="i === 0"
+    >
+      <a href="#main-content">{{
+        i === 0 ? "City Council" : "Budget Hearing"
+      }}</a>
+      <p>{{ i === 0 ? "Thursday, 6:30 PM PST" : "Friday, 10:00 AM PST" }}</p>
+    </MeetingEntry>
+  </div>
+
   <h2>Detail lists</h2>
   <p>For labeled facts about one record.</p>
   <DetailList
@@ -597,6 +617,11 @@ const rows: {
 </template>
 
 <style scoped>
+.date-entries {
+  display: grid;
+  gap: var(--space-2);
+}
+
 .ds-stat-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));

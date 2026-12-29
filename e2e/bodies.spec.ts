@@ -49,7 +49,7 @@ test("a visitor browses from the home page to a body", async ({ page }) => {
     "/jurisdictions/jurisdiction_01m9nvzyrmf25txmqrqmgdywqe/clackamas-county",
   );
   await expect(
-    page.getByRole("heading", { level: 2, name: "Subcommittees" }),
+    page.getByRole("heading", { level: 3, name: "Subcommittees" }),
   ).toBeVisible();
 });
 

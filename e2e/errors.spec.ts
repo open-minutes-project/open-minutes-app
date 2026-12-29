@@ -57,7 +57,7 @@ test("a link to a missing meeting shows the page, and Back leaves it", async ({
     route.fulfill({ status: 404, json: { statusCode: 404 } }),
   );
   await page.goto(body, { waitUntil: "networkidle" });
-  await page.getByRole("link", { name: "December 3, 2026" }).click();
+  await page.getByTestId("latest-meeting").getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Meeting not found",
   );
@@ -82,7 +82,7 @@ test("a failed lookup is never called missing, and can be tried again", async ({
     }),
   );
   await page.goto(body, { waitUntil: "networkidle" });
-  await page.getByRole("link", { name: "December 3, 2026" }).click();
+  await page.getByTestId("latest-meeting").getByRole("link").click();
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(
     "Something went wrong on our side",

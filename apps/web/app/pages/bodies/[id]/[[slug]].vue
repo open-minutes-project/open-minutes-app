@@ -5,14 +5,24 @@ const locale = useLocale();
 const route = useRoute();
 
 // The body and its meetings load at once, not one after another.
-// Past meetings come a year at a time (`?year=`), so long histories stay
+// Past meetings come a month at a time (`?year=&month=`), so busy years stay
 // short enough to scan, on phones too.
 const [{ data: body, error: failed }, { data: meetings, error: noMeetings }] =
   await Promise.all([
     useFetch(() => `/api/bodies/${route.params.id}`),
     useFetch(() => `/api/bodies/${route.params.id}/meetings`, {
-      query: computed(() => ({ year: route.query.year })),
-      default: () => ({ upcoming: [], years: [], year: null, past: [] }),
+      query: computed(() => ({
+        year: route.query.year,
+        month: route.query.month,
+      })),
+      default: () => ({
+        upcoming: [],
+        latest: null,
+        years: [],
+        months: [],
+        shown: null,
+        past: [],
+      }),
     }),
   ]);
 
@@ -83,45 +93,6 @@ useStructuredData(() => {
   };
 });
 
-// Calendar apps subscribe to webcal: links instead of downloading once.
-const requestUrl = useRequestURL();
-const calendarSubscribeUrl = computed(
-  () => `webcal://${requestUrl.host}${body.value?.feeds.calendar}`,
-);
-
-const meetingColumns = [
-  { key: "date", label: "Date" },
-  { key: "title", label: "Meeting" },
-  { key: "transcript", label: "Transcript" },
-  { key: "records", label: "Other records" },
-];
-/** Upcoming meetings have no transcript yet, so that column is left out. */
-const upcomingColumns = meetingColumns.filter((c) => c.key !== "transcript");
-
-/**
- * Shapes meetings as table rows.
- * @param list Meetings from the API.
- * @returns One row per meeting.
- */
-function meetingRows(list: typeof meetings.value.upcoming) {
-  const now = new Date();
-  return list.map((m) => ({
-    id: m.id,
-    path: m.path,
-    date: formatMeetingDate(m.startAt, m.timeZone, locale),
-    title: m.displayTitle,
-    status: m.status,
-    closed: m.closed,
-    past: new Date(m.startAt) < now,
-    // The transcript is each meeting's main record, so it has its own column.
-    transcript: m.transcript,
-    records: m.artifactTypes
-      .filter((t) => t !== "attachment" && t !== "transcript")
-      .map((t) => artifactTypeLabels[t])
-      .join(", "),
-  }));
-}
-
 const details = computed(() => {
   const b = body.value!;
   return [
@@ -189,145 +160,85 @@ function nameSpan(name: {
         { label: displayName },
       ]"
     />
-    <PageHeading :title="displayName" :caption="display.caption">
-      <p v-if="body.description">{{ body.description }}</p>
-    </PageHeading>
-
-    <ChangedNotice />
-
-    <DetailList :items="details" />
-
-    <h2>Meetings</h2>
-    <p>
-      <NuxtLink :to="`/bodies/${body.id}/coverage`"
-        >See which meetings are missing records</NuxtLink
-      >
-    </p>
-    <template v-for="group in ['upcoming', 'past'] as const" :key="group">
-      <nav
-        v-if="group === 'past' && meetings.years.length > 1"
-        class="years"
-        aria-label="Past meetings by year"
-      >
-        <ul>
-          <li v-for="y in meetings.years" :key="y.year">
-            <NuxtLink
-              :to="{ query: { year: y.year }, hash: '#past-meetings' }"
-              :aria-current="y.year === meetings.year ? 'page' : undefined"
-              >{{ y.year }}
-              <span class="years__count"
-                >({{ y.count
-                }}<span class="visually-hidden"> meetings</span>)</span
-              ></NuxtLink
-            >
-          </li>
-        </ul>
-      </nav>
-      <!-- The year links land here. It can't take focus, so choosing a year
-           doesn't outline the whole table. -->
-      <div
-        v-if="meetings[group].length"
-        :id="group === 'past' ? 'past-meetings' : undefined"
-      >
-        <DataTable
-          :caption="
-            group === 'upcoming'
-              ? 'Upcoming meetings'
-              : meetings.years.length > 1
-                ? `Past meetings in ${meetings.year}`
-                : 'Past meetings'
-          "
-          :note="
-            group === 'past'
-              ? 'Held unless marked. Where no transcript is listed, we haven’t found one.'
-              : undefined
-          "
-          :columns="group === 'past' ? meetingColumns : upcomingColumns"
-          :rows="meetingRows(meetings[group])"
-          row-key="id"
-          row-header="date"
+    <div class="body-page">
+      <div class="body-page__now">
+        <PageHeading :title="displayName" :caption="display.caption">
+          <p v-if="body.description">{{ body.description }}</p>
+        </PageHeading>
+        <!-- On wide screens the Follow section is already beside the title. -->
+        <a href="#follow" class="button button--secondary body-page__follow"
+          >Follow</a
         >
-          <template #cell-date="{ row }">
-            <NuxtLink :to="row.path">{{ row.date }}</NuxtLink>
-          </template>
-          <template #cell-title="{ row }">
-            {{ row.title }}
-            <MeetingStatusTag :status="row.status" :past="row.past" />
-            <template v-if="row.closed">
-              {{ " " }}<AppTag tone="red">Closed to the public</AppTag>
-            </template>
-          </template>
-          <template #cell-transcript="{ row }">
-            <TranscriptStatusTag :status="row.transcript" />
-          </template>
-          <template #cell-records="{ row }">
-            {{ row.records || "None found yet" }}
-          </template>
-        </DataTable>
+        <ChangedNotice />
+        <BodyNextMeeting
+          :upcoming="meetings.upcoming"
+          :latest="meetings.latest"
+        />
       </div>
-      <p v-else>
-        {{
-          group === "upcoming"
-            ? "No upcoming meetings are known."
-            : "No past meetings have been recorded yet."
-        }}
-      </p>
-    </template>
 
-    <h2>Follow {{ displayName }}</h2>
-    <ul class="feeds">
-      <li>
-        <a :href="calendarSubscribeUrl">Subscribe to its meeting calendar</a>
-        in your calendar app, or
-        <a :href="body.feeds.calendar" download>download the calendar file</a>
-        (iCalendar). Cancelled and rescheduled meetings update in place.
-      </li>
-      <li>
-        <a :href="body.feeds.news">RSS feed</a> of new meetings and of agendas,
-        agenda packets, minutes and recordings as they're found.
-      </li>
-    </ul>
-    <template v-if="emailSignUpsOpen">
-      <h3 id="email-updates">Email updates</h3>
-      <SubscribeForm :body-id="body.id" :body-name="displayName" />
-    </template>
+      <FollowBody
+        class="body-page__side"
+        :body-id="body.id"
+        :name="displayName"
+        :feeds="body.feeds"
+      />
 
-    <template v-if="body.membersFrom">
-      <h2>Who meets as it</h2>
-      <p>
-        The members of the
-        <NuxtLink :to="body.membersFrom.path">{{
-          body.membersFrom.name
-        }}</NuxtLink>
-        also meet as this body.
-      </p>
-    </template>
-
-    <template v-if="body.subcommittees.length">
-      <h2>Subcommittees</h2>
-      <ul>
-        <li v-for="sub in body.subcommittees" :key="sub.id">
-          <NuxtLink :to="sub.path">{{ sub.name }}</NuxtLink>
-        </li>
-      </ul>
-    </template>
-
-    <template v-if="body.otherNames.length || body.relations.length">
-      <h2>History</h2>
-      <ul>
-        <li v-for="name in body.otherNames" :key="name.name">
-          Also known as {{ name.name }}
-          <template v-if="nameSpan(name)">({{ nameSpan(name) }})</template>
-        </li>
-        <li v-for="rel in body.relations" :key="rel.kind + rel.body.id">
-          {{ relationText[rel.kind]?.[rel.direction] }}
-          <NuxtLink :to="rel.body.path">{{ rel.body.name }}</NuxtLink>
-          <template v-if="rel.date">
-            on {{ formatDate(rel.date, locale) }}</template
+      <PastMeetings
+        class="body-page__past"
+        :meetings="meetings.past"
+        :years="meetings.years"
+        :months="meetings.months"
+        :shown="meetings.shown"
+      >
+        <p v-if="meetings.shown">
+          <NuxtLink :to="`/bodies/${body.id}/coverage`"
+            >See which meetings are missing records</NuxtLink
           >
-        </li>
-      </ul>
-    </template>
+        </p>
+      </PastMeetings>
+
+      <div class="body-page__about">
+        <h2>About</h2>
+        <DetailList :items="details" />
+
+        <template v-if="body.membersFrom">
+          <h3>Who meets as it</h3>
+          <p>
+            The members of the
+            <NuxtLink :to="body.membersFrom.path">{{
+              body.membersFrom.name
+            }}</NuxtLink>
+            also meet as this body.
+          </p>
+        </template>
+
+        <template v-if="body.subcommittees.length">
+          <h3>Subcommittees</h3>
+          <ul>
+            <li v-for="sub in body.subcommittees" :key="sub.id">
+              <NuxtLink :to="sub.path">{{ sub.name }}</NuxtLink>
+            </li>
+          </ul>
+        </template>
+
+        <template v-if="body.otherNames.length || body.relations.length">
+          <h3>History</h3>
+          <ul>
+            <li v-for="name in body.otherNames" :key="name.name">
+              Also known as {{ name.name }}
+              <template v-if="nameSpan(name)">({{ nameSpan(name) }})</template>
+            </li>
+            <li v-for="rel in body.relations" :key="rel.kind + rel.body.id">
+              {{ relationText[rel.kind]?.[rel.direction] }}
+              <NuxtLink :to="rel.body.path">{{ rel.body.name }}</NuxtLink>
+              <template v-if="rel.date">
+                on {{ formatDate(rel.date, locale) }}</template
+              >
+            </li>
+          </ul>
+        </template>
+      </div>
+    </div>
 
     <PressCoverage :about="body.id" />
     <AdminControls :about="body.id" kind="body" />
@@ -336,47 +247,54 @@ function nameSpan(name: {
 </template>
 
 <style scoped>
-/* Year links for past meetings: big targets that wrap on phones. */
-.years ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  max-width: none;
-  margin: 0 0 var(--space-2);
-  padding: 0;
-  list-style: none;
+.body-page {
+  display: grid;
+  gap: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
-.years a,
-.years a:visited {
-  display: inline-flex;
-  gap: 0.375rem;
-  align-items: baseline;
-  padding: 0.3125rem 0.625rem;
-  border-radius: var(--radius);
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-  text-decoration: none;
+.body-page > * {
+  min-width: 0;
 }
 
-.years a:hover {
-  background: var(--color-paper-muted);
-  color: var(--color-ink);
+.body-page__follow {
+  margin-bottom: var(--space-3);
 }
 
-/* The year shown, marked like the current link in the header. */
-.years a[aria-current="page"] {
-  background: var(--color-highlight-tint);
-  color: var(--color-on-highlight-tint);
-  font-weight: var(--weight-strong);
+.body-page :deep(h2) {
+  margin-top: 0;
 }
 
-.years__count {
-  font-size: var(--text-xs);
-  font-weight: 400;
-}
+/* Follow and the details sit beside the meetings, level with the title. */
+@media (min-width: 60rem) {
+  .body-page {
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
 
-.feeds li + li {
-  margin-top: var(--space-1);
+  .body-page__now {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+
+  .body-page__past {
+    grid-row: 3;
+    grid-column: 1;
+  }
+
+  .body-page__side {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  /* Starts right under Follow, however tall the meetings are. */
+  .body-page__about {
+    grid-row: 2 / span 2;
+    grid-column: 2;
+  }
+
+  .body-page__follow {
+    display: none;
+  }
 }
 </style>

@@ -1,16 +1,19 @@
 import {
+  getLatestMeeting,
   listBodyMeetings,
-  listPastMeetingsInYear,
-  listPastMeetingYears,
+  listPastMeetingMonths,
+  listPastMeetingsInMonth,
   parseTypeId,
 } from "@pma/db";
 
 /**
- * A body's upcoming meetings and one year of its past meetings.
- * @param event The current request; `id` is a body TypeID, and `?year=` picks
- *   the year of past meetings (default: the latest year with any).
- * @returns Upcoming meetings soonest first, the past years with counts, the
- *   year shown, and that year's meetings latest first, each with its path.
+ * A body's upcoming meetings, its latest one, and one month of its past ones.
+ * @param event The current request; `id` is a body TypeID. `?year=` and
+ *   `?month=` pick the past meetings: by default the latest month with any,
+ *   and for a year alone, that year's latest.
+ * @returns Upcoming meetings soonest first; the latest meeting, whatever month
+ *   is shown; the years, and the shown year's months, with counts; and that
+ *   month's meetings latest first. Each meeting has its path.
  */
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") ?? "";
@@ -19,17 +22,20 @@ export default defineEventHandler(async (event) => {
   }
   const db = useDb(event);
   const now = new Date().toISOString();
-  const [{ upcoming }, years] = await Promise.all([
+  const [{ upcoming }, latest, all] = await Promise.all([
     listBodyMeetings(db, id, now, 0),
-    listPastMeetingYears(db, id, now),
+    getLatestMeeting(db, id, now),
+    listPastMeetingMonths(db, id, now),
   ]);
-  const asked = Number(getQuery(event).year);
-  const year = years.some((y) => y.year === asked) ? asked : years[0]?.year;
-  const past = year ? await listPastMeetingsInYear(db, id, year, now) : [];
+  const { year, month } = getQuery(event);
+  const { years, months, shown } = pickMonth(all, Number(year), Number(month));
+  const past = shown ? await listPastMeetingsInMonth(db, id, shown, now) : [];
   return {
     upcoming: upcoming.map((m) => Object.assign(m, { path: meetingPath(m) })),
+    latest: latest && Object.assign(latest, { path: meetingPath(latest) }),
     years,
-    year: year ?? null,
+    months,
+    shown,
     past: past.map((m) => Object.assign(m, { path: meetingPath(m) })),
   };
 });

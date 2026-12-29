@@ -147,6 +147,59 @@ export function meetingDateParts(
   };
 }
 
+/** Past this far away, a month and day alone could mean another year's. */
+const yearNeededMs = 300 * 24 * 60 * 60 * 1000;
+
+/**
+ * A meeting's weekday and time beside a date block, which has no year.
+ * @param instant UTC ISO 8601.
+ * @param timeZone The meeting's IANA time zone.
+ * @param locale From `useLocale()`.
+ * @param now Milliseconds since the epoch.
+ * @returns Such as `"Thursday, 10:00 AM PST"`, with the year when it's far off.
+ */
+export function timeBesideDate(
+  instant: string,
+  timeZone: string,
+  locale: string,
+  now: number,
+): string {
+  const { time, year } = meetingDateParts(instant, timeZone, locale);
+  return Math.abs(Date.parse(instant) - now) < yearNeededMs
+    ? time
+    : `${time} (${year})`;
+}
+
+/**
+ * A meeting's weekday and day, for a list of one month's meetings.
+ * @param instant UTC ISO 8601.
+ * @param timeZone The meeting's IANA time zone.
+ * @param locale From `useLocale()`.
+ * @returns Such as `"Thu 17"` (en-US).
+ */
+export function formatDayInMonth(
+  instant: string,
+  timeZone: string,
+  locale: string,
+): string {
+  const at = new Date(instant);
+  const weekday = formatter(locale, { weekday: "short", timeZone }).format(at);
+  const day = formatter(locale, { day: "numeric", timeZone }).format(at);
+  return `${weekday} ${day}`;
+}
+
+/**
+ * A month's short name.
+ * @param month 1 for January.
+ * @param locale From `useLocale()`.
+ * @returns Such as `"Dec"` (en-US).
+ */
+export function formatMonthShort(month: number, locale: string): string {
+  return formatter(locale, { month: "short", timeZone: "UTC" }).format(
+    new Date(Date.UTC(2000, month - 1, 1)),
+  );
+}
+
 /**
  * A moment, such as when an import ran: in the body's time zone on public
  * pages, in the operator's (`runtimeConfig.public.adminTimeZone`) in admin.
