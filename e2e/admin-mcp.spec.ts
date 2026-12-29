@@ -185,6 +185,49 @@ async function expectChangesNeedApproval(
 }
 
 /**
+ * Asks to edit two meetings at once, and checks the page says which meetings
+ * and what changes.
+ * @param page The signed-in admin page.
+ * @param app An API context without cookies.
+ * @param token The access token.
+ * @returns Nothing.
+ */
+async function expectEditsReadPlainly(
+  page: Page,
+  app: APIRequestContext,
+  token: string,
+): Promise<void> {
+  const ids = [
+    "meeting_01mayvkdtffqxbr6twtqj0dx3d",
+    "meeting_01mazj9dpbfqztrmz4hnq1853g",
+  ];
+  const asked = await callTool(app, token, "plan_changes", {
+    steps: ids.map((id) => ({
+      tool: "update_meeting",
+      input: { id, time: "17:15" },
+    })),
+  });
+  expect(asked).toMatchObject({ isError: false });
+  const { planId } = JSON.parse(asked.text) as { planId: string };
+  await page.goto("/admin/approvals", { waitUntil: "networkidle" });
+  const waiting = page.locator(`[id="${planId}"]`);
+  await expect(
+    waiting.getByRole("heading", { name: "Edit 2 meetings" }),
+  ).toBeVisible();
+  const first = waiting.getByRole("link", { name: "City Council - Dec 01" });
+  await expect(first).toHaveAttribute("href", new RegExp(ids[0]!, "u"));
+  await expect(waiting).toContainText("December 1, 2026");
+  await expect(waiting).toContainText("6:00 PM");
+  await expect(waiting).toContainText("5:15 PM");
+  await expect(waiting).not.toContainText(ids[0]!);
+  await expect(waiting.getByText("Visitors will see")).toHaveCount(1);
+  await expect(waiting).not.toContainText("Can't be undone");
+  await expectAccessibleInBothThemes(page);
+  await waiting.getByRole("button", { name: "Reject" }).click();
+  await expect(page.getByText("Rejected. Nothing was changed.")).toBeVisible();
+}
+
+/**
  * Disconnects the app from its page.
  * @param page The signed-in admin page.
  * @returns Nothing.
@@ -223,6 +266,7 @@ test("an app reads by default, asks for changes, and is disconnected", async ({
 
   await expectLookupsWork(app, token);
   await expectChangesNeedApproval(page, app, token);
+  await expectEditsReadPlainly(page, app, token);
 
   await disconnectApp(page);
   const after = await app.post("/mcp", { headers, data: {} });

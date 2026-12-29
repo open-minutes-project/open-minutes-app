@@ -36,7 +36,7 @@ export const changePolicies: Record<string, ToolPolicy> = {
       targets: (i) => [record("Meeting", "/api/admin/meetings")(i)],
       current: meetingFields,
       public: true,
-      irreversible: "The correction stays in the meeting's public history.",
+      note: "Each correction stays in the meeting's public history.",
     },
   },
   set_transcript_start: {

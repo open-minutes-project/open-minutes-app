@@ -81,6 +81,39 @@ test("asking changes nothing, and shows what would change", async () => {
   ]);
 });
 
+test("a meeting is shown with its page, public body and start", async () => {
+  const meeting = newTypeId("meeting");
+  const startAt = "2010-12-10T07:29:00.000Z";
+  const timeZone = "America/Los_Angeles";
+  const holder = { bodyName: "Council", placeName: "City of Springfield" };
+  app.answers[`/api/admin/meetings/${meeting}`] = {
+    ...holder,
+    title: "Joint Meeting",
+    startAt,
+    endAt: null,
+    timeZone,
+    path: "/meetings/joint",
+  };
+  await use(app, "update_meeting", { id: meeting, time: "09:30" });
+  const { preview } = await testDb.db
+    .selectFrom("mcp_plan")
+    .select("preview")
+    .executeTakeFirstOrThrow();
+  expect(JSON.parse(preview)).toMatchObject([
+    {
+      targets: [
+        {
+          name: "Joint Meeting",
+          path: "/meetings/joint",
+          meeting: { ...holder, startAt, timeZone },
+        },
+      ],
+      fields: [{ name: "time", before: "23:29", after: "09:30" }],
+      irreversible: null,
+    },
+  ]);
+});
+
 test("it runs only once approved, and a retry repeats nothing", async () => {
   const planId = await ask();
   await expect(runPlan(app, planId)).rejects.toThrow("still waiting");

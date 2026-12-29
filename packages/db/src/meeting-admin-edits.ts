@@ -50,6 +50,27 @@ export async function adminMeetingFieldValues(
 }
 
 /**
+ * Whose meeting it is: its convening body and that body's place.
+ * @param db The database.
+ * @param id A meeting TypeID.
+ * @returns Both names, or undefined when the meeting has no public body.
+ */
+export async function meetingHolder(
+  db: Db,
+  id: string,
+): Promise<{ bodyName: string; placeName: string } | undefined> {
+  return await db
+    .selectFrom("meeting_body as mb")
+    .innerJoin("body as b", "b.id", "mb.body_id")
+    .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
+    .select(["b.name as bodyName", "j.name as placeName"])
+    .where("mb.meeting_id", "=", id)
+    .orderBy("mb.position")
+    .limit(1)
+    .executeTakeFirst();
+}
+
+/**
  * Checks a normalized admin change set, including whether the effective end is
  * before the effective start.
  * @param current The meeting's values now.

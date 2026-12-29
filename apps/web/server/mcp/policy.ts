@@ -32,6 +32,8 @@ export interface ChangePolicy {
   irreversible?: string;
   /** The limit on what it can cost. */
   cost?: string;
+  /** Anything else to know. */
+  note?: string;
 }
 
 /** One tool's rules. */

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /** Changes connected apps have asked for, to approve or reject (ADR 0025). */
 const adminTime = useAdminTime();
+const { adminTimeZone } = useRuntimeConfig().public;
+const locale = useLocale();
 const { data, refresh } = await useFetch("/api/admin/approvals");
 
 useHead({
@@ -33,7 +35,7 @@ const pastColumns = [
 const pastRows = computed(() =>
   (data.value?.past ?? []).map((p) => ({
     id: p.id,
-    what: p.preview.map((step) => step.title).join(", "),
+    what: planTitle(p.preview),
     app: p.clientName ?? p.clientId,
     approvedBy: p.approvedBy ?? "Nobody",
     outcome: outcomes[p.status] ?? p.status,
@@ -41,15 +43,20 @@ const pastRows = computed(() =>
   })),
 );
 
-/**
- * Writes a value for the admin to read.
- * @param value A field's value.
- * @returns Text as it is, and anything else as JSON.
- */
-function shown(value: unknown): string {
-  if (value === null || value === "") return "Empty";
-  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
-}
+const waiting = computed(() =>
+  (data.value?.waiting ?? []).map((plan) => ({
+    id: plan.id,
+    digest: plan.digest,
+    app: plan.clientName ?? plan.clientId,
+    steps: plan.preview,
+    title: planTitle(plan.preview),
+    notes: planNotes(plan.preview),
+    mixed: new Set(plan.preview.map((step) => step.tool)).size > 1,
+    // Plans wait an hour, so the time alone is enough.
+    askedAt: formatClockTime(plan.createdAt, adminTimeZone, locale),
+    answerBy: formatClockTime(plan.expiresAt, adminTimeZone, locale),
+  })),
+);
 
 /**
  * Sends the admin's answer to one plan.
@@ -98,50 +105,24 @@ async function decide(
   <p v-if="failure" role="alert">{{ failure }}</p>
 
   <article
-    v-for="plan in data?.waiting ?? []"
+    v-for="plan in waiting"
     :id="plan.id"
     :key="plan.id"
     class="card plan"
     data-testid="waiting-plan"
   >
-    <h2>{{ plan.preview.map((step) => step.title).join(", ") }}</h2>
+    <h2>{{ plan.title }}</h2>
     <p>
-      {{ plan.clientName ?? plan.clientId }} asked for {{ plan.requestedBy }} on
-      {{ adminTime(plan.createdAt) }}. It waits until
-      {{ adminTime(plan.expiresAt) }}.
+      {{ plan.app }} asked at {{ plan.askedAt }}. Answer by {{ plan.answerBy }}.
     </p>
-    <section v-for="(step, index) in plan.preview" :key="index">
-      <h3 v-if="plan.preview.length > 1">{{ index + 1 }}. {{ step.title }}</h3>
-      <ul>
-        <li v-for="target in step.targets" :key="target.id">
-          {{ target.label
-          }}<template v-if="target.version">
-            <br /><code>{{ target.id }}</code></template
-          >
-        </li>
-      </ul>
-      <dl v-if="step.fields.length" class="fields">
-        <div v-for="field in step.fields" :key="field.name">
-          <dt>{{ field.name }}</dt>
-          <dd v-if="'before' in field">
-            <span class="text-muted">Now:</span>
-            <pre>{{ shown(field.before) }}</pre>
-          </dd>
-          <dd>
-            <span v-if="'before' in field" class="text-muted">Becomes:</span>
-            <pre>{{ shown(field.after) }}</pre>
-          </dd>
-        </div>
-      </dl>
-      <ul class="effects">
-        <li v-if="step.public">Visitors will see this change.</li>
-        <li v-if="step.jobs">Starts work: {{ step.jobs }}</li>
-        <li v-if="step.irreversible">
-          <strong>Can't be undone:</strong> {{ step.irreversible }}
-        </li>
-        <li v-if="step.cost">Limits: {{ step.cost }}</li>
-      </ul>
-    </section>
+    <PlanStep
+      v-for="(step, index) in plan.steps"
+      :key="index"
+      :step="step"
+      :notes="plan.notes.own[index] ?? []"
+      :show-action="plan.mixed"
+    />
+    <PlanNotes class="shared" :notes="plan.notes.shared" />
     <div class="actions">
       <button
         type="button"
@@ -161,7 +142,7 @@ async function decide(
       </button>
     </div>
   </article>
-  <p v-if="!data?.waiting.length">No changes are waiting.</p>
+  <p v-if="!waiting.length">No changes are waiting.</p>
 
   <h2>Earlier changes</h2>
   <DataTable
@@ -185,23 +166,10 @@ async function decide(
   margin-top: 0;
 }
 
-.fields > div {
-  padding-block: 0.5rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.fields dt {
-  font-weight: var(--weight-strong);
-}
-
-.fields dd {
-  margin: 0;
-}
-
-.fields pre {
-  margin: 0;
-  font: inherit;
-  white-space: pre-wrap;
+.shared {
+  max-width: none;
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-border);
 }
 
 .actions {
