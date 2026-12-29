@@ -102,7 +102,7 @@ test("the actions, records and earlier versions use each version's metadata", as
       ),
     ),
   );
-  const history = page.getByTestId("records").locator("details");
+  const history = page.getByTestId("records").locator("details.versions");
   await history.locator("summary").click();
   await expect(history.getByRole("listitem")).toHaveCSS(
     "list-style-type",
