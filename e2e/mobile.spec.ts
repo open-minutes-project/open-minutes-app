@@ -89,3 +89,19 @@ test("the transcript starts on the first screen", async ({ page }) => {
   // The first line of it, at least.
   expect(box.y + 24).toBeLessThanOrEqual(844);
 });
+
+test("the missing records summary is one small table", async ({ page }) => {
+  await page.goto("/bodies/body_01m9nvzyrnf25txmsjrdjbrec4/coverage");
+  const summary = page.getByRole("region", {
+    name: "Found and missing, by record",
+  });
+  await expect(
+    summary.getByRole("columnheader", { name: "Missing" }),
+  ).toBeVisible();
+  const box = (await summary.boundingBox())!;
+  expect(box.height).toBeLessThan(400);
+  // Nothing to scroll sideways.
+  expect(
+    await summary.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(0);
+});

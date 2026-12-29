@@ -179,6 +179,8 @@ test("a contributor suggests a missing record", async ({ browser }) => {
   const page = await asContributor(browser);
   await page.goto(meetingPath);
   await page.getByRole("link", { name: "Suggest a missing record" }).click();
+  // The check would otherwise run on the page being left.
+  await expect(page.getByLabel("What is it?")).toBeVisible();
   await expectAccessible(page);
   await page.getByLabel("What is it?").selectOption("minutes");
   await page

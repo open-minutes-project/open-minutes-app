@@ -41,10 +41,13 @@ test("a body's lists and feeds use the short titles", async ({
   await expect(page).toHaveTitle(
     "City Council, City of Happy Valley | Open Minutes Project",
   );
-  const upcoming = page.getByRole("table", { name: "Upcoming meetings" });
-  const row = upcoming.getByRole("row", { name: /December 22, 2036/u });
-  await expect(row).toContainText("Cancelled");
-  await expect(row).not.toContainText("There will be no");
+  const next = page.getByTestId("next-meeting");
+  await expect(
+    next.getByRole("link", { name: /^City Council\s*, December 22, 2036$/u }),
+  ).toBeVisible();
+  await expect(next).toContainText("Cancelled");
+  await expect(next).toContainText("No later meeting is listed.");
+  await expect(next).not.toContainText("There will be no");
 
   const calendar = await request.get(`/bodies/${council}/calendar.ics`);
   expect(await calendar.text()).toContain(

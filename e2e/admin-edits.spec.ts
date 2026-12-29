@@ -139,10 +139,10 @@ test("an admin edits a jurisdiction and its old slug redirects", async ({
   await expect(page.getByRole("main").getByRole("status")).toContainText(
     "Saved. The change is live",
   );
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(newName);
-  await expect(
-    page.getByRole("definition").filter({ hasText: "City or town" }),
-  ).toBeVisible();
+  // The type is above the name.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    `City or town ${newName}`,
+  );
   await page.goto(adminPlacePath);
   await expect(page).toHaveURL(newPath);
   const restored = await page.request.put(

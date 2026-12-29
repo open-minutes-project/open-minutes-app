@@ -18,6 +18,8 @@ defineProps<{
   rowKey: keyof Row & string;
   /** Column whose cell names the row; rendered as a row header. */
   rowHeader?: string;
+  /** Stays a table on phones, for a few short columns of figures. */
+  compact?: boolean;
 }>();
 
 const captionId = useId();
@@ -32,6 +34,7 @@ const captionId = useId();
   -->
   <div
     class="table-scroll"
+    :class="{ 'table-scroll--compact': compact }"
     role="region"
     :aria-labelledby="captionId"
     tabindex="0"
@@ -162,7 +165,7 @@ tbody th {
  * its own line under its column's label.
  */
 @container (max-width: 36rem) {
-  .data-table thead {
+  .table-scroll:not(.table-scroll--compact) .data-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -171,21 +174,21 @@ tbody th {
     white-space: nowrap;
   }
 
-  .data-table tbody,
-  .data-table tr {
+  .table-scroll:not(.table-scroll--compact) .data-table tbody,
+  .table-scroll:not(.table-scroll--compact) .data-table tr {
     display: block;
   }
 
-  .data-table tbody tr {
+  .table-scroll:not(.table-scroll--compact) .data-table tbody tr {
     padding: 0.75rem 1.25rem;
     border-bottom: 1px solid var(--color-border);
   }
 
-  .data-table tbody tr:last-child {
+  .table-scroll:not(.table-scroll--compact) .data-table tbody tr:last-child {
     border-bottom: 0;
   }
 
-  .data-table tbody tr > * {
+  .table-scroll:not(.table-scroll--compact) .data-table tbody tr > * {
     display: grid;
     grid-template-columns: minmax(6rem, 35%) 1fr;
     gap: var(--space-1);
@@ -194,7 +197,7 @@ tbody th {
     text-align: left;
   }
 
-  .data-table tbody tr > *::before {
+  .table-scroll:not(.table-scroll--compact) .data-table tbody tr > *::before {
     content: attr(data-label);
     color: var(--color-ink-muted);
     font-size: var(--text-xs);
@@ -203,26 +206,52 @@ tbody th {
   }
 
   /* The row's name needs no label: it is the card's title. */
-  .data-table tbody th[scope="row"] {
+  .table-scroll:not(.table-scroll--compact) .data-table tbody th[scope="row"] {
     display: block;
     padding-bottom: 0.25rem;
     font-size: var(--text-base);
   }
 
-  .data-table tbody th[scope="row"]::before {
+  .table-scroll:not(.table-scroll--compact)
+    .data-table
+    tbody
+    th[scope="row"]::before {
     content: none;
   }
 
-  .data-table tbody tr > :has(> .cell:empty) {
+  .table-scroll:not(.table-scroll--compact)
+    .data-table
+    tbody
+    tr
+    > :has(> .cell:empty) {
     display: none;
   }
 
-  .data-table tbody tr:hover {
+  .table-scroll:not(.table-scroll--compact) .data-table tbody tr:hover {
     background: var(--color-paper-muted);
   }
 
   caption {
     padding-inline: 1.25rem;
+  }
+}
+
+@container (max-width: 36rem) {
+  .table-scroll--compact :is(th, td) {
+    padding: 0.5rem 0.375rem;
+  }
+
+  .table-scroll--compact :is(th, td):first-child {
+    padding-left: 0.875rem;
+  }
+
+  .table-scroll--compact :is(th, td):last-child {
+    padding-right: 0.875rem;
+  }
+
+  .table-scroll--compact thead th {
+    vertical-align: bottom;
+    white-space: normal;
   }
 }
 </style>

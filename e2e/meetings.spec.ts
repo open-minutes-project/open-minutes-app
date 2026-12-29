@@ -7,14 +7,22 @@ test("a body page lists its meetings and links to them", async ({ page }) => {
   await page.goto(
     "/bodies/body_01m9nvzyrnf25txmtaj79548ze/housing-authority-board-of-commissioners",
   );
-  const past = page.getByRole("table", { name: "Past meetings" });
-  const row = past.getByRole("row", { name: /December 3, 2026/u });
-  await expect(row).toContainText("Business Meeting");
+  const latest = page.getByTestId("latest-meeting");
+  await expect(latest).toContainText("Thursday, 10:00 AM");
+  await expect(
+    latest.getByRole("link", {
+      name: /^Business Meeting\s*, December 3, 2026$/u,
+    }),
+  ).toHaveAttribute("href", meetingPath);
+
+  const past = page.getByRole("region", { name: "Past meetings" });
+  const row = past.getByRole("listitem").filter({ hasText: "Thu 3" });
   await expect(past).toContainText("Held unless marked.");
   await expect(row).not.toContainText("Held");
-  await expect(row).toContainText("Computer transcript");
-  await expect(row).toContainText("Agenda, Minutes, Video");
-  await row.getByRole("link", { name: "December 3, 2026" }).click();
+  await expect(row).toContainText(
+    "Computer transcript, agenda, minutes, video",
+  );
+  await row.getByRole("link", { name: /December 3, 2026/u }).click();
   await expect(page).toHaveURL(meetingPath);
 });
 

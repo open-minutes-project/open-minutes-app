@@ -5,8 +5,11 @@ import {
   formatMeetingDate,
   inputDateTime,
   formatMeetingTime,
+  formatDayInMonth,
+  formatMonthShort,
   formatTimestamp,
   meetingDateParts,
+  timeBesideDate,
 } from "./dates.ts";
 
 /**
@@ -70,4 +73,22 @@ it("splits a meeting's start in its own time zone", () => {
     time: "Thursday, 6:30 PM PST",
     year: "2026",
   });
+});
+
+it("names a day and a month briefly", () => {
+  const start = "2026-12-18T02:30:00Z";
+  expect(formatDayInMonth(start, "America/Los_Angeles", "en-US")).toBe(
+    "Thu 17",
+  );
+  expect(formatMonthShort(12, "en-US")).toBe("Dec");
+});
+
+it("adds the year beside a date block only when it's far off", () => {
+  const start = "2026-12-18T02:30:00Z";
+  const beside = (now: string) =>
+    plain(
+      timeBesideDate(start, "America/Los_Angeles", "en-US", Date.parse(now)),
+    );
+  expect(beside("2026-12-28T00:00:00Z")).toBe("Thursday, 6:30 PM PST");
+  expect(beside("2028-01-01T00:00:00Z")).toBe("Thursday, 6:30 PM PST (2026)");
 });

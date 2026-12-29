@@ -36,6 +36,14 @@ const pages = [
     path: "/bodies/body_01m9nvzyrnf25txmvrys5agerp/school-board",
   },
   {
+    name: "body month",
+    path: "/bodies/body_01m9nvzyrnf25txmv53yycr8b6/city-council?year=2026&month=11",
+  },
+  {
+    name: "body with later meetings",
+    path: "/bodies/body_01kcfedjcsebarhwb31asygras/zz-e2e-directory-board-26",
+  },
+  {
     name: "body coverage",
     path: "/bodies/body_01m9nvzyrnf25txmsjrdjbrec4/coverage",
   },

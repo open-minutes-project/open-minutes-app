@@ -90,25 +90,50 @@ export async function listBodyMeetings(
   };
 }
 
-/** How many past meetings a body held in one local calendar year. */
-export interface MeetingYear {
+/**
+ * A body's latest meeting that went ahead, or that may have: one that was
+ * cancelled or moved to another time is passed over.
+ * @param db The database.
+ * @param bodyId A body TypeID.
+ * @param now The dividing moment, UTC ISO 8601; defaults to the current time.
+ * @returns The meeting, or null when there's none.
+ */
+export async function getLatestMeeting(
+  db: Db,
+  bodyId: string,
+  now = new Date().toISOString(),
+): Promise<MeetingSummary | null> {
+  const row = await bodyMeetings(db, bodyId, now)
+    .where("m.start_at", "<", now)
+    .where("m.status", "in", ["scheduled", "held"])
+    .orderBy("m.start_at", "desc")
+    .orderBy("m.id")
+    .limit(1)
+    .executeTakeFirst();
+  return row ? toSummary(row) : null;
+}
+
+/** How many past meetings a body had in one local calendar month. */
+export interface MeetingMonth {
   year: number;
+  /** 1 for January. */
+  month: number;
   count: number;
 }
 
 /**
- * The years a body held past meetings in, by each meeting's local date, so
- * long histories can be shown a year at a time.
+ * The months a body had past meetings in, by each meeting's local date, so
+ * long histories can be shown a month at a time.
  * @param db The database.
  * @param bodyId A body TypeID.
  * @param now The dividing moment, UTC ISO 8601; defaults to the current time.
- * @returns Years with meetings, latest first.
+ * @returns Months with meetings, latest first.
  */
-export async function listPastMeetingYears(
+export async function listPastMeetingMonths(
   db: Db,
   bodyId: string,
   now = new Date().toISOString(),
-): Promise<MeetingYear[]> {
+): Promise<MeetingMonth[]> {
   const rows = await db
     .selectFrom("meeting as m")
     .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
@@ -116,28 +141,34 @@ export async function listPastMeetingYears(
     .where("mb.body_id", "=", bodyId)
     .where("m.start_at", "<", now)
     .execute();
-  const counts = new Map<number, number>();
+  const counts = new Map<string, number>();
   for (const row of rows) {
-    const year = Number(localDate(row.startAt, row.timeZone).slice(0, 4));
-    counts.set(year, (counts.get(year) ?? 0) + 1);
+    const key = localDate(row.startAt, row.timeZone).slice(0, 7);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return [...counts]
-    .map(([year, count]) => ({ year, count }))
-    .toSorted((a, b) => b.year - a.year);
+    .toSorted(([a], [b]) => b.localeCompare(a))
+    .map(([key, count]) => ({
+      year: Number(key.slice(0, 4)),
+      month: Number(key.slice(5)),
+      count,
+    }));
 }
 
 /**
- * A body's past meetings in one local calendar year, most recent first.
+ * A body's past meetings in one local calendar month, most recent first.
  * @param db The database.
  * @param bodyId A body TypeID.
- * @param year The year, by each meeting's own time zone.
+ * @param when The month, by each meeting's own time zone.
+ * @param when.year Such as 2026.
+ * @param when.month 1 for January.
  * @param now The dividing moment, UTC ISO 8601; defaults to the current time.
  * @returns The meetings.
  */
-export async function listPastMeetingsInYear(
+export async function listPastMeetingsInMonth(
   db: Db,
   bodyId: string,
-  year: number,
+  when: { year: number; month: number },
   now = new Date().toISOString(),
 ): Promise<MeetingSummary[]> {
   const zones = await db
@@ -147,10 +178,13 @@ export async function listPastMeetingsInYear(
     .distinct()
     .where("mb.body_id", "=", bodyId)
     .execute();
+  const lastDay = new Date(Date.UTC(when.year, when.month, 0))
+    .toISOString()
+    .slice(0, 10);
   const ranges = zonedRanges(
     zones.map((z) => z.timeZone),
-    `${year}-01-01`,
-    `${year}-12-31`,
+    `${lastDay.slice(0, 7)}-01`,
+    lastDay,
   );
   if (ranges.length === 0) return [];
   const rows = await bodyMeetings(db, bodyId, now)

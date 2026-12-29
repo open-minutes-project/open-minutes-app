@@ -80,8 +80,8 @@ test("a sole-body place keeps its place page and body listing", async ({
       name: "North Clackamas School District",
     }),
   ).toBeVisible();
-  const table = page.getByRole("table", { name: "Who meets here" });
+  const list = page.getByRole("list", { name: "Who meets here" });
   await expect(
-    table.getByRole("rowheader").getByRole("link", { name: "School Board" }),
+    list.getByRole("link", { name: "School Board" }),
   ).toHaveAttribute("href", schoolBoardPath);
 });

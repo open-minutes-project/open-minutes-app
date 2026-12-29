@@ -83,7 +83,7 @@ const meetingRows = computed(() =>
         { label: 'Missing records' },
       ]"
     />
-    <PageHeading title="Missing records" :caption="bodyName">
+    <PageHeading title="Missing records" :caption="bodyName" caption-in-trail>
       <p>
         Which of its meetings are missing which records. Gaps are shown, not
         hidden: "Missing" means this site hasn't found the record online, not
@@ -97,6 +97,7 @@ const meetingRows = computed(() =>
       :rows="summaryRows"
       row-key="key"
       row-header="record"
+      compact
     />
 
     <DataTable
