@@ -17,7 +17,8 @@ officials and staff are shown by name and public commenters stay unnamed.
   checks an agenda or minutes, it notes the people named with an official title,
   and who the document says ran the meeting (`document_official`). The document
   still isn't kept (ADR 0013). A person named without a title, or with a title
-  from an outside group, is left out.
+  from an outside group, is left out. So is an official of another place who
+  speaks in public comments.
 - **Who is speaking** comes from rules over the transcript's words: the chair
   calls on someone, thanks them after, repeats their motion, or opens the
   meeting. Speech recognition misspells about one surname in five, so names
