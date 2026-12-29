@@ -3,6 +3,7 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { bearer, magicLink, twoFactor } from "better-auth/plugins";
 
 import { transcriptionWorkerDeviceAuthorization } from "./device-authorization.ts";
+import { adminPasskeys } from "./passkeys.ts";
 import { can } from "./roles.ts";
 import { CLOSED_AUTH_PATHS, secondFactorHooks } from "./second-factor.ts";
 
@@ -40,12 +41,7 @@ export interface AuthConfig {
    * are refused.
    */
   sendSignInLink?: SendSignInLink;
-  /**
-   * Compare the database with Better Auth's tables before the first query.
-   * Costs nine sequential D1 queries per instance, and the web app makes one
-   * per request, so it's on only in development. Off by default; the "auth
-   * schema" unit test checks the migrations either way.
-   */
+  /** Validate table mappings in development only. Tests check migrations separately. */
   validateSchema?: boolean;
 }
 
@@ -214,13 +210,20 @@ function refuseSuspended(db: Db): BetterAuthOptions["databaseHooks"] {
   return {
     session: {
       create: {
-        before: async (session) => {
+        before: async (session, ctx) => {
           const user = await db
             .selectFrom("auth_user")
-            .select("suspended_at")
+            .select(["suspended_at", "role", "two_factor_enabled"])
             .where("id", "=", session.userId)
             .executeTakeFirst();
-          return Boolean(user && !user.suspended_at);
+          if (!user || user.suspended_at) return false;
+          if (ctx?.path !== "/passkey/verify-authentication") return true;
+          if (user.role !== ADMIN_ROLE || !user.two_factor_enabled)
+            return false;
+          // The passkey plugin requires user verification before creating a session.
+          return {
+            data: { ...session, mfaVerifiedAt: new Date().toISOString() },
+          };
         },
       },
     },
@@ -249,6 +252,7 @@ export function authOptions(config: AuthConfig) {
       disableSignUp: true,
     },
     plugins: [
+      adminPasskeys(new URL(config.baseURL)),
       signInLinks(config),
       adminSecondFactor(),
       transcriptionWorkerDeviceAuthorization(),

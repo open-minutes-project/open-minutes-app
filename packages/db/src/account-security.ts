@@ -9,6 +9,8 @@ import type { Db } from "./index.ts";
 
 /** What a security event did, as an audit action. */
 export type SecurityAction =
+  | "security.passkey_add"
+  | "security.passkey_remove"
   | "security.enroll"
   | "security.disable"
   | "security.recover"
@@ -29,6 +31,8 @@ export interface SecurityEvent {
 }
 
 const ACTIONS: readonly SecurityAction[] = [
+  "security.passkey_add",
+  "security.passkey_remove",
   "security.enroll",
   "security.disable",
   "security.recover",

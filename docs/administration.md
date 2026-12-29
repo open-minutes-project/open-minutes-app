@@ -15,14 +15,27 @@ again for the same email resets the password and signs out every session. How
 Better Auth's tables fit with the migrations is in
 [ADR 0007](adr/0007-auth-schema-in-app-migrations.md).
 
+## Passkeys
+
+After setting up your authenticator app, add a passkey at `/admin/security`. Use
+HTTPS (or localhost) on the same host where you plan to sign in. Choose **Use a
+passkey** at `/admin/sign-in` and verify with your device or security key. This
+replaces both the password and code for that sign-in. Keep your password,
+authenticator and backup codes for recovery.
+
+Adding or removing a passkey requires verification within the last 10 minutes.
+Remove lost keys on the security page. Signing out everywhere or changing the
+password leaves passkeys registered. Turning off the second factor or using
+`--reset-second-factor` removes them all.
+
 ## Second factor
 
 Set one up at `/admin/security` with any authenticator app, and keep the backup
-codes away from the computer you sign in with. After that, signing in always
-takes a code. Connecting an app, approving a transcription worker, activating
-plugin code and changing the second factor take a code from the last 10 minutes,
-and an admin session ends after 12 hours
-([ADR 0024](adr/0024-admin-second-factor.md)).
+codes away from the computer you sign in with. After that, signing in with a
+password always takes a code. Connecting an app, approving a transcription
+worker, activating plugin code and changing the second factor require
+verification within the last 10 minutes, and an admin session ends after 12
+hours ([ADR 0024](adr/0024-admin-second-factor.md)).
 
 `ADMIN_MFA` in `apps/web/wrangler.jsonc` sets how strict the site is. Move from
 `enroll` to `required` in this order:

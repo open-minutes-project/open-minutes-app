@@ -236,17 +236,31 @@ async function signInByLink(email: string): Promise<string> {
     : "";
 }
 
-describe("email-link sign-in", () => {
-  beforeAll(() => {
-    linkAuth = createAuth({
-      ...config(testDb),
-      sendSignInLink: (link) => {
-        sentLinks.push(link);
-        return Promise.resolve();
-      },
-    });
+beforeAll(() => {
+  linkAuth = createAuth({
+    ...config(testDb),
+    sendSignInLink: (link) => {
+      sentLinks.push(link);
+      return Promise.resolve();
+    },
   });
+});
 
+test.each(["generate-register-options", "list-user-passkeys"])(
+  "passkey %s requires an admin session",
+  async (path) => {
+    const cookie = await signInByLink("passkeys@example.org");
+    const url = `${baseURL}/api/auth/passkey/${path}`;
+    const guest = await linkAuth.handler(new Request(url));
+    const reader = await linkAuth.handler(
+      new Request(url, { headers: { cookie } }),
+    );
+    expect(guest.status).toBe(401);
+    expect(reader.status).toBe(403);
+  },
+);
+
+describe("email-link sign-in", () => {
   test("the first sign-in creates a reader", async () => {
     const cookie = await signInByLink("reader@example.org");
     const session = await linkAuth.api.getSession({

@@ -51,6 +51,8 @@ export default defineNuxtConfig({
     },
   },
   nitro: {
+    // Preserve the metadata polyfill imported by WebAuthn’s X.509 library.
+    moduleSideEffects: ["reflect-metadata"],
     // Builds a Workers module (`.output/server/index.mjs`) plus static assets
     // (`.output/public`); `wrangler.jsonc` points `wrangler deploy` at both.
     // In `nuxt dev`, Nitro reads the same config to emulate bindings like D1.

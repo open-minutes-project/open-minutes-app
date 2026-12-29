@@ -8,6 +8,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { e2eDisposableAdmin } from "../playwright.config.ts";
 import { expectAccessible } from "./admin-helpers.ts";
+import {
+  registerPasskey,
+  useAndRemovePasskey,
+  checkRevokedPasskey,
+} from "./passkey-helpers.ts";
 
 /**
  * The code an authenticator app shows now.
@@ -75,13 +80,14 @@ async function enroll(page: Page) {
   return { secret, backupCodes };
 }
 
-test("an admin enrolls, recovers with a backup code, and resets access", async ({
+test("an admin can use both a password with a backup code and a passkey, then revoke access", async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await enterPassword(page);
   await page.waitForURL("**/admin/security");
   const { backupCodes } = await enroll(page);
+  await registerPasskey(page);
 
   // The password alone no longer opens anything.
   await page.context().clearCookies();
@@ -93,9 +99,10 @@ test("an admin enrolls, recovers with a backup code, and resets access", async (
   await page.getByRole("button", { name: "Continue" }).click();
   await page.waitForURL("**/admin/security");
   await expect(page.getByRole("cell", { name: "Done" }).first()).toBeVisible();
-  await expect(page.getByText("Backup code used")).toBeVisible();
+  await expect(page.getByText("Backup code used").first()).toBeVisible();
   await expectAccessible(page);
 
+  await useAndRemovePasskey(page);
   await page.goto("/admin/verify", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Enter a code",
@@ -108,4 +115,5 @@ test("an admin enrolls, recovers with a backup code, and resets access", async (
   await page.waitForURL("**/admin/sign-in");
   const after = await page.request.get("/api/admin/people");
   expect(after.status()).toBe(401);
+  await checkRevokedPasskey(page);
 });
