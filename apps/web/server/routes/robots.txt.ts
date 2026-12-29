@@ -1,12 +1,12 @@
 /**
- * Paths crawlers should skip: people's own pages, sign-in, forms and admin.
- * They are also marked `noindex` (`routeRules` in `nuxt.config.ts`) in case a
- * crawler arrives anyway.
+ * Keep internal APIs, admin tools, personal pages and forms out of crawls.
+ * Authentication is enforced separately, even for clients ignoring these rules.
  */
 const disallowed = [
   "/account",
   "/admin",
   "/api/",
+  "/mcp",
   "/review",
   "/sign-in",
   "/subscriptions",
@@ -28,6 +28,7 @@ export default defineEventHandler((event) => {
   });
   return [
     "User-agent: *",
+    "Allow: /v1/",
     ...disallowed.map((path) => `Disallow: ${path}`),
     "",
     `Sitemap: ${siteOrigin(event)}/sitemap.xml`,

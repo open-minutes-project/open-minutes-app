@@ -74,6 +74,7 @@ test("the footer links to the main pages and the source code", async ({
   await expect(links.getByRole("link")).toHaveText([
     "Find",
     "Search",
+    "Public API documentation",
     "Privacy",
     "Source code",
   ]);
