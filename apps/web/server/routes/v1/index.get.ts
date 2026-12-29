@@ -1,3 +1,14 @@
+const attributionGuide = `## Speaker attribution
+
+A turn's speaker number identifies one voice within this transcript version. Never join speakers across recordings or versions by number. The speakers list and each turn's attribution give the current public label with its status. Keep the status with the name when quoting a turn.
+
+- confirmed means a person verified the identification.
+- matched means software found strong agreement between the words and this meeting's records.
+- likely means weaker evidence, which can include nearby meetings.
+- commenter means a public commenter. Both name and role are null.
+
+A null attribution leaves the voice unidentified. Older transcripts can omit turns entirely. A search excerpt can cross speakers. Read the linked passage before attributing a quote.`;
+
 /**
  * Public reference served with the same release as the API.
  * @param event The incoming request.
@@ -29,6 +40,8 @@ Replace {id} with the full stable ID from a previous result. All data routes ret
 GET meetings/{id}/transcript?artifactId={artifact ID}&start=120000&end=240000 returns two minutes of context around minute three. Supply both offsets as nonnegative integer milliseconds into the recording. Include start and exclude end. The end must be later than the start and at most 600000 ms (ten minutes) after it. Omit both for the full paginated transcript.
 
 The archive has start times only. Each passage covers a 60000 ms interval from its first line for selection purposes. Overlapping passages appear in full, preserving timestamps, speaker turns and citation URLs. Text may extend past either bound. The response echoes range, and total counts passages in that range before pagination. A range with no overlaps returns an empty passages array.
+
+${attributionGuide}
 
 ## Examples
 

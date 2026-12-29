@@ -7,6 +7,7 @@ import type {
 import { inputDateTime } from "../../app/utils/dates";
 import { formatOffset, recordOriginLabel } from "../../app/utils/labels";
 import { passageHref } from "../../app/utils/transcript-anchors";
+import { publicSpeakerLabels } from "./public-speakers";
 
 /**
  * Keep imported text on one line and escape markup and embedded links.
@@ -66,7 +67,11 @@ export function markdownTranscript(
     lines.push(
       "Check quotations against the recording. Automatic transcription can contain errors.",
     );
-  const labels = new Map(t.speakers.map((s) => [s.speaker, s]));
+  const labels = publicSpeakerLabels(t.speakers);
+  if (labels.size > 0)
+    lines.push(
+      "Speaker numbers apply to this recording only. Confirmed names were checked by a person. Matched and likely names are estimates. Public commenters remain unnamed.",
+    );
   for (const passage of t.passages) {
     const at = markdownLink(
       formatOffset(passage.start),
@@ -77,9 +82,12 @@ export function markdownTranscript(
         ?.map((turn) => {
           if (turn.speaker === null) return markdownText(turn.text);
           const label = labels.get(turn.speaker);
-          const who = label
-            ? ` (${markdownText(label.name)}, ${label.status})`
-            : "";
+          const who =
+            label?.status === "commenter"
+              ? " (public commenter)"
+              : label?.name
+                ? ` (${markdownText(label.name)}, ${label.status})`
+                : "";
           return `Speaker ${turn.speaker}${who}: ${markdownText(turn.text)}`;
         })
         .join("  \n") ?? markdownText(passage.text);

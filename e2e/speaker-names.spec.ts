@@ -33,6 +33,30 @@ test("visitors can't name speakers", async ({ page, request }) => {
   expect(response.status()).toBe(401);
 });
 
+test("public excerpts distinguish matched, likely and unknown voices", async ({
+  request,
+}) => {
+  const path = "/meetings/meeting_01m9nx1hnafqv8dves3cspeak0";
+  const response = await request.get(`/v1${path}/transcript?start=0&end=30000`);
+  const { passages } = await response.json();
+  const { turns } = passages[0];
+  expect(turns[0].attribution).toMatchObject({
+    speaker: 1,
+    name: "Craig Roberts",
+    status: "matched",
+  });
+  expect(turns[1].attribution).toMatchObject({
+    speaker: 2,
+    name: "Paul Savas",
+    status: "likely",
+  });
+  expect(turns[3]).toMatchObject({ speaker: 3, attribution: null });
+  const markdown = await (await request.get(path + "/record.md")).text();
+  expect(markdown).toContain("Speaker 1 (Craig Roberts, matched)");
+  expect(markdown).toContain("Speaker 2 (Paul Savas, likely)");
+  expect(markdown).toContain("Speaker 3: My name");
+});
+
 test("an admin makes a reader a contributor", async ({ page, browser }) => {
   await signInByLink(page, email);
   await page
@@ -118,4 +142,38 @@ test("an admin approves speakers' names and confirms another", async ({
   await expect(page.getByTestId("transcript-matches")).toHaveText(
     "No paragraphs mention “Ortiz”.",
   );
+});
+
+test("public excerpts and Markdown carry approved corrections without naming commenters", async ({
+  request,
+}) => {
+  const path = "/meetings/meeting_01m9nx1hnafqv8dves3cspeak0";
+  // Skip the anonymous edge copy populated before the approval.
+  const options = { headers: { cookie: "visitor=returning" } };
+  const response = await request.get(
+    `/v1${path}/transcript?start=0&end=30000`,
+    options,
+  );
+  const { passages, speakers } = await response.json();
+  expect(speakers).toContainEqual({
+    speaker: 3,
+    status: "commenter",
+    name: null,
+    role: null,
+  });
+  expect(passages[0].turns[1].attribution).toMatchObject({
+    speaker: 2,
+    name: "Paul Savas",
+    status: "confirmed",
+  });
+  expect(passages[0].turns[3].attribution).toMatchObject({
+    speaker: 3,
+    name: null,
+    status: "commenter",
+  });
+  const markdown = await (
+    await request.get(path + "/record.md", options)
+  ).text();
+  expect(markdown).toContain("Speaker 2 (Paul Savas, confirmed)");
+  expect(markdown).toContain("Speaker 3 (public commenter)");
 });

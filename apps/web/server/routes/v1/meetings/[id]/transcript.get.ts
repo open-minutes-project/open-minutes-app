@@ -41,6 +41,7 @@ export default defineEventHandler(async (event) => {
   );
   const transcripts = await getMeetingTranscripts(db, m.id, artifactId);
   const t = publicRecord(transcripts[0]);
+  const labels = publicSpeakerLabels(t.speakers);
   const selected = range
     ? passagesInRange(t.passages, range.start, range.end)
     : t.passages;
@@ -55,7 +56,7 @@ export default defineEventHandler(async (event) => {
     url,
     artifactId: t.artifactId,
     provenance: t.provenance,
-    speakers: t.speakers,
+    speakers: [...labels.values()],
     total: selected.length,
     ...(range ? { range } : {}),
     page: Number(page),
@@ -63,7 +64,7 @@ export default defineEventHandler(async (event) => {
     passages: passages.map((p) => ({
       start: p.start,
       text: p.text,
-      turns: p.turns,
+      turns: publicTurns(p.turns, labels),
       url: passageHref(url, t.artifactId, p.start),
       recordingUrl: recordingHref(t.youtubeId, p.start),
     })),
