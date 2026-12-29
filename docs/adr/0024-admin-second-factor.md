@@ -37,7 +37,7 @@ nothing checked it again later (#274).
 
 ## Consequences
 
-- Moving to `required` is a one-word change, made once every admin has set up a
-  second factor and tried a backup code. Going back is the same change.
+- The site moved to `required` once its one admin had a second factor. Going
+  back to `enroll` is the same one-word change.
 - Whoever holds Cloudflare access can reset an admin, so that account needs a
   second factor of its own.

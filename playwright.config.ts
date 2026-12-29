@@ -64,6 +64,8 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   // Serves the production build (`pnpm build` first) in workerd via
   // `wrangler dev`, against a local D1 with migrations applied and an admin.
+  // `ADMIN_MFA:enroll` lets that admin in without a second factor, which
+  // production requires.
   webServer: {
     timeout: 120_000,
     command: [
@@ -79,7 +81,7 @@ export default defineConfig({
       `ADMIN_PASSWORD='${e2eDisposableAdmin.password}' pnpm admin:create --reset-second-factor --email ${e2eDisposableAdmin.email}`,
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/jobs.sql",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/mcp.sql",
-      `pnpm --filter @pma/web preview --var BETTER_AUTH_SECRET:${e2eSecret} --var E2E_OUTBOX:1`,
+      `pnpm --filter @pma/web preview --var BETTER_AUTH_SECRET:${e2eSecret} --var E2E_OUTBOX:1 --var ADMIN_MFA:enroll`,
     ].join(" && "),
     url: baseURL,
     reuseExistingServer: !isCI,

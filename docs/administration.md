@@ -37,16 +37,11 @@ worker, activating plugin code and changing the second factor require
 verification within the last 10 minutes, and an admin session ends after 12
 hours ([ADR 0024](adr/0024-admin-second-factor.md)).
 
-`ADMIN_MFA` in `apps/web/wrangler.jsonc` sets how strict the site is. Move from
-`enroll` to `required` in this order:
-
-1. Every admin sets up a second factor at `/admin/security`.
-2. Each signs out and back in with a code, then once more with a backup code.
-3. The owner checks that `pnpm admin:create --remote` can reach production, as
-   described above, without finishing it: it looks for the database before it
-   asks for a password.
-4. Change `ADMIN_MFA` to `required` and deploy. An admin without a second factor
-   can then only reach the page that sets one up.
+An admin without a second factor can only reach the page that sets one up. That
+includes an account just made with `pnpm admin:create`. `ADMIN_MFA` in
+`apps/web/wrangler.jsonc` sets this: `required` on the live site, or `enroll` to
+let such an admin in and ask them to set one up. `apps/web/.dev.vars.example`
+uses `enroll`, so add that line to an older `apps/web/.dev.vars`.
 
 ### Getting back in
 
