@@ -9,9 +9,11 @@ import type { Db } from "./index.ts";
 import { sameTitleMeetings } from "./meeting-label.ts";
 import {
   conditions,
+  localDates,
   repeatsItem,
   type SearchParams,
 } from "./search-conditions.ts";
+import { searchCoverage, type SearchCoverage } from "./search-coverage.ts";
 import {
   convening,
   toMeeting,
@@ -25,6 +27,8 @@ import { transcriptStatus } from "./transcript-status.ts";
 const MATCHES_PER_MEETING = 3;
 
 export interface SearchResults {
+  /** Known records for the selected body and dates before filtering by words. */
+  coverage: SearchCoverage | null;
   /** Matches across all pages. */
   total: number;
   /** Meetings with a match, across all pages. */
@@ -49,26 +53,41 @@ export async function search(
   params: SearchParams,
 ): Promise<SearchResults> {
   const page = Math.max(1, Math.floor(params.page ?? 1));
-  const none = { total: 0, meetings: 0, page, pages: 1, groups: [] };
+  const none: SearchResults = {
+    coverage: null,
+    total: 0,
+    meetings: 0,
+    page,
+    pages: 1,
+    groups: [],
+  };
   const match = toMatchQuery(params.query);
   if (!match) return none;
 
   const size = params.pageSize ?? (params.meetingId ? 20 : 10);
-  const ranked = await rankMatches(db, {
-    where: await conditions(db, match, params),
-    sort: params.sort,
-    // One meeting's matches fill the page; otherwise meetings do.
-    meetings: params.meetingId
-      ? { skip: 0, take: 1 }
-      : { skip: (page - 1) * size, take: size },
-    matches: params.meetingId
-      ? { skip: (page - 1) * size, take: size }
-      : { skip: 0, take: MATCHES_PER_MEETING },
-  });
+  const dates =
+    params.from || params.to
+      ? await localDates(db, params.from, params.to)
+      : undefined;
+  const [coverage, ranked] = await Promise.all([
+    params.bodyId ? searchCoverage(db, params.bodyId, dates) : null,
+    rankMatches(db, {
+      where: conditions(dates, match, params),
+      sort: params.sort,
+      // One meeting's matches fill the page; otherwise meetings do.
+      meetings: params.meetingId
+        ? { skip: 0, take: 1 }
+        : { skip: (page - 1) * size, take: size },
+      matches: params.meetingId
+        ? { skip: (page - 1) * size, take: size }
+        : { skip: 0, take: MATCHES_PER_MEETING },
+    }),
+  ]);
   const [first] = ranked;
-  if (!first) return none;
+  if (!first) return { ...none, coverage };
   const units = params.meetingId ? first.rows : first.meetings;
   return {
+    coverage,
     total: first.total,
     meetings: first.meetings,
     page,

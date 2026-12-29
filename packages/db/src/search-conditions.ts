@@ -61,16 +61,16 @@ export function repeatsItem(
 /**
  * The WHERE conditions for a search: the match and every filter given.
  * Columns refer to the aliases in `matchingRecords` in `search.ts`.
- * @param db The database, to look up meeting time zones for date filters.
+ * @param dates The same local date limits used to count available records.
  * @param match The FTS5 query.
  * @param params The filters.
  * @returns Conditions to join with AND.
  */
-export async function conditions(
-  db: Db,
+export function conditions(
+  dates: RawBuilder<boolean> | undefined,
   match: string,
   params: SearchParams,
-): Promise<RawBuilder<boolean>[]> {
+): RawBuilder<boolean>[] {
   const where = [sql<boolean>`search_index MATCH ${match}`];
   if (params.bodyId) {
     where.push(sql<boolean>`EXISTS (
@@ -105,9 +105,7 @@ export async function conditions(
   if (params.transcript === "no") {
     where.push(sql<boolean>`NOT ${hasTranscript()}`);
   }
-  if (params.from || params.to) {
-    where.push(await localDates(db, params.from, params.to));
-  }
+  if (dates) where.push(dates);
   return where;
 }
 
@@ -118,7 +116,7 @@ export async function conditions(
  * @param to The last date.
  * @returns A condition on the meeting.
  */
-async function localDates(
+export async function localDates(
   db: Db,
   from?: string,
   to?: string,

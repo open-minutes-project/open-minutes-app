@@ -7,7 +7,14 @@ const q = computed(() => param("q").trim());
 const [{ data: found }, { data: jurisdictions }] = await Promise.all([
   useFetch("/api/search", {
     query: computed(() => route.query),
-    default: () => ({ total: 0, meetings: 0, page: 1, pages: 1, groups: [] }),
+    default: () => ({
+      coverage: null,
+      total: 0,
+      meetings: 0,
+      page: 1,
+      pages: 1,
+      groups: [],
+    }),
   }),
   useFetch("/api/search/bodies", { default: () => [] }),
 ]);
@@ -40,6 +47,7 @@ useSeoMeta({
   },
 });
 
+const coverage = computed(() => found.value.coverage);
 const examples = ["budget", "data center", "public hearing"];
 
 /** Every filter in the URL, each with the search without it. */
@@ -125,10 +133,37 @@ function pageLink(page: number) {
     </details>
 
     <div class="search-page__results">
+      <p v-if="coverage" class="text-muted">
+        <template v-if="coverage.meetings">
+          For this body and date range, the archive lists
+          {{ count(coverage.meetings, "meeting") }}. Searchable records by
+          meeting · Agenda items
+          {{ coverage.agendaItems.toLocaleString(locale) }} · Minutes titles
+          {{ coverage.minutesTitles.toLocaleString(locale) }} · Transcripts
+          {{ coverage.transcripts.toLocaleString(locale) }}.
+          <template v-if="coverage.transcripts < coverage.meetings">
+            {{ count(coverage.meetings - coverage.transcripts, "meeting") }}
+            {{
+              coverage.meetings - coverage.transcripts === 1 ? "has" : "have"
+            }}
+            no searchable transcript.
+          </template>
+        </template>
+        <template v-else>
+          No meetings are on file for this body and date range. Coverage is
+          unknown.
+        </template>
+        <NuxtLink :to="`/bodies/${coverage.bodyId}/coverage`"
+          >Check for missing records</NuxtLink
+        >.
+      </p>
+      <p v-else-if="param('body')" class="text-muted">
+        Coverage is unknown for this body.
+      </p>
       <p v-if="found.total === 0" class="lede">
-        Nothing matched. Try fewer words{{
-          active.length ? ", or remove a filter" : ""
-        }}. Looking for a government?
+        Nothing matched. Missing records can leave gaps in search results. Try
+        fewer words{{ active.length ? ", or remove a filter" : "" }}. Looking
+        for a government?
         <NuxtLink :to="{ path: '/find', query: { q } }"
           >Find a place called “{{ q }}”</NuxtLink
         >.
