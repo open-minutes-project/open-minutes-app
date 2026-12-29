@@ -13,6 +13,8 @@ export interface McpConnection {
   id: string;
   clientId: string;
   name: string | null;
+  /** What the admin allowed, as scopes. */
+  scopes: string[];
   connectedAt: string;
   /** When it last signed in or refreshed its access. */
   lastUsedAt: string;
@@ -31,7 +33,14 @@ export async function listMcpConnections(
   const rows = await db
     .selectFrom("auth_oauth_consent as c")
     .innerJoin("auth_oauth_client as a", "a.client_id", "c.client_id")
-    .select(["c.id", "c.client_id", "a.name", "c.created_at", "c.updated_at"])
+    .select([
+      "c.id",
+      "c.client_id",
+      "a.name",
+      "c.scopes",
+      "c.created_at",
+      "c.updated_at",
+    ])
     .select((eb) =>
       eb
         .selectFrom("auth_oauth_refresh_token as t")
@@ -47,6 +56,7 @@ export async function listMcpConnections(
     id: row.id,
     clientId: row.client_id,
     name: row.name,
+    scopes: JSON.parse(row.scopes) as string[],
     connectedAt: row.created_at,
     lastUsedAt: row.refreshed_at ?? row.updated_at,
   }));
@@ -81,6 +91,14 @@ export async function buildDisconnectMcp(
       .where("user_id", "=", actor.id)
       .compile(),
     db.deleteFrom("auth_oauth_consent").where("id", "=", id).compile(),
+    // Changes it was waiting to make go too.
+    db
+      .updateTable("mcp_plan")
+      .set({ status: "cancelled", finished_at: now })
+      .where("client_id", "=", consent.client_id)
+      .where("user_id", "=", actor.id)
+      .where("status", "in", ["pending", "approved"])
+      .compile(),
     buildAuditEvent(db, {
       action: "mcp.disconnect",
       targetId: actor.id,

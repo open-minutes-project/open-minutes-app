@@ -21,24 +21,47 @@
  *    or creates the sign-in widget (`lib/turnstile.ts`) and uploads its keys
  *    as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
  *
- * Expects `pnpm build` to have run first.
+ * First it checks that this is exactly the release that was built and tested
+ * (`lib/release.ts`), so run `pnpm build && pnpm release:manifest` before it.
+ * Last it writes `release/record.json`: the commits, digests, migrations,
+ * plugin versions and Worker versions that went live.
+ *
+ * With `--rehearse` it checks and bundles the same files but deploys nothing
+ * and needs no Cloudflare access; CI does this on every pull request.
  */
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { loadDirectory } from "./lib/directory.ts";
+import {
+  deployedVersions,
+  effectivePlugins,
+  lastMigration,
+  RECORD_FILE,
+  uploadedPlugins,
+  type ReleaseRecord,
+} from "./lib/release-record.ts";
+import { verifyRelease, writeJson } from "./lib/release.ts";
 import { ensureTurnstile } from "./lib/turnstile.ts";
 import {
   deploymentOrder,
   deployConfig,
   ensureResources,
   ingestDir,
+  webDir,
   webHostnames,
   wrangler,
   workerExists,
   writeDeployConfig,
+  writeRehearsalConfig,
 } from "./lib/wrangler.ts";
 
 const AUTH_SECRET = "BETTER_AUTH_SECRET";
@@ -62,30 +85,26 @@ function secretNames(): string[] {
   }
 }
 
-const databases = writeDeployConfig(true);
-
-for (const db of databases) {
-  wrangler([
-    "d1",
-    "migrations",
-    "apply",
-    db.binding,
-    "--remote",
-    "--config",
-    deployConfig,
-  ]);
-}
-
-loadDirectory(true);
-ensureResources(ingestDir);
-writeDeployConfig(false, ingestDir);
+const root = join(import.meta.dirname, "..");
+const manifest = verifyRelease(root);
+// Names the commits on each Worker version, so they can be traced from
+// Cloudflare too.
+const deployCommand = [
+  "deploy",
+  "--config",
+  deployConfig,
+  "--tag",
+  manifest.app.slice(0, 12),
+  "--message",
+  `app ${manifest.app.slice(0, 12)}, plugins ${manifest.plugins.slice(0, 12)}, build ${manifest.build.slice(0, 12)}`,
+];
 
 /**
  * Deploys the web app with its required secrets.
  * @returns Nothing.
  */
 async function deployWeb(): Promise<void> {
-  const deployArgs = ["deploy", "--config", deployConfig];
+  const deployArgs = [...deployCommand];
   const secretsDir = mkdtempSync(join(tmpdir(), "deploy-secrets-"));
   try {
     const existing = secretNames();
@@ -113,10 +132,83 @@ async function deployWeb(): Promise<void> {
   }
 }
 
-if (deploymentOrder(workerExists(ingestDir))[0] === "web") {
-  await deployWeb();
-  wrangler(["deploy", "--config", deployConfig], { cwd: ingestDir });
+/**
+ * Brings the database up to date.
+ * @returns The last migration before and after.
+ */
+function migrate(): ReleaseRecord["migrations"] {
+  const databases = writeDeployConfig(true);
+  const from = lastMigration(deployConfig);
+  for (const db of databases) {
+    wrangler([
+      "d1",
+      "migrations",
+      "apply",
+      db.binding,
+      "--remote",
+      "--config",
+      deployConfig,
+    ]);
+  }
+  return { from, to: lastMigration(deployConfig) };
+}
+
+/**
+ * Deploys both Workers, in the order that's safe.
+ * @returns Nothing.
+ */
+async function deployWorkers(): Promise<void> {
+  if (deploymentOrder(workerExists(ingestDir))[0] === "web") {
+    await deployWeb();
+    wrangler(deployCommand, { cwd: ingestDir });
+  } else {
+    wrangler(deployCommand, { cwd: ingestDir });
+    await deployWeb();
+  }
+}
+
+/**
+ * Bundles both Workers as a deploy would, and stops there.
+ * @returns Nothing.
+ */
+function rehearse(): void {
+  for (const dir of [webDir, ingestDir]) {
+    writeRehearsalConfig(dir);
+    wrangler([...deployCommand, "--dry-run"], { cwd: dir });
+  }
+}
+
+const { files: _files, ...release } = manifest;
+const record: ReleaseRecord = {
+  ...release,
+  at: new Date().toISOString(),
+  rehearsal: process.argv.includes("--rehearse"),
+  migrations: { from: null, to: null },
+  effectivePlugins: effectivePlugins(manifest.pluginVersions, []),
+  workers: {},
+};
+
+if (record.rehearsal) {
+  rehearse();
+  writeJson(join(root, RECORD_FILE), record);
 } else {
-  wrangler(["deploy", "--config", deployConfig], { cwd: ingestDir });
-  await deployWeb();
+  const report = join(mkdtempSync(join(tmpdir(), "deploy-")), "report.ndjson");
+  process.env.WRANGLER_OUTPUT_FILE_PATH = report;
+  try {
+    record.migrations = migrate();
+    loadDirectory(true);
+    ensureResources(ingestDir);
+    writeDeployConfig(false, ingestDir);
+    await deployWorkers();
+    record.effectivePlugins = effectivePlugins(
+      manifest.pluginVersions,
+      uploadedPlugins(deployConfig),
+    );
+  } finally {
+    // Written even when a step fails, to show how far it got.
+    if (existsSync(report)) {
+      record.workers = deployedVersions(readFileSync(report, "utf8"));
+    }
+    writeJson(join(root, RECORD_FILE), record);
+  }
 }

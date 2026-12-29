@@ -32,6 +32,7 @@ export type TypeIdPrefix =
   | "recording_channel"
   | "proposal"
   | "audit_event"
+  | "mcp_plan"
   | "transcription_worker"
   | "source_backfill";
 

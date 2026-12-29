@@ -54,7 +54,7 @@ async function ask(
     client_id: document.client_id,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: "admin offline_access",
+    scope: "research offline_access",
     state: "s",
     resource: mcpResource(baseURL),
     code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
@@ -63,6 +63,7 @@ async function ask(
   const response = await createMcpAuth({
     db: testDb.db,
     secret: "test-secret-that-is-at-least-32-characters",
+    mfaStage: "enroll",
     baseURL,
     fetchClientMetadata: () => Promise.resolve(Response.json(document)),
   }).handler(new Request(`${baseURL}/api/auth/oauth2/authorize?${query}`));

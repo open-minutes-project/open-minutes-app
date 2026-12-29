@@ -18,6 +18,21 @@ useHead({
   meta: [{ name: "robots", content: "noindex" }],
 });
 
+const requested = computed(() =>
+  String(route.query.scope ?? "")
+    .split(" ")
+    .filter(Boolean),
+);
+/** What the app asked for beyond reading public records. */
+const extras = computed(() =>
+  mcpAccessChoices.filter(
+    (c) => c.scope !== "research" && requested.value.includes(c.scope),
+  ),
+);
+const looks = computed(() => extras.value.filter((c) => !c.changes));
+const changes = computed(() => extras.value.filter((c) => c.changes));
+const allowed = ref<string[]>([]);
+
 const answering = ref<"allow" | "deny" | null>(null);
 const failure = ref("");
 
@@ -52,10 +67,28 @@ async function answer(accept: boolean): Promise<void> {
   try {
     const { url } = await $fetch<{ url: string }>("/api/auth/oauth2/consent", {
       method: "POST",
-      body: { accept, oauth_query: globalThis.location.search.slice(1) },
+      body: {
+        accept,
+        oauth_query: globalThis.location.search.slice(1),
+        // Reading public records and staying connected come with any
+        // connection; the rest is only what's ticked.
+        scope: requested.value
+          .filter(
+            (s) =>
+              s === "research" ||
+              s === "offline_access" ||
+              allowed.value.includes(s),
+          )
+          .join(" "),
+      },
     });
     globalThis.location.assign(url);
-  } catch {
+  } catch (caught) {
+    const form = secondFactorForm(caught, route.fullPath);
+    if (form) {
+      await navigateTo(form);
+      return;
+    }
     failure.value =
       "This request has expired. Go back to the app and connect again.";
     answering.value = null;
@@ -91,16 +124,28 @@ async function answer(accept: boolean): Promise<void> {
         <dd>{{ destination }}</dd>
       </div>
     </dl>
-    <p>If you allow it, the app can act as you to:</p>
-    <ul>
-      <li>See requests, sources, background work and site content</li>
-      <li>Answer requests and reports, and add places and public bodies</li>
-      <li>Edit sources, meetings, press coverage and other content</li>
-      <li>Start and stop imports, backfills and transcriptions</li>
-    </ul>
+    <p>
+      If you allow it, the app can search and read what this site publishes,
+      like any visitor.
+    </p>
+    <fieldset v-if="looks.length" class="choices">
+      <legend>Also let it see</legend>
+      <label v-for="c in looks" :key="c.scope">
+        <input v-model="allowed" type="checkbox" :value="c.scope" />
+        <span>{{ c.label }}</span>
+      </label>
+    </fieldset>
+    <fieldset v-if="changes.length" class="choices">
+      <legend>Also let it ask to</legend>
+      <label v-for="c in changes" :key="c.scope">
+        <input v-model="allowed" type="checkbox" :value="c.scope" />
+        <span>{{ c.label }}</span>
+      </label>
+      <p>You approve each change on this site before it happens.</p>
+    </fieldset>
     <p>
       It can't manage people, change plugin code or see your password. You can
-      disconnect it at any time.
+      disconnect it at any time under Connected apps.
     </p>
     <p class="warning">
       Allow this only if you just started connecting an app yourself.
@@ -135,6 +180,25 @@ async function answer(accept: boolean): Promise<void> {
 
 .request h2 {
   margin-top: 0;
+}
+
+.choices {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0;
+  font-weight: var(--weight-strong);
+}
+
+.choices label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1);
+  align-items: baseline;
+  padding-block: 0.375rem;
 }
 
 .facts > div {

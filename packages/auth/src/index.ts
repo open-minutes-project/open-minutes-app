@@ -4,9 +4,11 @@ import { bearer, magicLink, twoFactor } from "better-auth/plugins";
 
 import { transcriptionWorkerDeviceAuthorization } from "./device-authorization.ts";
 import { can } from "./roles.ts";
+import { CLOSED_AUTH_PATHS, secondFactorHooks } from "./second-factor.ts";
 
 export { TRANSCRIPTION_WORKER_CLIENT_ID } from "./device-authorization.ts";
 
+export * from "./assurance.ts";
 export * from "./roles.ts";
 export { APIError } from "better-auth/api";
 
@@ -97,6 +99,15 @@ const schemaOptions = {
       "userAgent",
       "userId",
     ]),
+    additionalFields: {
+      // When this session last passed a second factor (ADR 0024).
+      mfaVerifiedAt: {
+        type: "string",
+        required: false,
+        fieldName: "mfa_verified_at",
+        input: false,
+      },
+    },
   },
   account: {
     modelName: "auth_account",
@@ -243,6 +254,8 @@ export function authOptions(config: AuthConfig) {
       transcriptionWorkerDeviceAuthorization(),
       bearer(),
     ],
+    disabledPaths: CLOSED_AUTH_PATHS,
+    hooks: secondFactorHooks(config.db),
     databaseHooks: refuseSuspended(config.db),
     advanced: {
       // Cloudflare sets this to the visitor's IP; used for rate limiting.

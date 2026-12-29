@@ -7,8 +7,11 @@
  *
  * Asks for the password (or reads ADMIN_PASSWORD), hashes it with Better
  * Auth, and runs the SQL from `adminSql` with `wrangler d1 execute`. Running
- * it again for the same email sets a new password and signs out every
- * session. `--remote` must reach the account CI deploys to: export
+ * it again for the same email sets a new password, signs out every session
+ * and disconnects its apps, then lists the transcription workers, whose own
+ * tokens keep working until revoked. `--reset-second-factor` also removes the
+ * second factor, for when the app and the backup codes are both lost.
+ * `--remote` must reach the account CI deploys to: export
  * CLOUDFLARE_ACCOUNT_ID (the repo variable's value), then either
  * `wrangler login` or export CLOUDFLARE_API_TOKEN.
  */
@@ -63,12 +66,13 @@ const { values } = parseArgs({
     email: { type: "string" },
     name: { type: "string" },
     remote: { type: "boolean", default: false },
+    "reset-second-factor": { type: "boolean", default: false },
   },
 });
 
 if (!values.email) {
   throw new Error(
-    'Usage: pnpm admin:create --email <email> [--name "<name>"] [--remote]',
+    'Usage: pnpm admin:create --email <email> [--name "<name>"] [--reset-second-factor] [--remote]',
   );
 }
 
@@ -90,6 +94,7 @@ const sql = await adminSql({
   email: values.email,
   name: values.name ?? values.email,
   password,
+  resetSecondFactor: values["reset-second-factor"],
 });
 
 const dir = mkdtempSync(join(tmpdir(), "create-admin-"));
@@ -100,7 +105,20 @@ try {
     ? ["--remote", "--config", deployConfig]
     : ["--local"];
   wrangler(["d1", "execute", "DB", ...target, "--file", file, "--yes"]);
-  console.log(`${values.email} is an admin.`);
+  console.log(
+    `${values.email} is an admin. Its sessions and connected apps are signed out.`,
+  );
+  console.log(
+    "Transcription workers that still have access. Revoke any you don't recognize at /admin/transcription:",
+  );
+  wrangler([
+    "d1",
+    "execute",
+    "DB",
+    ...target,
+    "--command",
+    "SELECT name, created_at, last_seen_at FROM transcription_worker WHERE revoked_at IS NULL",
+  ]);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

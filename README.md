@@ -55,7 +55,7 @@ signing in with your email address.
 | [Glossary](GLOSSARY.md)                          | The terms used in the site and code                                               |
 | [Development](docs/development.md)               | Local setup, code layout, commands, migrations                                    |
 | [Deployment](docs/deployment.md)                 | How the site is deployed to Cloudflare                                            |
-| [Administration](docs/administration.md)         | Admin accounts and the MCP server for AI apps                                     |
+| [Administration](docs/administration.md)         | Admin accounts, recovery and the MCP server for AI apps                           |
 | [National directory](docs/national-directory.md) | Census and ZIP code data, and how it's refreshed                                  |
 | [Decisions](docs/adr)                            | Why things are built the way they are                                             |
 | [Research](docs/research)                        | Background, including the [first bodies covered](docs/research/initial-bodies.md) |

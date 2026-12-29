@@ -14,7 +14,8 @@ const authorizeQuery = new URLSearchParams({
   client_id: "e2e-mcp-client",
   redirect_uri: callback,
   response_type: "code",
-  scope: "admin offline_access",
+  scope:
+    "research operations diagnostics review vendors publish sources jobs destructive offline_access",
   state: "e2e",
   resource,
   code_challenge: createHash("sha256").update(verifier).digest("base64url"),
@@ -104,15 +105,35 @@ export async function expectAccessibleInBothThemes(page: Page): Promise<void> {
 }
 
 /**
+ * Opens the app's request again, already signed in.
+ * @param page The admin's page.
+ * @returns Nothing.
+ */
+export async function askAgain(page: Page): Promise<void> {
+  await page.goto(`/api/auth/oauth2/authorize?${authorizeQuery}`, {
+    waitUntil: "networkidle",
+  });
+  await expect(
+    page.getByRole("heading", { name: "E2E Assistant wants to use" }),
+  ).toBeVisible();
+}
+
+/**
  * Allows the app, and trades the code it's sent for a token.
  * @param page The approval page.
  * @param request An API context without cookies.
+ * @param more The extra access to tick, by its words on the page.
  * @returns The access token.
  */
 export async function allowApp(
   page: Page,
   request: APIRequestContext,
+  more: readonly string[] = [],
 ): Promise<string> {
+  for (const label of more) {
+    // oxlint-disable-next-line no-await-in-loop -- one click at a time
+    await page.getByRole("checkbox", { name: label }).check();
+  }
   const returned = page.waitForRequest((r) => r.url().startsWith(callback));
   await page.getByRole("button", { name: "Allow" }).click();
   const code = new URL((await returned).url()).searchParams.get("code") ?? "";

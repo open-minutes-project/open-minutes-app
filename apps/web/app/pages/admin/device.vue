@@ -162,6 +162,11 @@ async function decide(kind: "approve" | "deny"): Promise<void> {
     });
     decision.value = kind === "approve" ? "approved" : "denied";
   } catch (caught) {
+    const form = secondFactorForm(caught, route.fullPath);
+    if (form) {
+      await navigateTo(form);
+      return;
+    }
     actionError.value = describeError(
       caught,
       kind === "approve"

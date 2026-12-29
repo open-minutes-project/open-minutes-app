@@ -2,8 +2,8 @@ import { newTypeId } from "@pma/db";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 
-import { adminTools } from "./server.ts";
 import { onePage, type ApiRequest } from "./tool.ts";
+import { adminTools } from "./tools.ts";
 
 const sourceId = newTypeId("source");
 const council = newTypeId("body");
@@ -86,10 +86,8 @@ describe("transcripts", () => {
       },
     );
     expect(result).toMatchObject({
-      record: {
-        title: "M",
-        transcripts: [{ artifactId: "a", title: "Captions", passages: 120 }],
-      },
+      title: "M",
+      transcripts: [{ artifactId: "a", title: "Captions", passages: 120 }],
     });
   });
 

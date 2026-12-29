@@ -108,7 +108,12 @@ const groups: AdminNavGroup[] = [
       {
         label: "Security",
         to: "/admin/security",
-        sections: ["/admin/security", "/admin/device"],
+        sections: ["/admin/security", "/admin/device", "/admin/verify"],
+      },
+      {
+        label: "Approvals",
+        to: "/admin/approvals",
+        sections: ["/admin/approvals"],
       },
       {
         label: "Connected apps",

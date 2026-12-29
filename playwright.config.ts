@@ -8,6 +8,11 @@ export const e2eAdmin = {
   email: "e2e-admin@example.org",
   password: "e2e admin password",
 };
+/** A second admin, whose access `e2e/admin-security.spec.ts` sets up and resets. */
+export const e2eDisposableAdmin = {
+  email: "e2e-disposable@example.org",
+  password: "e2e disposable password",
+};
 // Only signs cookies for the local test server.
 const e2eSecret = "e2e-only-secret-not-used-anywhere-else";
 
@@ -71,6 +76,7 @@ export default defineConfig({
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/statuses.sql",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/speakers.sql",
       `ADMIN_PASSWORD='${e2eAdmin.password}' pnpm admin:create --email ${e2eAdmin.email}`,
+      `ADMIN_PASSWORD='${e2eDisposableAdmin.password}' pnpm admin:create --reset-second-factor --email ${e2eDisposableAdmin.email}`,
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/jobs.sql",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/mcp.sql",
       `pnpm --filter @pma/web preview --var BETTER_AUTH_SECRET:${e2eSecret} --var E2E_OUTBOX:1`,

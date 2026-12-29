@@ -7,6 +7,8 @@
  */
 export default defineEventHandler(async (event) => {
   const { pathname } = getRequestURL(event);
+  // Says who's signed in, for the page that sets up a second factor.
+  if (pathname === "/api/admin/me") return;
   if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) {
     event.context.admin = await requireAdmin(event);
   }

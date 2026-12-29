@@ -65,16 +65,10 @@ export const readTools = [
   defineTool({
     name: "get_place",
     title: "Place details",
-    description: "One place's editable fields and all of its public bodies.",
+    description: "One place and all of its public bodies.",
     effect: "read",
     input: z.object({ id: typeId("jurisdiction") }),
-    run: async ({ id }, api) => {
-      const [editable, record] = await Promise.all([
-        api({ path: `/api/admin/jurisdictions/${id}` }),
-        api({ path: `/api/jurisdictions/${id}` }),
-      ]);
-      return { editable, record };
-    },
+    run: ({ id }, api) => api({ path: `/api/jurisdictions/${id}` }),
   }),
   defineTool({
     name: "find_bodies",
@@ -98,16 +92,10 @@ export const readTools = [
     name: "get_body",
     title: "Public body details",
     description:
-      "One public body: its editable fields, related bodies and when an import last confirmed its records.",
+      "One public body: its details, related bodies and when an import last confirmed its records.",
     effect: "read",
     input: z.object({ id: typeId("body") }),
-    run: async ({ id }, api) => {
-      const [editable, record] = await Promise.all([
-        api({ path: `/api/admin/bodies/${id}` }),
-        api({ path: `/api/bodies/${id}` }),
-      ]);
-      return { editable, record };
-    },
+    run: ({ id }, api) => api({ path: `/api/bodies/${id}` }),
   }),
   defineTool({
     name: "list_body_meetings",
@@ -121,6 +109,27 @@ export const readTools = [
     }),
     run: ({ id, year }, api) =>
       api({ path: `/api/bodies/${id}/meetings`, query: { year } }),
+  }),
+  defineTool({
+    name: "get_editable_fields",
+    title: "A record's editable fields",
+    description:
+      "The current value of each field update_place, update_body or update_meeting can change, for one place, public body or meeting. For a meeting, also its transcription state.",
+    effect: "read",
+    input: z.object({
+      id: z.union([typeId("jurisdiction"), typeId("body"), typeId("meeting")]),
+    }),
+    run: async ({ id }, api) => {
+      if (id.startsWith("meeting_")) {
+        const [fields, transcription] = await Promise.all([
+          api({ path: `/api/admin/meetings/${id}` }),
+          api({ path: `/api/admin/meetings/${id}/transcription` }),
+        ]);
+        return { fields, transcription };
+      }
+      const list = id.startsWith("body_") ? "bodies" : "jurisdictions";
+      return { fields: await api({ path: `/api/admin/${list}/${id}` }) };
+    },
   }),
   defineTool({
     name: "list_sources",
