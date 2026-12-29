@@ -21,7 +21,7 @@ export interface ListedMeeting {
  */
 const props = defineProps<{
   meetings: ListedMeeting[];
-  /** Writes whole dates, where no heading names the month. */
+  /** Writes whole dates and the time, for meetings to go to. */
   inFull?: boolean;
 }>();
 
@@ -40,6 +40,9 @@ const rows = computed(() => {
     const facts = recordsText(m);
     if (facts.length === 0 && past && m.status !== "cancelled") {
       facts.push("No records found yet");
+    }
+    if (props.inFull) {
+      facts.unshift(meetingDateParts(m.startAt, m.timeZone, locale).time);
     }
     return { meeting: m, date, again, past, facts };
   });
