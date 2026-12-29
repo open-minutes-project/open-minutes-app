@@ -36,6 +36,8 @@ const props = defineProps<{
   find?: string;
   /** Whether the page can play the recording this transcript is of. */
   playable?: boolean;
+  /** Whether the player in the `player` slot is open. */
+  playing?: boolean;
   /** Agenda items with a time, each in one of the transcripts. */
   items?: (TimedItem & { artifactId: string })[];
 }>();
@@ -287,12 +289,19 @@ const missing = computed(() => missingTranscriptText(props.status));
 </script>
 
 <template>
-  <section
-    id="transcript"
+  <div
     class="meeting-transcript"
-    aria-labelledby="transcript-heading"
+    :class="{ 'meeting-transcript--playing': playing }"
   >
-    <h2 id="transcript-heading">Transcript</h2>
+    <!-- Beside the transcript on wide screens, and above it on phones. -->
+    <div class="meeting-transcript__side">
+      <slot name="player" />
+      <TranscriptJumps
+        v-if="active && !needle"
+        :marks="marks"
+        :artifact-id="active.artifactId"
+      />
+    </div>
     <p v-if="!active" data-testid="no-transcript">
       <TranscriptStatusTag :status="status" place="page" />
       {{ missing }}
@@ -327,12 +336,12 @@ const missing = computed(() => missingTranscriptText(props.status));
         </div>
       </form>
       <p class="meeting-transcript__about" data-testid="transcript-source">
-        {{ transcriptOriginLabels[active.origin] ?? "Transcript" }}.
-        <template v-if="active.origin !== 'official'">
-          Made by software<template v-if="active.model">
-            ({{ transcriptModelLabel(active.model) }})</template
-          >, so expect mistakes. The minutes are the official record.
-        </template>
+        {{ transcriptOriginLabels[active.origin] ?? "Transcript"
+        }}<template v-if="active.origin !== 'official'"
+          ><template v-if="active.model">
+            by {{ transcriptModelLabel(active.model) }}</template
+          >, so expect mistakes. The minutes are the official record</template
+        >.
         <a :href="active.sourceUrl" rel="external noopener">{{
           isTranscriptAudioSource(active.sourceUrl)
             ? "Audio it was transcribed from"
@@ -369,7 +378,9 @@ const missing = computed(() => missingTranscriptText(props.status));
         method="get"
         @submit.prevent="keepFindInAddress"
       >
-        <label for="transcript-find">Find in the transcript</label>
+        <label for="transcript-find" class="visually-hidden"
+          >Find in the transcript</label
+        >
         <div class="meeting-transcript__find-row">
           <input
             v-if="many"
@@ -384,6 +395,7 @@ const missing = computed(() => missingTranscriptText(props.status));
             name="find"
             autocomplete="off"
             enterkeyhint="search"
+            placeholder="Find in the transcript"
           />
           <a
             v-if="needle"
@@ -417,11 +429,6 @@ const missing = computed(() => missingTranscriptText(props.status));
           </template>
         </p>
       </form>
-      <TranscriptJumps
-        v-if="!needle"
-        :marks="marks"
-        :artifact-id="active.artifactId"
-      />
       <ol
         class="meeting-transcript__passages"
         :class="{ 'meeting-transcript__passages--labeled': labeled }"
@@ -500,10 +507,47 @@ const missing = computed(() => missingTranscriptText(props.status));
         </li>
       </ol>
     </template>
-  </section>
+  </div>
 </template>
 
 <style scoped>
+/* Paragraphs jumped to land below the player, where it's above them. */
+.meeting-transcript--playing {
+  --recording-height: 16.5rem;
+}
+
+@media (max-height: 32rem) {
+  .meeting-transcript--playing {
+    --recording-height: 0rem;
+  }
+}
+
+/* On phones the player sticks for the whole transcript, not only its box. */
+.meeting-transcript__side {
+  display: contents;
+}
+
+@media (min-width: 64rem) {
+  .meeting-transcript {
+    --recording-height: 0rem;
+
+    display: grid;
+    grid-template-columns: minmax(0, 44rem) minmax(0, 1fr);
+    column-gap: var(--space-5);
+  }
+
+  .meeting-transcript > * {
+    grid-column: 1;
+  }
+
+  /* As tall as the transcript, so the player stays in view beside it. */
+  .meeting-transcript__side {
+    display: block;
+    grid-row: 1 / span 20;
+    grid-column: 2;
+  }
+}
+
 .meeting-transcript__about {
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
@@ -529,14 +573,6 @@ const missing = computed(() => missingTranscriptText(props.status));
 .meeting-transcript__find {
   max-width: 44rem;
   margin-bottom: var(--space-2);
-}
-
-.meeting-transcript__find label {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-label);
 }
 
 .meeting-transcript__find-row {
@@ -575,9 +611,10 @@ const missing = computed(() => missingTranscriptText(props.status));
   column-gap: var(--space-2);
   margin-bottom: 1.25rem;
   border-radius: var(--radius-sm);
-  /* Clears the section bar that sticks to the top on phones, and the player
-     while it's open. */
-  scroll-margin-top: calc(4rem + var(--recording-height, 0rem));
+  /* Clears the view links that stick to the top, and the player above it. */
+  scroll-margin-top: calc(
+    var(--views-bar, 0rem) + var(--space-2) + var(--recording-height, 0rem)
+  );
 }
 
 .meeting-transcript__passage:target {
@@ -668,6 +705,10 @@ const missing = computed(() => missingTranscriptText(props.status));
 
   .meeting-transcript__passage p {
     line-height: 1.6;
+  }
+
+  .meeting-transcript__count {
+    min-height: 0;
   }
 
   .meeting-transcript__speaker,

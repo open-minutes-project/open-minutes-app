@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { player, playLink, stubYoutube } from "./player-helpers.ts";
 
 // Meetings from e2e/fixtures/reading.sql: one with a recording that plays as
 // a file, one with a YouTube recording for each of its two transcripts, and
@@ -7,40 +9,6 @@ const policy = "/meetings/meeting_01ma30ev2vft7tde4b9kb6kaac";
 const work = "/meetings/meeting_01ma30ev32f53sa6pvbbhawn7c";
 const special = "/meetings/meeting_01ma30ev33frk9r6w9wfcxqn4x";
 const workMachine = "artifact_01ma30ev37eqba81wqvevbavwv";
-
-const player = (page: Page) => page.getByTestId("recording");
-const playLink = (page: Page) =>
-  page.getByRole("link", { name: "Play the recording", exact: true });
-
-/** Stands in for YouTube's player: says it's ready, and lists what it hears. */
-const youtubeStub = `<ol id="heard"></ol><script>
-  addEventListener("message", (e) => {
-    const m = JSON.parse(e.data);
-    heard.append(Object.assign(document.createElement("li"), {
-      textContent: m.func ? m.func + " " + m.args.join(" ") : m.event,
-    }));
-    if (m.event === "listening") {
-      e.source.postMessage(JSON.stringify({ event: "onReady" }), e.origin);
-    }
-    if (m.args?.[0] === 60) {
-      e.source.postMessage(JSON.stringify({ event: "onError", info: 150 }), e.origin);
-    }
-  });
-</script>`;
-
-/**
- * Answers for YouTube's player.
- * @param page The page.
- * @returns The addresses asked for so far.
- */
-async function stubYoutube(page: Page): Promise<string[]> {
-  const asked: string[] = [];
-  await page.route("https://www.youtube-nocookie.com/**", (route) => {
-    asked.push(route.request().url());
-    return route.fulfill({ contentType: "text/html", body: youtubeStub });
-  });
-  return asked;
-}
 
 /**
  * Three minutes of silence, as a WAV file: PCM, mono, 8 bits a sample.
@@ -227,7 +195,9 @@ test("the open player stays in view without covering a paragraph", async ({
     document.querySelector(`[id^="${id}"]`)!.scrollIntoView();
   }, "t-artifact");
   const frame = await player(page).boundingBox();
-  const bar = await page.locator(".meeting-sections").boundingBox();
+  const bar = await page
+    .getByRole("navigation", { name: "Views of this meeting" })
+    .boundingBox();
   const paragraph = await page
     .locator("[id^='t-artifact']")
     .first()

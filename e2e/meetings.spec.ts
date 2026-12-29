@@ -53,6 +53,7 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
     "WES Board of Directors",
   ]);
 
+  await page.goto(`${meetingPath}#records`);
   const records = page.getByTestId("records");
   await expect(
     records.getByRole("link", { name: /Draft minutes/u }),
@@ -63,6 +64,7 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
   );
   await expect(records.locator('svg[data-kind="video"]')).toHaveCount(1);
 
+  await page.goto(`${meetingPath}#agenda`);
   const item = page
     .locator("[id^=agenda_item_]")
     .filter({
@@ -85,11 +87,9 @@ test("the transcript comes first, each paragraph playing the recording", async (
   page,
 }) => {
   await page.goto(meetingPath);
-  const main = page.locator(".meeting-layout__main");
-  await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText(
-    "Transcript",
-  );
-  const transcript = page.locator("#transcript");
+  const transcript = page.getByRole("region", { name: "Transcript" });
+  await expect(transcript).toBeVisible();
+  await expect(page.locator("#agenda")).toBeHidden();
   await expect(transcript).toContainText("Computer transcript");
   await expect(transcript).toContainText("The minutes are the official record");
   await expect(

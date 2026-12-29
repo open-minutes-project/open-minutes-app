@@ -89,7 +89,9 @@ test("record icons scale with the link and inherit its color without network req
 test("the actions, records and earlier versions use each version's metadata", async ({
   page,
 }) => {
-  await page.goto("/meetings/meeting_01ma30ev2vft7tde4b9kb6kaac");
+  await page.goto("/meetings/meeting_01ma30ev2vft7tde4b9kb6kaac#records", {
+    waitUntil: "networkidle",
+  });
   const name = "Agenda packet (PDF, example.org)";
   await Promise.all(
     ["meeting-actions", "records"].map((id) =>

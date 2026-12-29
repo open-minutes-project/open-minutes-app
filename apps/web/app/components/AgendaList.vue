@@ -239,6 +239,17 @@ function named(item: AgendaEntry, doc: AgendaDocument) {
   grid-column: 2;
 }
 
+/* Lines stay short enough to read where the list has the whole page. */
+.agenda-list__name,
+.agenda-list__meta {
+  max-width: 44rem;
+}
+
+/* An item linked to lands below the meeting's view links. */
+.agenda-list li {
+  scroll-margin-top: calc(var(--views-bar, 0rem) + var(--space-2));
+}
+
 /* Sections stand out from the items inside them. */
 .agenda-list__title--section {
   font-weight: var(--weight-strong);

@@ -16,10 +16,14 @@ const props = defineProps<{
   url: string | null;
   /** Whether minutes and a recording are expected by now. */
   expected: boolean;
+  /** What's expected but wasn't found, from `missingMeetingRecords`. */
+  missing: string | null;
   /** A recording that can play here. */
   recording?: PlayableRecording;
   /** The player is open, so there's nothing to start. */
   playing: boolean;
+  /** The records view says what's missing on phones, to save room here. */
+  missingBelow: boolean;
 }>();
 
 const emit = defineEmits<{ play: [] }>();
@@ -35,8 +39,6 @@ defineExpose({ focusPlay });
 const after = computed(() =>
   afterMeetingStates(props.artifacts, props.expected),
 );
-const missing = computed(() => missingRecordsText(after.value));
-
 /** The agenda, the minutes, and a recording that can't play here. */
 const documents = computed(() => {
   const ids = [
@@ -54,6 +56,14 @@ const documents = computed(() => {
       links: documentLinks(a.type, a.versions[0]!),
     }));
 });
+
+/** Every link goes to one site, so only the last names it. */
+const oneSite = computed(
+  () =>
+    props.url !== null &&
+    sharedSite([...documents.value.map((d) => d.links.href), props.url]) !==
+      null,
+);
 
 /**
  * Asks for the player, unless the link is being opened elsewhere.
@@ -93,9 +103,15 @@ function play(event: MouseEvent): void {
       :key="doc.id"
       :links="doc.links"
       :label="doc.label"
+      :site-named="oneSite"
     />
     <ExternalDocumentLink v-if="url" :href="url" label="Meeting page" />
-    <span v-if="missing" class="meeting-actions__missing">{{ missing }}</span>
+    <span
+      v-if="missing"
+      class="meeting-actions__missing"
+      :class="{ 'meeting-actions__missing--below': missingBelow }"
+      >{{ missing }}</span
+    >
   </div>
 </template>
 
@@ -111,5 +127,15 @@ function play(event: MouseEvent): void {
 
 .meeting-actions__missing {
   color: var(--color-ink-muted);
+}
+
+@media (max-width: 36rem) {
+  .meeting-actions {
+    margin-bottom: var(--space-2);
+  }
+
+  .meeting-actions__missing--below {
+    display: none;
+  }
 }
 </style>

@@ -7,7 +7,7 @@ const hearing = "/meetings/meeting_01ma30ev39q5v459a725akjt1t";
 test("titles line up beside their numbers, in sections too", async ({
   page,
 }) => {
-  await page.goto(hearing, { waitUntil: "networkidle" });
+  await page.goto(`${hearing}#agenda`, { waitUntil: "networkidle" });
   const names = page.locator("#agenda .agenda-list .agenda-list__name");
   // The entries inside "II": numbers of different lengths, one long title.
   const nested = page.locator(
@@ -28,7 +28,7 @@ test("titles line up beside their numbers, in sections too", async ({
 });
 
 test("text that repeats an item's title is left out", async ({ page }) => {
-  await page.goto(hearing, { waitUntil: "networkidle" });
+  await page.goto(`${hearing}#agenda`, { waitUntil: "networkidle" });
   const agenda = page.locator("#agenda");
   const contract = "agenda_item_01ma30ev392szb2zz3tdrevsfk";
   const item = page.locator(`#${contract}`);
@@ -50,7 +50,7 @@ test("text that repeats an item's title is left out", async ({ page }) => {
 });
 
 test("the site that all documents share is named once", async ({ page }) => {
-  await page.goto(hearing, { waitUntil: "networkidle" });
+  await page.goto(`${hearing}#agenda`, { waitUntil: "networkidle" });
   const agenda = page.locator("#agenda");
   await expect(
     agenda.getByText("Documents are on docs.example.org."),
@@ -68,8 +68,7 @@ test("the site that all documents share is named once", async ({ page }) => {
 test("a long description opens without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(hearing);
-  await page.locator("#agenda > summary").click();
+  await page.goto(`${hearing}#agenda`);
   const text = page.getByText(/^\(These items are routine/u);
   const folded = await text.evaluate((el) => el.clientHeight);
   await page.locator(".agenda-list__fold > summary").click();

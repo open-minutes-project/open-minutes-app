@@ -30,6 +30,8 @@ const opened = ref<number | null>(null);
 const failed = ref(false);
 /** Whether YouTube's player takes commands yet. */
 let ready = false;
+/** Whether it was paused from here, perhaps before it had loaded. */
+let held = false;
 /** The last known place in a media file, to return to after a reload. */
 let place = 0;
 /** Whether a file was already asked for again since it last played. */
@@ -73,6 +75,10 @@ function onMessage(event: MessageEvent): void {
   if (heard === "error") failed.value = true;
   if (heard !== "ready") return;
   ready = true;
+  if (held) {
+    post(youtubeCommand("pauseVideo"));
+    return;
+  }
   // Another moment was picked while the player loaded.
   const seconds = request.value?.seconds;
   if (seconds !== undefined && seconds !== opened.value) seekYoutube(seconds);
@@ -82,6 +88,7 @@ function onMessage(event: MessageEvent): void {
 function resumeFile(): void {
   if (!media.value) return;
   media.value.currentTime = place;
+  if (held) return;
   // Refused when the browser wants a press on its own controls first.
   media.value.play().catch(() => {});
 }
@@ -110,6 +117,7 @@ watch(request, (next) => {
     return;
   }
   place = next.seconds;
+  held = false;
   if (opened.value === null || failed.value) {
     failed.value = false;
     ready = false;
@@ -126,9 +134,19 @@ watch(request, (next) => {
 async function focus(): Promise<void> {
   await nextTick();
   await nextTick();
-  (frame.value ?? media.value)?.focus();
+  const el = frame.value ?? media.value;
+  el?.focus();
+  el?.scrollIntoView({ block: "nearest" });
 }
-defineExpose({ focus });
+
+/** Pauses, keeping the place, as when the player goes out of sight. */
+function pause(): void {
+  if (opened.value === null) return;
+  held = true;
+  if (props.recording.kind === "youtube") post(youtubeCommand("pauseVideo"));
+  else media.value?.pause();
+}
+defineExpose({ focus, pause });
 
 /** Closes the player. */
 async function close(): Promise<void> {
@@ -190,14 +208,14 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
 </template>
 
 <style scoped>
-/* Stays in view while the transcript scrolls under it. */
+/* Stays in view while reading. On wide screens it's beside the transcript; on
+   phones it's under the view links, with the transcript scrolling below. */
 .recording {
   position: sticky;
   z-index: 1;
-  top: 0;
+  top: var(--views-bar, 0rem);
   margin-bottom: var(--space-3);
   padding: var(--space-1) 0;
-  border-bottom: var(--border-strong);
   background: var(--color-canvas);
 }
 
@@ -205,8 +223,9 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
 .recording__screen {
   display: block;
   width: min(100%, 26rem);
-  height: 14.625rem;
+  min-width: 200px;
   min-height: 200px;
+  aspect-ratio: 16 / 9;
   border: 0;
   border-radius: var(--radius);
   background: #000;
@@ -231,25 +250,28 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
   font-size: var(--text-sm);
 }
 
-/* Below the page's facts, and the section bar that sticks to the top. */
 @media (max-width: 63.99rem) {
   .recording {
-    top: 2.625rem;
-    margin-top: var(--space-3);
+    border-bottom: var(--border-strong);
   }
-}
 
-@media (max-width: 36rem) {
   .recording__screen {
     height: 200px;
+    aspect-ratio: auto;
+  }
+
+  /* On a short screen, such as a phone on its side, it would leave no room to
+     read. */
+  @media (max-height: 32rem) {
+    .recording {
+      position: static;
+    }
   }
 }
 
-/* On a short screen, such as a phone on its side, it would leave no room to
-   read. */
-@media (max-height: 32rem) {
+@media print {
   .recording {
-    position: static;
+    display: none;
   }
 }
 </style>

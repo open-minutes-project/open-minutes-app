@@ -103,6 +103,8 @@ test("a reader can report a problem but not suggest changes", async ({
   const improve = page.getByRole("navigation", { name: "Improve this page" });
   await expect(improve.getByRole("link")).toHaveText(["Report a problem"]);
   await improve.getByRole("link", { name: "Report a problem" }).click();
+  // Wait for the form, or the check runs on the meeting page being left.
+  await expect(page.getByLabel("What's wrong?")).toBeVisible();
   await expectAccessible(page);
   await page.getByLabel("What's wrong?").fill("The video link is broken.");
   await page.getByRole("button", { name: "Send report" }).click();

@@ -19,9 +19,13 @@ test("an unextracted agenda's document is linked near the top", async ({
   await expect(actions).toContainText(
     "Minutes not found in the sources we track yet",
   );
+  await page.goto(`${policy}#agenda`);
   await expect(page.getByTestId("agenda-state")).toContainText(
     "The agenda packet is available, but its agenda items haven't been extracted yet.",
   );
+  await expect(
+    page.locator("#agenda").getByRole("link", { name: /^Agenda packet/u }),
+  ).toBeVisible();
   await expect(page.locator("body")).not.toContainText(
     "No agenda items have been recorded",
   );
@@ -31,12 +35,9 @@ test("a meeting with no records says none were found, not that none exist", asyn
   page,
 }) => {
   await page.goto(special);
-  await expect(page.getByTestId("agenda-state")).toContainText(
-    "No agenda document has been found in the sources we track yet.",
-  );
   const actions = page.getByTestId("meeting-actions");
   await expect(actions).toHaveText(
-    "Minutes and recording not found in the sources we track yet",
+    "Agenda, minutes and recording not found in the sources we track yet",
   );
   await expect(actions.getByRole("link")).toHaveCount(0);
 });
@@ -125,7 +126,7 @@ test("a paragraph link names its version, so it survives reordering", async ({
 test("an agenda item with a verified start links into its transcript", async ({
   page,
 }) => {
-  await page.goto(work, { waitUntil: "networkidle" });
+  await page.goto(`${work}#agenda`, { waitUntil: "networkidle" });
   const agenda = page.locator("#agenda");
   const start = agenda.getByRole("link", {
     name: /^Read the transcript from 2:10\s?, for Transportation plan update$/u,
@@ -153,9 +154,7 @@ test("an agenda item with a verified start links into its transcript", async ({
 test("an agenda start link works without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(work);
-  // Without JavaScript the agenda starts collapsed.
-  await page.locator("#agenda > summary").click();
+  await page.goto(`${work}#agenda`);
   await page
     .getByRole("link", { name: /Read the transcript from 2:10/u })
     .click();
