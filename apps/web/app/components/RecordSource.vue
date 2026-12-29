@@ -39,8 +39,13 @@ const date = (at: string | null) =>
 
 <style scoped>
 .record-source {
+  margin-block: var(--space-1);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
+}
+.record-source summary {
+  min-block-size: var(--space-3);
+  cursor: pointer;
 }
 .record-source p {
   margin-block: var(--space-1);
