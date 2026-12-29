@@ -1,0 +1,39 @@
+/**
+ * Public reference served with the same release as the API.
+ * @param event The incoming request.
+ * @returns Markdown documentation.
+ */
+export default defineEventHandler((event) => {
+  setResponseHeader(event, "content-type", "text/markdown; charset=utf-8");
+  return `# Open Minutes Project public API v1
+
+Base URL: ${siteOrigin(event)}/v1/
+Read-only GET requests. No account or API key required. Use for noncommercial research only. The database is CC BY. Credit Open Minutes Project and link to the cited record. The license allows commercial reuse of the data. It does not cover linked third-party files, recordings or articles.
+
+## Routes
+
+Replace {id} with the full stable ID from a previous result. All data routes return JSON. The url field points to a canonical public page or passage. sourceUrl identifies the original source when known.
+
+- GET jurisdictions?q=portland&page=1 lists jurisdictions by name substring.
+- GET jurisdictions/{id}?page=1 returns a jurisdiction and its bodies.
+- GET bodies?q=council&state=OR&page=1 searches current bodies by body, place or area. Use a two-letter state code.
+- GET bodies/{id} returns a body, its jurisdiction, time zone and last verification.
+- GET bodies/{id}/meetings?page=1 includes upcoming and past meetings, newest first. Use hasMore for another page.
+- GET bodies/{id}/coverage lists the latest 200 meetings through now and a summary of record availability. Add ?year=2026 for one local calendar year (up to 1000 meetings).
+- GET meetings/{id} returns the meeting, agendaItems and records with provenance. Transcript records have type transcript.
+- GET meetings/{id}/transcript?artifactId={artifact ID}&page=1 returns 100 passages per page. Omit artifactId for the first transcript. Passage start values are milliseconds into the recording. Cite the passage url and use recordingUrl when available.
+- GET search?q=budget&from=2026-01-01&to=2026-12-31 searches meeting and document titles, agenda items and transcripts. Only q is required. Dates are inclusive local dates (YYYY-MM-DD). Optional filters are jurisdiction, body or meeting IDs, transcript=yes or no (meeting has a transcript), type (agenda, minutes, packet, attachment, video, audio or transcript), sort (relevance or newest) and page. Each page groups 10 meetings with up to three matches each. Set meeting to page through 20 matches at a time for one meeting. Check pages and coverage before drawing conclusions from empty results.
+
+## Examples
+
+GET ${siteOrigin(event)}/v1/search?q=budget&type=transcript
+Example response excerpt (IDs shortened):
+    {"page":1,"pages":1,"groups":[{"meeting":{"id":"meeting_…"},"results":[{"id":"artifact_…","start":60000,"excerpt":"the budget","url":"${siteOrigin(event)}/meetings/…?transcript=artifact_…#t-artifact_…-60000"}]}]}
+
+Use the meeting ID to fetch the meeting. Request its transcript with the matching result ID as artifactId. Verify the text at the given start. Include the meeting date, body, source and passage URL in a citation. Provenance identifies origin, model, versionId, stage and check dates where known. A checked link does not verify a quotation. Null means unavailable or inapplicable. Speaker names marked likely or matched are inferred.
+
+## Limits and errors
+
+Pass each parameter once, up to 200 characters. Pages run from 1 to 500. Lists default to page 1 with 25 records per page unless stated otherwise. Times are ISO 8601 with the meeting's IANA timeZone supplied separately. For example, GET search?page=0 returns HTTP 400 (invalid parameters). Missing records return 404. Writes return 405. Check HTTP status before reading data.
+`;
+});

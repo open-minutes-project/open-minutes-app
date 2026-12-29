@@ -94,6 +94,13 @@ export function edgeCacheKind(path: string): "page" | "data" | null {
   const segments = path.split("/").slice(1);
   if (segments.some((s) => s === "" || s === "suggest")) return null;
   const [first, second] = segments;
+  if (
+    first === "v1" &&
+    second &&
+    ["jurisdictions", "bodies", "meetings", "search"].includes(second) &&
+    segments.length <= 4
+  )
+    return "data";
   if (first === "api") {
     return second && dataApis.has(second) && segments.length <= 4
       ? "data"
