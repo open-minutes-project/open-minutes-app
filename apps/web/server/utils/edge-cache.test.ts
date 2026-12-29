@@ -74,6 +74,8 @@ const data = [
   "/api/search/bodies",
   "/bodies/3/calendar.ics",
   "/bodies/3/feed.xml",
+  "/bodies/3/record.md",
+  "/meetings/4/record.md",
   "/robots.txt",
   "/sitemap.xml",
   "/sitemaps/meetings-2.xml",

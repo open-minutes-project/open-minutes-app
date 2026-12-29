@@ -100,8 +100,8 @@ export function edgeCacheKind(path: string): "page" | "data" | null {
       : null;
   }
   if (first && second && pageSections.has(first) && segments.length <= 3) {
-    // Feeds (`calendar.ics`, `feed.xml`) read nothing from the visitor.
-    return /\.(?:ics|xml)$/u.test(path) ? "data" : "page";
+    // Feeds and Markdown records read nothing from the visitor.
+    return /\.(?:ics|xml|md)$/u.test(path) ? "data" : "page";
   }
   return null;
 }
