@@ -7,6 +7,7 @@ import { sql, type RawBuilder } from "kysely";
 
 import type { Db } from "./index.ts";
 import { sameTitleMeetings } from "./meeting-label.ts";
+import { provenanceColumns } from "./record-provenance.ts";
 import {
   conditions,
   localDates,
@@ -225,6 +226,12 @@ async function loadGroups(
   return [...groups.values()];
 }
 
+// Cite the version actually indexed, even if a replacement awaits parsing.
+const citedVersion = sql<boolean>`v.id = coalesce(t.artifact_version_id, (
+  SELECT id FROM artifact_version WHERE artifact_id = a.id
+  ORDER BY retrieved_at DESC, created_at DESC, id DESC LIMIT 1
+))`;
+
 /**
  * Selects some matches with their meetings.
  * @param db The database.
@@ -245,6 +252,8 @@ function selectMatches(db: Db, match: string, ids: number[], now?: string) {
       join.onRef("a.id", "=", "e.record_id").on("e.kind", "=", "artifact"),
     )
     .leftJoin("transcript as t", "t.artifact_id", "a.id")
+    .leftJoin("artifact_version as v", (join) => join.on(citedVersion))
+    .leftJoin("link_check as c", "c.url", "v.source_url")
     .where(sql<boolean>`search_index MATCH ${match}`)
     .where("e.id", "in", ids)
     .select([
@@ -263,6 +272,7 @@ function selectMatches(db: Db, match: string, ids: number[], now?: string) {
       "ai.number as agendaNumber",
       "a.type as artifactType",
       "t.segments",
+      ...provenanceColumns,
       sql<string | null>`json_extract(a.extras, '$.youtubeId')`.as("youtubeId"),
       "a.agenda_item_id as agendaItemId",
       sql<number>`(

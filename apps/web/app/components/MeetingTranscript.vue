@@ -7,7 +7,8 @@ import type { SpeakerName } from "./TranscriptSpeaker.vue";
 export interface TranscriptEntry {
   artifactId: string;
   title: string | null;
-  origin: string;
+  origin: string | null;
+  provenance?: import("@pma/db").RecordProvenance;
   sourceUrl: string;
   retrievedAt: string;
   /** The model that made a machine transcript. */
@@ -119,7 +120,7 @@ watch(
  */
 const options = computed(() => {
   const kinds = props.transcripts.map((t) => {
-    const origin = transcriptOriginLabels[t.origin] ?? "Transcript";
+    const origin = recordOriginLabel(t.origin);
     return t.model ? `${origin} (${transcriptModelLabel(t.model)})` : origin;
   });
   return props.transcripts.map((t, i) => {
@@ -326,7 +327,7 @@ onMounted(() => {
         </div>
       </form>
       <p class="meeting-transcript__about" data-testid="transcript-source">
-        {{ transcriptOriginLabels[active.origin] ?? "Transcript"
+        {{ recordOriginLabel(active.origin)
         }}<template v-if="active.origin !== 'official'"
           ><template v-if="active.model">
             by {{ transcriptModelLabel(active.model) }}</template
@@ -340,6 +341,11 @@ onMounted(() => {
         >, retrieved
         {{ formatMeetingDate(active.retrievedAt, timeZone, locale) }}.
       </p>
+      <RecordSource
+        v-if="active.provenance"
+        :source="active.provenance"
+        :time-zone="timeZone"
+      />
       <p
         v-if="guessed || (numbered && can('propose'))"
         class="meeting-transcript__about"

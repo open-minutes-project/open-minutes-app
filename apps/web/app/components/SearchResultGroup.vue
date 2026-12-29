@@ -63,7 +63,10 @@ const allInMeeting = computed(() => ({
   <ul v-if="group.results.length" class="group__matches">
     <li v-for="r in group.results" :key="r.id" class="match">
       <p class="match__kind text-muted">
-        {{ r.artifactType ? artifactTypeLabels[r.artifactType] : "Agenda item"
+        {{
+          r.artifactType
+            ? artifactLabel(r.artifactType, r.provenance?.stage)
+            : "Agenda item"
         }}{{ r.agendaNumber ? ` ${r.agendaNumber}` : ""
         }}{{
           r.attachments > 0
@@ -81,6 +84,11 @@ const allInMeeting = computed(() => ({
       <p v-if="r.excerpt" class="match__excerpt">
         <HighlightedText :segments="r.excerpt" />
       </p>
+      <RecordSource
+        v-if="r.provenance"
+        :source="r.provenance"
+        :time-zone="meeting.timeZone"
+      />
       <p v-if="r.allMatchesPath" class="group__more">
         <NuxtLink :to="r.allMatchesPath"
           >See all matches in this transcript</NuxtLink

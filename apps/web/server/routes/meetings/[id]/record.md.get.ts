@@ -60,14 +60,16 @@ function meetingRecords(meeting: MeetingDetail, url: string): string[] {
   if (meeting.artifacts.length > 0) {
     lines.push("## Records");
     for (const artifact of meeting.artifacts) {
-      const version = artifact.versions[0];
+      const version = artifact.provenance;
       const title = [
-        artifactLabel(artifact.type, version?.stage),
+        artifactLabel(artifact.type, version.stage),
         artifact.title,
       ]
         .filter(Boolean)
         .join(" — ");
-      lines.push(`- ${markdownLink(title, version?.sourceUrl)}`);
+      lines.push(
+        `- ${markdownLink(title, version.sourceUrl)} — ${markdownSource(version)}`,
+      );
     }
   }
   return lines;

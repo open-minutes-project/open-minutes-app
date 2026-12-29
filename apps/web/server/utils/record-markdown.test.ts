@@ -28,6 +28,17 @@ it("uses the meeting's local date across a UTC day boundary", () => {
 it("preserves speaker uncertainty and links to the original passage", () => {
   const lines = markdownTranscript("https://example.org/meeting", {
     artifactId: "artifact_1",
+    provenance: {
+      type: "transcript",
+      origin: "machine",
+      versionId: "v1",
+      model: null,
+      stage: null,
+      sourceUrl: "https://example.org/source",
+      retrievedAt: "2026-11-14T09:00:00Z",
+      linkCheckedAt: null,
+      contentCheckedAt: null,
+    },
     title: null,
     origin: "machine",
     sourceUrl: "https://example.org/source",

@@ -6,6 +6,7 @@ export interface MeetingRecord {
   id: string;
   type: string;
   origin: string | null;
+  provenance?: import("@pma/db").RecordProvenance;
   versions: (LinkedVersion & {
     id: string;
     stage: string | null;
@@ -29,6 +30,8 @@ const rows = computed(() =>
     const current = a.versions[0]!;
     return {
       id: a.id,
+      provenance: a.provenance,
+      checked: Boolean(current.link?.checkedAt),
       record: artifactLabel(a.type, current.stage),
       links: documentLinks(a.type, current),
       origin: a.origin ? transcriptOriginLabels[a.origin] : null,
@@ -68,7 +71,15 @@ const site = computed(() =>
       />
       <span v-if="row.origin" class="text-muted"> ({{ row.origin }})</span>
       <br />
-      <span class="records__checked">Last checked {{ row.retrieved }}</span>
+      <span class="records__checked"
+        >{{ row.checked ? "Link checked" : "Retrieved" }}
+        {{ row.retrieved }}</span
+      >
+      <RecordSource
+        v-if="row.provenance"
+        :source="row.provenance"
+        :time-zone="timeZone"
+      />
       <details v-if="row.earlier.length" class="versions">
         <summary>
           {{ row.versions }} versions<span class="visually-hidden">

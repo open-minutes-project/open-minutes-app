@@ -14,6 +14,7 @@ export * from "./admin-jobs.ts";
 export * from "./admin-overview.ts";
 export * from "./admin-panels.ts";
 export * from "./artifacts.ts";
+export * from "./record-provenance.ts";
 export * from "./agenda-transcript-start.ts";
 export * from "./audit.ts";
 export * from "./backfills.ts";

@@ -3,6 +3,7 @@
  */
 import type { Db } from "./index.ts";
 import type { Artifact, ArtifactVersion } from "./meeting-detail.ts";
+import { recordProvenance } from "./record-provenance.ts";
 
 /**
  * Loads a meeting's artifacts with every version, newest first.
@@ -14,6 +15,7 @@ export async function loadArtifacts(db: Db, id: string): Promise<Artifact[]> {
   const [artifacts, versions] = await Promise.all([
     db
       .selectFrom("artifact")
+      .leftJoin("transcript as t", "t.artifact_id", "artifact.id")
       .select([
         "id",
         "agenda_item_id as agendaItemId",
@@ -22,6 +24,10 @@ export async function loadArtifacts(db: Db, id: string): Promise<Artifact[]> {
         "title",
         "sequence",
         "origin",
+        "artifact.source_id as sourceId",
+        "artifact.content_checked_at as contentCheckedAt",
+        "t.model",
+        "t.artifact_version_id as parsedVersion",
       ])
       .where("meeting_id", "=", id)
       .orderBy("type")
@@ -30,10 +36,27 @@ export async function loadArtifacts(db: Db, id: string): Promise<Artifact[]> {
     loadVersions(db, id),
   ]);
   const byArtifact = Map.groupBy(versions, (v) => v.artifactId);
-  return artifacts.map((artifact) =>
-    Object.assign(artifact, {
-      versions: byArtifact.get(artifact.id) ?? [],
-    }),
+  return artifacts.map(
+    ({ sourceId, contentCheckedAt, model, parsedVersion, ...artifact }) => {
+      const history = byArtifact.get(artifact.id) ?? [];
+      const version = parsedVersion
+        ? history.find((v) => v.id === parsedVersion)
+        : history[0];
+      return Object.assign(artifact, {
+        versions: history,
+        provenance: recordProvenance(artifact.type, {
+          sourceId,
+          contentCheckedAt,
+          model,
+          origin: artifact.origin,
+          versionId: version?.id ?? null,
+          sourceUrl: version?.sourceUrl ?? null,
+          retrievedAt: version?.retrievedAt ?? null,
+          stage: version?.stage ?? null,
+          linkCheckedAt: version?.link?.checkedAt ?? null,
+        }),
+      });
+    },
   );
 }
 
@@ -66,6 +89,7 @@ async function loadVersions(db: Db, id: string): Promise<ArtifactVersion[]> {
     .where("a.meeting_id", "=", id)
     .orderBy("v.retrieved_at", "desc")
     .orderBy("v.created_at", "desc")
+    .orderBy("v.id", "desc")
     .execute();
   return rows.map(
     ({ linkStatus, linkCheckedAt, linkFinalUrl, linkArchiveUrl, ...v }) =>
