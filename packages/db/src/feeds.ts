@@ -3,6 +3,7 @@
  */
 import type { Db } from "./index.ts";
 import { selectInChunks } from "./limits.ts";
+import { sameTitleMeetings } from "./meeting-label.ts";
 import { meetingDisplayTitle } from "./meeting-title.ts";
 import type { ArtifactType, MeetingStatus } from "./schema.ts";
 
@@ -80,6 +81,7 @@ function selectMeetings(db: Db, bodyId: string) {
       "m.time_zone as timeZone",
       "m.location",
       "m.closed",
+      sameTitleMeetings().as("sameTitle"),
       "m.created_at as createdAt",
       "m.updated_at as updatedAt",
       "r.id as rId",
@@ -107,10 +109,10 @@ async function toFeedMeetings(
     db,
     rows.map((r) => r.id),
   );
-  return rows.map(({ closed, rId, rTitle, rStartAt, ...rest }) =>
+  return rows.map(({ closed, rId, rTitle, rStartAt, sameTitle, ...rest }) =>
     Object.assign(rest, {
       displayTitle: meetingDisplayTitle(
-        rest,
+        { ...rest, sameTitle },
         bodies.get(rest.id)?.[0]?.name ?? null,
       ),
       closed: closed === 1,
@@ -189,6 +191,8 @@ async function toFeedArtifacts(
     meetingStatus: MeetingStatus;
     meetingStartAt: string;
     meetingTimeZone: string;
+    location: string | null;
+    sameTitle: string;
   })[],
 ): Promise<FeedArtifact[]> {
   const bodies = await loadBodies(db, [
@@ -201,6 +205,8 @@ async function toFeedArtifacts(
       status: row.meetingStatus,
       startAt: row.meetingStartAt,
       timeZone: row.meetingTimeZone,
+      location: row.location,
+      sameTitle: row.sameTitle,
     };
     return {
       id,
@@ -252,6 +258,8 @@ export async function listFeedNews(
         "m.start_at as meetingStartAt",
         "m.time_zone as meetingTimeZone",
         "m.status as meetingStatus",
+        "m.location",
+        sameTitleMeetings().as("sameTitle"),
       ])
       .where("mb.body_id", "=", bodyId)
       .where("a.type", "in", announcedTypes)

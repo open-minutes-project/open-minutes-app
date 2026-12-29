@@ -35,6 +35,40 @@ export function bodyWithPlace(name: string, place: string): string {
 }
 
 /**
+ * What a meeting's title says beyond its body's name, for lists that name the
+ * body themselves.
+ * @param displayTitle The meeting's title as shown.
+ * @param body Its body's name.
+ * @returns The title; only its label, such as "9:30 AM" from
+ *   "City Council · 9:30 AM", when it's named for the body; or an empty
+ *   string when that leaves nothing.
+ */
+export function titleBesideBody(
+  displayTitle: string,
+  body: string | null | undefined,
+): string {
+  if (!body) return displayTitle;
+  if (displayTitle === body) return "";
+  const named = `${body} · `;
+  return displayTitle.startsWith(named)
+    ? displayTitle.slice(named.length)
+    : displayTitle;
+}
+
+/**
+ * Whether a meeting's title is its body's name, with or without a label.
+ * @param displayTitle The meeting's title as shown.
+ * @param body Its body's name.
+ * @returns True for "City Council" and "City Council · 9:30 AM".
+ */
+export function isNamedForBody(
+  displayTitle: string,
+  body: string | null | undefined,
+): boolean {
+  return titleBesideBody(displayTitle, body) !== displayTitle;
+}
+
+/**
  * Says who held a meeting, beside its title.
  * @param displayTitle The meeting's title as shown.
  * @param body Its convening body, if any.
@@ -49,7 +83,7 @@ export function heldBy(
   body: { name: string; jurisdiction: { name: string } } | undefined,
 ): string | undefined {
   if (!body) return undefined;
-  return displayTitle === body.name
+  return isNamedForBody(displayTitle, body.name)
     ? body.jurisdiction.name
     : bodyWithPlace(body.name, body.jurisdiction.name);
 }

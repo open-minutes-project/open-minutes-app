@@ -6,16 +6,18 @@
 import { sql } from "kysely";
 
 import { localDate } from "./local-dates.ts";
+import {
+  labelSeparator,
+  meetingLabel,
+  type LabeledMeeting,
+} from "./meeting-label.ts";
 import type { MeetingStatus } from "./schema.ts";
 
 /** What's needed to name a meeting. */
-export interface TitledMeeting {
+export interface TitledMeeting extends LabeledMeeting {
   /** The stored title. */
   title: string;
   status: MeetingStatus;
-  /** UTC ISO 8601. */
-  startAt: string;
-  timeZone: string;
 }
 
 const months = [
@@ -74,17 +76,21 @@ function withoutOwnDate(meeting: TitledMeeting): string {
 
 /**
  * A meeting's title for showing beside its date and body: without its own
- * date at the end, and as the body's name when nothing else is left.
+ * date at the end, and as the body's name when nothing else is left. A label
+ * follows when the body has other meetings it could be mistaken for.
  * @param meeting The meeting.
  * @param bodyName Its convening body's name, if it has one.
- * @returns Such as "Business Meeting" for "Business Meeting - June 17, 2026".
+ * @returns Such as "Business Meeting" for "Business Meeting - June 17, 2026",
+ *   or "City Council · 9:30 AM" on a day with two.
  */
 export function meetingDisplayTitle(
   meeting: TitledMeeting,
   bodyName: string | null,
 ): string {
   if (bodyName && meetingNotice(meeting)) return bodyName;
-  return withoutOwnDate(meeting) || bodyName || meeting.title;
+  const title = withoutOwnDate(meeting) || bodyName || meeting.title;
+  const label = meetingLabel(meeting);
+  return label ? `${title}${labelSeparator}${label}` : title;
 }
 
 /**
@@ -130,20 +136,25 @@ export function meetingFullName(
   body: { name: string; place: string } | undefined,
 ): string {
   if (!body) return displayTitle;
-  return displayTitle === body.name
-    ? bodyInPlace(body)
+  return displayTitle === body.name ||
+    displayTitle.startsWith(`${body.name}${labelSeparator}`)
+    ? `${displayTitle}, ${body.place}`
     : `${displayTitle}, ${bodyInPlace(body)}`;
 }
 
 /**
  * Adds the display title to a meeting row that carries its convening body.
  * @param row The row.
- * @returns The row with `displayTitle`, without `conveningBody`.
+ * @returns The row with `displayTitle`, without what only it needed.
  */
 export function withDisplayTitle<
   T extends TitledMeeting & { conveningBody: string | null },
->(row: T): Omit<T, "conveningBody"> & { displayTitle: string } {
-  const { conveningBody, ...meeting } = row;
+>(
+  row: T,
+): Omit<T, "conveningBody" | "location" | "sameTitle"> & {
+  displayTitle: string;
+} {
+  const { conveningBody, location: _, sameTitle: __, ...meeting } = row;
   return Object.assign(meeting, {
     displayTitle: meetingDisplayTitle(row, conveningBody),
   });

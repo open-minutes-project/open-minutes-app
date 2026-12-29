@@ -5,6 +5,7 @@
 import type { BodyRef } from "./body-detail.ts";
 import type { Db } from "./index.ts";
 import { loadArtifacts } from "./meeting-artifacts.ts";
+import { sameTitleMeetings } from "./meeting-label.ts";
 import { meetingDisplayTitle, meetingNotice } from "./meeting-title.ts";
 import type {
   ArtifactType,
@@ -125,6 +126,7 @@ async function loadMeetingRow(db: Db, id: string) {
       "m.location",
       "m.closed",
       "m.url",
+      sameTitleMeetings().as("sameTitle"),
       "r.id as rId",
       "r.title as rTitle",
       "r.start_at as rStartAt",
@@ -219,7 +221,8 @@ export async function getMeeting(
   if (!parseTypeId(id, "meeting")) return undefined;
   const row = await loadMeetingRow(db, id);
   if (!row) return undefined;
-  const { rId, rTitle, rStartAt, rTimeZone, closed, ...meeting } = row;
+  const { rId, rTitle, rStartAt, rTimeZone, closed, sameTitle, ...meeting } =
+    row;
   const [bodies, closedAuthorities, agendaItems, artifacts] = await Promise.all(
     [
       loadBodies(db, id),
@@ -234,7 +237,10 @@ export async function getMeeting(
     ],
   );
   return Object.assign(meeting, {
-    displayTitle: meetingDisplayTitle(meeting, bodies[0]?.name ?? null),
+    displayTitle: meetingDisplayTitle(
+      { ...meeting, sameTitle },
+      bodies[0]?.name ?? null,
+    ),
     notice: meetingNotice(meeting),
     closed: closed === 1,
     rescheduledTo:

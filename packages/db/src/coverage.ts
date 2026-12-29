@@ -13,7 +13,8 @@ import {
 } from "./coverage-assess.ts";
 import type { Db } from "./index.ts";
 import { localDate } from "./local-dates.ts";
-import { conveningBodyName, meetingDisplayTitle } from "./meeting-title.ts";
+import { sameTitleMeetings } from "./meeting-label.ts";
+import { conveningBodyName, withDisplayTitle } from "./meeting-title.ts";
 import type { ArtifactType, MeetingStatus } from "./schema.ts";
 import { parseTypeId } from "./typeid.ts";
 
@@ -51,7 +52,9 @@ async function loadMeetings(
       "m.start_at as startAt",
       "m.time_zone as timeZone",
       "m.closed",
+      "m.location",
       conveningBodyName().as("conveningBody"),
+      sameTitleMeetings().as("sameTitle"),
       sql<string | null>`(
         SELECT group_concat(DISTINCT a.type) FROM artifact AS a
         WHERE a.meeting_id = m.id AND a.type <> 'attachment'
@@ -69,9 +72,8 @@ async function loadMeetings(
     .orderBy("m.start_at", "desc")
     .limit(year === undefined ? 200 : 1000)
     .execute();
-  const meetings = rows.map(({ closed, types, conveningBody, ...m }) =>
-    Object.assign(m, {
-      displayTitle: meetingDisplayTitle(m, conveningBody),
+  const meetings = rows.map(({ closed, types, ...m }) =>
+    Object.assign(withDisplayTitle(m), {
       status: m.status as MeetingStatus,
       closed: closed === 1,
       localDate: localDate(m.startAt, m.timeZone),
