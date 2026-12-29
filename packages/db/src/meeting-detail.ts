@@ -7,6 +7,7 @@ import type { Db } from "./index.ts";
 import { loadArtifacts } from "./meeting-artifacts.ts";
 import { sameTitleMeetings } from "./meeting-label.ts";
 import { meetingDisplayTitle, meetingNotice } from "./meeting-title.ts";
+import type { RecordProvenance } from "./record-provenance.ts";
 import type {
   ArtifactType,
   LinkStatus,
@@ -64,6 +65,7 @@ export interface VersionLink {
 }
 
 export interface Artifact {
+  provenance: RecordProvenance;
   id: string;
   agendaItemId: string | null;
   bodyId: string | null;

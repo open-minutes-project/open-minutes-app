@@ -52,3 +52,26 @@ test("missing Markdown records return 404", async ({ request }) => {
   expect((await request.get("/bodies/missing/record.md")).status()).toBe(404);
   expect((await request.get("/meetings/missing/record.md")).status()).toBe(404);
 });
+
+test("a transcript cites the same version in search, Markdown and meeting data", async ({
+  page,
+  request,
+}) => {
+  const id = "meeting_01m9nx1hnafqv8dves3c34zq0m";
+  const version = "artifact_version_01m9nx1hnvfzzzzzzzzzzzzzzz";
+  const meetingPath = "/meetings/" + id;
+  await page.goto(`/search?q=commissioners&meeting=${id}&type=transcript`);
+  const source = page.getByText("Source and version", { exact: true }).first();
+  await source.click();
+  await expect(page.getByText(version, { exact: false })).toBeVisible();
+  const data = await (
+    await request.get("/api" + meetingPath + "/transcript")
+  ).json();
+  expect(data.transcripts[0].provenance).toMatchObject({
+    versionId: version,
+    origin: "machine",
+    model: null,
+  });
+  const text = await (await request.get(meetingPath + "/record.md")).text();
+  expect(text).toContain(`Computer transcript, version ${version}`);
+});

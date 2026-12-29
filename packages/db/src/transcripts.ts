@@ -6,6 +6,11 @@
 import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
+import {
+  provenanceColumns,
+  recordProvenance,
+  type RecordProvenance,
+} from "./record-provenance.ts";
 import type {
   CaptionCheckOutcome,
   CaptionCheckTable,
@@ -169,7 +174,8 @@ export async function recordCaptionCheck(
 export interface MeetingTranscript {
   artifactId: string;
   title: string | null;
-  origin: TranscriptOrigin;
+  origin: TranscriptOrigin | null;
+  provenance: RecordProvenance;
   /** Where the caption file was retrieved from. */
   sourceUrl: string;
   retrievedAt: string;
@@ -196,16 +202,13 @@ export async function getMeetingTranscripts(
     .selectFrom("artifact as a")
     .innerJoin("transcript as t", "t.artifact_id", "a.id")
     .innerJoin("artifact_version as v", "v.id", "t.artifact_version_id")
+    .leftJoin("link_check as c", "c.url", "v.source_url")
     .select([
       "a.id as artifactId",
       "a.title",
-      "a.origin",
+      ...provenanceColumns,
       sql<string | null>`json_extract(a.extras, '$.youtubeId')`.as("youtubeId"),
-      "v.source_url as sourceUrl",
-      "v.retrieved_at as retrievedAt",
       "t.segments",
-      "t.model",
-      "t.artifact_version_id as versionId",
     ])
     .where("a.meeting_id", "=", meetingId)
     .where("a.type", "=", "transcript")
@@ -221,7 +224,8 @@ export async function getMeetingTranscripts(
     rows.map(async (row, i) => ({
       artifactId: row.artifactId,
       title: row.title,
-      origin: row.origin ?? "machine",
+      origin: row.origin,
+      provenance: recordProvenance("transcript", row),
       youtubeId: row.youtubeId,
       model: row.model,
       sourceUrl: row.sourceUrl,

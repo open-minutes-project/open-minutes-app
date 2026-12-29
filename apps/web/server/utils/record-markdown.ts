@@ -1,7 +1,11 @@
-import type { MeetingSummary, MeetingTranscript } from "@pma/db";
+import type {
+  MeetingSummary,
+  MeetingTranscript,
+  RecordProvenance,
+} from "@pma/db";
 
 import { inputDateTime } from "../../app/utils/dates";
-import { formatOffset, transcriptOriginLabels } from "../../app/utils/labels";
+import { formatOffset, recordOriginLabel } from "../../app/utils/labels";
 import { passageHref } from "../../app/utils/transcript-anchors";
 
 /**
@@ -52,9 +56,12 @@ export function markdownTranscript(
   url: string,
   t: MeetingTranscript,
 ): string[] {
-  const origin = transcriptOriginLabels[t.origin] ?? "Transcript";
-  const lines = [`## ${markdownLink(origin, t.sourceUrl)}`, t.artifactId];
-  if (t.model) lines.push(`Model: ${markdownText(t.model)}`);
+  const origin = recordOriginLabel(t.origin);
+  const lines = [
+    `## ${markdownLink(origin, t.sourceUrl)}`,
+    t.artifactId,
+    markdownSource(t.provenance),
+  ];
   if (t.origin !== "official")
     lines.push(
       "Check quotations against the recording. Automatic transcription can contain errors.",
@@ -79,4 +86,26 @@ export function markdownTranscript(
     lines.push(`${at} ${text}`);
   }
   return lines;
+}
+
+/**
+ * Describe the version used for a record independently of its link status.
+ * @param source Public provenance.
+ * @returns One line of citable metadata.
+ */
+export function markdownSource(source: RecordProvenance): string {
+  const fields = [
+    recordOriginLabel(source.origin),
+    `version ${source.versionId ?? "unknown"}`,
+    `retrieved ${source.retrievedAt ?? "unknown"}`,
+    `link checked ${source.linkCheckedAt ?? "unknown"}`,
+  ];
+  if (!source.sourceUrl) fields.push("source URL unknown");
+  if (source.contentCheckedAt)
+    fields.push(`file checked ${source.contentCheckedAt}`);
+  if (source.origin === "machine")
+    fields.push(`model ${markdownText(source.model ?? "unknown")}`);
+  if (source.type === "minutes")
+    fields.push(`approval status ${source.stage ?? "unknown"}`);
+  return fields.join(", ");
 }

@@ -4,6 +4,10 @@
 import { sql } from "kysely";
 
 import { meetingDisplayTitle } from "./meeting-title.ts";
+import {
+  recordProvenance,
+  type RecordProvenance,
+} from "./record-provenance.ts";
 import type { ArtifactType, MeetingStatus, SearchEntryKind } from "./schema.ts";
 import {
   open,
@@ -16,6 +20,7 @@ import type { TranscriptStatus } from "./transcript-status.ts";
 
 /** A match within a meeting. */
 export interface SearchResult {
+  provenance: RecordProvenance | null;
   kind: Exclude<SearchEntryKind, "meeting">;
   /** The matched record's TypeID. */
   id: string;
@@ -176,7 +181,7 @@ function passageStart(segments: string, excerpt: string): number | null {
  * @returns The result.
  */
 export function toResult(
-  row: {
+  row: Parameters<typeof recordProvenance>[1] & {
     id: string;
     title: string;
     excerpt: string | null;
@@ -196,6 +201,9 @@ export function toResult(
       : null;
   return {
     kind,
+    provenance: row.artifactType
+      ? recordProvenance(row.artifactType, row)
+      : null,
     id: row.id,
     passage:
       start === null

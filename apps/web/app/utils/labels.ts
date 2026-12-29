@@ -163,3 +163,13 @@ const formatLabels: Partial<Record<RecordLinkKind, string>> = {
 export function formatName(mediaType: string | null): string | undefined {
   return formatLabels[recordLinkKind(null, mediaType, null)];
 }
+
+/**
+ * Name what produced a record without inferring an unknown source.
+ * @param origin The public origin code.
+ * @returns A human-readable description.
+ */
+export function recordOriginLabel(origin: string | null): string {
+  if (origin === "publisher") return "Publisher record";
+  return transcriptOriginLabels[origin ?? ""] ?? "Origin unknown";
+}
