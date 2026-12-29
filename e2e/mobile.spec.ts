@@ -56,22 +56,18 @@ test("breadcrumbs show one link back up", async ({ page }) => {
   await expect(crumbs.getByRole("link")).toHaveText("Bodies");
 });
 
-test("a meeting's sections stay in reach while reading", async ({ page }) => {
+test("a meeting's views stay in reach while reading", async ({ page }) => {
   await page.goto(
     "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03",
+    { waitUntil: "networkidle" },
   );
-  // The agenda is folded away above the transcript, not after it.
-  const agenda = page.locator("#agenda");
-  await expect(agenda).not.toHaveAttribute("open");
-  const bar = page.getByRole("navigation", {
-    name: "Sections of this meeting",
-  });
+  const bar = page.getByRole("navigation", { name: "Views of this meeting" });
   await page.locator("#transcript").scrollIntoViewIfNeeded();
-  await page.mouse.wheel(0, 400);
+  await page.mouse.wheel(0, 700);
   await expect(bar).toBeInViewport();
   await bar.getByRole("link", { name: /^Agenda/u }).click();
-  await expect(agenda).toHaveAttribute("open");
-  await expect(agenda.getByText("Roll Call")).toBeInViewport();
+  // From far down the transcript, the agenda opens at its start.
+  await expect(page.getByText("Roll Call")).toBeInViewport();
 });
 
 test("a link to an agenda item opens the agenda", async ({ page }) => {
@@ -82,6 +78,14 @@ test("a link to an agenda item opens the agenda", async ({ page }) => {
   const href = await hit.getAttribute("href");
   await page.goto(href!);
   const id = href!.split("#")[1]!;
-  await expect(page.locator("#agenda")).toHaveAttribute("open");
   await expect(page.locator(`[id="${id}"]`)).toBeInViewport();
+  await expect(page.locator("#transcript")).toBeHidden();
+});
+
+test("the transcript starts on the first screen", async ({ page }) => {
+  await page.goto("/meetings/meeting_01ma30ev3bkq7d2xw9s4tnc6hz");
+  const words = page.getByText("Good afternoon. I am calling to order");
+  const box = (await words.boundingBox())!;
+  // The first line of it, at least.
+  expect(box.y + 24).toBeLessThanOrEqual(844);
 });

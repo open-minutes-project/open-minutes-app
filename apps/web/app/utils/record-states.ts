@@ -86,7 +86,7 @@ export interface RecordState {
   artifactId: string | null;
 }
 
-const NOT_FOUND = "Not found in the sources we track yet";
+const NOT_FOUND = "not found in the sources we track yet";
 
 /**
  * One sentence naming every record that's expected but wasn't found.
@@ -101,7 +101,9 @@ export function missingRecordsText(
     .filter((s) => s.artifactId === null)
     .map((s, i) => (i === 0 ? s.label : s.label.toLowerCase()));
   if (missing.length === 0) return null;
-  return `${missing.join(" and ")} ${NOT_FOUND.toLowerCase()}`;
+  const last = missing.pop()!;
+  const names = missing.length > 0 ? `${missing.join(", ")} and ${last}` : last;
+  return `${names} ${NOT_FOUND}`;
 }
 
 /**
@@ -139,4 +141,27 @@ export function afterMeetingStates(
     out.push({ label: "Recording", artifactId: recording?.id ?? null });
   }
   return out;
+}
+
+/**
+ * What a meeting's page says is missing.
+ * @param artifacts The meeting's artifacts.
+ * @param expected Whether minutes and a recording are expected by now.
+ * @param agendaExpected Whether an agenda is: not once a meeting is called off.
+ * @returns One sentence, or null when nothing expected is missing.
+ */
+export function missingMeetingRecords(
+  artifacts: readonly StatedArtifact[],
+  expected: boolean,
+  agendaExpected: boolean,
+): string | null {
+  const agenda = {
+    label: "Agenda",
+    artifactId:
+      agendaDocument(artifacts) ??
+      artifacts.find((a) => a.agendaItemId)?.id ??
+      null,
+  };
+  const after = afterMeetingStates(artifacts, expected);
+  return missingRecordsText(agendaExpected ? [agenda, ...after] : after);
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AgendaEntry } from "~/components/AgendaList.vue";
 import type { PlayRequest } from "~/components/RecordingPlayer.vue";
+import type { MeetingView } from "~/utils/meeting-views";
 
 const locale = useLocale();
 
@@ -60,10 +61,20 @@ watch(
 
 const actions = useTemplateRef("actions");
 const player = useTemplateRef("player");
+const switcher = useTemplateRef("switcher");
+
+/** The open view, or null until JavaScript runs. */
+const view = ref<MeetingView | null>(null);
+// YouTube doesn't allow playing out of sight, so every player pauses. It keeps
+// its place, and waits to be started again.
+watch(view, (now) => {
+  if (now !== "transcript") player.value?.pause();
+});
 
 /** Opens the player from the play link, moving keyboard focus into it. */
 async function playFromStart(): Promise<void> {
   if (!recording.value) return;
+  await switcher.value?.show("transcript");
   playing.value = { seconds: recording.value.start };
   await nextTick();
   await player.value?.focus();
@@ -148,6 +159,15 @@ const shownTranscripts = computed(
   () => new Set(m.value.transcripts.map((t) => t.artifactId)),
 );
 
+/** What's expected but wasn't found, in one sentence. */
+const missing = computed(() =>
+  missingMeetingRecords(
+    m.value.artifacts,
+    recordsExpected.value,
+    !changed.value,
+  ),
+);
+
 /** Meeting-level records, such as the agenda, minutes and video. */
 const records = computed(() =>
   m.value.artifacts.filter(
@@ -193,13 +213,9 @@ const timedItems = computed(() =>
 async function onClick(event: MouseEvent): Promise<void> {
   if (!isPlainClick(event)) return;
   const link = (event.target as Element | null)?.closest<HTMLAnchorElement>(
-    "a[data-transcript-link], a[data-reveal]",
+    "a[data-transcript-link]",
   );
   if (!link) return;
-  if (link.dataset.reveal !== undefined) {
-    reveal(link.hash);
-    return;
-  }
   event.preventDefault();
   selectedTranscript.value = link.dataset.artifact;
   await nextTick();
@@ -248,35 +264,30 @@ const agenda = computed<AgendaEntry[]>(() => {
   return roots;
 });
 
-/**
- * Opens the collapsed section holding an element, so a link to an agenda item
- * or a section from the bar lands on something visible.
- * @param hash A URL fragment, such as "#agenda".
- */
-function reveal(hash: string): void {
-  const id = decodeURIComponent(hash.slice(1));
-  const el = id ? document.querySelector(`#${CSS.escape(id)}`) : null;
-  const section = el?.closest("details");
-  if (!el || !section || section.open) return;
-  section.open = true;
-  el.scrollIntoView({ block: "start" });
-}
+/** The agenda document, linked while its items haven't been read. */
+const agendaDoc = computed(() => {
+  const id = agendaDocument(m.value.artifacts);
+  const doc = m.value.artifacts.find((a) => a.id === id);
+  return doc
+    ? {
+        label: artifactLabel(doc.type),
+        links: documentLinks(doc.type, doc.versions[0]!),
+      }
+    : null;
+});
+
+const shown = computed(() =>
+  meetingViews({
+    transcripts: m.value.transcripts.length,
+    items: m.value.agendaItems.length,
+    agenda: agendaStatus.value.kind !== "not_found",
+    records: records.value.length,
+  }),
+);
 
 onMounted(() => {
-  // Wide screens have room for the agenda and records beside the transcript.
-  if (matchMedia("(min-width: 64rem)").matches) {
-    for (const d of document.querySelectorAll<HTMLDetailsElement>(
-      ".meeting-layout__side details.meeting-section",
-    )) {
-      d.open = true;
-    }
-  }
-  reveal(location.hash);
   document.addEventListener("click", onClick);
   onBeforeUnmount(() => document.removeEventListener("click", onClick));
-  const onHash = () => reveal(location.hash);
-  window.addEventListener("hashchange", onHash);
-  onBeforeUnmount(() => window.removeEventListener("hashchange", onHash));
 });
 </script>
 
@@ -300,7 +311,11 @@ onMounted(() => {
         { label: date },
       ]"
     />
-    <PageHeading :title="`${meeting.displayTitle}, ${date}`" :caption="holder">
+    <PageHeading
+      :title="`${meeting.displayTitle}, ${date}`"
+      :caption="holder"
+      caption-in-trail
+    >
       <MeetingFacts :meeting="meeting" :past="isPast" />
     </PageHeading>
 
@@ -311,86 +326,20 @@ onMounted(() => {
       :artifacts="meeting.artifacts"
       :url="meeting.url"
       :expected="recordsExpected"
+      :missing="missing"
+      :missing-below="records.length > 0"
       :recording="recording"
       :playing="playing !== null"
       @play="playFromStart"
     />
 
-    <!-- On phones the sections are far apart, so this bar stays in reach. -->
-    <nav class="meeting-sections" aria-label="Sections of this meeting">
-      <ul>
-        <li><a href="#transcript">Transcript</a></li>
-        <li>
-          <a href="#agenda" @click="reveal('#agenda')"
-            >Agenda<span v-if="meeting.agendaItems.length" class="count">
-              {{ meeting.agendaItems.length }}</span
-            ></a
-          >
-        </li>
-        <li>
-          <a href="#records" @click="reveal('#records')"
-            >Records<span v-if="records.length" class="count">
-              {{ records.length }}</span
-            ></a
-          >
-        </li>
-        <li><a href="#top">Top</a></li>
-      </ul>
-    </nav>
-
-    <div class="meeting-layout">
-      <aside class="meeting-layout__side" aria-label="About this meeting">
-        <!-- Collapsed on phones so the transcript starts near the top; opened
-             on wide screens, where they sit beside it. -->
-        <details id="agenda" class="meeting-section">
-          <summary>
-            <h2>Agenda</h2>
-            <span class="meeting-section__count">{{
-              agendaStatus.kind === "items"
-                ? agendaStateText(agendaStatus)
-                : agendaStatus.kind === "unextracted"
-                  ? "Items not extracted"
-                  : "None found yet"
-            }}</span>
-          </summary>
-          <AgendaList v-if="agenda.length" :items="agenda" />
-          <p v-else data-testid="agenda-state">
-            {{ agendaStateText(agendaStatus) }}
-            <template v-if="agendaStatus.kind === 'unextracted'">
-              It's listed under Other records.
-            </template>
-          </p>
-        </details>
-
-        <details id="records" class="meeting-section">
-          <summary>
-            <h2>Other records</h2>
-            <span class="meeting-section__count">{{ records.length }}</span>
-          </summary>
-          <MeetingRecords
-            v-if="records.length"
-            :artifacts="records"
-            :time-zone="meeting.timeZone"
-          />
-          <p v-else>
-            No agenda, minutes or recording has been found in the sources we
-            track yet.
-          </p>
-        </details>
-      </aside>
-
-      <div
-        class="meeting-layout__main"
-        :class="{ 'meeting-layout__main--playing': playing }"
-      >
-        <RecordingPlayer
-          ref="player"
-          v-if="recording"
-          :key="recording.artifactId"
-          v-model:request="playing"
-          :recording="recording"
-          @closed="actions?.focusPlay()"
-        />
+    <MeetingViews
+      ref="switcher"
+      v-model:view="view"
+      :views="shown.views"
+      :first="shown.first"
+    >
+      <template #transcript>
         <MeetingTranscript
           v-model:selected="selectedTranscript"
           :transcripts="meeting.transcripts"
@@ -399,173 +348,48 @@ onMounted(() => {
           :path="meeting.path"
           :find="String(route.query.find ?? '')"
           :playable="Boolean(spoken)"
+          :playing="playing !== null"
           :items="timedItems"
           @play="playing = { seconds: $event / 1000 }"
-        />
-      </div>
-
-      <div class="meeting-layout__after">
-        <PressCoverage :about="meeting.id" />
-        <CorrectionHistory
-          :corrections="meeting.corrections"
+        >
+          <template #player>
+            <RecordingPlayer
+              v-if="recording"
+              ref="player"
+              :key="recording.artifactId"
+              v-model:request="playing"
+              :recording="recording"
+              @closed="actions?.focusPlay()"
+            />
+          </template>
+        </MeetingTranscript>
+      </template>
+      <template #agenda>
+        <AgendaList v-if="agenda.length" :items="agenda" />
+        <template v-else>
+          <p data-testid="agenda-state">{{ agendaStateText(agendaStatus) }}</p>
+          <p v-if="agendaDoc">
+            <DocumentLinks :links="agendaDoc.links" :label="agendaDoc.label" />
+          </p>
+        </template>
+      </template>
+      <template #records>
+        <MeetingRecords
+          :artifacts="records"
           :time-zone="meeting.timeZone"
+          :missing="missing"
         />
-        <AdminControls :about="meeting.id" kind="meeting">
-          <MeetingTranscriptionControl :meeting-id="meeting.id" />
-        </AdminControls>
-        <ContributeLinks :about="meeting.id" kind="meeting" />
-      </div>
-    </div>
+      </template>
+    </MeetingViews>
+
+    <PressCoverage :about="meeting.id" />
+    <CorrectionHistory
+      :corrections="meeting.corrections"
+      :time-zone="meeting.timeZone"
+    />
+    <AdminControls :about="meeting.id" kind="meeting">
+      <MeetingTranscriptionControl :meeting-id="meeting.id" />
+    </AdminControls>
+    <ContributeLinks :about="meeting.id" kind="meeting" />
   </template>
 </template>
-
-<style scoped>
-/* Phones: the agenda and records collapsed, then the
-   transcript. Wide screens: the transcript, with the agenda and
-   records in a column beside it that stays in view while reading. */
-.meeting-layout {
-  display: grid;
-  grid-template-areas: "side" "main" "after";
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0 var(--space-5);
-}
-
-.meeting-layout__side {
-  grid-area: side;
-}
-
-.meeting-layout__main {
-  grid-area: main;
-}
-
-/* Paragraphs jumped to land below the open player. */
-.meeting-layout__main--playing {
-  --recording-height: 18.5rem;
-}
-
-@media (max-height: 32rem) {
-  .meeting-layout__main--playing {
-    --recording-height: 0rem;
-  }
-}
-
-.meeting-layout__after {
-  grid-area: after;
-}
-
-.meeting-layout__main > :first-child :deep(h2:first-child) {
-  margin-top: var(--space-3);
-}
-
-.meeting-layout__side h2 {
-  margin-top: var(--space-3);
-  font-size: var(--text-lg);
-}
-
-@media (min-width: 64rem) {
-  .meeting-layout {
-    grid-template-areas: "main side" "after side";
-    grid-template-columns: minmax(0, 1fr) 22rem;
-  }
-
-  .meeting-layout__main > :first-child :deep(h2:first-child) {
-    margin-top: 0;
-  }
-
-  .meeting-layout__side {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    max-height: 100vh;
-    padding: 0 var(--space-1) var(--space-3) 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  .meeting-sections {
-    display: none;
-  }
-}
-
-/* The section bar: a row of links that sticks to the top of a phone screen. */
-.meeting-sections {
-  position: sticky;
-  z-index: 2;
-  top: 0;
-  margin: 0 calc(-1 * var(--page-gutter)) var(--space-2);
-  padding: 0 var(--page-gutter);
-  border-bottom: var(--border-strong);
-  background: var(--color-canvas);
-}
-
-.meeting-sections ul {
-  display: flex;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.meeting-sections li:last-child {
-  margin-left: auto;
-}
-
-.meeting-sections a {
-  display: inline-block;
-  padding: 0.625rem 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-strong);
-  text-decoration: none;
-}
-
-.meeting-sections .count {
-  margin-left: 0.25em;
-  color: var(--color-ink-muted);
-  font-weight: 400;
-}
-
-/* A collapsible section whose heading is the toggle. */
-.meeting-section {
-  margin-top: var(--space-3);
-  border-top: var(--border-strong);
-  scroll-margin-top: 3rem;
-}
-
-/* 2.5rem tall, so it's an easy target beside the links around it. */
-.meeting-section > summary {
-  display: flex;
-  gap: var(--space-1);
-  align-items: center;
-  min-height: 2.5rem;
-  padding: 0.25rem 0;
-  cursor: pointer;
-}
-
-.meeting-section > summary::before {
-  content: "▸";
-  width: 1ch;
-  font-weight: var(--weight-strong);
-}
-
-.meeting-section[open] > summary::before {
-  content: "▾";
-}
-
-.meeting-section > summary::-webkit-details-marker {
-  display: none;
-}
-
-.meeting-section > summary {
-  list-style: none;
-}
-
-.meeting-section > summary h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-
-.meeting-section__count {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-}
-</style>

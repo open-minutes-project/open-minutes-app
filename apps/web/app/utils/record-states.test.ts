@@ -5,6 +5,7 @@ import {
   agendaDocument,
   agendaState,
   agendaStateText,
+  missingMeetingRecords,
   missingRecordsText,
   type StatedArtifact,
 } from "./record-states.ts";
@@ -87,8 +88,29 @@ describe("missingRecordsText", () => {
     );
   });
 
+  it("joins three as a sentence does", () => {
+    const agenda = { label: "Agenda", artifactId: null };
+    expect(missingRecordsText([agenda, ...afterMeetingStates([], true)])).toBe(
+      "Agenda, minutes and recording not found in the sources we track yet",
+    );
+  });
+
   it("says nothing when nothing expected is missing", () => {
     expect(missingRecordsText(afterMeetingStates([], false))).toBeNull();
+  });
+});
+
+describe("missingMeetingRecords", () => {
+  it("includes the agenda unless the meeting was called off", () => {
+    expect(missingMeetingRecords([doc("video")], true, true)).toBe(
+      "Agenda and minutes not found in the sources we track yet",
+    );
+    expect(missingMeetingRecords([], false, false)).toBeNull();
+  });
+
+  it("counts an agenda item's document as an agenda", () => {
+    const item = { ...doc("staff_report"), agendaItemId: "item" };
+    expect(missingMeetingRecords([item], false, true)).toBeNull();
   });
 });
 

@@ -61,6 +61,11 @@ defineProps<{
  * names where you are. Saves lines that would otherwise wrap.
  */
 @media (max-width: 40rem) {
+  /* The link's own padding does the rest. */
+  .breadcrumbs {
+    margin-bottom: var(--space-1);
+  }
+
   .breadcrumbs li {
     display: none;
   }
