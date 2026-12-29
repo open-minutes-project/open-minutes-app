@@ -3,6 +3,7 @@
  * cancelled.
  */
 import type { Db } from "./index.ts";
+import { sameTitleMeetings } from "./meeting-label.ts";
 import { conveningBodyName, withDisplayTitle } from "./meeting-title.ts";
 
 /** A meeting named in a link. */
@@ -43,7 +44,9 @@ export async function getMeetingNeighbors(
       "m.status",
       "m.start_at as startAt",
       "m.time_zone as timeZone",
+      "m.location",
       conveningBodyName().as("conveningBody"),
+      sameTitleMeetings().as("sameTitle"),
     ])
     .where("mb.body_id", "=", bodyId)
     .where("m.status", "in", ["scheduled", "held"])

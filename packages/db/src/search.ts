@@ -6,6 +6,7 @@
 import { sql, type RawBuilder } from "kysely";
 
 import type { Db } from "./index.ts";
+import { sameTitleMeetings } from "./meeting-label.ts";
 import {
   conditions,
   repeatsItem,
@@ -246,6 +247,8 @@ function selectMatches(db: Db, match: string, ids: number[], now?: string) {
         SELECT count(*) FROM artifact AS same
         WHERE same.agenda_item_id = ai.id AND ${repeatsItem("same", "ai")}
       )`.as("attachments"),
+      "m.location",
+      sameTitleMeetings().as("sameTitle"),
       convening("b.name").as("bodyName"),
       convening("j.name").as("placeName"),
       transcriptStatus(now).as("transcript"),

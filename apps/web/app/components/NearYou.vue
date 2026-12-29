@@ -270,8 +270,8 @@ async function submit(): Promise<void> {
               <NuxtLink :to="m.path" class="meeting__link"
                 >{{ m.body
                 }}<span class="visually-hidden"
-                  ><template v-if="m.displayTitle !== m.body"
-                    >, {{ m.displayTitle }}</template
+                  ><template v-if="titleBesideBody(m.displayTitle, m.body)"
+                    >, {{ titleBesideBody(m.displayTitle, m.body) }}</template
                   >, {{ m.place }}, {{ m.date }}</span
                 ></NuxtLink
               >
@@ -280,8 +280,8 @@ async function submit(): Promise<void> {
                 :status="m.status"
               />
               <p>
-                <template v-if="m.displayTitle !== m.body"
-                  >{{ m.displayTitle }}, </template
+                <template v-if="titleBesideBody(m.displayTitle, m.body)"
+                  >{{ titleBesideBody(m.displayTitle, m.body) }}, </template
                 >{{ m.place }}
               </p>
               <p>

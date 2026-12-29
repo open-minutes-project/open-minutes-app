@@ -52,6 +52,30 @@ test("a body's lists and feeds use the short titles", async ({
   );
 });
 
+test("same-title meetings are told apart by location or time", async ({
+  page,
+}) => {
+  for (const [id, label, date] of [
+    ["meeting_01mazj9dpbfqztrmz4hnq1853g", "9:30 AM", "June 10, 2025"],
+    ["meeting_01mazj9dpbfqztrmz4hnq1853h", "6:00 PM", "June 10, 2025"],
+    ["meeting_01mazj9dpbfqztrmz4hnq1853j", "Community Center", "June 12, 2025"],
+  ]) {
+    // oxlint-disable-next-line no-await-in-loop -- one page visits each
+    await page.goto(`/meetings/${id}`);
+    const name = `City Council · ${label}, ${date}`;
+    // oxlint-disable-next-line no-await-in-loop -- see above
+    await expect(page).toHaveTitle(
+      `${name}: City of Happy Valley | Open Minutes Project`,
+    );
+    // oxlint-disable-next-line no-await-in-loop -- see above
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
+  }
+  await page.goto(`/search?q=council&body=${council}&to=2025-12-31`);
+  await expect(
+    page.getByRole("link", { name: "City Council · Community Center" }),
+  ).toBeVisible();
+});
+
 test("a place page names its state", async ({ page }) => {
   await page.goto("/jurisdictions/jurisdiction_01m9nvzyrnf25txmsddt6hycpa");
   await expect(page).toHaveTitle(

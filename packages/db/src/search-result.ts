@@ -93,22 +93,31 @@ export function toMeeting(row: {
   status: MeetingStatus;
   startAt: string;
   timeZone: string;
+  location: string | null;
+  sameTitle: string;
   bodyName: string | null;
   placeName: string | null;
   transcript: TranscriptStatus;
 }): SearchMeeting {
-  const { meetingTitle, status, startAt, timeZone } = row;
-  const displayTitle = meetingDisplayTitle(
-    { title: meetingTitle, status, startAt, timeZone },
+  const { meetingTitle, startAt, timeZone } = row;
+  const named = { ...row, title: meetingTitle };
+  const displayTitle = meetingDisplayTitle(named, row.bodyName);
+  // Only the stored title can match, not the label after it.
+  const unlabeled = meetingDisplayTitle(
+    { ...named, sameTitle: "[]" },
     row.bodyName,
   );
+  const label = displayTitle.slice(unlabeled.length);
   return {
     id: row.meetingId,
     title: meetingTitle,
     displayTitle,
     heading:
       row.kind === "meeting"
-        ? trimSegments(toSegments(row.title), displayTitle)
+        ? [
+            ...trimSegments(toSegments(row.title), unlabeled),
+            ...(label ? [{ text: label, match: false }] : []),
+          ]
         : [{ text: displayTitle, match: false }],
     startAt,
     timeZone,

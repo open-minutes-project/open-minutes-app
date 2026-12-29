@@ -4,6 +4,7 @@ import { sql } from "kysely";
 import { directoryWords } from "./directory-text.ts";
 import { placeState, trackingFor } from "./directory.ts";
 import type { Db, JurisdictionClassification, MeetingStatus } from "./index.ts";
+import { sameTitleMeetings } from "./meeting-label.ts";
 import { withDisplayTitle } from "./meeting-title.ts";
 import {
   directoryCountyArea,
@@ -156,15 +157,21 @@ async function meetingsIn(
     WHERE mb.meeting_id = m.id
       AND b.jurisdiction_id IN (SELECT value FROM json_each(${JSON.stringify(places)}))`;
   const { rows } = await sql<
-    Omit<NearbyMeeting, "displayTitle"> & { conveningBody: string | null }
+    Omit<NearbyMeeting, "displayTitle"> & {
+      conveningBody: string | null;
+      location: string | null;
+      sameTitle: string;
+    }
   >`
     WITH picked AS (
-      SELECT m.id, m.title, m.status, m.start_at, m.time_zone,
+      SELECT m.id, m.title, m.status, m.start_at, m.time_zone, m.location,
+        ${sameTitleMeetings()} AS same_title,
         (SELECT b.id ${held} ORDER BY mb.position LIMIT 1) AS body_id
       FROM meeting m WHERE EXISTS (SELECT 1 ${held}) AND ${when}
     )
     SELECT p.id, p.title, p.status, p.start_at AS startAt,
-      p.time_zone AS timeZone, b.name AS body, j.name AS place, b.name AS conveningBody
+      p.time_zone AS timeZone, p.location,
+      p.same_title AS sameTitle, b.name AS body, j.name AS place, b.name AS conveningBody
     FROM picked p JOIN body b ON b.id = p.body_id
     JOIN jurisdiction j ON j.id = b.jurisdiction_id
     ORDER BY p.start_at ${side === "upcoming" ? sql`` : sql`DESC`}, p.id`.execute(

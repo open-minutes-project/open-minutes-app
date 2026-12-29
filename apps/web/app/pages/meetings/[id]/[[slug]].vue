@@ -136,10 +136,9 @@ const description = computed(() => {
   const { displayTitle, location } = m.value;
   const body = convening.value;
   // The body leads, unless the title already names it.
-  const names =
-    displayTitle === body?.name
-      ? [displayTitle, holder.value]
-      : [holder.value, displayTitle];
+  const names = isNamedForBody(displayTitle, body?.name)
+    ? [displayTitle, holder.value]
+    : [holder.value, displayTitle];
   const who = names.filter(Boolean).join(", ");
   return `${changed.value ? `${changed.value}. ` : ""}${contentsOf(shown.value.views)}${who}, ${date.value}${location ? `, at ${location}` : ""}.`;
 });

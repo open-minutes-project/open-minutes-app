@@ -5,6 +5,7 @@ import { sql } from "kysely";
 
 import type { Db } from "./index.ts";
 import { localDate, zonedRanges } from "./local-dates.ts";
+import { sameTitleMeetings } from "./meeting-label.ts";
 import { conveningBodyName, withDisplayTitle } from "./meeting-title.ts";
 import type { ArtifactType, MeetingStatus } from "./schema.ts";
 import {
@@ -46,7 +47,9 @@ function bodyMeetings(db: Db, bodyId: string, now: string) {
       "m.start_at as startAt",
       "m.time_zone as timeZone",
       "m.closed",
+      "m.location",
       conveningBodyName().as("conveningBody"),
+      sameTitleMeetings().as("sameTitle"),
       sql<
         string | null
       >`(SELECT group_concat(DISTINCT a.type) FROM artifact AS a WHERE a.meeting_id = m.id)`.as(
@@ -177,6 +180,8 @@ function toSummary(row: {
   id: string;
   title: string;
   conveningBody: string | null;
+  location: string | null;
+  sameTitle: string;
   status: MeetingStatus;
   startAt: string;
   timeZone: string;

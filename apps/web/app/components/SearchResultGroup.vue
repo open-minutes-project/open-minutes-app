@@ -18,7 +18,7 @@ const meeting = computed(() => props.group.meeting);
 /** The body, place and date, whichever the title doesn't already give. */
 const about = computed(() =>
   [
-    meeting.value.bodyName === meeting.value.displayTitle
+    isNamedForBody(meeting.value.displayTitle, meeting.value.bodyName)
       ? null
       : meeting.value.bodyName,
     meeting.value.placeName,

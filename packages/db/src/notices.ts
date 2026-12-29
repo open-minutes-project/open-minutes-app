@@ -4,6 +4,7 @@
  * row's `created_at`, so a window of creation times finds them.
  */
 import type { Db } from "./index.ts";
+import { sameTitleMeetings } from "./meeting-label.ts";
 import { conveningBodyName, withDisplayTitle } from "./meeting-title.ts";
 import type { ArtifactType } from "./schema.ts";
 
@@ -56,6 +57,7 @@ const meetingColumns = [
   "m.status",
   "m.start_at as startAt",
   "m.time_zone as timeZone",
+  "m.location",
 ] as const;
 
 /**
@@ -72,6 +74,7 @@ async function newMeetings(db: Db, window: NoticeWindow) {
     .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
     .select(meetingColumns)
     .select(conveningBodyName().as("conveningBody"))
+    .select(sameTitleMeetings().as("sameTitle"))
     .where("m.created_at", ">", window.after)
     .where("m.created_at", "<=", window.through)
     .where("m.start_at", ">=", window.now)
@@ -98,6 +101,7 @@ async function newDocuments(db: Db, window: NoticeWindow) {
     .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
     .select(meetingColumns)
     .select(conveningBodyName().as("conveningBody"))
+    .select(sameTitleMeetings().as("sameTitle"))
     .select("a.type")
     .distinct()
     .where("a.created_at", ">", window.after)

@@ -19,7 +19,14 @@ const council = "City Council";
  */
 function meeting(title: string, date: string, status: MeetingStatus = "held") {
   const startAt = `${date}T20:00:00Z`;
-  return { title, status, startAt, timeZone: "America/Los_Angeles" };
+  return {
+    title,
+    status,
+    startAt,
+    timeZone: "America/Los_Angeles",
+    location: null,
+    sameTitle: "[]",
+  };
 }
 
 describe("meetingDisplayTitle", () => {
@@ -85,6 +92,9 @@ describe("meetingDisplayTitle edge cases", () => {
 test("meetingFullName names the body once, with its place", () => {
   const body = { name: council, place: "City of Portland" };
   expect(meetingFullName(council, body)).toBe("City Council, City of Portland");
+  expect(meetingFullName("City Council · 9:30 AM", body)).toBe(
+    "City Council · 9:30 AM, City of Portland",
+  );
   expect(meetingFullName("Work Session", body)).toBe(
     "Work Session, City Council, City of Portland",
   );
