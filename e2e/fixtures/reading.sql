@@ -116,3 +116,17 @@ INSERT OR IGNORE INTO artifact_version (id, artifact_id, source_url, retrieved_a
   ('artifact_version_01ma30ev3b5f6ng7ph8qr9stav', 'artifact_01ma30ev3b2c3jd4ke5mn6pq7r', 'https://archive.org/download/e2e/council.mp3', '2026-11-07T09:00:00Z', 'text/vtt');
 INSERT OR IGNORE INTO transcript (artifact_id, artifact_version_id, segments, model) VALUES
   ('artifact_01ma30ev3b2c3jd4ke5mn6pq7r', 'artifact_version_01ma30ev3b5f6ng7ph8qr9stav', '[[574000,"Good afternoon. I am calling to order this meeting of the City Council.",1],[1900000,"The next item is a hearing.",1],[3700000,"We are adjourned.",1]]', 'mlx-community/cohere-transcribe-2.0-8bit');
+
+-- 6. A meeting with an agenda, minutes and a recording, not transcribed yet.
+INSERT OR IGNORE INTO meeting (id, title, status, start_at, time_zone, url) VALUES
+  ('meeting_01ma30ev4c5t9x2wq7m8zkd3ha', 'Planning Session', 'held', '2026-11-04T22:00:00Z', 'America/Los_Angeles', 'https://www.example.org/council/2026-11-04');
+INSERT OR IGNORE INTO meeting_body (meeting_id, body_id, position) VALUES
+  ('meeting_01ma30ev4c5t9x2wq7m8zkd3ha', 'body_01kcfedjc0ehsatgeevxc31dth', 0);
+INSERT OR IGNORE INTO agenda_item (id, meeting_id, position, number, title) VALUES
+  ('agenda_item_01ma30ev4c6v0y3xr8n9amd4jb', 'meeting_01ma30ev4c5t9x2wq7m8zkd3ha', 1, '1', 'Sidewalk plan');
+INSERT OR IGNORE INTO artifact (id, meeting_id, type, title, sequence, origin, extras) VALUES
+  ('artifact_01ma30ev4c7w1z4ys9p0bne5kc', 'meeting_01ma30ev4c5t9x2wq7m8zkd3ha', 'minutes', 'Minutes', 0, NULL, '{}'),
+  ('artifact_01ma30ev4c8x2a5zt0q1cpf6md', 'meeting_01ma30ev4c5t9x2wq7m8zkd3ha', 'video', 'Video', 0, NULL, '{"youtubeId":"e2ePlan0001"}');
+INSERT OR IGNORE INTO artifact_version (id, artifact_id, source_url, retrieved_at, media_type) VALUES
+  ('artifact_version_01ma30ev4c9y3b60v1r2dqg7ne', 'artifact_01ma30ev4c7w1z4ys9p0bne5kc', 'https://www.example.org/council/minutes', '2026-11-05T09:00:00Z', 'text/html'),
+  ('artifact_version_01ma30ev4caz4c71w2s3erh8pf', 'artifact_01ma30ev4c8x2a5zt0q1cpf6md', 'https://www.youtube.com/watch?v=e2ePlan0001', '2026-11-05T09:00:00Z', NULL);

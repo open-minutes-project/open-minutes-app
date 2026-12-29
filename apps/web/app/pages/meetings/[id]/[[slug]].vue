@@ -59,6 +59,8 @@ watch(
   },
 );
 
+const hasTranscript = computed(() => m.value.transcripts.length > 0);
+
 const actions = useTemplateRef("actions");
 const player = useTemplateRef("player");
 const switcher = useTemplateRef("switcher");
@@ -68,13 +70,14 @@ const view = ref<MeetingView | null>(null);
 // YouTube doesn't allow playing out of sight, so every player pauses. It keeps
 // its place, and waits to be started again.
 watch(view, (now) => {
-  if (now !== "transcript") player.value?.pause();
+  // Without a transcript, the player is above the views and stays in sight.
+  if (hasTranscript.value && now !== "transcript") player.value?.pause();
 });
 
 /** Opens the player from the play link, moving keyboard focus into it. */
 async function playFromStart(): Promise<void> {
   if (!recording.value) return;
-  await switcher.value?.show("transcript");
+  if (hasTranscript.value) await switcher.value?.show("transcript");
   playing.value = { seconds: recording.value.start };
   await nextTick();
   await player.value?.focus();
@@ -89,6 +92,31 @@ const recordsExpected = computed(
 
 const agendaStatus = computed(() =>
   agendaState(m.value.agendaItems.length, m.value.artifacts),
+);
+
+/** Transcripts shown in full, so not listed again among the records. */
+const shownTranscripts = computed(
+  () => new Set(m.value.transcripts.map((t) => t.artifactId)),
+);
+
+/** Meeting-level records, such as the agenda, minutes and video. */
+const records = computed(() =>
+  m.value.artifacts.filter(
+    (a) =>
+      !a.agendaItemId &&
+      a.versions.length > 0 &&
+      !shownTranscripts.value.has(a.id),
+  ),
+);
+
+/** The parts of the page, and the one to open first. */
+const shown = computed(() =>
+  meetingViews({
+    transcripts: m.value.transcripts.length,
+    items: m.value.agendaItems.length,
+    agenda: agendaStatus.value.kind !== "not_found",
+    records: records.value.length,
+  }),
 );
 
 useHead({
@@ -113,11 +141,7 @@ const description = computed(() => {
       ? [displayTitle, holder.value]
       : [holder.value, displayTitle];
   const who = names.filter(Boolean).join(", ");
-  const what =
-    m.value.transcripts.length > 0
-      ? "Transcript, agenda and records"
-      : "Agenda and records";
-  return `${changed.value ? `${changed.value}. ` : ""}${what} of the ${who}, ${date.value}${location ? `, at ${location}` : ""}.`;
+  return `${changed.value ? `${changed.value}. ` : ""}${contentsOf(shown.value.views)}${who}, ${date.value}${location ? `, at ${location}` : ""}.`;
 });
 useSeoMeta({
   description,
@@ -154,27 +178,13 @@ useStructuredData(() => ({
   isAccessibleForFree: true,
 }));
 
-/** Transcripts shown in full, so not listed again among the records. */
-const shownTranscripts = computed(
-  () => new Set(m.value.transcripts.map((t) => t.artifactId)),
-);
-
 /** What's expected but wasn't found, in one sentence. */
 const missing = computed(() =>
   missingMeetingRecords(
     m.value.artifacts,
     recordsExpected.value,
-    !changed.value,
-  ),
-);
-
-/** Meeting-level records, such as the agenda, minutes and video. */
-const records = computed(() =>
-  m.value.artifacts.filter(
-    (a) =>
-      !a.agendaItemId &&
-      a.versions.length > 0 &&
-      !shownTranscripts.value.has(a.id),
+    // Items are an agenda, whether or not its document was found.
+    !changed.value && m.value.agendaItems.length === 0,
   ),
 );
 
@@ -276,15 +286,6 @@ const agendaDoc = computed(() => {
     : null;
 });
 
-const shown = computed(() =>
-  meetingViews({
-    transcripts: m.value.transcripts.length,
-    items: m.value.agendaItems.length,
-    agenda: agendaStatus.value.kind !== "not_found",
-    records: records.value.length,
-  }),
-);
-
 onMounted(() => {
   document.addEventListener("click", onClick);
   onBeforeUnmount(() => document.removeEventListener("click", onClick));
@@ -333,7 +334,26 @@ onMounted(() => {
       @play="playFromStart"
     />
 
+    <MeetingCancelled
+      v-if="meeting.status === 'cancelled'"
+      :neighbors="meeting.neighbors"
+    />
+    <p v-else-if="!hasTranscript" data-testid="no-transcript">
+      {{ missingTranscriptText(meeting.transcript) }}
+    </p>
+    <!-- Without a transcript to sit beside, the player is above the views. -->
+    <div v-if="recording && !hasTranscript">
+      <RecordingPlayer
+        ref="player"
+        :key="recording.artifactId"
+        v-model:request="playing"
+        :recording="recording"
+        @closed="actions?.focusPlay()"
+      />
+    </div>
+
     <MeetingViews
+      v-if="shown.first"
       ref="switcher"
       v-model:view="view"
       :views="shown.views"
@@ -344,7 +364,6 @@ onMounted(() => {
           v-model:selected="selectedTranscript"
           :transcripts="meeting.transcripts"
           :time-zone="meeting.timeZone"
-          :status="meeting.transcript"
           :path="meeting.path"
           :find="String(route.query.find ?? '')"
           :playable="Boolean(spoken)"

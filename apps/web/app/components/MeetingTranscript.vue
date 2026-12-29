@@ -2,7 +2,6 @@
 import type { TranscriptBlock } from "../utils/transcript-blocks";
 import type { TimedItem } from "../utils/transcript-marks";
 import type { SpeakerName } from "./TranscriptSpeaker.vue";
-import type { TranscriptStatus } from "./TranscriptStatusTag.vue";
 
 /** One transcript, as the meeting API returns it. */
 export interface TranscriptEntry {
@@ -28,8 +27,6 @@ const props = defineProps<{
   transcripts: TranscriptEntry[];
   /** The meeting's time zone, for the retrieval date. */
   timeZone: string;
-  /** Whether the meeting has a transcript, or why not. */
-  status: TranscriptStatus;
   /** The meeting's path, for links to each paragraph. */
   path: string;
   /** Words to find when the page opens, such as from a search result. */
@@ -283,9 +280,6 @@ onMounted(() => {
   window.addEventListener("hashchange", onHash);
   onBeforeUnmount(() => window.removeEventListener("hashchange", onHash));
 });
-
-/** Why there's no transcript, in one sentence. */
-const missing = computed(() => missingTranscriptText(props.status));
 </script>
 
 <template>
@@ -302,11 +296,7 @@ const missing = computed(() => missingTranscriptText(props.status));
         :artifact-id="active.artifactId"
       />
     </div>
-    <p v-if="!active" data-testid="no-transcript">
-      <TranscriptStatusTag :status="status" place="page" />
-      {{ missing }}
-    </p>
-    <template v-else>
+    <template v-if="active">
       <!-- Picks the version to read. A plain GET form, so it works without
            JavaScript and the choice stays in a shareable address. -->
       <form

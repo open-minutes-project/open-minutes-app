@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { meetingViews } from "./meeting-views.ts";
+import { contentsOf, meetingViews } from "./meeting-views.ts";
 
 const none = { transcripts: 0, items: 0, agenda: false, records: 0 };
 
@@ -29,9 +29,18 @@ describe("meetingViews", () => {
   });
 
   test("leaves out views with nothing in them", () => {
-    expect(meetingViews(none)).toEqual({
-      views: [{ name: "transcript", label: "Transcript" }],
-      first: "transcript",
-    });
+    expect(meetingViews(none)).toEqual({ views: [], first: null });
+    expect(meetingViews({ ...none, records: 1 }).views).toHaveLength(1);
   });
+});
+
+test("contentsOf lists what the page has", () => {
+  const all = { transcripts: 1, items: 14, agenda: true, records: 2 };
+  expect(contentsOf(meetingViews(all).views)).toBe(
+    "Transcript, agenda and records of the ",
+  );
+  expect(contentsOf(meetingViews({ ...none, records: 1 }).views)).toBe(
+    "Records of the ",
+  );
+  expect(contentsOf([])).toBe("");
 });
