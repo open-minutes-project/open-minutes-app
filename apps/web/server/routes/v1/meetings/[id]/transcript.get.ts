@@ -1,7 +1,5 @@
 import { getMeeting, getMeetingTranscripts, passagesInRange } from "@pma/db";
 
-import { passageHref } from "../../../../../app/utils/transcript-anchors";
-
 /**
  * Validate both bounds before reading any transcript.
  * @param query Parameters accepted by the transcript route.
@@ -41,7 +39,6 @@ export default defineEventHandler(async (event) => {
   );
   const transcripts = await getMeetingTranscripts(db, m.id, artifactId);
   const t = publicRecord(transcripts[0]);
-  const labels = publicSpeakerLabels(t.speakers);
   const selected = range
     ? passagesInRange(t.passages, range.start, range.end)
     : t.passages;
@@ -54,19 +51,10 @@ export default defineEventHandler(async (event) => {
   return {
     meetingId: m.id,
     url,
-    artifactId: t.artifactId,
-    provenance: t.provenance,
-    speakers: [...labels.values()],
+    ...publicTranscriptDetail(t, url, passages),
     total: selected.length,
     ...(range ? { range } : {}),
     page: Number(page),
     pageSize,
-    passages: passages.map((p) => ({
-      start: p.start,
-      text: p.text,
-      turns: publicTurns(p.turns, labels),
-      url: passageHref(url, t.artifactId, p.start),
-      recordingUrl: recordingHref(t.youtubeId, p.start),
-    })),
   };
 });

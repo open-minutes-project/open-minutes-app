@@ -17,6 +17,7 @@ export default defineEventHandler((event) => {
 ## Start here
 
 - [Public API documentation](${origin}/v1/) for read-only JSON queries
+- [Bulk downloads](${origin}/v1/downloads) for dated JSON files by year
 - [Search records](${origin}/search)
 - [Find jurisdictions](${origin}/find?show=places)
 - [Browse public bodies](${origin}/find?show=bodies)

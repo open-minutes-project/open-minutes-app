@@ -43,6 +43,12 @@ The archive has start times only. Each passage covers a 60000 ms interval from i
 
 ${attributionGuide}
 
+## Bulk downloads
+
+[Download index](${siteOrigin(event)}/v1/downloads) returns JSON with schemaVersion, generatedAt, scope, refresh policy, license and files. Filter files by UTC start year and fetch each url once. Files are generated on request. Save the current files with the index to reproduce your results. On HTTP 409, refresh the index. A missing record cannot establish that a discussion never took place.
+
+Each file has a meetings array. Join bodies and jurisdictions by id. Each record's agendaItemId points to an agenda item when known. Each transcript's artifactId points to a record in the same meeting. Use provenance.versionId to identify the source version. No publisher files, media or press articles are bundled.
+
 ## Examples
 
 GET ${siteOrigin(event)}/v1/search?q=budget&type=transcript
