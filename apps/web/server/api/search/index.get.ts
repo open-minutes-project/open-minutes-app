@@ -2,8 +2,6 @@ import { search, type ArtifactType, type SearchParams } from "@pma/db";
 
 import { resultLinks } from "../../utils/search-links";
 
-import { passageHref } from "../../../app/utils/transcript-anchors";
-
 const artifactTypes = new Set<string>([
   "agenda",
   "packet",
