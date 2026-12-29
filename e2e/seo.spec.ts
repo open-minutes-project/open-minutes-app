@@ -97,3 +97,36 @@ test("private pages ask not to be indexed", async ({ request }) => {
   const response = await request.get("/sign-in");
   expect(response.headers()["x-robots-tag"]).toBe("noindex");
 });
+
+test("the public research guide links to live pages and a usable citation format", async ({
+  request,
+}) => {
+  const guide = await request.get("/llms.txt");
+  expect(guide.status()).toBe(200);
+  expect(guide.headers()["content-type"]).toContain("text/plain");
+  const text = await guide.text();
+  const links = [...text.matchAll(/\]\((https?:\/\/[^)]+)\)/gu)];
+  expect(links.length).toBeGreaterThanOrEqual(5);
+  await Promise.all(
+    links.map(async ([, href]) => {
+      const url = new URL(href!);
+      expect(url.origin).toBe("https://openminutesproject.org");
+      const response = await request.get(url.pathname + url.search);
+      expect(response.status()).toBe(200);
+      if (url.searchParams.has("q")) {
+        expect(await response.text()).toContain("Business Meeting");
+      }
+    }),
+  );
+
+  // Fill in the template from the policy session in fixtures/reading.sql.
+  const artifact = "artifact_01ma30ev37eh0tktdtpq7e79wr";
+  const citation = text
+    .match(/\[passage\]\(([^)]+)\)/u)![1]!
+    .replace("{meeting URL}", "/meetings/meeting_01ma30ev2vft7tde4b9kb6kaac")
+    .replaceAll("{artifact ID}", artifact)
+    .replace("{start in milliseconds}", "70000");
+  const [path, anchor] = citation.split("#");
+  const meeting = await request.get(path!);
+  expect(await meeting.text()).toContain(`id="${anchor}"`);
+});
