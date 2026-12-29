@@ -225,6 +225,7 @@ function selectMatches(db: Db, match: string, ids: number[], now?: string) {
     .leftJoin("artifact as a", (join) =>
       join.onRef("a.id", "=", "e.record_id").on("e.kind", "=", "artifact"),
     )
+    .leftJoin("transcript as t", "t.artifact_id", "a.id")
     .where(sql<boolean>`search_index MATCH ${match}`)
     .where("e.id", "in", ids)
     .select([
@@ -242,6 +243,8 @@ function selectMatches(db: Db, match: string, ids: number[], now?: string) {
       >`snippet(search_index, 1, ${open}, ${close}, '…', 32)`.as("excerpt"),
       "ai.number as agendaNumber",
       "a.type as artifactType",
+      "t.segments",
+      sql<string | null>`json_extract(a.extras, '$.youtubeId')`.as("youtubeId"),
       "a.agenda_item_id as agendaItemId",
       sql<number>`(
         SELECT count(*) FROM artifact AS same

@@ -186,13 +186,10 @@ describe("saveTranscript", () => {
 
     const found = await search(db, { query: "zymurgy" });
     const results = found.groups.flatMap((g) => g.results);
-    expect(results).toEqual([
-      expect.objectContaining({ id, artifactType: "transcript" }),
-    ]);
+    expect(results).toMatchObject([{ id, artifactType: "transcript" }]);
     expect(results[0]!.excerpt).not.toBeNull();
 
     await expectOnePassage(id);
-
     expect(await listCaptionCandidates(db, { now, limit: 10 })).toEqual([]);
   });
 
@@ -206,10 +203,16 @@ describe("saveTranscript", () => {
     await saveTranscript(db, {
       artifactId: id,
       versionId,
-      segments: [{ start: 0, text: "pellucid" }],
+      segments: [
+        { start: 0, text: "Budget " + "intro ".repeat(50) },
+        { start: 70000, text: "The budget discussion was pellucid." },
+      ],
     });
     expect((await search(db, { query: "quixotic" })).total).toBe(0);
-    expect((await search(db, { query: "pellucid" })).total).toBe(1);
+    // The excerpt contains both words, skipping the earlier isolated match.
+    const found = await search(db, { query: "budget pellucid" });
+    expect(found.total).toBe(1);
+    expect(found.groups[0]?.results[0]?.passage?.start).toBe(70000);
 
     await db
       .updateTable("artifact")
