@@ -39,7 +39,7 @@ test.describe("without JavaScript", () => {
     await page.getByRole("link", { name: "Nov 1 meeting" }).click();
     await expect(page).toHaveURL(/year=2026&month=11#past-meetings$/u);
     await expect(rows).toContainText("Work Session");
-    await page.getByRole("link", { name: "2025 1 meeting" }).click();
+    await page.getByRole("link", { name: /^2025 /u }).click();
     await expect(page).toHaveURL(/year=2025#past-meetings$/u);
     await expect(rows).toContainText("Goal Setting");
 
