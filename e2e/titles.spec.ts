@@ -92,8 +92,11 @@ test("a place page names its state", async ({ page }) => {
 
 test("search names each body's place", async ({ page }) => {
   await page.goto(`/search?q=council&body=${council}`);
+  await page.getByText("Searching: 1 filter").click();
   await expect(
-    page.getByRole("checkbox", { name: /City Council, City of Happy Valley/u }),
+    page.getByRole("checkbox", {
+      name: /City Council\s*, City of Happy Valley/u,
+    }),
   ).toBeChecked();
   await expect(
     page.getByLabel("Held by", { exact: true }).locator("option:checked"),

@@ -180,19 +180,14 @@ function current(sections: string[]): boolean {
   }
 }
 
-/* Give the main links a row above the record search on phones. */
+/* Phones: tighter, so all of it fits in two rows. */
 @media (max-width: 40rem) {
   .site-header__inner {
-    grid-template-areas: "name" "nav" "search";
-    grid-template-columns: minmax(0, 1fr);
-    padding-block: 0.875rem;
-    gap: 0.375rem;
+    gap: 0.25rem var(--space-1);
   }
 
   .site-header__nav {
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.875rem;
+    gap: 0 0.75rem;
     white-space: nowrap;
   }
 }

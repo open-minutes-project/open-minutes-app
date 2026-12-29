@@ -28,12 +28,30 @@ for (const path of pages) {
   });
 }
 
-test("the header stays short on a scoped page", async ({ page }) => {
-  await page.goto(
-    "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03",
+test("the header is short, and the same height on every page", async ({
+  page,
+}) => {
+  const heights: number[] = [];
+  for (const path of ["/find", pages[6]!, pages[9]!, pages[10]!]) {
+    // oxlint-disable-next-line no-await-in-loop -- one page visits each
+    await page.goto(path);
+    // oxlint-disable-next-line no-await-in-loop -- see above
+    const header = await page.getByRole("banner").boundingBox();
+    heights.push(header!.height);
+  }
+  expect(new Set(heights).size).toBe(1);
+  expect(heights[0]).toBeLessThanOrEqual(120);
+});
+
+test("the search menu fits a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(pages[9]!);
+  await page.getByRole("search").first().locator("summary").click();
+  await expect(page.getByRole("checkbox", { name: /Board/u })).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
   );
-  const header = await page.getByRole("banner").boundingBox();
-  expect(header?.height).toBeLessThan(260);
+  expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test("tables become one card per row, each cell labelled", async ({ page }) => {
