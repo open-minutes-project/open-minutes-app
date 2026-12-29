@@ -1,22 +1,95 @@
 <script setup lang="ts">
-const { filters: tokens, onSearchPage, param } = await useSearchFilters();
+import type { SearchFilter } from "~/composables/useSearchFilters";
 
-/** Filters whose names can be long; the others, such as dates, stay whole. */
-const placeNames = new Set(["body", "jurisdiction"]);
+const { filters: tokens, onSearchPage, param } = await useSearchFilters();
 
 const query = computed(() => (onSearchPage.value ? param("q") : ""));
 const sort = computed(() => (onSearchPage.value ? param("sort") : ""));
-const placeholder = computed(() =>
-  tokens.value.some((t) => t.name === "meeting")
-    ? "Search this meeting"
-    : tokens.value.length > 0
-      ? "Search here"
-      : "Search agendas and minutes",
+
+/** Names of the filters the visitor has unticked on this page. */
+const off = ref<string[]>([]);
+const menu = useTemplateRef("menu");
+const route = useRoute();
+watch(
+  () => route.fullPath,
+  () => {
+    off.value = [];
+    if (menu.value) menu.value.open = false;
+  },
 );
+
+/** What the closed control says the search is limited to. */
+const scope = computed(() => {
+  const on = tokens.value.filter((t) => !off.value.includes(t.name));
+  if (on.length === 0) return "Whole site";
+  if (onSearchPage.value) {
+    return on.length === 1 ? "1 filter" : `${on.length} filters`;
+  }
+  if (on.some((t) => t.name === "meeting")) return "This meeting";
+  return on[0]!.name === "body" ? "This body" : "This place";
+});
+
+/**
+ * A filter in the menu, as a name and the detail that tells it apart.
+ * @param token The filter.
+ * @returns Such as "City Council" and "City of Portland".
+ */
+function describe(token: SearchFilter): { name: string; detail?: string } {
+  if (token.kind === "in") return { name: token.label, detail: token.place };
+  if (token.name === "meeting") {
+    const name = onSearchPage.value ? "One meeting" : "This meeting";
+    return { name, detail: token.label };
+  }
+  const name = `${token.kind} ${token.label}`;
+  return { name: name.charAt(0).toUpperCase() + name.slice(1) };
+}
+
+const hint = computed(() => {
+  const which = ["", "it", "both"][tokens.value.length] ?? "all";
+  return `Untick ${which} to search the whole site.`;
+});
+
+/**
+ * Notes a filter being ticked or unticked, for the control's label.
+ * @param name The filter's name.
+ * @param event The change.
+ */
+function toggle(name: string, event: Event): void {
+  const ticked = (event.target as HTMLInputElement).checked;
+  off.value = off.value.filter((n) => n !== name);
+  if (!ticked) off.value.push(name);
+}
+
+/** Closes the menu and goes back to the control that opened it. */
+function escape(): void {
+  if (!menu.value?.open) return;
+  menu.value.open = false;
+  menu.value.querySelector("summary")?.focus();
+}
+
+/**
+ * Closes the menu when the visitor turns to something else.
+ * @param event A press or a focus move anywhere on the page.
+ */
+function leave(event: Event): void {
+  const inside = menu.value?.contains(event.target as Node);
+  if (menu.value?.open && !inside) menu.value.open = false;
+}
+onMounted(() => {
+  document.addEventListener("pointerdown", leave);
+  document.addEventListener("focusin", leave);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("pointerdown", leave);
+  document.removeEventListener("focusin", leave);
+});
 </script>
 
 <template>
-  <!-- A plain GET form: ticked filters are sent, unticked ones are not. -->
+  <!--
+    A plain GET form: ticked filters are sent, even while the menu is closed,
+    and unticked ones are not.
+  -->
   <form
     class="scoped-search"
     action="/search"
@@ -34,33 +107,50 @@ const placeholder = computed(() =>
         <circle cx="11" cy="11" r="7" />
         <path d="M20 20l-3.5-3.5" />
       </svg>
-      <fieldset v-if="tokens.length" class="scoped-search__scope">
-        <legend class="visually-hidden">Search only within</legend>
-        <label
-          v-for="token in tokens"
-          :key="token.name"
-          class="scoped-search__token"
-          :class="{
-            'scoped-search__token--whole': !placeNames.has(token.name),
-          }"
-        >
-          <input
-            type="checkbox"
-            :name="token.name"
-            :value="token.value"
-            checked
-          />
-          <span class="scoped-search__kind">{{ token.kind }}</span>
-          <span class="scoped-search__label"
-            ><span class="scoped-search__name">{{
-              token.place ? `${token.label},` : token.label
-            }}</span
-            ><span v-if="token.place" class="scoped-search__place">{{
-              ` ${token.place}`
-            }}</span></span
+      <details
+        v-if="tokens.length"
+        ref="menu"
+        class="scoped-search__scope"
+        @keydown.esc="escape"
+      >
+        <summary>
+          <span class="visually-hidden">Searching: </span>{{ scope }}
+          <svg
+            class="scoped-search__chevron"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            focusable="false"
           >
-        </label>
-      </fieldset>
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </summary>
+        <fieldset class="scoped-search__menu">
+          <legend>Search only in</legend>
+          <label
+            v-for="token in tokens"
+            :key="`${token.name}-${token.value}`"
+            class="scoped-search__choice"
+          >
+            <input
+              type="checkbox"
+              :name="token.name"
+              :value="token.value"
+              :checked="!off.includes(token.name)"
+              @change="toggle(token.name, $event)"
+            />
+            <span
+              >{{ describe(token).name
+              }}<span
+                v-if="describe(token).detail"
+                class="scoped-search__detail"
+                ><span class="visually-hidden">, </span
+                >{{ describe(token).detail }}</span
+              ></span
+            >
+          </label>
+          <p>{{ hint }}</p>
+        </fieldset>
+      </details>
       <label for="site-search" class="visually-hidden">Search for</label>
       <input
         id="site-search"
@@ -68,15 +158,14 @@ const placeholder = computed(() =>
         name="q"
         type="search"
         :value="query"
-        :placeholder="placeholder"
+        :placeholder="
+          tokens.length > 0 ? 'Search here' : 'Search agendas and minutes'
+        "
         maxlength="200"
       />
       <input v-if="sort" type="hidden" name="sort" :value="sort" />
       <button type="submit" class="button scoped-search__go">Search</button>
     </div>
-    <p v-if="tokens.length" class="scoped-search__hint">
-      Untick a filter to search wider.
-    </p>
   </form>
 </template>
 
@@ -86,6 +175,7 @@ const placeholder = computed(() =>
  * meeting searches that meeting, and unticking widens the search.
  */
 .scoped-search {
+  position: relative;
   width: 100%;
 }
 
@@ -116,91 +206,95 @@ const placeholder = computed(() =>
   stroke-width: 2;
 }
 
-/*
- * The place and meeting share the field's line, and the place is cut to fit.
- * Filters that would be cut too short to read wrap, beside the field.
- */
 .scoped-search__scope {
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  flex: none;
 }
 
-/* A ticked filter is a pale yellow chip; unticked, a dashed outline. */
-.scoped-search__token {
-  display: inline-flex;
-  flex: 1 1 10rem;
-  gap: 0.375rem;
+/* A pale yellow chip, since it narrows what's searched. */
+.scoped-search__scope summary {
+  display: flex;
+  gap: 0.25rem;
   align-items: center;
-  min-width: 0;
-  max-width: max-content;
   min-height: 1.75rem;
-  padding: 0 0.5rem 0 0.375rem;
-  border: 1px solid transparent;
+  padding: 0 0.375rem 0 0.5rem;
   border-radius: var(--radius);
   background: var(--color-highlight-tint);
   color: var(--color-on-highlight-tint);
   font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+
+.scoped-search__scope summary::-webkit-details-marker {
+  display: none;
+}
+
+.scoped-search__chevron {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.scoped-search__scope[open] .scoped-search__chevron {
+  rotate: 180deg;
+}
+
+/* Opens over the page, so the header keeps its height. */
+.scoped-search__menu {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  z-index: 5;
+  display: grid;
+  gap: var(--space-1);
+  width: min(24rem, 100%);
+  margin: 0;
+  padding: var(--space-2);
+  border: var(--border-control);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper);
+  font-size: var(--text-sm);
+}
+
+/* Floated, or it would sit on the menu's border. */
+.scoped-search__menu legend {
+  float: left;
+  padding: 0;
+  font-weight: var(--weight-strong);
+}
+
+.scoped-search__choice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding-block: 0.25rem;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.scoped-search__token--whole {
+.scoped-search__choice input {
   flex: none;
-}
-
-.scoped-search__token input {
-  flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  margin: 0;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.1875rem 0 0;
   accent-color: var(--color-ink);
 }
 
-.scoped-search__token:has(input:not(:checked)) {
-  border-color: var(--color-control);
-  border-style: dashed;
-  background: transparent;
+.scoped-search__detail {
+  display: block;
   color: var(--color-ink-muted);
 }
 
-.scoped-search__token:has(input:focus-visible) {
-  outline: 2px solid var(--color-focus-text);
-  box-shadow: 0 0 0 5px var(--color-focus);
-}
-
-.scoped-search__kind {
-  flex: none;
-}
-
-.scoped-search__label {
-  display: flex;
-  min-width: 0;
-  max-width: 18rem;
-  font-weight: var(--weight-strong);
-  white-space: nowrap;
-}
-
-/* A long body name is cut first, so its place stays readable. */
-.scoped-search__name,
-.scoped-search__place {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.scoped-search__name {
-  flex: 0 100 auto;
-  min-width: 3rem;
-}
-
-.scoped-search__place {
-  flex: 0 1 auto;
-  white-space: pre;
+.scoped-search__menu p {
+  margin: 0;
+  color: var(--color-ink-muted);
 }
 
 .scoped-search__input {
@@ -235,38 +329,19 @@ const placeholder = computed(() =>
   padding-inline: 0.75rem;
 }
 
-.scoped-search__hint {
-  max-width: none;
-  margin: 0.25rem 0 0;
-  color: var(--color-ink-muted);
-  font-size: var(--text-xs);
-}
-
-/*
- * Phones: filters on their own line above the box, wrapping if there are
- * several. A long name is cut with an ellipsis rather than wrapping.
- */
+/* Phones: room for the field beside the control. */
 @media (max-width: 40rem) {
   .scoped-search__bar {
-    flex-wrap: wrap;
-    padding: 0.25rem 0.25rem 0.25rem 0.5rem;
+    padding-left: 0.375rem;
   }
 
   .scoped-search__icon {
     display: none;
   }
 
-  .scoped-search__scope {
-    flex: 1 1 100%;
-  }
-
-  .scoped-search__token {
-    flex: 0 1 auto;
-    font-size: var(--text-xs);
-  }
-
   .scoped-search__input {
-    flex-basis: 8rem;
+    flex-basis: 4rem;
+    min-width: 4rem;
   }
 }
 </style>

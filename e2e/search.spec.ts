@@ -86,8 +86,9 @@ test("a transcript filter keeps meetings with or without one", async ({
   await expect(results(page).getByRole("listitem").first()).toContainText(
     "Computer transcript",
   );
+  await page.getByText("Searching: 1 filter").click();
   const token = page.getByRole("checkbox", {
-    name: "only meetings with transcripts",
+    name: "Only meetings with transcripts",
   });
   await expect(token).toBeChecked();
   await expect(page.getByRole("combobox", { name: "Transcript" })).toHaveValue(

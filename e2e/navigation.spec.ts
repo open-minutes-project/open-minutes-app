@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { expectAccessible } from "./admin-helpers.ts";
+
 const bcc = "body_01m9nvzyrnf25txmsjrdjbrec4";
 const meeting = "meeting_01m9nx1hnafqv8dves3c34zq0m";
 
@@ -9,7 +11,8 @@ test.use({ javaScriptEnabled: false });
 test("a body page scopes the search bar to that body", async ({ page }) => {
   await page.goto(`/bodies/${bcc}/coverage`);
   const search = page.getByRole("search").first();
-  const scope = search.getByRole("group", { name: "Search only within" });
+  await search.getByText("This body").click();
+  const scope = search.getByRole("group", { name: "Search only in" });
   await expect(
     scope.getByRole("checkbox", {
       name: /Board of County Commissioners/u,
@@ -28,6 +31,7 @@ test("a meeting page searches that meeting, and unticking widens it", async ({
 }) => {
   await page.goto(`/meetings/${meeting}/business-meeting-2026-12-03`);
   const search = page.getByRole("search").first();
+  await search.getByText("This meeting").first().click();
   await expect(
     search.getByRole("checkbox", { name: /December 3, 2026/u }),
   ).toBeChecked();
@@ -37,44 +41,56 @@ test("a meeting page searches that meeting, and unticking widens it", async ({
 
   // The filters carry over to the results page, where they can be unticked.
   const again = page.getByRole("search").first();
+  await again.getByText("2 filters").click();
   await again.getByRole("checkbox", { name: /December 3, 2026/u }).uncheck();
   await again.getByRole("button", { name: "Search" }).click();
   await expect(page).not.toHaveURL(/[?&]meeting=/u);
   await expect(page).toHaveURL(new RegExp(`[?&]body=${bcc}`, "u"));
 });
 
-test("a meeting's filters share one line with the search button", async ({
+test("the filters are one control, on the search button's line", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/meetings/${meeting}/business-meeting-2026-12-03`);
   const search = page.getByRole("search").first();
   const boxes = await Promise.all(
     [
-      search.getByRole("checkbox", { name: /Board of County/u }),
-      search.getByRole("checkbox", { name: /December 3, 2026/u }),
+      search.getByText("This meeting").first(),
       search.getByLabel("Search for"),
       search.getByRole("button", { name: "Search" }),
     ].map((part) => part.boundingBox()),
   );
   const middles = boxes.map((box) => box!.y + box!.height / 2);
   expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4);
-  // A date is never cut.
-  const date = search.getByText("December 3, 2026");
-  expect(await date.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });
 
-test("a filter's name stays readable in a narrower window", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 800, height: 800 });
-  await page.goto(`/meetings/${meeting}/business-meeting-2026-12-03`);
-  const name = page
-    .getByRole("search")
-    .first()
-    .getByText("Board of County Commissioners,");
-  const box = await name.boundingBox();
-  expect(box!.width).toBeGreaterThan(40);
+test.describe("with JavaScript", () => {
+  test.use({ javaScriptEnabled: true });
+
+  test("the control says what's searched, and Escape closes it", async ({
+    page,
+  }) => {
+    await page.goto(`/meetings/${meeting}/business-meeting-2026-12-03`, {
+      waitUntil: "networkidle",
+    });
+    const search = page.getByRole("search").first();
+    const control = search.locator("summary");
+    await expect(control).toHaveText("Searching: This meeting");
+    await control.click();
+    await search.getByRole("checkbox", { name: /This meeting/u }).uncheck();
+    await expect(control).toHaveText("Searching: This body");
+    await search.getByRole("checkbox", { name: /Board of/u }).uncheck();
+    await expect(control).toHaveText("Searching: Whole site");
+    await page.keyboard.press("Escape");
+    await expect(search.getByRole("checkbox")).toHaveCount(0);
+    await expect(control).toBeFocused();
+
+    await control.click();
+    await expectAccessible(page);
+    // The page's edge, clear of the menu.
+    await page.mouse.click(5, 400);
+    await expect(search.getByRole("checkbox")).toHaveCount(0);
+  });
 });
 
 test("pages outside any place have no filters in the search bar", async ({
