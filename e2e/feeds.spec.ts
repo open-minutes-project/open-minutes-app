@@ -14,10 +14,9 @@ test("a body page links its calendar and news feeds", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "download the calendar file" }),
   ).toHaveAttribute("href", `/bodies/${hacc}/calendar.ics`);
-  await expect(page.locator('link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute(
-    "href",
-    `/bodies/${hacc}/feed.xml`,
-  );
+  await expect(
+    page.locator('link[rel="alternate"][type="application/rss+xml"]'),
+  ).toHaveAttribute("href", `/bodies/${hacc}/feed.xml`);
 });
 
 test("the calendar feed lists joint meetings in local time", async ({
