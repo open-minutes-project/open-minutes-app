@@ -2,11 +2,14 @@
 import type { VoteLine } from "../utils/transcript-votes";
 
 /**
- * The words of a motion and its vote, without speakers: each name called sits
+ * The words of a motion and its vote, or of an attendance roll call, without
+ * speakers: each name called sits
  * beside its answer. The heading and time are the transcript's.
  */
 defineProps<{
   lines: VoteLine[];
+  /** Whether it takes attendance rather than votes. */
+  rollCall?: boolean;
   /** IDs of paragraphs that start inside the vote, for links to them. */
   anchors: string[];
   /** Splits text around the words being found, for highlighting. */
@@ -23,8 +26,9 @@ defineProps<{
       class="transcript-vote__anchor"
     />
     <p class="transcript-vote__note">
-      Software often mixes up voices in quick votes, so speakers aren’t labeled
-      here. The minutes are the official record.
+      Software often mixes up voices in quick
+      {{ rollCall ? "replies" : "votes" }}, so speakers aren’t labeled here. The
+      minutes are the official record.
     </p>
     <template v-for="(line, n) in lines" :key="n">
       <p v-if="'text' in line">

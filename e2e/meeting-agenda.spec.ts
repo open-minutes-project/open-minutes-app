@@ -80,11 +80,23 @@ test("a long description opens without JavaScript", async ({ browser }) => {
 
 const transcript = "artifact_01ma30ev3a7d2kq9w4x8tnbe5r";
 
-test("a roll call takes one line for each reply", async ({ page }) => {
+test("a roll call shares a block without speakers", async ({ page }) => {
+  await page.goto(hearing);
+  const roll = page
+    .locator(".meeting-transcript__passage")
+    .filter({ hasText: "Roll call" });
+  await expect(roll).toContainText("mixes up voices in quick replies");
+  await expect(roll).not.toContainText(/Speaker \d/u);
+  await expect(roll.getByRole("term")).toHaveText(["Rivera?", "Zimmerman?"]);
+  await expect(roll.getByRole("definition")).toHaveText(["Here.", "Absent."]);
+  await expect(roll).toContainText("Here, good morning.");
+});
+
+test("quick answers take one line each", async ({ page }) => {
   await page.goto(hearing);
   const replies = page.locator(".meeting-transcript__passage--short");
-  await expect(replies).toHaveCount(6);
-  await expect(replies.nth(1)).toHaveText(/Speaker 3\s*Link to 0:08\s*Here\./u);
+  await expect(replies).toHaveCount(3);
+  await expect(replies.nth(1)).toHaveText(/Speaker 3\s*Link to 16:52\s*No\./u);
   // The name, time and words share a line, and each can still be linked.
   const tops = await replies
     .nth(1)

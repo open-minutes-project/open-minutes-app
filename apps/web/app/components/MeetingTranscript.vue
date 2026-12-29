@@ -444,7 +444,7 @@ onMounted(() => {
           }"
         >
           <p v-if="b.vote" class="meeting-transcript__speaker">
-            Motion and vote
+            {{ b.vote.rollCall ? "Roll call" : "Motion and vote" }}
           </p>
           <p v-else-if="b.speaker" class="meeting-transcript__speaker">
             <TranscriptSpeaker
@@ -474,6 +474,7 @@ onMounted(() => {
             <TranscriptVote
               v-if="b.vote"
               :lines="b.vote.lines"
+              :roll-call="b.vote.rollCall"
               :anchors="
                 needle
                   ? []
@@ -625,7 +626,7 @@ onMounted(() => {
   background: var(--color-paper-muted);
 }
 
-/* A run of short replies, such as a roll call, takes a line for each. */
+/* A run of short replies takes a line for each. */
 .meeting-transcript__passage--short {
   grid-template: "time speaker words" auto / 3.5rem fit-content(60%) minmax(
       0,

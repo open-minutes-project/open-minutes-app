@@ -20,8 +20,13 @@ export interface TranscriptBlock {
   start: number | null;
   href: string | null;
   text: string;
-  /** For a motion and its vote, shown without speakers; `text` is empty. */
+  /**
+   * For a motion and its vote, or an attendance roll call, shown without
+   * speakers; `text` is empty.
+   */
   vote?: {
+    /** Whether it takes attendance rather than votes. */
+    rollCall: boolean;
     lines: VoteLine[];
     /** Where stored paragraphs start inside it, so links to them work. */
     starts: number[];
@@ -52,8 +57,10 @@ interface Piece extends Turn {
   passage: number;
   /** Whether it starts that paragraph. */
   opens: boolean;
-  /** Which vote it's part of. */
+  /** Which vote or roll call it's part of. */
   vote: number | null;
+  /** Whether that takes attendance rather than votes. */
+  rollCall: boolean;
 }
 
 /** How fast people talk at most, in characters a millisecond. */
@@ -110,6 +117,7 @@ function cutVotes(turns: (Turn & { passage: number })[]): Piece[] {
         passage: turn.passage,
         opens: n === 0 && turns[i - 1]?.passage !== turn.passage,
         vote: vote === -1 ? null : vote,
+        rollCall: votes[vote]?.rollCall ?? false,
       };
     });
   });
@@ -138,7 +146,8 @@ function voteBlock(pieces: Piece[], passages: TurnPassage[]): TranscriptBlock {
     href: hrefAt(passage.href, start),
     text: "",
     vote: {
-      lines: voteLines(text),
+      rollCall: first.rollCall,
+      lines: voteLines(text, first.rollCall),
       starts: pieces
         .slice(1)
         .filter((p) => p.opens)
@@ -168,6 +177,7 @@ function transcriptPieces(
     Object.assign(turn, {
       opens: turns[i - 1]?.passage !== turn.passage,
       vote: null,
+      rollCall: false,
     }),
   );
 }
@@ -224,7 +234,8 @@ function layOut(pieces: Piece[], passages: TurnPassage[]): TranscriptBlock[] {
  * speaker only when it changes, and a new paragraph where each stored
  * paragraph starts, so links to those keep working. When one person talks
  * across that point, the paragraph waits for their sentence to end. A motion
- * and its vote become one block without speakers. Runs of short replies are
+ * and its vote become one block without speakers, as does an attendance roll
+ * call. Runs of short replies are
  * marked.
  * @param passages The transcript's paragraphs, in order.
  * @param pattern The transcript's written labels, from `speakerLabelPattern`.

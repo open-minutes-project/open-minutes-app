@@ -1,5 +1,5 @@
 /**
- * Finds runs of short replies in a transcript, such as a roll call.
+ * Finds runs of short replies in a transcript, such as answers to a question.
  */
 
 import type { TranscriptBlock } from "./transcript-blocks.ts";
@@ -34,7 +34,7 @@ function shortTurns(
 }
 
 /**
- * Marks runs of short replies, such as a roll call, so the page can give each
+ * Marks runs of short replies, such as answers to a question, so the page can give each
  * one line. Every paragraph stays, so links to them keep working.
  * @param blocks The page's paragraphs, changed in place.
  * @returns The same paragraphs.

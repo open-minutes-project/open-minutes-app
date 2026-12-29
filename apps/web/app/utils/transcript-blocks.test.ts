@@ -147,6 +147,7 @@ describe("motions and votes", () => {
       start: 3000,
       href: "https://www.youtube.com/watch?v=abc&t=3s",
       vote: {
+        rollCall: false,
         lines: [
           { text: "I move to approve the consent agenda." },
           {
@@ -179,5 +180,39 @@ describe("motions and votes", () => {
       null,
     );
     expect(block?.vote).toBeUndefined();
+  });
+});
+
+describe("attendance roll calls", () => {
+  test("leave attendance unlabeled too, but not who asks for it", () => {
+    const blocks = transcriptBlocks(
+      [
+        labeled(
+          0,
+          [1, 0, "Diego, please call the roll."],
+          [2, 2000, "Green?"],
+          [1, 3000, "Here."],
+          [2, 4000, "Rivera?"],
+          [1, 5000, "Present. Now to item one."],
+        ),
+      ],
+      null,
+    );
+    expect(blocks.map((b) => [b.speaker, b.text])).toEqual([
+      ["Speaker 1", "Diego, please call the roll."],
+      [null, ""],
+      ["Speaker 1", "Now to item one."],
+    ]);
+    expect(blocks[1]?.vote).toMatchObject({
+      rollCall: true,
+      lines: [
+        {
+          calls: [
+            { name: "Green?", answer: "Here." },
+            { name: "Rivera?", answer: "Present." },
+          ],
+        },
+      ],
+    });
   });
 });
