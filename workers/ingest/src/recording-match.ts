@@ -36,7 +36,7 @@ const months = [
  * @returns The date as `YYYY-MM-DD`, or undefined when there is none.
  */
 export function dateInTitle(title: string): string | undefined {
-  const match = /\b([a-z]{3,9})\.? ?(\d{1,2}),? (\d{4})\b/iu.exec(title);
+  const match = /\b([a-z]{3,9})\.?\s*(\d{1,2}),?\s+(\d{4})\b/iu.exec(title);
   if (match === null) return undefined;
   const [, word = "", day = "", year = ""] = match;
   const month = months.findIndex((m) =>

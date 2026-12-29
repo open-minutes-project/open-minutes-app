@@ -91,6 +91,7 @@ describe("feeds", () => {
     expect(dateInTitle("Board Meeting Sept. 16, 2026")).toBe("2026-09-16");
     expect(dateInTitle("Meeting Dec.10, 2025")).toBe("2025-12-10");
     expect(dateInTitle("Special Meeting - Nov 9, 2026")).toBe("2026-11-09");
+    expect(dateInTitle("Meeting Aug  26, 2026")).toBe("2026-08-26");
     expect(dateInTitle("Board Meeting")).toBeUndefined();
     expect(dateInTitle("Room 12, 2026")).toBeUndefined();
   });
