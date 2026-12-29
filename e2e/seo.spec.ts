@@ -107,15 +107,17 @@ test("the public research guide links to live pages and a usable citation format
   const text = await guide.text();
   const links = [...text.matchAll(/\]\((https?:\/\/[^)]+)\)/gu)];
   expect(links.length).toBeGreaterThanOrEqual(5);
-  for (const [, href] of links) {
-    const url = new URL(href!);
-    expect(url.origin).toBe("https://openminutesproject.org");
-    const response = await request.get(url.pathname + url.search);
-    expect(response.status()).toBe(200);
-    if (url.searchParams.has("q")) {
-      expect(await response.text()).toContain("Business Meeting");
-    }
-  }
+  await Promise.all(
+    links.map(async ([, href]) => {
+      const url = new URL(href!);
+      expect(url.origin).toBe("https://openminutesproject.org");
+      const response = await request.get(url.pathname + url.search);
+      expect(response.status()).toBe(200);
+      if (url.searchParams.has("q")) {
+        expect(await response.text()).toContain("Business Meeting");
+      }
+    }),
+  );
 
   // Fill in the template from the policy session in fixtures/reading.sql.
   const artifact = "artifact_01ma30ev37eh0tktdtpq7e79wr";
