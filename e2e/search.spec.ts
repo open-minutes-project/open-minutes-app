@@ -191,3 +191,22 @@ test("a copied hit opens the matching passage in the second transcript", async (
   await expect(fresh.locator("#transcript")).toContainText("come to order");
   await fresh.close();
 });
+
+test("a zero-hit search still shows which meetings have searchable records", async ({
+  page,
+}) => {
+  const body = "body_01m9nvzyrnf25txmsjrdjbrec4";
+  await page.goto(
+    `/search?q=unicorns&body=${body}&from=2026-12-03&to=2026-12-03`,
+  );
+  await expect(
+    page.getByRole("heading", { name: /0 results for/u }),
+  ).toBeVisible();
+  const summary = page.getByText(/the archive lists 1 meeting/u);
+  await expect(summary).toContainText("Transcripts 1");
+  await expect(
+    summary.getByRole("link", { name: "Check for missing records" }),
+  ).toHaveAttribute("href", `/bodies/${body}/coverage`);
+  await page.goto(`/search?q=unicorns&body=${body}&to=1800-01-01`);
+  await expect(page.getByText(/Coverage is unknown/u)).toBeVisible();
+});
