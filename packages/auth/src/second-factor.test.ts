@@ -190,11 +190,23 @@ test("a backup code signs in once, and both tries are recorded", async () => {
 });
 
 test("changing the factor needs a recent code as well as the password", async () => {
-  const { cookie, code } = await enroll(await signIn());
+  const first = await signIn();
+  const options = (session = first) =>
+    auth.handler(
+      new Request(`${baseURL}/api/auth/passkey/generate-register-options`, {
+        headers: { cookie: session, origin: baseURL },
+      }),
+    );
+  expect((await options()).status).toBe(403);
+  const { cookie, code } = await enroll(first);
+  expect((await options(cookie)).status).toBe(200);
   await testDb.db
     .updateTable("auth_session")
     .set({ mfa_verified_at: "2026-01-01T00:00:00.000Z" })
     .execute();
+  expect((await options(cookie)).status).toBe(403);
+  const removal = await post("/passkey/delete-passkey", { id: "test" }, cookie);
+  expect(removal.status).toBe(403);
   for (const path of [
     "/two-factor/disable",
     "/two-factor/generate-backup-codes",
