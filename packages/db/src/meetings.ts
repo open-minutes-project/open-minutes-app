@@ -229,3 +229,26 @@ function toSummary(row: {
     artifactTypes: types ? (types.split(",").toSorted() as ArtifactType[]) : [],
   });
 }
+
+/**
+ * A bounded page across upcoming and past meetings with a stable tie breaker.
+ * @param db The database.
+ * @param bodyId The public body.
+ * @param page One-based page.
+ * @returns Newest first, with a flag for another page.
+ */
+export async function publicMeetingPage(db: Db, bodyId: string, page: number) {
+  const pageSize = 25;
+  const rows = await bodyMeetings(db, bodyId, new Date().toISOString())
+    .orderBy("m.start_at", "desc")
+    .orderBy("m.id")
+    .offset((page - 1) * pageSize)
+    .limit(pageSize + 1)
+    .execute();
+  return {
+    page,
+    pageSize,
+    hasMore: rows.length > pageSize,
+    rows: rows.slice(0, pageSize).map((row) => toSummary(row)),
+  };
+}

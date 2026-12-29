@@ -72,6 +72,8 @@ const data = [
   "/api/meetings/9",
   "/api/bodies/3/meetings",
   "/api/search/bodies",
+  "/v1/search",
+  "/v1/meetings/meeting_1/transcript",
   "/bodies/3/calendar.ics",
   "/bodies/3/feed.xml",
   "/bodies/3/record.md",
