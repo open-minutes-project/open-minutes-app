@@ -250,6 +250,14 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
   font-size: var(--text-sm);
 }
 
+/* Beside the transcript, nothing scrolls behind it. A background there can draw
+   a faint outline when the column starts on half a pixel. */
+@media (min-width: 64rem) {
+  .recording {
+    background: none;
+  }
+}
+
 @media (max-width: 63.99rem) {
   .recording {
     border-bottom: var(--border-strong);
