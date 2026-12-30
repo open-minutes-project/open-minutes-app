@@ -83,6 +83,11 @@ same on every push, with the e2e specs split over three runners
   `contactEmail()` before showing it or sending to it, and expect null. Anything
   that changes how someone signs in goes through `requireRecentSignIn` or
   `guardPasskeys`.
+- Favorites: `packages/db/src/favorites.ts` and `favorite-list.ts`. Only their
+  owner may see them, so never show or count them on admin pages, in MCP tools,
+  the public API, downloads or logs, and never add them to a cached route. Pages
+  read them through `useFavorites`, which marks the page `private, no-store`.
+  Post a body's ID in a form, never in an address.
 - Admin MCP server (ADR 0019, 0025): `apps/web/server/routes/mcp.ts`, with its
   tools in `apps/web/server/mcp/`. A tool calls an existing API route through
   `useAdminApi` and holds no rules of its own; add the route first. Sign-in is

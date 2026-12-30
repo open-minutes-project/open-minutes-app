@@ -48,7 +48,10 @@ const examples = ["budget", "data center", "public hearing"];
   </section>
 
   <div class="local">
-    <NearYou />
+    <div class="local__meetings">
+      <YourFavorites />
+      <NearYou />
+    </div>
     <ul class="tasks">
       <li>
         <h2>
@@ -141,6 +144,10 @@ const examples = ["budget", "data center", "public hearing"];
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: var(--space-6);
   margin-top: var(--space-5);
+}
+
+.local__meetings {
+  min-width: 0;
 }
 
 .tasks {

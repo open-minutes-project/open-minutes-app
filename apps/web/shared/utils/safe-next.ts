@@ -25,7 +25,9 @@ export function safeNext(next: unknown): string {
 }
 
 /**
- * What signing in is for, when the page asked for is a form.
+ * What signing in is for, when the page asked for is a form or is where
+ * favorites are saved. Only its favorites button leads from a body's page to
+ * signing in.
  * @param next A path from {@link safeNext}.
  * @returns Such as "report a problem", or null for any other page.
  */
@@ -33,5 +35,7 @@ export function signInPurpose(next: string): string | null {
   const { pathname } = new URL(next, base);
   if (pathname === "/report") return "report a problem";
   if (pathname === "/request-tracking") return "request tracking";
+  if (pathname === "/favorites") return "see your favorites";
+  if (pathname.startsWith("/bodies/")) return "save favorites";
   return null;
 }

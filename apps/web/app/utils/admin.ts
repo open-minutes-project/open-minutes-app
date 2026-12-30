@@ -35,11 +35,13 @@ export function afterSignInPath(next: unknown): string {
 /**
  * Whether a page is only for signed-in people (any role).
  * @param path A route path.
- * @returns `true` for the account page and the suggest and report forms.
+ * @returns `true` for the account and favorites pages, and the suggest and
+ *   report forms.
  */
 export function isSignedInPath(path: string): boolean {
   return (
     path === "/account" ||
+    path === "/favorites" ||
     path === "/request-tracking" ||
     path === "/report" ||
     path === "/press/suggest" ||

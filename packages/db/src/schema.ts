@@ -19,6 +19,7 @@ import type {
   AuthTwoFactorTable,
   AuthUserTable,
   AuthVerificationTable,
+  FavoriteBodyTable,
   ProposalTable,
   RateCounterTable,
 } from "./schema-auth.ts";
@@ -222,6 +223,7 @@ export interface Database {
   email_send: EmailSendTable;
   email_subscription: EmailSubscriptionTable;
   external_identifier: ExternalIdentifierTable;
+  favorite_body: FavoriteBodyTable;
   field_provenance: FieldProvenanceTable;
   import_run: ImportRunTable;
   job_run: JobRunTable;

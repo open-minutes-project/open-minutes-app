@@ -76,6 +76,12 @@ const whyError = computed(() =>
       </p>
     </template>
 
+    <h2 id="favorites">Your favorites</h2>
+    <p>
+      <NuxtLink to="/favorites">See your favorite public bodies</NuxtLink> and
+      their next meetings. Only you can see this list here.
+    </p>
+
     <template v-if="account.abilities.includes('contributor:request')">
       <h2 id="contribute">Help keep records right</h2>
       <p>
