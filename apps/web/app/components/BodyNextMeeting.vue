@@ -18,7 +18,7 @@ const coming = computed(() => sortUpcoming(props.upcoming));
  * @returns Such as "Thursday, 10:00 AM PST".
  */
 function when(m: ListedMeeting): string {
-  return timeBesideDate(m.startAt, m.timeZone, locale, now);
+  return timeBesideDate(m.startAt, m.timeZone, locale, now, m.startTimeUnknown);
 }
 </script>
 
@@ -38,7 +38,9 @@ function when(m: ListedMeeting): string {
         >{{ " " }}<AppTag tone="red">Closed to the public</AppTag></template
       >
       <p>
-        <time :datetime="coming.next.startAt">{{ when(coming.next) }}</time
+        <time :datetime="machineStart(coming.next)">{{
+          when(coming.next)
+        }}</time
         ><template v-if="!coming.goingAhead"
           >. No later meeting is listed.</template
         >
@@ -77,7 +79,7 @@ function when(m: ListedMeeting): string {
         >{{ " " }}<AppTag tone="red">Closed to the public</AppTag></template
       >
       <p>
-        <time :datetime="latest.startAt">{{ when(latest) }}</time>
+        <time :datetime="machineStart(latest)">{{ when(latest) }}</time>
       </p>
       <p>
         {{ recordsText(latest).join(" · ") || "No records found yet" }}

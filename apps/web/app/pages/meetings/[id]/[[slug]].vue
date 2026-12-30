@@ -170,7 +170,7 @@ useStructuredData(() => ({
     : m.value.displayTitle,
   description: description.value,
   url: `${siteUrl}${m.value.path}`,
-  startDate: m.value.startAt,
+  startDate: machineStart(m.value),
   endDate: m.value.endAt ?? undefined,
   eventStatus: `https://schema.org/${eventStatus[m.value.status]}`,
   location: m.value.location

@@ -90,7 +90,11 @@ function meetingLine(
   siteUrl: string,
   prefix: string,
 ): NoticeLine {
-  const when = readableDateTime(meeting.startAt, meeting.timeZone);
+  const when = readableDateTime(
+    meeting.startAt,
+    meeting.timeZone,
+    meeting.startTimeUnknown,
+  );
   const url = `${siteUrl}/meetings/${meeting.id}`;
   return {
     text: `- ${prefix}${meeting.displayTitle}, ${when}\n  ${url}`,

@@ -11,6 +11,7 @@ const meeting = {
   title: "Business Meeting <draft> - Dec. 17, 2026",
   displayTitle: "Business Meeting <draft>",
   startAt: "2026-12-17T18:00:00Z",
+  startTimeUnknown: false,
   timeZone: "America/Los_Angeles",
 };
 

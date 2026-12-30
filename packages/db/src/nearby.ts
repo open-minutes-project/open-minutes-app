@@ -26,6 +26,8 @@ export interface NearbyMeeting {
   status: MeetingStatus;
   /** UTC ISO 8601. */
   startAt: string;
+  /** Whether only its date is known; `startAt` is then local midnight. */
+  startTimeUnknown: boolean;
   timeZone: string;
   body: string;
   place: string;
@@ -158,19 +160,22 @@ export async function meetingsIn(
     WHERE mb.meeting_id = m.id
       AND b.jurisdiction_id IN (SELECT value FROM json_each(${JSON.stringify(places)}))`;
   const { rows } = await sql<
-    Omit<NearbyMeeting, "displayTitle"> & {
+    Omit<NearbyMeeting, "displayTitle" | "startTimeUnknown"> & {
+      startTimeUnknown: number;
       conveningBody: string | null;
       location: string | null;
       sameTitle: string;
     }
   >`
     WITH picked AS (
-      SELECT m.id, m.title, m.status, m.start_at, m.time_zone, m.location,
+      SELECT m.id, m.title, m.status, m.start_at,
+        m.start_time_unknown, m.time_zone, m.location,
         ${sameTitleMeetings()} AS same_title,
         (SELECT b.id ${held} ORDER BY mb.position LIMIT 1) AS body_id
       FROM meeting m WHERE EXISTS (SELECT 1 ${held}) AND ${when}
     )
     SELECT p.id, p.title, p.status, p.start_at AS startAt,
+      p.start_time_unknown AS startTimeUnknown,
       p.time_zone AS timeZone, p.location,
       p.same_title AS sameTitle, b.name AS body, j.name AS place, b.name AS conveningBody
     FROM picked p JOIN body b ON b.id = p.body_id

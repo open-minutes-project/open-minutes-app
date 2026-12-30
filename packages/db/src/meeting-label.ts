@@ -35,6 +35,8 @@ interface SameTitleMeeting {
 export interface LabeledMeeting {
   /** UTC ISO 8601. */
   startAt: string;
+  /** Whether only its date is known, as stored or as a boolean. */
+  startTimeUnknown: boolean | number;
   timeZone: string;
   location: string | null;
   /** From {@link sameTitleMeetings}. */
@@ -99,7 +101,7 @@ export function meetingLabel(meeting: LabeledMeeting): string | null {
       Date.parse(other.startAt) !== start &&
       localDate(other.startAt, meeting.timeZone) === day,
   );
-  return sameDay ? startTime(meeting) : null;
+  return sameDay && !meeting.startTimeUnknown ? startTime(meeting) : null;
 }
 
 /**

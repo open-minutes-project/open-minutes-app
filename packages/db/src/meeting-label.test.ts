@@ -21,6 +21,7 @@ const school = "Licton Springs K-8 School";
 function label(location: string | null, ...others: [string, string | null][]) {
   return meetingLabel({
     startAt: "2027-01-09T17:30:00.000Z",
+    startTimeUnknown: false,
     timeZone: "America/Los_Angeles",
     location,
     sameTitle: JSON.stringify(
@@ -31,6 +32,18 @@ function label(location: string | null, ...others: [string, string | null][]) {
 
 const sameDay = "2027-01-10T00:00:00.000Z";
 const nextWeek = "2027-01-14T17:30:00.000Z";
+
+test("never gives a time that isn't known", () => {
+  expect(
+    meetingLabel({
+      startAt: "2027-01-09T08:00:00.000Z",
+      startTimeUnknown: 1,
+      timeZone: "America/Los_Angeles",
+      location: null,
+      sameTitle: JSON.stringify([{ startAt: sameDay, location: null }]),
+    }),
+  ).toBeNull();
+});
 
 describe("meetingLabel", () => {
   test("adds nothing to a title of its own", () => {

@@ -10,6 +10,7 @@ import {
   MEETING_FIELDS,
   adminMeetingFieldValues,
   buildAdminMeetingEdit,
+  buildMeetingEdit,
   changedAdminMeetingFields,
   listFieldProvenance,
   normalizeAdminMeetingInput,
@@ -254,4 +255,28 @@ test("the meeting builder refuses invalid direct changes", async () => {
       { actor: fixture.admin, now: fixture.now },
     ),
   ).rejects.toThrow("Enter the meeting's title");
+});
+
+test.each([
+  ["an admin's edit", buildAdminMeetingEdit, "2026-12-03T01:00:00Z"],
+  ["an approved suggestion", buildMeetingEdit, "2026-12-03T02:00:00Z"],
+])("%s of the start time makes it known", async (by, build, start) => {
+  const { db, testDb, meetingId, admin: actor, now } = fixture;
+  const unknown = async () =>
+    await db
+      .selectFrom("meeting")
+      .select("start_time_unknown")
+      .where("id", "=", meetingId)
+      .executeTakeFirstOrThrow();
+  await db
+    .updateTable("meeting")
+    .set({ start_time_unknown: 1 })
+    .where("id", "=", meetingId)
+    .execute();
+  const title = await build(db, meetingId, { title: by }, { actor, now });
+  await runAdminEditStatements(testDb, title!);
+  expect(await unknown()).toEqual({ start_time_unknown: 1 });
+  const time = await build(db, meetingId, { start_at: start }, { actor, now });
+  await runAdminEditStatements(testDb, time!);
+  expect(await unknown()).toEqual({ start_time_unknown: 0 });
 });

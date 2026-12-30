@@ -21,6 +21,8 @@ export interface MeetingSummary {
   status: MeetingStatus;
   /** UTC ISO 8601. */
   startAt: string;
+  /** Whether only its date is known; `startAt` is then local midnight. */
+  startTimeUnknown: boolean;
   timeZone: string;
   closed: boolean;
   /** Distinct types of the meeting's artifacts, such as `["agenda", "video"]`. */
@@ -45,6 +47,7 @@ function bodyMeetings(db: Db, bodyId: string, now: string) {
       "m.title",
       "m.status",
       "m.start_at as startAt",
+      "m.start_time_unknown as startTimeUnknown",
       "m.time_zone as timeZone",
       "m.closed",
       "m.location",
@@ -218,6 +221,7 @@ function toSummary(row: {
   sameTitle: string;
   status: MeetingStatus;
   startAt: string;
+  startTimeUnknown: number;
   timeZone: string;
   closed: number;
   types: string | null;

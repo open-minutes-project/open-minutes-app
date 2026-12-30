@@ -2,8 +2,10 @@
 -- Applied to the local database before end-to-end tests only.
 INSERT OR IGNORE INTO meeting (id, title, status, start_at, time_zone) VALUES
   ('meeting_01mayvkdtffqxbr6twtqj0dx41', 'Work Session', 'scheduled', '2026-11-04T02:00:00Z', 'America/Los_Angeles'),
-  ('meeting_01mayvkdtffqxbr6twtqj0dx42', 'Budget Hearing', 'cancelled', '2026-10-07T01:00:00Z', 'America/Los_Angeles'),
-  ('meeting_01mayvkdtffqxbr6twtqj0dx43', 'Goal Setting', 'held', '2025-10-08T01:00:00Z', 'America/Los_Angeles');
+  ('meeting_01mayvkdtffqxbr6twtqj0dx42', 'Budget Hearing', 'cancelled', '2026-10-07T01:00:00Z', 'America/Los_Angeles');
+-- Only its date is known.
+INSERT OR IGNORE INTO meeting (id, title, status, start_at, start_time_unknown, time_zone) VALUES
+  ('meeting_01mayvkdtffqxbr6twtqj0dx43', 'Goal Setting', 'held', '2025-10-07T07:00:00Z', 1, 'America/Los_Angeles');
 INSERT OR IGNORE INTO meeting_body (meeting_id, body_id, position) VALUES
   ('meeting_01mayvkdtffqxbr6twtqj0dx41', 'body_01m9nvzyrnf25txmv53yycr8b6', 0),
   ('meeting_01mayvkdtffqxbr6twtqj0dx42', 'body_01m9nvzyrnf25txmv53yycr8b6', 0),

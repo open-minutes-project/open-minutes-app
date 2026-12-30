@@ -43,6 +43,7 @@ export async function getMeetingNeighbors(
       "m.title",
       "m.status",
       "m.start_at as startAt",
+      "m.start_time_unknown as startTimeUnknown",
       "m.time_zone as timeZone",
       "m.location",
       conveningBodyName().as("conveningBody"),

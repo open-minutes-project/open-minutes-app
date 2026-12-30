@@ -5,12 +5,18 @@ import type { MeetingStatus } from "./MeetingStatusTag.vue";
 export interface MeetingFactsData {
   status: MeetingStatus;
   startAt: string;
+  startTimeUnknown: boolean;
   timeZone: string;
   location: string | null;
   notice: string | null;
   closed: boolean;
   closedAuthorities: string[];
-  rescheduledTo: { path: string; startAt: string; timeZone: string } | null;
+  rescheduledTo: {
+    path: string;
+    startAt: string;
+    startTimeUnknown: boolean;
+    timeZone: string;
+  } | null;
   bodies: {
     id: string;
     name: string;
@@ -29,7 +35,12 @@ const props = defineProps<{
 const locale = useLocale();
 
 const time = computed(() =>
-  formatMeetingWeekday(props.meeting.startAt, props.meeting.timeZone, locale),
+  formatMeetingWeekday(
+    props.meeting.startAt,
+    props.meeting.timeZone,
+    locale,
+    props.meeting.startTimeUnknown,
+  ),
 );
 /** It didn't happen at the time shown. */
 const moved = computed(
@@ -56,6 +67,7 @@ const moved = computed(
           meeting.rescheduledTo.startAt,
           meeting.rescheduledTo.timeZone,
           locale,
+          meeting.rescheduledTo.startTimeUnknown,
         )
       }}</NuxtLink
       >.

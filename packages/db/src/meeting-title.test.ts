@@ -25,6 +25,7 @@ function meeting(title: string, date: string, status: MeetingStatus = "held") {
     startAt,
     timeZone: "America/Los_Angeles",
     location: null,
+    startTimeUnknown: false,
     sameTitle: "[]",
   };
 }
