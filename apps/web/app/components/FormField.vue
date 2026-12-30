@@ -44,6 +44,7 @@ const invalid = computed(() => (props.error ? ("true" as const) : undefined));
 <style scoped>
 .form-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.375rem;
   max-width: 40rem;
   margin-bottom: var(--space-3);

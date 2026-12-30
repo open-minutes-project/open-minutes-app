@@ -278,7 +278,7 @@ function details(row: ScheduleRow): Detail[] {
       </p>
       <ul v-if="page.sourcesOff.length" class="schedule-sources">
         <li v-for="source in page.sourcesOff" :key="source.id">
-          <AppTag tone="gray">Off</AppTag>
+          <AppTag tone="gray">Off</AppTag>{{ " " }}
           <NuxtLink :to="`/admin/sources/${source.id}`">{{
             source.name
           }}</NuxtLink

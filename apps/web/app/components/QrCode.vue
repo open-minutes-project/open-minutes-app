@@ -41,5 +41,6 @@ const cells = computed(() =>
 .qr-code {
   width: 12rem;
   height: 12rem;
+  margin-bottom: var(--space-2);
 }
 </style>

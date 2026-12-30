@@ -180,15 +180,43 @@ function current(sections: string[]): boolean {
   }
 }
 
-/* Phones: tighter, so all of it fits in two rows. */
+/*
+ * Phones: tighter, so all of it fits in two rows. Links that don't fit beside
+ * the name move together to a row of their own.
+ */
 @media (max-width: 40rem) {
   .site-header__inner {
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.25rem var(--space-1);
+  }
+
+  .site-header__name {
+    margin-right: auto;
   }
 
   .site-header__nav {
     gap: 0 0.75rem;
+    justify-content: flex-start;
     white-space: nowrap;
+  }
+
+  .site-header__search {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+/* The narrowest phones, so 360px still takes two rows. */
+@media (max-width: 23rem) {
+  .site-header__name,
+  .site-header__name:visited {
+    gap: 0.375rem;
+    font-size: 0.9375rem;
+  }
+
+  .site-header__nav {
+    column-gap: 0.5rem;
   }
 }
 </style>

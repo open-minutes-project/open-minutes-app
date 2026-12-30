@@ -74,7 +74,11 @@ const rows = computed(() => {
 </template>
 
 <style scoped>
+/* One date column for every row, as wide as the longest date. */
 .meeting-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--space-2);
   max-width: none;
   margin: 0;
   padding: 0;
@@ -83,8 +87,8 @@ const rows = computed(() => {
 
 .meeting-rows li {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0 var(--space-2);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   margin: 0;
   padding-block: 0.75rem;
   border-top: 1px solid var(--color-border);

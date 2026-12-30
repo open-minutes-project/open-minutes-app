@@ -46,12 +46,18 @@ const details = computed(() =>
         ({{ format }})</span
       ><span class="visually-hidden"> ({{ details }})</span></template
     ><span v-else-if="details" class="external-doc__details">
-      ({{ details }})</span
+      (<BreakableText :text="details" />)</span
     ></a
   >
 </template>
 
 <style scoped>
+/* A long site name wraps, even where the link is a flex item. */
+.external-doc {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .external-doc__details {
   font-weight: 400;
 }

@@ -70,14 +70,16 @@ defineProps<{
     display: none;
   }
 
+  /* Side by side, so the arrow stays beside a link of several lines. */
   .breadcrumbs li:nth-last-child(2) {
-    display: block;
+    display: flex;
+    align-items: baseline;
   }
 
   .breadcrumbs li:nth-last-child(2)::before {
     content: "";
     border: 0;
-    display: inline-block;
+    flex: none;
     width: 0.4em;
     height: 0.4em;
     margin-inline: 0.15em 0.5em;

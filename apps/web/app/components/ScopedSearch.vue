@@ -164,7 +164,18 @@ onBeforeUnmount(() => {
         maxlength="200"
       />
       <input v-if="sort" type="hidden" name="sort" :value="sort" />
-      <button type="submit" class="button scoped-search__go">Search</button>
+      <button type="submit" class="button scoped-search__go">
+        <span class="scoped-search__go-text">Search</span>
+        <svg
+          class="scoped-search__icon scoped-search__go-icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+      </button>
     </div>
   </form>
 </template>
@@ -318,6 +329,10 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 5px var(--color-focus);
 }
 
+.scoped-search__input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
 .scoped-search__input::placeholder {
   color: var(--color-ink-muted);
   opacity: 1;
@@ -327,6 +342,11 @@ onBeforeUnmount(() => {
   flex: none;
   min-height: 2rem;
   padding-inline: 0.75rem;
+}
+
+.scoped-search__go-icon {
+  display: none;
+  color: inherit;
 }
 
 /* Phones: room for the field beside the control. */
@@ -342,6 +362,34 @@ onBeforeUnmount(() => {
   .scoped-search__input {
     flex-basis: 4rem;
     min-width: 4rem;
+  }
+}
+
+/* The narrowest phones: an icon on the button leaves room for the hint. */
+@media (max-width: 23rem) {
+  .scoped-search__bar {
+    gap: 0.25rem;
+  }
+
+  .scoped-search__input {
+    padding: 0;
+  }
+
+  .scoped-search__go {
+    width: 2rem;
+    padding-inline: 0;
+  }
+
+  .scoped-search__go-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .scoped-search__go-icon {
+    display: block;
   }
 }
 </style>

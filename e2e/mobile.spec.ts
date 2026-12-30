@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+import { signInAsAdmin } from "./admin-helpers.ts";
 
 // A phone-sized screen (iPhone 15). Pages must fit it without sideways
 // scrolling, and the header must leave room for the page.
@@ -16,17 +18,91 @@ const pages = [
   "/bodies/body_01m9nvzyrnf25txmsjrdjbrec4/coverage",
   "/meetings/meeting_01m9nx1hnafqv8dves3c34zq0m/business-meeting-2026-12-03",
   "/search?q=bridge&body=body_01m9nvzyrnf25txmtaj79548ze",
+  "/api-docs",
+  "/bodies/body_01mbph0ne0ehsatgeevxc31dt0",
+  "/meetings/meeting_01mbph0ne0ehsatgeevxc31dt1",
 ];
+/** The body and meeting with long names, from `fixtures/mobile.sql`. */
+const longBody = "/bodies/body_01mbph0ne0ehsatgeevxc31dt0";
+const longMeeting = "/meetings/meeting_01mbph0ne0ehsatgeevxc31dt1";
+
+/**
+ * How far the page runs past the screen.
+ * @param page The page, loaded.
+ * @returns Pixels, or 0 when it fits.
+ */
+function overflow(page: Page): Promise<number> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+}
 
 for (const path of pages) {
   test(`${path} fits a phone screen`, async ({ page }) => {
-    await page.goto(path);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    expect((await page.goto(path))!.status()).toBe(200);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 }
+
+test("the header takes two rows on a 360px phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(longMeeting);
+  const header = await page.getByRole("banner").boundingBox();
+  expect(header!.height).toBeLessThanOrEqual(120);
+});
+
+test("the back arrow stays beside a long link", async ({ page }) => {
+  await page.goto(longMeeting);
+  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+  const link = (await crumbs.getByRole("link").boundingBox())!;
+  const bar = (await crumbs.boundingBox())!;
+  // Nothing above the link, though it takes two lines.
+  expect(link.height).toBeGreaterThan(50);
+  expect(link.y - bar.y).toBeLessThan(4);
+});
+
+test("later meetings line up, whatever their dates", async ({ page }) => {
+  await page.goto(longBody);
+  await page.getByText("3 later meetings").click();
+  const links = page.locator(".next-meeting__later").getByRole("link");
+  await expect(links).toHaveCount(3);
+  const lefts = await links.evaluateAll((all) =>
+    all.map((a) => Math.round(a.getBoundingClientRect().left)),
+  );
+  expect(new Set(lefts).size).toBe(1);
+});
+
+test("the State field shows its whole choice", async ({ page }) => {
+  for (const width of [320, 390, 430]) {
+    // oxlint-disable-next-line no-await-in-loop -- one page, resized
+    await page.setViewportSize({ width, height: 844 });
+    // oxlint-disable-next-line no-await-in-loop -- see above
+    await page.goto("/find?show=bodies");
+    // oxlint-disable-next-line no-await-in-loop -- see above
+    const spare = await page.getByLabel("State").evaluate((field) => {
+      const style = getComputedStyle(field);
+      const pen = document.createElement("canvas").getContext("2d")!;
+      pen.font = style.font;
+      return (
+        field.clientWidth -
+        Number(style.paddingLeft.replace("px", "")) -
+        Number(style.paddingRight.replace("px", "")) -
+        pen.measureText("All states and DC").width
+      );
+    });
+    expect(spare).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test("admin forms and filters fit a phone screen", async ({ page }) => {
+  await signInAsAdmin(page, "/admin/sources");
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.goto("/admin/bodies/body_01m9nvzyrnf25txmtaj79548ze/edit");
+  await expect(page.getByLabel("Parent body")).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
 
 test("the header is short, and the same height on every page", async ({
   page,
@@ -48,10 +124,7 @@ test("the search menu fits a narrow phone", async ({ page }) => {
   await page.goto(pages[9]!);
   await page.getByRole("search").first().locator("summary").click();
   await expect(page.getByRole("checkbox", { name: /Board/u })).toBeVisible();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
 
 test("tables become one card per row, each cell labelled", async ({ page }) => {

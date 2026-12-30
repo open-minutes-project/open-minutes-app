@@ -120,12 +120,12 @@ async function signIn(): Promise<void> {
       />
     </div>
     <p v-if="error" role="alert" class="sign-in__error">{{ error }}</p>
-    <button type="submit" class="button" :disabled="pending">Continue</button>
-    <p>
+    <div class="sign-in__actions">
+      <button type="submit" class="button" :disabled="pending">Continue</button>
       <button type="button" class="link-button" @click="useBackup = !useBackup">
         {{ useBackup ? "Use the app's code" : "Use a backup code instead" }}
       </button>
-    </p>
+    </div>
   </form>
   <form v-else class="sign-in" @submit.prevent="signIn">
     <div class="sign-in__field">
@@ -149,9 +149,10 @@ async function signIn(): Promise<void> {
       />
     </div>
     <p v-if="error" role="alert" class="sign-in__error">{{ error }}</p>
-    <button type="submit" class="button" :disabled="pending">Sign in</button>
-    <p v-if="supportsPasskeys">
+    <div class="sign-in__actions">
+      <button type="submit" class="button" :disabled="pending">Sign in</button>
       <button
+        v-if="supportsPasskeys"
         type="button"
         class="button button--secondary"
         :disabled="pending"
@@ -159,7 +160,7 @@ async function signIn(): Promise<void> {
       >
         Use a passkey
       </button>
-    </p>
+    </div>
   </form>
 </template>
 
@@ -195,6 +196,13 @@ async function signIn(): Promise<void> {
 
 .sign-in__field input {
   width: 100%;
+}
+
+.sign-in__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .sign-in__error {

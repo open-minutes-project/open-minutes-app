@@ -50,6 +50,7 @@ const pagePaths = new Set([
   "/search",
   "/find",
   "/privacy",
+  "/api-docs",
   "/design-system",
 ]);
 
