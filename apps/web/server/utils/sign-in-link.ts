@@ -1,5 +1,5 @@
 /** Emailed sign-in links, within limits that keep alerts going out. */
-import { APIError, SIGN_IN_LINK_SECONDS } from "@pma/auth";
+import { APIError, hashSecret, SIGN_IN_LINK_SECONDS } from "@pma/auth";
 import { emailVolume, normalizeEmail, takeRateLimit } from "@pma/db";
 import {
   cloudflareSender,
@@ -44,21 +44,6 @@ export function e2eSignInLink(
 }
 
 /**
- * SHA-256 of a string, hex, so rate limit keys hold no addresses.
- * @param text The text.
- * @returns The digest.
- */
-async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(text),
-  );
-  return [...new Uint8Array(digest)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-/**
  * Refuses sign-in links once this month's email nears the included amount,
  * so alerts to subscribers still go out.
  * @param event The current request.
@@ -96,11 +81,10 @@ export async function sendSignInLink(
   const env = event.context.cloudflare?.env;
   const now = new Date();
   const address = normalizeEmail(email);
-  const allowed = await takeRateLimit(db, `sign-in:${await sha256(address)}`, {
-    windowMs: HOUR_MS,
-    max: SIGN_IN_LINKS_PER_ADDRESS,
-    now,
-  });
+  // Hashed, so the limits hold no addresses.
+  const key = `sign-in:${await hashSecret(address)}`;
+  const limit = { windowMs: HOUR_MS, max: SIGN_IN_LINKS_PER_ADDRESS, now };
+  const allowed = await takeRateLimit(db, key, limit);
   if (!allowed) {
     throw new APIError("TOO_MANY_REQUESTS", {
       message: "Too many sign-in links for this address",

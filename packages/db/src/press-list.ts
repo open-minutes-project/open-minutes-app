@@ -2,6 +2,7 @@
  * Reading press coverage: every item with its links for the
  * admin pages, and the coverage shown on meeting and body pages.
  */
+import { emailOrName } from "./account-email.ts";
 import type { Db } from "./index.ts";
 import { selectInChunks } from "./limits.ts";
 import {
@@ -34,7 +35,8 @@ export async function listPressLinks(db: Db, itemIds: readonly string[]) {
           "l.meeting_id",
           "l.agenda_item_id",
           "l.body_id",
-          "u.email as addedBy",
+          "u.email as adderEmail",
+          "u.name as adderName",
           "l.added_at as addedAt",
         ])
         .where("l.press_item_id", "in", ids)
@@ -46,7 +48,7 @@ export async function listPressLinks(db: Db, itemIds: readonly string[]) {
     id: r.id,
     itemId: r.itemId,
     targetId: (r.meeting_id ?? r.agenda_item_id ?? r.body_id)!,
-    addedBy: r.addedBy,
+    addedBy: emailOrName(r.adderEmail, r.adderName),
     addedAt: r.addedAt,
   }));
 }
@@ -73,7 +75,8 @@ export async function listPressItems(
       "p.author",
       "p.published_on as publishedOn",
       "p.archive_url as archiveUrl",
-      "u.email as addedBy",
+      "u.email as adderEmail",
+      "u.name as adderName",
       "p.created_at as createdAt",
     ])
     .orderBy("p.published_on", "desc")
@@ -88,8 +91,9 @@ export async function listPressItems(
     ...new Set(links.map((l) => l.targetId)),
   ]);
   const byItem = Map.groupBy(links, (l) => l.itemId);
-  return items.map((item) =>
+  return items.map(({ adderEmail, adderName, ...item }) =>
     Object.assign(item, {
+      addedBy: emailOrName(adderEmail, adderName),
       links: (byItem.get(item.id) ?? [])
         .flatMap((l) => {
           const target = targets.get(l.targetId);

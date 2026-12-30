@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
       const requests = p.changes.censusId
         ? group.map((r) => ({
             id: r.id,
-            requester: r.proposedBy.email,
+            requester: r.proposedBy.email ?? r.proposedBy.name,
             body: String(r.changes.body),
             note: r.reason,
             website: r.evidenceUrl,

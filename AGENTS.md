@@ -68,15 +68,21 @@ same on every push, with the e2e specs split over three runners
   Admin-only server routes go under `server/api/admin/`, which
   `server/middleware/admin.ts` guards; admin pages go under `app/pages/admin/`.
   Better Auth's tables are ordinary migrations (ADR 0007). Roles (ADR 0012):
-  public, reader (email-link sign-in), contributor, admin; what each may do is
-  `can()` in `packages/auth/src/roles.ts`. Pages show controls from
-  `useViewer()`; every write checks `requireCan(event, action)` on the server.
-  Contributors' changes are `proposal` rows an admin approves at `/review`;
-  every change by a person is an append-only `audit_event`, and a changed
-  meeting field is locked in `field_provenance` so imports keep it.
+  public, reader, contributor, admin; what each may do is `can()` in
+  `packages/auth/src/roles.ts`. Pages show controls from `useViewer()`; every
+  write checks `requireCan(event, action)` on the server. Contributors' changes
+  are `proposal` rows an admin approves at `/review`; every change by a person
+  is an append-only `audit_event`, and a changed meeting field is locked in
+  `field_provenance` so imports keep it.
 - Admin sign-in (ADR 0024): guard an admin route with `requireAdmin`, or with
   `requireFreshAdmin` when it hands out access or runs new code
   (`apps/web/server/utils/auth.ts`). Never trust `isAdmin` alone there.
+- Accounts without an email address (ADR 0026): `packages/auth/src/passkeys.ts`
+  and `recovery-plugin.ts`, opened by `ACCOUNT_SIGN_UPS` in `wrangler.jsonc`.
+  Such an account stores a placeholder address, so read an address only through
+  `contactEmail()` before showing it or sending to it, and expect null. Anything
+  that changes how someone signs in goes through `requireRecentSignIn` or
+  `guardPasskeys`.
 - Admin MCP server (ADR 0019, 0025): `apps/web/server/routes/mcp.ts`, with its
   tools in `apps/web/server/mcp/`. A tool calls an existing API route through
   `useAdminApi` and holds no rules of its own; add the route first. Sign-in is

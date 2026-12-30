@@ -11,7 +11,8 @@ useHead({
 <template>
   <PageHeading title="Check your email" />
   <p>
-    We've sent a sign-in link to that address. It works once, for 15 minutes.
+    If that address can sign in here, we've sent it a link. It works once, for
+    15 minutes.
   </p>
   <p>
     No email? Check your spam folder, or
