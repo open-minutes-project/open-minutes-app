@@ -134,6 +134,10 @@ _Avoid_: Backup code, password
 **Account name**: The random words and number an account without an email
 address is known by, such as "Quiet Heron 4821". _Avoid_: Username, handle
 
+**Deleted account**: What is left of an account whose suggestions or corrections
+remain after its owner deleted it: a random ID, with no name, address or way to
+sign in. _Avoid_: Deactivated account, suspended account
+
 **Second factor**: A code an **Admin** enters after their password, from an
 authenticator app or a backup code. _Avoid_: 2FA, two-step verification
 

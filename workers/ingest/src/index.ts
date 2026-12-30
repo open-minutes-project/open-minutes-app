@@ -8,6 +8,7 @@ import { createDb, LINK_CHECK_CRON, purgeSignInLeftovers } from "@pma/db";
  */
 import { env as bindings } from "cloudflare:workers";
 
+import { deleteRestoredAccounts } from "./account-deletions.ts";
 import { queueDueRechecks, queueIdleBackfills } from "./backfill-jobs.ts";
 import {
   runScheduledJobs,
@@ -82,6 +83,11 @@ export default {
       await purgeSignInLeftovers(createDb(env.DB), new Date());
     } catch (error) {
       console.error("Deleting old sign-in data failed", error);
+    }
+    try {
+      await deleteRestoredAccounts(env.DB, new Date());
+    } catch (error) {
+      console.error("Deleting restored accounts failed", error);
     }
     if (controller.cron === LINK_CHECK_CRON) {
       await runScheduledLinkCheck(env);

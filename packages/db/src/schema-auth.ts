@@ -25,6 +25,14 @@ export interface AuthUserTable {
   notify_decisions: Generated<number>;
   /** 1 once an admin has turned on a second factor. */
   two_factor_enabled: Generated<number | null>;
+  /** Set when the person deleted their account but its row had to stay. */
+  deleted_at: Generated<string | null>;
+}
+
+/** One deleted account, by ID alone, so a restored backup can't undo it. */
+export interface AccountDeletionTable {
+  account_id: string;
+  deleted_at: string;
 }
 
 /** An admin's TOTP secret and backup codes, encrypted by Better Auth. */

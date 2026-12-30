@@ -5,6 +5,7 @@
 import type { Generated } from "kysely";
 
 import type {
+  AccountDeletionTable,
   AuditEventTable,
   McpPlanTable,
   AuthAccountTable,
@@ -199,6 +200,7 @@ export interface Database {
   app_meta: AppMetaTable;
   artifact: ArtifactTable;
   artifact_version: ArtifactVersionTable;
+  account_deletion: AccountDeletionTable;
   audit_event: AuditEventTable;
   mcp_plan: McpPlanTable;
   auth_user: AuthUserTable;

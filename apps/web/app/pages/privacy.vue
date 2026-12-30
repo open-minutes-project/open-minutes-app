@@ -107,4 +107,12 @@ useSeoMeta({ description, ogDescription: description });
     account sent them. Public pages say that a contributor made a correction,
     but never who.
   </p>
+  <p>
+    You can download all of this, or delete your account, from
+    <NuxtLink to="/account">your account page</NuxtLink>. Deleting it happens at
+    once. Published corrections stay, along with the notes written for them,
+    without anything that says whose they were. We keep the deleted account's
+    random ID, so that restoring a backup can't bring the account back. Database
+    backups keep deleted data for up to 30 days.
+  </p>
 </template>

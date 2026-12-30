@@ -234,6 +234,7 @@ const whyError = computed(() =>
       :can-remove-email="account.canRemoveEmail"
       @changed="refresh()"
     />
+    <AccountDataControls :is-admin="account.role === 'admin'" />
   </template>
 </template>
 

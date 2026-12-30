@@ -26,6 +26,7 @@ export function sessionRules(db: Db): BetterAuthOptions["databaseHooks"] {
             .selectFrom("auth_user")
             .select(["suspended_at", "role", "two_factor_enabled"])
             .where("id", "=", session.userId)
+            .where("deleted_at", "is", null)
             .executeTakeFirst();
           if (!user || user.suspended_at) return false;
           if (user.role !== "admin") {
