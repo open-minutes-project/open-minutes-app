@@ -1,49 +1,27 @@
-import type { Db } from "@pma/db";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
-import { bearer, magicLink, twoFactor } from "better-auth/plugins";
+import { bearer, twoFactor } from "better-auth/plugins";
 
+import type { AuthConfig } from "./config.ts";
 import { transcriptionWorkerDeviceAuthorization } from "./device-authorization.ts";
-import { adminPasskeys } from "./passkeys.ts";
+import { passkeys } from "./passkeys.ts";
+import { recoveryCodes } from "./recovery-plugin.ts";
 import { can } from "./roles.ts";
 import { CLOSED_AUTH_PATHS, secondFactorHooks } from "./second-factor.ts";
+import { sessionRules } from "./session-rules.ts";
+import { signInLinks } from "./sign-in-links.ts";
 
 export { TRANSCRIPTION_WORKER_CLIENT_ID } from "./device-authorization.ts";
 
 export * from "./assurance.ts";
+export type * from "./config.ts";
 export * from "./roles.ts";
+export { hashSecret } from "./recovery-code.ts";
+export { SIGN_IN_LINK_SECONDS } from "./sign-in-links.ts";
+export { issueSignUpTicket } from "./sign-up-tickets.ts";
 export { APIError } from "better-auth/api";
 
 /** The role that may use admin pages and admin APIs. */
 export const ADMIN_ROLE = "admin";
-
-/** How long an emailed sign-in link works, in seconds. */
-export const SIGN_IN_LINK_SECONDS = 15 * 60;
-
-/** Sends one sign-in link. Throw an `APIError` to refuse, such as when rate limited. */
-export type SendSignInLink = (link: {
-  email: string;
-  token: string;
-  /** The `callbackURL` that was asked for: where to go after signing in. */
-  next: string | null;
-  request: Request | undefined;
-}) => Promise<void>;
-
-/** Settings that differ between local, test, and production. */
-export interface AuthConfig {
-  /** The app's database. Better Auth's tables live beside the app's own. */
-  db: Db;
-  /** Signs session cookies. At least 32 characters; a Worker secret in prod. */
-  secret: string;
-  /** The site's origin, such as `https://example.org`. */
-  baseURL: string;
-  /**
-   * Emails a reader their sign-in link (ADR 0012). Without it, sign-in links
-   * are refused.
-   */
-  sendSignInLink?: SendSignInLink;
-  /** Validate table mappings in development only. Tests check migrations separately. */
-  validateSchema?: boolean;
-}
 
 /**
  * Maps camelCase field names to snake_case columns, so Better Auth's tables
@@ -72,7 +50,7 @@ const schemaOptions = {
       role: {
         type: "string",
         required: true,
-        // New accounts, from an emailed sign-in link, are readers.
+        // Every new account is a reader; admins are made by script.
         defaultValue: "reader",
         // Never settable through Better Auth's API.
         input: false,
@@ -134,51 +112,6 @@ const schemaOptions = {
 } satisfies BetterAuthOptions;
 
 /**
- * Whether an address belongs to an admin.
- * @param db The database.
- * @param email The address, as typed.
- * @returns `true` for an admin's address.
- */
-async function isAdminEmail(db: Db, email: string): Promise<boolean> {
-  const user = await db
-    .selectFrom("auth_user")
-    .select("role")
-    .where("email", "=", email.trim().toLowerCase())
-    .executeTakeFirst();
-  return user?.role === ADMIN_ROLE;
-}
-
-/**
- * Email-link sign-in for readers (ADR 0012). The first sign-in with an
- * address creates a reader.
- * @param config Where to send links.
- * @returns The Better Auth plugin.
- */
-function signInLinks(config: AuthConfig) {
-  return magicLink({
-    expiresIn: SIGN_IN_LINK_SECONDS,
-    storeToken: "hashed",
-    // Per IP; per-address limits are up to `sendSignInLink`.
-    rateLimit: { window: 60 * 60, max: 10 },
-    sendMagicLink: async ({ email, token, url }, ctx) => {
-      if (!config.sendSignInLink) {
-        throw new Error("Sign-in links aren't configured");
-      }
-      // Admins sign in with a password and second factor; an emailed link
-      // would skip both. Answer as if sent, so the form reveals nothing.
-      if (await isAdminEmail(config.db, email)) return;
-      const next = new URL(url).searchParams.get("callbackURL");
-      await config.sendSignInLink({
-        email,
-        token,
-        next,
-        request: ctx?.request,
-      });
-    },
-  });
-}
-
-/**
  * A second factor (TOTP, with backup codes) for password sign-in, which only
  * admins use (ADR 0012). Its table and column follow our naming (ADR 0007).
  * @returns The Better Auth plugin.
@@ -202,35 +135,6 @@ function adminSecondFactor() {
 }
 
 /**
- * Hooks that stop a suspended person from starting a session, by any method.
- * @param db The database.
- * @returns Better Auth's `databaseHooks` option.
- */
-function refuseSuspended(db: Db): BetterAuthOptions["databaseHooks"] {
-  return {
-    session: {
-      create: {
-        before: async (session, ctx) => {
-          const user = await db
-            .selectFrom("auth_user")
-            .select(["suspended_at", "role", "two_factor_enabled"])
-            .where("id", "=", session.userId)
-            .executeTakeFirst();
-          if (!user || user.suspended_at) return false;
-          if (ctx?.path !== "/passkey/verify-authentication") return true;
-          if (user.role !== ADMIN_ROLE || !user.two_factor_enabled)
-            return false;
-          // The passkey plugin requires user verification before creating a session.
-          return {
-            data: { ...session, mfaVerifiedAt: new Date().toISOString() },
-          };
-        },
-      },
-    },
-  };
-}
-
-/**
  * Better Auth options for this app.
  * @param config Database, secret, and origin.
  * @returns Options for `betterAuth()`.
@@ -248,19 +152,20 @@ export function authOptions(config: AuthConfig) {
     emailAndPassword: {
       enabled: true,
       // Admin passwords are set with `pnpm admin:create`, never through the
-      // API. Everyone else signs in with an emailed link.
+      // API. Everyone else uses a passkey, a code or an emailed link.
       disableSignUp: true,
     },
     plugins: [
-      adminPasskeys(new URL(config.baseURL)),
+      passkeys(config),
+      recoveryCodes(config),
       signInLinks(config),
       adminSecondFactor(),
       transcriptionWorkerDeviceAuthorization(),
       bearer(),
     ],
     disabledPaths: CLOSED_AUTH_PATHS,
-    hooks: secondFactorHooks(config.db),
-    databaseHooks: refuseSuspended(config.db),
+    hooks: secondFactorHooks(config),
+    databaseHooks: sessionRules(config.db),
     advanced: {
       // Cloudflare sets this to the visitor's IP; used for rate limiting.
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },

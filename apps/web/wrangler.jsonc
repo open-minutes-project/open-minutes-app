@@ -69,6 +69,10 @@
     // admin without one in and asks them to set it up
     // (docs/administration.md).
     "ADMIN_MFA": "required",
+    // "open" lets anyone create an account with a passkey or a recovery code
+    // (ADR 0026), and stops emailed links from creating accounts. Closed
+    // until people can export and delete their account (issue #329).
+    "ACCOUNT_SIGN_UPS": "closed",
     // On the domain onboarded in Email Service (docs/research/email-provider.md).
     "NOTICES_FROM": "meetings@notify.openminutesproject.org",
     // Mirrors the ingest Worker's Whisper budget, so /admin can show usage

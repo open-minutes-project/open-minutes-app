@@ -1,26 +1,31 @@
 <script setup lang="ts">
-import {
-  browserSupportsWebAuthn,
-  startRegistration,
-  type PublicKeyCredentialCreationOptionsJSON,
-} from "@simplewebauthn/browser";
+/** The signed-in person's passkeys, to add to and remove from. */
+import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 
+const props = defineProps<{
+  /** Where to prove who you are again, when it's been too long. */
+  verifyPath: string;
+}>();
 const emit = defineEmits<{ changed: [] }>();
 
-/** Ask for a fresh code when the verification window has passed.
+/** Ask for a fresh sign-in when the verification window has passed.
  * @param caught The failed request.
  * @param fallback What to show for other failures.
  * @returns Nothing.
  */
 async function handleFailure(caught: unknown, fallback: string): Promise<void> {
-  if ((caught as { statusCode?: number }).statusCode === 403) {
-    await navigateTo({ path: VERIFY_PATH, query: { next: SECURITY_PATH } });
+  const status = failedStatus(caught);
+  if (status === 403 || status === 401) {
+    await navigateTo(props.verifyPath);
     return;
   }
-  error.value = fallback;
+  error.value =
+    status === 409
+      ? "Save a recovery code first. Without one, this passkey is your only way in."
+      : fallback;
 }
 
-interface AdminKey {
+interface Passkey {
   id: string;
   name: string | null;
 }
@@ -28,7 +33,7 @@ const {
   data: keys,
   error: loadError,
   refresh,
-} = await useFetch<AdminKey[]>("/api/auth/passkey/list-user-passkeys", {
+} = await useFetch<Passkey[]>("/api/auth/passkey/list-user-passkeys", {
   server: false,
 });
 const supported = ref(false);
@@ -41,21 +46,13 @@ const message = ref("");
 const error = ref("");
 const removing = ref("");
 
-/** Register a discoverable credential using the current admin session. */
+/** Register a discoverable credential for the signed-in account. */
 async function add(): Promise<void> {
   pending.value = true;
   message.value = "";
   error.value = "";
   try {
-    const optionsJSON = await $fetch<PublicKeyCredentialCreationOptionsJSON>(
-      "/api/auth/passkey/generate-register-options",
-      { retry: 0 },
-    );
-    const response = await startRegistration({ optionsJSON });
-    await $fetch("/api/auth/passkey/verify-registration", {
-      method: "POST",
-      body: { response, name: name.value },
-    });
+    await registerPasskey({ name: name.value });
     name.value = "";
     message.value = "Passkey added.";
     await refresh();
@@ -94,15 +91,13 @@ async function remove(): Promise<void> {
 
 <template>
   <h2>Passkeys</h2>
-  <p>
-    Use your device’s screen lock or security key instead of your password and
-    authenticator code. Keep your password as a backup.
-  </p>
+  <slot />
   <StatusNotice v-if="message" :title="message" />
   <p v-if="error" role="alert">{{ error }}</p>
   <p v-if="loadError" role="alert">
     Couldn't load your passkeys. Reload to try again.
   </p>
+  <p v-else-if="keys && !keys.length">You have no passkeys yet.</p>
   <ul v-if="keys?.length" class="passkeys" role="list">
     <li v-for="key in keys" :key="key.id">
       <span class="passkeys__name">{{ key.name || "Unnamed passkey" }}</span>
@@ -131,11 +126,13 @@ async function remove(): Promise<void> {
         :disabled="pending"
         @click="removing = key.id"
       >
-        Remove
+        Remove<span class="visually-hidden">
+          {{ key.name || "unnamed passkey" }}</span
+        >
       </button>
     </li>
   </ul>
-  <form v-if="supported" class="card" @submit.prevent="add">
+  <form v-if="supported" class="card card--form" @submit.prevent="add">
     <FormField
       label="Passkey name"
       hint="Choose a name you’ll recognize, like Work laptop."

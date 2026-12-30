@@ -2,6 +2,7 @@ import type { SessionUser } from "@pma/auth";
 import {
   buildDecision,
   buildTrackingDecision,
+  contactEmail,
   isTrackingRequest,
   buildMeetingEdit,
   buildSavePressItem,
@@ -132,7 +133,9 @@ async function emailDecision(
     .select(["email", "notify_decisions"])
     .where("id", "=", proposal.proposedBy.id)
     .executeTakeFirst();
-  if (!person || person.notify_decisions !== 1) return;
+  const to = contactEmail(person?.email);
+  // Without an address, they see the decision on their account page.
+  if (!to || person?.notify_decisions !== 1) return;
   const target = await describeProposalTarget(event, proposal.targetId);
   const origin = siteOrigin(event);
   await sendAndLog(
@@ -141,7 +144,7 @@ async function emailDecision(
     "decision",
     {
       from: { email: env.NOTICES_FROM, name: SITE_NAME },
-      to: person.email,
+      to,
       ...decisionEmail({
         approved,
         what: target?.label ?? "a page",

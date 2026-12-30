@@ -14,6 +14,7 @@ import type {
   AuthOauthRefreshTokenTable,
   AuthPasskeyTable,
   AuthRateLimitTable,
+  AuthRecoveryCodeTable,
   AuthSessionTable,
   AuthTwoFactorTable,
   AuthUserTable,
@@ -202,6 +203,7 @@ export interface Database {
   mcp_plan: McpPlanTable;
   auth_user: AuthUserTable;
   auth_passkey: AuthPasskeyTable;
+  auth_recovery_code: AuthRecoveryCodeTable;
   auth_session: AuthSessionTable;
   auth_two_factor: AuthTwoFactorTable;
   auth_account: AuthAccountTable;

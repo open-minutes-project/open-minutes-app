@@ -26,10 +26,26 @@ function literal(value: string): string {
 }
 
 /**
+ * Builds SQL that ends a reader's own ways in, for one who becomes an admin:
+ * an admin's passkeys only come after a second factor, and recovery codes
+ * never open an admin's account (ADR 0026).
+ * @param email The account's address.
+ * @returns SQL statements.
+ */
+function endReaderAccess(email: string): string[] {
+  const user = `SELECT id FROM auth_user WHERE email = ${literal(email)}`;
+  return [
+    `DELETE FROM auth_passkey WHERE user_id IN
+  (${user} AND coalesce(two_factor_enabled, 0) = 0)`,
+    `DELETE FROM auth_recovery_code WHERE user_id IN (${user})`,
+  ];
+}
+
+/**
  * Builds SQL that creates an admin with an email and password, or, if the
  * email already has an account, makes it an admin, replaces its password, and
  * signs it out everywhere, connected apps included. This is the only way
- * accounts are created (public sign-up is off) and the offline way back in.
+ * admins are made, and the offline way back in.
  * It's recorded in the audit trail. The SQL is run with `wrangler d1 execute`, so it works on
  * the local and the production database alike.
  * @param account Email, display name, and password.
@@ -64,6 +80,7 @@ ON CONFLICT (email) DO UPDATE SET role = 'admin', updated_at = excluded.updated_
     `DELETE FROM auth_oauth_consent WHERE user_id = ${userId}`,
     `UPDATE mcp_plan SET status = 'cancelled', finished_at = ${at}
 WHERE status IN ('pending', 'approved') AND (user_id = ${userId} OR decided_by = ${userId})`,
+    ...endReaderAccess(email),
     ...(account.resetSecondFactor
       ? [
           `DELETE FROM auth_passkey WHERE user_id = ${userId}`,

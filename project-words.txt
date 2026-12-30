@@ -17,6 +17,7 @@ caffeinate
 CALDESC
 CALNAME
 CALSCALE
+cbor
 ccts
 cimd
 civicclerk
@@ -197,6 +198,7 @@ Wasco
 wayback
 WCAG
 webapi
+webauthn
 webcal
 WEBVTT
 Whitlock

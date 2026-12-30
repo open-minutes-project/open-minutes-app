@@ -1,4 +1,41 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type CDPSession, type Page } from "@playwright/test";
+
+/** A stand-in for the device's fingerprint reader or screen lock. */
+export interface Authenticator {
+  /** Whether the person passes its check; when not, the prompt fails. */
+  setPasses(passes: boolean): Promise<void>;
+}
+
+/**
+ * Give a page an authenticator that answers every prompt.
+ * @param page The page.
+ * @returns A way to make it refuse.
+ */
+export async function addAuthenticator(page: Page): Promise<Authenticator> {
+  const client: CDPSession = await page.context().newCDPSession(page);
+  await client.send("WebAuthn.enable");
+  const { authenticatorId } = await client.send(
+    "WebAuthn.addVirtualAuthenticator",
+    {
+      options: {
+        protocol: "ctap2",
+        transport: "internal",
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
+    },
+  );
+  return {
+    setPasses: async (isUserVerified) => {
+      await client.send("WebAuthn.setUserVerified", {
+        authenticatorId,
+        isUserVerified,
+      });
+    },
+  };
+}
 
 /**
  * Register a passkey on the freshly enrolled account.
@@ -6,20 +43,7 @@ import { expect, type Page } from "@playwright/test";
  * @returns Nothing.
  */
 export async function registerPasskey(page: Page): Promise<void> {
-  const context = page.context();
-  const client = await context.newCDPSession(page);
-  await client.send("WebAuthn.enable");
-  await client.send("WebAuthn.addVirtualAuthenticator", {
-    options: {
-      protocol: "ctap2",
-      transport: "internal",
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  });
-
+  await addAuthenticator(page);
   await page.getByLabel("Passkey name").fill("Test device");
   await page.getByRole("button", { name: "Add passkey" }).click();
   const row = page.getByRole("listitem").filter({ hasText: "Test device" });

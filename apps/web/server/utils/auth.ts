@@ -14,6 +14,7 @@ import {
   type SessionUser,
   type ViewerRole,
 } from "@pma/auth";
+import { contactEmail } from "@pma/db";
 import type { H3Event } from "h3";
 
 /**
@@ -36,9 +37,20 @@ export function useAuth(event: H3Event): Auth {
     baseURL: getRequestURL(event).origin,
     sendSignInLink: ({ email, token, next }) =>
       sendSignInLink(event, email, token, safeNext(next)),
+    signUpsOpen: accountSignUpsOpen(event),
     // Catches a schema drift early in `nuxt dev`; too slow per request in prod.
     validateSchema: import.meta.dev,
   });
+}
+
+/**
+ * Whether anyone may create an account with a passkey or a recovery code
+ * (ADR 0026). The one switch for it.
+ * @param event The current request.
+ * @returns `true` only when configured as `open`.
+ */
+export function accountSignUpsOpen(event: H3Event): boolean {
+  return event.context.cloudflare?.env.ACCOUNT_SIGN_UPS === "open";
 }
 
 /** Who is signed in, and how far their session can be trusted. */
@@ -46,7 +58,7 @@ export interface SignIn {
   user: SessionUser;
   /** What an admin must do before using their access (ADR 0024). */
   need: Exclude<AssuranceNeed, "sign-in"> | null;
-  /** Whether a code was entered in the last few minutes. */
+  /** Whether they proved who they are in the last few minutes. */
   fresh: boolean;
   /**
    * Set when an app is acting for an admin through the MCP server. It can
@@ -201,7 +213,7 @@ export async function requireCan(
 /**
  * Who's asking and what they may do, for pages.
  * @param signIn The sign-in, if any.
- * @returns Their role and abilities, plus name and email when signed in.
+ * @returns Their role and abilities, plus name when signed in, and email if they have one.
  */
 export function describeViewer(signIn: SignIn | null): {
   role: ViewerRole;
@@ -214,7 +226,7 @@ export function describeViewer(signIn: SignIn | null): {
     role: roleOf(user),
     // Nothing works until they've shown a second factor, so offer nothing.
     abilities: signIn?.need ? [] : abilities(user),
-    email: user?.email ?? null,
+    email: contactEmail(user?.email),
     name: user?.name || null,
   };
 }

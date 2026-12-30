@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import {
-  browserSupportsWebAuthn,
-  startAuthentication,
-  type PublicKeyCredentialRequestOptionsJSON,
-} from "@simplewebauthn/browser";
+import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 
 const supportsPasskeys = ref(false);
 onMounted(() => {
@@ -30,15 +26,7 @@ async function usePasskey(): Promise<void> {
   pending.value = true;
   error.value = "";
   try {
-    const optionsJSON = await $fetch<PublicKeyCredentialRequestOptionsJSON>(
-      "/api/auth/passkey/generate-authenticate-options",
-      { retry: 0 },
-    );
-    const response = await startAuthentication({ optionsJSON });
-    await $fetch("/api/auth/passkey/verify-authentication", {
-      method: "POST",
-      body: { response },
-    });
+    await signInWithPasskey();
     await navigateTo(afterSignInPath(route.query.next));
   } catch (caught) {
     error.value =

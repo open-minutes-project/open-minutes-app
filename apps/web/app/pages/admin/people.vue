@@ -39,8 +39,9 @@ async function change(
   />
   <PageHeading title="People">
     <p>
-      Everyone who has signed in. Readers who asked to contribute come first.
-      Contributors' suggestions wait for review on the
+      Everyone with an account. Those without an email address have a random
+      name. Readers who asked to contribute come first. Contributors'
+      suggestions wait for review on the
       <NuxtLink to="/review">review page</NuxtLink>. Admins are added with
       <code>pnpm admin:create</code>.
     </p>
@@ -50,7 +51,7 @@ async function change(
     v-if="people"
     caption="People"
     :columns="[
-      { key: 'email', label: 'Email' },
+      { key: 'account', label: 'Account' },
       { key: 'role', label: 'Role' },
       { key: 'joined', label: 'Joined' },
       { key: 'actions', label: 'Actions' },
@@ -58,12 +59,13 @@ async function change(
     :rows="
       people.map((p) => ({
         ...p,
+        account: p.email ?? p.name,
         joined: formatDate(p.createdAt.slice(0, 10), locale),
         actions: '',
       }))
     "
     row-key="id"
-    row-header="email"
+    row-header="account"
   >
     <template #cell-role="{ row }">
       {{ roleLabels[row.role] ?? "Reader" }}
@@ -85,11 +87,13 @@ async function change(
             change(
               row.id,
               { action: 'role', role: 'contributor' },
-              `${row.email} is now a contributor.`,
+              `${row.account} is now a contributor.`,
             )
           "
         >
-          Make contributor<span class="visually-hidden">: {{ row.email }}</span>
+          Make contributor<span class="visually-hidden"
+            >: {{ row.account }}</span
+          >
         </button>
         <button
           v-else-if="row.role === 'contributor'"
@@ -99,11 +103,11 @@ async function change(
             change(
               row.id,
               { action: 'role', role: 'reader' },
-              `${row.email} is now a reader.`,
+              `${row.account} is now a reader.`,
             )
           "
         >
-          Make reader<span class="visually-hidden">: {{ row.email }}</span>
+          Make reader<span class="visually-hidden">: {{ row.account }}</span>
         </button>
         <button
           v-if="row.suspendedAt"
@@ -113,15 +117,17 @@ async function change(
             change(
               row.id,
               { action: 'unsuspend' },
-              `${row.email} can sign in again.`,
+              `${row.account} can sign in again.`,
             )
           "
         >
-          Lift suspension<span class="visually-hidden">: {{ row.email }}</span>
+          Lift suspension<span class="visually-hidden"
+            >: {{ row.account }}</span
+          >
         </button>
         <details v-else>
           <summary>
-            Suspend<span class="visually-hidden">: {{ row.email }}</span>
+            Suspend<span class="visually-hidden">: {{ row.account }}</span>
           </summary>
           <label :for="`reason-${row.id}`">Why</label>
           <input :id="`reason-${row.id}`" v-model="reasons[row.id]" />
@@ -132,7 +138,7 @@ async function change(
               change(
                 row.id,
                 { action: 'suspend', reason: reasons[row.id] ?? '' },
-                `${row.email} is suspended and their pending suggestions are rejected.`,
+                `${row.account} is suspended and their pending suggestions are rejected.`,
               )
             "
           >

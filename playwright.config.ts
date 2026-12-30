@@ -82,7 +82,7 @@ export default defineConfig({
       `ADMIN_PASSWORD='${e2eDisposableAdmin.password}' pnpm admin:create --reset-second-factor --email ${e2eDisposableAdmin.email}`,
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/jobs.sql",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/mcp.sql",
-      `pnpm --filter @pma/web preview --var BETTER_AUTH_SECRET:${e2eSecret} --var E2E_OUTBOX:1 --var ADMIN_MFA:enroll`,
+      `pnpm --filter @pma/web preview --var BETTER_AUTH_SECRET:${e2eSecret} --var E2E_OUTBOX:1 --var ADMIN_MFA:enroll --var ACCOUNT_SIGN_UPS:open`,
     ].join(" && "),
     url: baseURL,
     reuseExistingServer: !isCI,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const locale = useLocale();
 const route = useRoute();
-const { data: account } = await useFetch("/api/account", {
+const { data: account, refresh } = await useFetch("/api/account", {
   query: computed(() => ({ history: route.query.history ?? "1" })),
 });
 
@@ -9,6 +9,13 @@ useHead({
   title: "Your account",
   meta: [{ name: "robots", content: "noindex" }],
 });
+
+/** How the person hears back, which takes an address to be by email. */
+const requestAnswer = computed(() =>
+  account.value?.email
+    ? "We'll email you."
+    : "If they agree, this page will say you're a contributor.",
+);
 
 const whyError = computed(() =>
   route.query.error === "why" ? "Tell us a little about why" : undefined,
@@ -19,14 +26,14 @@ const whyError = computed(() =>
   <template v-if="account">
     <PageHeading title="Your account">
       <p>
-        Signed in as <strong>{{ account.email }}</strong> ({{
+        Signed in as <strong>{{ account.email ?? account.name }}</strong> ({{
           roleLabels[account.role] ?? account.role
         }}).
       </p>
     </PageHeading>
 
     <StatusNotice v-if="route.query.requested" title="Request sent">
-      <p>An admin will look at it and email you.</p>
+      <p>An admin will look at it. {{ requestAnswer }}</p>
     </StatusNotice>
     <StatusNotice v-if="route.query.saved" title="Saved" />
     <StatusNotice v-if="route.query.sent === 'place'" title="Suggestion sent">
@@ -82,7 +89,7 @@ const whyError = computed(() =>
         <p>
           Sent
           {{ formatDate(account.contributorRequestedAt.slice(0, 10), locale) }}.
-          An admin will email you.
+          {{ requestAnswer }}
         </p>
       </StatusNotice>
       <form
@@ -184,8 +191,11 @@ const whyError = computed(() =>
           >Older requests</NuxtLink
         >
       </nav>
+      <p v-if="account.canPropose && !account.email">
+        We decide on each suggestion, and the answer appears above.
+      </p>
       <form
-        v-if="account.canPropose"
+        v-else-if="account.canPropose"
         action="/account/notifications"
         method="post"
         class="notify"
@@ -208,9 +218,22 @@ const whyError = computed(() =>
       </form>
     </template>
 
-    <form action="/sign-out" method="post">
-      <button type="submit" class="button button--secondary">Sign out</button>
-    </form>
+    <template v-if="account.role === 'admin'">
+      <p>
+        Your password, second factor and passkeys are under
+        <NuxtLink to="/admin/security">sign-in security</NuxtLink>.
+      </p>
+      <form action="/sign-out" method="post">
+        <button type="submit" class="button button--secondary">Sign out</button>
+      </form>
+    </template>
+    <AccountAccess
+      v-else
+      :email="account.email"
+      :recovery-code="account.recoveryCode"
+      :can-remove-email="account.canRemoveEmail"
+      @changed="refresh()"
+    />
   </template>
 </template>
 

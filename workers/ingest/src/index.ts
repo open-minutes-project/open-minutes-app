@@ -1,4 +1,4 @@
-import { LINK_CHECK_CRON } from "@pma/db";
+import { createDb, LINK_CHECK_CRON, purgeSignInLeftovers } from "@pma/db";
 /**
  * Ingest Worker. A Cron Trigger queues one message per enabled source, then
  * one caption lookup (captions.ts) that also starts Whisper jobs within the
@@ -76,6 +76,12 @@ export default {
       await queueIdleBackfills(env);
     } catch (error) {
       console.error("Queueing backfills failed", error);
+    }
+    // Also hourly, so nothing from signing in outlives its day (ADR 0026).
+    try {
+      await purgeSignInLeftovers(createDb(env.DB), new Date());
+    } catch (error) {
+      console.error("Deleting old sign-in data failed", error);
     }
     if (controller.cron === LINK_CHECK_CRON) {
       await runScheduledLinkCheck(env);

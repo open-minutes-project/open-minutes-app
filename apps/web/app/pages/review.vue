@@ -188,7 +188,7 @@ function show(field: string, value: unknown, timeZone: string | null): string {
         :hint="
           p.changes.censusId
             ? 'Needed to reject. Shown in the reader’s account.'
-            : 'Needed to reject. Emailed to the contributor.'
+            : 'Needed to reject. The contributor sees it.'
         "
         :error="
           route.query.error === 'note' && route.query.id === p.id

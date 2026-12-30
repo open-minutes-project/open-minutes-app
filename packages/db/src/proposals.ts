@@ -4,6 +4,7 @@
  */
 import { sql, type SqlBool, type CompiledQuery, type Selectable } from "kysely";
 
+import { contactEmail } from "./account-email.ts";
 import { buildAuditEvent, type Actor } from "./audit.ts";
 import type { Db } from "./index.ts";
 import type {
@@ -108,7 +109,13 @@ export interface ProposalView {
   reason: string;
   evidenceUrl: string | null;
   status: ProposalStatus;
-  proposedBy: { id: string; name: string; email: string; role: string };
+  proposedBy: {
+    id: string;
+    name: string;
+    /** Null for an account without an address (ADR 0026). */
+    email: string | null;
+    role: string;
+  };
   createdAt: string;
   reviewedAt: string | null;
   reviewNote: string | null;
@@ -196,7 +203,7 @@ function toProposalView(
     proposedBy: {
       id: row.proposed_by,
       name: row.user_name,
-      email: row.user_email,
+      email: contactEmail(row.user_email),
       role: row.user_role,
     },
     createdAt: row.created_at,

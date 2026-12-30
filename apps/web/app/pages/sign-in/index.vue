@@ -5,8 +5,8 @@ const purpose = computed(() => signInPurpose(next.value));
 const title = computed(() =>
   purpose.value ? `Sign in to ${purpose.value}` : "Sign in",
 );
-const { data: turnstile } = await useFetch("/api/turnstile");
-const siteKey = computed(() => turnstile.value?.siteKey ?? null);
+const { data: options } = await useFetch("/api/sign-in-options");
+const siteKey = computed(() => options.value?.siteKey ?? null);
 
 const messages: Record<string, string> = {
   email: "Enter an email address, such as name@example.com.",
@@ -25,23 +25,16 @@ const error = computed(() => {
 useHead({
   title: () => title.value,
   meta: [{ name: "robots", content: "noindex" }],
-  // Cloudflare Turnstile, only when it's set up (ADR 0012).
-  script: () =>
-    siteKey.value
-      ? [
-          {
-            src: "https://challenges.cloudflare.com/turnstile/v0/api.js",
-            async: true,
-            defer: true,
-          },
-        ]
-      : [],
 });
 </script>
 
 <template>
   <PageHeading :title="title">
-    <p v-if="purpose">
+    <p v-if="options?.signUpsOpen">
+      An account lets you report problems and request tracking. We never ask for
+      your name or an email address.
+    </p>
+    <p v-else-if="purpose">
       We'll email you a link to sign in, and it opens the form you asked for.
       There's no password.
     </p>
@@ -54,48 +47,28 @@ useHead({
       report problems on pages.
     </p>
   </PageHeading>
-  <form class="card card--form" action="/sign-in/link" method="post">
-    <input type="hidden" name="next" :value="next" />
-    <FormField
-      label="Email address"
-      :hint="
-        emailSignUpsOpen
-          ? 'Use the address you get email updates at, if you have any. We never show or share it.'
-          : 'We never show or share it.'
-      "
-      :error="error"
-    >
-      <template #default="field">
-        <input
-          :id="field.id"
-          name="email"
-          type="email"
-          autocomplete="email"
-          required
-          :aria-invalid="field.invalid"
-          :aria-describedby="field.describedby"
-        />
-      </template>
-    </FormField>
-    <template v-if="siteKey">
-      <div class="cf-turnstile" :data-sitekey="siteKey" data-theme="auto" />
-      <noscript>
-        <p>
-          Signing in needs JavaScript, for a quick check that you're not a bot.
-        </p>
-      </noscript>
-    </template>
-    <button type="submit" class="button">Email me a link</button>
-  </form>
+  <StatusNotice v-if="route.query.again" title="Sign in again to continue">
+    <p>Changing how you sign in takes a sign-in from the last 10 minutes.</p>
+  </StatusNotice>
+  <template v-if="options?.signUpsOpen">
+    <PasskeySignIn :next="next">
+      <NuxtLink
+        class="button"
+        :to="{ path: '/sign-in/create', query: { next } }"
+        >Create an account</NuxtLink
+      >
+    </PasskeySignIn>
+    <h2>If your account has an email address</h2>
+    <p>We'll email you a link to sign in.</p>
+    <EmailLinkForm :next="next" :error="error" :site-key="siteKey" />
+  </template>
+  <template v-else>
+    <EmailLinkForm :next="next" :error="error" :site-key="siteKey" />
+    <h2>If you added a passkey or a recovery code</h2>
+    <PasskeySignIn :next="next" />
+  </template>
   <p class="text-muted">
     Site admins:
     <NuxtLink to="/admin/sign-in">sign in with a password</NuxtLink>.
   </p>
 </template>
-
-<style scoped>
-/* The same room as below a form field. */
-.cf-turnstile {
-  margin-bottom: var(--space-3);
-}
-</style>

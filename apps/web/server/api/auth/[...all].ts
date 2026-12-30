@@ -68,7 +68,8 @@ async function authorizeApp(event: H3Event): Promise<Response> {
 
 /**
  * Better Auth's endpoints (`/api/auth/sign-in/email`, `/sign-out`,
- * `/get-session`…). Sign-up is disabled in `@pma/auth`. Browser verification
+ * `/get-session`…). Creating an account takes a ticket from
+ * `/api/sign-up-ticket` (ADR 0026). Browser verification
  * and approval of device codes go through the admin-only app endpoints. The
  * few OAuth endpoints MCP clients use have their own instance (ADR 0019),
  * and only an admin may approve a client.

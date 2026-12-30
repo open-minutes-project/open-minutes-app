@@ -81,4 +81,11 @@ describe("a recent code", () => {
     expect(isFresh(unenrolled, password, "enroll", now)).toBe(true);
     expect(isFresh(unenrolled, password, "required", now)).toBe(false);
   });
+
+  test("for anyone but an admin, is having signed in within ten minutes", () => {
+    const reader = { role: "reader" };
+    const within = isFresh(reader, { createdAt: ago(9) }, "required", now);
+    const after = isFresh(reader, { createdAt: ago(10) }, "required", now);
+    expect([within, after]).toEqual([true, false]);
+  });
 });
