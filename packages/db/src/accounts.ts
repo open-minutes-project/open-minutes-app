@@ -45,6 +45,7 @@ export async function listAccounts(db: Db, id?: string): Promise<Account[]> {
       "contributor_requested_at",
       "created_at",
     ])
+    .where("deleted_at", "is", null)
     .$if(id !== undefined, (q) => q.where("id", "=", id!))
     .orderBy((eb) =>
       eb
