@@ -101,7 +101,7 @@ function named(item: AgendaEntry, doc: AgendaDocument) {
         <span v-if="item.number" class="agenda-list__number"
           >{{ item.number }}<span class="visually-hidden">: </span></span
         ><span class="agenda-list__name"
-          >{{ item.title }}
+          ><BreakableText :text="item.title" />{{ " " }}
           <template v-if="item.body">
             <span class="text-muted"> ({{ item.body.name }})</span>
           </template></span
@@ -134,11 +134,15 @@ function named(item: AgendaEntry, doc: AgendaDocument) {
           class="agenda-list__meta agenda-list__fold"
         >
           <summary>
-            <span class="agenda-list__folded">{{ item.description }}</span>
+            <span class="agenda-list__folded"
+              ><BreakableText :text="item.description"
+            /></span>
             <span class="agenda-list__toggle" aria-hidden="true"></span>
           </summary>
         </details>
-        <p v-else class="agenda-list__meta">{{ item.description }}</p>
+        <p v-else class="agenda-list__meta">
+          <BreakableText :text="item.description" />
+        </p>
       </template>
       <ul
         v-if="item.documents.length"

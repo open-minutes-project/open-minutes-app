@@ -12,6 +12,7 @@ const pages = [
   { name: "body and place results", path: "/find?q=Clackamas" },
   { name: "design system", path: "/design-system" },
   { name: "privacy", path: "/privacy" },
+  { name: "API documentation", path: "/api-docs" },
   { name: "unknown address", path: "/no-such-page" },
   {
     name: "missing meeting",

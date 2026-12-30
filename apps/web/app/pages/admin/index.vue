@@ -187,10 +187,10 @@ const alertLabels = {
     <p v-if="attentionCount === 0">Nothing needs attention.</p>
     <ul v-else class="attention-list">
       <li v-for="pause in overview?.attention.paused ?? []" :key="pause.label">
-        <AppTag tone="yellow">Paused</AppTag>
-        <NuxtLink to="/admin/schedule">{{ pause.label }}</NuxtLink>
-        <template v-if="pause.by">, by {{ pause.by }}</template>
-        since {{ adminTime(pause.at) }}
+        <AppTag tone="yellow">Paused</AppTag>{{ " " }}
+        <NuxtLink to="/admin/schedule">{{ pause.label }}</NuxtLink
+        ><template v-if="pause.by">, by {{ pause.by }}</template> since
+        {{ adminTime(pause.at) }}
       </li>
       <li v-if="overview?.transcription.budgetStop">
         <AppTag tone="yellow">Paused by budget</AppTag>
@@ -201,7 +201,7 @@ const alertLabels = {
         v-for="alert in overview?.attention.alerts ?? []"
         :key="alert.sourceId"
       >
-        <AppTag tone="red">{{ alertLabels[alert.kind] }}</AppTag>
+        <AppTag tone="red">{{ alertLabels[alert.kind] }}</AppTag>{{ " " }}
         <NuxtLink :to="`/admin/sources/${alert.sourceId}`">
           {{ alert.sourceName }}</NuxtLink
         >, since {{ adminTime(alert.openedAt) }}
@@ -210,7 +210,7 @@ const alertLabels = {
         v-for="backfill in overview?.backfills.failed ?? []"
         :key="backfill.id"
       >
-        <AppTag tone="red">Backfill stopped</AppTag>
+        <AppTag tone="red">Backfill stopped</AppTag>{{ " " }}
         <NuxtLink :to="`/admin/sources/${backfill.sourceId}`">
           {{ backfill.sourceName }}</NuxtLink
         ><template v-if="backfill.lastError"
@@ -218,21 +218,21 @@ const alertLabels = {
         >
       </li>
       <li v-for="run in overview?.attention.stuckRuns ?? []" :key="run.id">
-        <JobStatusTag :status="run.status" stuck />
+        <JobStatusTag :status="run.status" stuck />{{ " " }}
         <NuxtLink :to="`/admin/activity/${run.id}`">
-          {{ adminJobKindLabel(run.kind) }} of {{ adminJobTargetLabel(run) }}
-        </NuxtLink>
-        <template v-if="run.heartbeatAt">
-          , last report {{ adminTime(run.heartbeatAt) }}</template
+          {{ adminJobKindLabel(run.kind) }} of
+          {{ adminJobTargetLabel(run) }}</NuxtLink
+        ><template v-if="run.heartbeatAt"
+          >, last report {{ adminTime(run.heartbeatAt) }}</template
         >
       </li>
       <li v-for="run in overview?.attention.failedRuns ?? []" :key="run.id">
-        <JobStatusTag :status="run.status" />
+        <JobStatusTag :status="run.status" />{{ " " }}
         <NuxtLink :to="`/admin/activity/${run.id}`">
-          {{ adminJobKindLabel(run.kind) }} of {{ adminJobTargetLabel(run) }}
-        </NuxtLink>
-        <template v-if="run.finishedAt">
-          , {{ adminTime(run.finishedAt) }}</template
+          {{ adminJobKindLabel(run.kind) }} of
+          {{ adminJobTargetLabel(run) }}</NuxtLink
+        ><template v-if="run.finishedAt"
+          >, {{ adminTime(run.finishedAt) }}</template
         >
       </li>
     </ul>

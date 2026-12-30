@@ -5,7 +5,7 @@
       <nav class="site-footer__links" aria-label="Footer">
         <NuxtLink to="/find">Find</NuxtLink>
         <NuxtLink to="/search">Search</NuxtLink>
-        <a href="/v1/">Public API documentation</a>
+        <NuxtLink to="/api-docs">Public API documentation</NuxtLink>
         <NuxtLink to="/privacy">Privacy</NuxtLink>
         <a
           href="https://github.com/open-minutes-project/open-minutes-app"

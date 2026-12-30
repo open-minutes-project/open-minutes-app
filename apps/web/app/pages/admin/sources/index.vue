@@ -267,6 +267,7 @@ const alertLabels = {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  max-width: 100%;
 }
 
 .source-filters label {

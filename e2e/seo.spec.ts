@@ -36,7 +36,7 @@ test("the public API is discoverable while admin tools still require authenticat
     page
       .getByRole("navigation", { name: "Footer" })
       .getByRole("link", { name: "Public API documentation" }),
-  ).toHaveAttribute("href", "/v1/");
+  ).toHaveAttribute("href", "/api-docs");
   const docs = await request.get("/v1/");
   expect(docs.status()).toBe(200);
   expect(docs.headers()["content-type"]).toContain("text/markdown");

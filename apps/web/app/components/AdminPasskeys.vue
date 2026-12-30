@@ -103,10 +103,10 @@ async function remove(): Promise<void> {
   <p v-if="loadError" role="alert">
     Couldn't load your passkeys. Reload to try again.
   </p>
-  <ul v-if="keys?.length">
+  <ul v-if="keys?.length" class="passkeys" role="list">
     <li v-for="key in keys" :key="key.id">
-      {{ key.name || "Unnamed passkey" }}
-      <template v-if="removing === key.id">
+      <span class="passkeys__name">{{ key.name || "Unnamed passkey" }}</span>
+      <span v-if="removing === key.id" class="passkeys__confirm">
         <button
           class="button"
           type="button"
@@ -123,7 +123,7 @@ async function remove(): Promise<void> {
         >
           Cancel
         </button>
-      </template>
+      </span>
       <button
         v-else
         class="button button--secondary"
@@ -158,3 +158,33 @@ async function remove(): Promise<void> {
     To add a passkey, use a supported browser over HTTPS or localhost.
   </p>
 </template>
+
+<style scoped>
+.passkeys {
+  max-width: 40rem;
+  margin-bottom: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.passkeys li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.passkeys__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.passkeys__name {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+</style>

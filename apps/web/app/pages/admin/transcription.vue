@@ -256,16 +256,20 @@ legend {
 }
 
 .choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-1);
+  align-items: baseline;
   margin-bottom: var(--space-2);
 }
 
 .choice label {
   font-weight: var(--weight-strong);
-  margin-left: var(--space-1);
 }
 
 .hint {
-  margin: 0 0 0 var(--space-4);
+  grid-column: 2;
+  margin: 0;
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
 }

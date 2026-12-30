@@ -198,7 +198,8 @@ onMounted(() => {
 
 @media (max-width: 44rem) {
   .places {
-    --finder-field-basis: 8rem;
+    /* Two side by side only where "All states and DC" fits in one. */
+    --finder-field-basis: 11.75rem;
     gap: 0.75rem;
   }
   .places__name,
