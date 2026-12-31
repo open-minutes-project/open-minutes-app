@@ -54,9 +54,11 @@ it.each(["/", "/bodies/3/city-council"])(
 
 it.each([
   "/favorites",
+  "/favorites/new",
   "/favorites/change",
   "/api/favorites",
   "/api/favorites/ids",
+  "/api/favorites/news",
   "/api/favorites/upcoming",
 ])("doesn't cache %s", (path) => {
   expect(edgeCacheKind(path)).toBeNull();

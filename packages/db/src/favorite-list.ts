@@ -2,6 +2,7 @@
 import { sql } from "kysely";
 
 import { activeBodyCountInPlace, isSoleActiveBody } from "./body-sole.ts";
+import { idList } from "./id-list.ts";
 import type { Db } from "./index.ts";
 import type { VersionLink } from "./meeting-detail.ts";
 import {
@@ -31,14 +32,6 @@ export interface FavoriteBody {
   /** The latest past one, passing over those called off. */
   latest: (MeetingSummary & { records: FavoriteRecord[] }) | null;
 }
-
-/**
- * IDs to match, bound once, since D1 allows only 100 parameters per query.
- * @param ids The IDs.
- * @returns A subquery to use with `in`.
- */
-const idList = (ids: string[]) =>
-  sql<string>`(SELECT value FROM json_each(${JSON.stringify(ids)}))`;
 
 /**
  * An account's favorites, naming the two meetings to show for each.
