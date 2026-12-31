@@ -201,97 +201,25 @@ describe("adminSql", () => {
   });
 });
 
-const sentLinks: { email: string; token: string; next: string | null }[] = [];
-let linkAuth: Auth;
-
-/**
- * Asks for a sign-in link, then follows it, as a reader would.
- * @param email The address.
- * @returns The session cookie, or an empty string when refused.
- */
-async function signInByLink(email: string): Promise<string> {
-  const ip = `203.0.113.${nextIp++}`;
-  const ask = await linkAuth.handler(
-    new Request(`${baseURL}/api/auth/sign-in/magic-link`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        origin: baseURL,
-        "cf-connecting-ip": ip,
-      },
-      body: JSON.stringify({ email, callbackURL: "/account" }),
-    }),
-  );
-  expect(ask.status).toBe(200);
-  const { token, next } = sentLinks.at(-1)!;
-  expect(next).toBe("/account");
-  const verify = await linkAuth.handler(
-    new Request(
-      `${baseURL}/api/auth/magic-link/verify?token=${token}&callbackURL=/account`,
-      { headers: { "cf-connecting-ip": ip } },
-    ),
-  );
-  return (verify.headers.get("set-cookie") ?? "").includes("session_token")
-    ? sessionCookie(verify)
-    : "";
-}
-
-beforeAll(() => {
-  linkAuth = createAuth({
-    ...config(testDb),
-    sendSignInLink: (link) => {
-      sentLinks.push(link);
-      return Promise.resolve();
-    },
-  });
-});
-
 test.each(["generate-register-options", "list-user-passkeys"])(
   "passkey %s requires a session while sign-ups are closed",
   async (path) => {
-    const cookie = await signInByLink("passkeys@example.org");
     const url = `${baseURL}/api/auth/passkey/${path}`;
-    const guest = await linkAuth.handler(new Request(url));
-    const reader = await linkAuth.handler(
-      new Request(url, { headers: { cookie } }),
-    );
-    expect(guest.status).toBe(401);
-    expect(reader.status).toBe(200);
+    expect((await auth.handler(new Request(url))).status).toBe(401);
   },
 );
 
-describe("email-link sign-in", () => {
-  test("the first sign-in creates a reader", async () => {
-    const cookie = await signInByLink("reader@example.org");
-    const session = await linkAuth.api.getSession({
-      headers: new Headers({ cookie }),
-    });
-    expect(session?.user.email).toBe("reader@example.org");
-    expect(session?.user.role).toBe("reader");
-    expect(isAdmin(session?.user)).toBe(false);
-  });
-
-  test("a suspended person can't start a session", async () => {
-    await testDb.db
-      .updateTable("auth_user")
-      .set({ suspended_at: "2026-12-13T00:00:00Z" })
-      .where("email", "=", "reader@example.org")
-      .execute();
-    expect(await signInByLink("reader@example.org")).toBe("");
-  });
-
-  test("without a sender, links are refused", async () => {
-    const response = await auth.handler(
-      new Request(`${baseURL}/api/auth/sign-in/magic-link`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          origin: baseURL,
-          "cf-connecting-ip": `203.0.113.${nextIp++}`,
-        },
-        body: JSON.stringify({ email: "x@example.org" }),
-      }),
-    );
-    expect(response.ok).toBe(false);
-  });
+test.each([
+  [
+    "asked for",
+    "/sign-in/magic-link",
+    { method: "POST", body: JSON.stringify({ email: "owner@example.org" }) },
+  ],
+  ["used", "/magic-link/verify?token=any", { method: "GET" }],
+])("an emailed sign-in link can't be %s", async (_what, path, init) => {
+  const headers = { "content-type": "application/json", origin: baseURL };
+  const response = await auth.handler(
+    new Request(`${baseURL}/api/auth${path}`, { ...init, headers }),
+  );
+  expect(response.status).toBe(404);
 });

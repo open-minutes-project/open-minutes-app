@@ -109,10 +109,10 @@ record until enough **Sources** share them to deserve a real field.
 ## People and contributions
 
 **Reader**: Someone with an account, which needs no email address. Signs in with
-a **Passkey**, a **Recovery code** or, on older accounts, an emailed link. Can
-report problems and wrong links, suggest speakers' names or request tracking,
-and sees any email updates in one place. Email updates themselves need no
-account. _Avoid_: User, member, subscriber (for the account)
+a **Passkey** or a **Recovery code**. Can report problems and wrong links,
+suggest speakers' names or request tracking, and sees any email updates in one
+place. Email updates themselves need no account. _Avoid_: User, member,
+subscriber (for the account)
 
 **Favorite**: A **Body** someone with an account keeps on their own list, which
 only they see. _Avoid_: Follow (that means calendars and feeds), subscription,

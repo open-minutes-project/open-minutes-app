@@ -1,6 +1,6 @@
 /**
- * How admins sign in (ADR 0012): never by email link, and with a second
- * factor once they turn one on.
+ * How admins sign in (ADR 0012): with a second factor once they turn
+ * one on.
  */
 import {
   createTestDatabase,
@@ -15,7 +15,6 @@ import { createAuth, type Auth } from "./index.ts";
 const baseURL = "http://localhost:3000";
 const password = "second factor password";
 const email = "mfa@example.org";
-const sentLinks: string[] = [];
 
 let testDb: TestDatabase;
 let auth: Auth;
@@ -95,10 +94,6 @@ beforeAll(async () => {
     db: testDb.db,
     secret: "test-secret-that-is-at-least-32-characters",
     baseURL,
-    sendSignInLink: (link) => {
-      sentLinks.push(link.email);
-      return Promise.resolve();
-    },
   });
   const sql = await adminSql({ email, name: "Owner", password });
   await testDb.d1.batch(splitStatements(sql).map((s) => testDb.d1.prepare(s)));
@@ -106,12 +101,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await testDb.dispose();
-});
-
-test("admins get no sign-in link", async () => {
-  const response = await post("/sign-in/magic-link", { email });
-  expect(response.status).toBe(200);
-  expect(sentLinks).toEqual([]);
 });
 
 test("once on, a password alone doesn't sign an admin in", async () => {

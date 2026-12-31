@@ -12,7 +12,7 @@ import {
 } from "@playwright/test";
 
 import { expectAccessibleInBoth, signInAsAdmin } from "./admin-helpers.ts";
-import { signInByLink } from "./reader-helpers.ts";
+import { signInAsReader } from "./reader-helpers.ts";
 
 const meetingId = "meeting_01m9nx1hnafqv8dves3cread00";
 const path = `/meetings/${meetingId}/reader-suggestions-meeting-2018-05-03`;
@@ -24,10 +24,6 @@ const right = `https://records.example.net/${run}/right-agenda.pdf`;
 const name = `Nadia Quill${run}`;
 
 test.describe.configure({ mode: "serial" });
-// Each address of a visitor's may ask for only a few sign-in links an hour.
-test.use({
-  extraHTTPHeaders: { "cf-connecting-ip": `10.36.${run % 250}.7` },
-});
 
 /** Each reader's cookies, so they sign in once. */
 const signedIn = new Map<string, Awaited<ReturnType<typeof stateOf>>>();
@@ -49,13 +45,12 @@ function stateOf(page: Page) {
  */
 async function asReader(browser: Browser, who: string): Promise<Page> {
   const storageState = signedIn.get(who);
-  const context = await browser.newContext({
-    ...(storageState ? { storageState } : {}),
-    extraHTTPHeaders: { "cf-connecting-ip": `10.36.${run % 250}.7` },
-  });
+  const context = await browser.newContext(
+    storageState ? { storageState } : {},
+  );
   const page = await context.newPage();
   if (!storageState) {
-    await signInByLink(page, `e2e-${who}-${run}@example.org`);
+    await signInAsReader(page, `e2e-${who}-${run}@example.org`);
     signedIn.set(who, await stateOf(page));
   }
   return page;

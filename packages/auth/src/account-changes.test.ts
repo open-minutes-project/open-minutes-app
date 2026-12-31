@@ -4,38 +4,12 @@ import { createTestDatabase, type TestDatabase } from "@pma/db/testing";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { Visitor } from "./accounts.fixture.ts";
-import type { SendSignInLink } from "./index.ts";
-import { cookiesOf, type Cookie } from "./second-factor.fixture.ts";
+import { cookiesOf } from "./second-factor.fixture.ts";
 
 const address = "reader@example.org";
 
 let testDb: TestDatabase;
 let visitor: Visitor;
-let sent: Parameters<SendSignInLink>[0][];
-
-const sendSignInLink: SendSignInLink = (link) => {
-  sent.push(link);
-  return Promise.resolve();
-};
-
-/**
- * Asks for an emailed link and follows it.
- * @param from Whose browser.
- * @param email The address.
- * @returns The session; empty when there was no link or it didn't sign in.
- */
-async function signInByLink(from: Visitor, email: string): Promise<Cookie> {
-  sent = [];
-  const asked = await from.call("/sign-in/magic-link", "", { email });
-  expect(asked.status).toBe(200);
-  const [link] = sent;
-  if (!link) return "";
-  const opened = await from.call(
-    `/magic-link/verify?token=${link.token}&callbackURL=/account`,
-  );
-  return cookiesOf(opened);
-}
-
 /**
  * Makes every session look an hour old.
  * @returns Nothing.
@@ -53,7 +27,7 @@ const accountRow = () =>
 
 beforeEach(async () => {
   testDb = await createTestDatabase();
-  visitor = new Visitor(testDb.db, { sendSignInLink });
+  visitor = new Visitor(testDb.db);
 });
 
 afterEach(async () => {
@@ -133,30 +107,13 @@ test("adding a passkey can't also start a new session", async () => {
   expect(refused.status).toBe(400);
 });
 
-test("once accounts are open, a link signs in but never creates", async () => {
-  expect(await signInByLink(visitor, address)).toBe("");
-  expect(sent).toEqual([]);
-  const closed = new Visitor(testDb.db, { sendSignInLink, signUpsOpen: false });
-  expect(await signInByLink(closed, address)).not.toBe("");
-  expect(await signInByLink(visitor, address)).not.toBe("");
-  const users = await testDb.db.selectFrom("auth_user").select("id").execute();
-  expect(users).toHaveLength(1);
-});
-
-test("a link asked for before accounts open can't create one after", async () => {
-  const closed = new Visitor(testDb.db, { sendSignInLink, signUpsOpen: false });
-  await closed.call("/sign-in/magic-link", "", { email: address });
-  await visitor.call(
-    `/magic-link/verify?token=${sent[0]?.token}&callbackURL=/account`,
-  );
-  const users = await testDb.db.selectFrom("auth_user").select("id").execute();
-  expect(users).toEqual([]);
-});
-
 test("someone with an address can remove it once they have a code", async () => {
-  const closed = new Visitor(testDb.db, { sendSignInLink, signUpsOpen: false });
-  await signInByLink(closed, address);
-  const cookie = await signInByLink(visitor, address);
+  const { cookie } = await visitor.signUp();
+  // Accounts made before passkeys have an address (ADR 0012).
+  await testDb.db
+    .updateTable("auth_user")
+    .set({ email: address, email_verified: 1, name: "" })
+    .execute();
   const { key, user } = await visitor.register({ cookie });
   expect(user?.name).toBe(address);
   const remove = () => visitor.call("/account/remove-email", cookie, {});
@@ -172,6 +129,4 @@ test("someone with an address can remove it once they have a code", async () => 
   expect(again.user).toMatchObject({ name: row.name, displayName: row.name });
   expect((await visitor.usePasskey(key!)).status).toBe(200);
   expect((await visitor.useCode(code)).status).toBe(200);
-  expect(await signInByLink(visitor, address)).toBe("");
-  expect(await signInByLink(visitor, row.email)).toBe("");
 });
