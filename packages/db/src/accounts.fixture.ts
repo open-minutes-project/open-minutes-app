@@ -14,7 +14,7 @@ export const NOW = "2026-12-30T12:00:00.000Z";
 export const MEETING = "meeting_01m9pc0000000000000000000a";
 
 /** A public body from the migrations. */
-const BODY = "body_01m9nvzyrnf25txmtaj79548ze";
+export const BODY = "body_01m9nvzyrnf25txmtaj79548ze";
 
 /** A database with a meeting, and ways to change accounts in it. */
 export interface Accounts {

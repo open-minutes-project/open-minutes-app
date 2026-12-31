@@ -106,7 +106,7 @@ test("visitors see Wrong link?, which asks them to sign in", async ({
   expect(response.status()).toBe(401);
 });
 
-test("a reader reports a wrong link, with the right one", async ({
+test("a reader reports a wrong link, and the right one", async ({
   browser,
 }) => {
   const page = await asReader(browser, "ruth");
@@ -269,10 +269,7 @@ test("the reader sees both outcomes", async ({ browser }) => {
   await expectAccessible(page);
 });
 
-test("an admin can stop suggestions from readers", async ({
-  page,
-  browser,
-}) => {
+test("an admin can stop them all", async ({ page, browser }) => {
   await signInAsAdmin(page, "/review");
   await page
     .getByRole("button", { name: "Stop suggestions from readers" })

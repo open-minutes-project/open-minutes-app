@@ -153,6 +153,12 @@ export interface AuthOauthConsentTable {
   updated_at: string;
 }
 
+/** A public body an account keeps as a favorite. Private to its owner. */
+export interface FavoriteBodyTable {
+  user_id: string;
+  body_id: string;
+}
+
 /** A client's refresh token, hashed (columns we read). */
 export interface AuthOauthRefreshTokenTable {
   id: string;

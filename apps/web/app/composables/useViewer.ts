@@ -25,13 +25,16 @@ const anonymous: Viewer = {
  * server for the first render) and shared. Use it to show or hide controls;
  * the server checks again on every write (ADR 0012).
  * @returns The viewer, a `can` helper, `offers` for suggestions that also show
- *   to signed-out visitors (who are asked to sign in first), and `refresh` for after signing in.
+ *   to signed-out visitors (who are asked to sign in first), `refresh` for
+ *   after signing in, and `loaded`, to wait for before asking who it is
+ *   outside a template.
  */
 export function useViewer() {
-  const { data, refresh } = useFetch<Viewer>("/api/viewer", {
+  const request = useFetch<Viewer>("/api/viewer", {
     key: "viewer",
     default: () => anonymous,
   });
+  const { data, refresh } = request;
   const viewer = computed(() => data.value ?? anonymous);
   const can = (action: Action) => viewer.value.abilities.includes(action);
   return {
@@ -41,5 +44,6 @@ export function useViewer() {
       can(action) ||
       (viewer.value.role === "public" && viewer.value.readerSuggestions),
     refresh,
+    loaded: Promise.resolve(request),
   };
 }

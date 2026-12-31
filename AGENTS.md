@@ -83,6 +83,11 @@ same on every push, with the e2e specs split over three runners
   `contactEmail()` before showing it or sending to it, and expect null. Anything
   that changes how someone signs in goes through `requireRecentSignIn` or
   `guardPasskeys`.
+- Favorites: `packages/db/src/favorites.ts` and `favorite-list.ts`. Only their
+  owner may see them, so never show or count them on admin pages, in MCP tools,
+  the public API, downloads or logs, and never add them to a cached route. Pages
+  read them through `useFavorites`, which marks the page `private, no-store`.
+  Post a body's ID in a form, never in an address.
 - Exporting and deleting accounts (ADR 0027): a table that stores something per
   person needs an entry in `ACCOUNT_DATA` (`packages/db/src/account-data.ts`),
   which says what deleting an account does to it and how the export reads it. A
