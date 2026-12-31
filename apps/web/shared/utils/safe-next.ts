@@ -25,9 +25,9 @@ export function safeNext(next: unknown): string {
 }
 
 /**
- * What signing in is for, when the page asked for is a form or is where
- * favorites, meetings or moments are saved. From a body's or a meeting's page,
- * only the buttons for that lead to signing in.
+ * What signing in is for, when the page asked for is a form, or is where
+ * favorites, meetings, moments or searches are saved. From a body's page, a
+ * meeting's page or a search, only the buttons for that lead to signing in.
  * @param next A path from {@link safeNext}.
  * @returns Such as "report a problem", or null for any other page.
  */
@@ -41,5 +41,7 @@ export function signInPurpose(next: string): string | null {
   if (/^\/meetings\/[^/]+(?:\/(?!suggest$)[^/]*)?$/u.test(pathname)) {
     return "save meetings and moments";
   }
+  if (pathname === "/searches") return "see your saved searches";
+  if (pathname === "/search") return "save your search";
   return null;
 }

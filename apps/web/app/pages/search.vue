@@ -32,6 +32,7 @@ const shared = [
   "meeting",
   "from",
   "to",
+  "found",
   "type",
   "transcript",
   "sort",
@@ -76,6 +77,16 @@ const active = computed(() => {
   }));
 });
 
+/** Whether its place and body exist, so that saving it makes sense. */
+const savable = computed(() => {
+  const [body, place] = [param("body"), param("jurisdiction")];
+  const known = jurisdictions.value;
+  return (
+    (!body || known.some((j) => j.bodies.some((b) => b.id === body))) &&
+    (!place || known.some((j) => j.id === place))
+  );
+});
+
 /**
  * A count with its noun, in the visitor's number format.
  * @param n The count.
@@ -116,6 +127,7 @@ function pageLink(page: number) {
           </NuxtLink>
         </li>
       </ul>
+      <SaveSearch v-if="savable" />
     </div>
 
     <!--

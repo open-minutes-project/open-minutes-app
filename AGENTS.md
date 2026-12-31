@@ -101,6 +101,11 @@ same on every push, with the e2e specs split over three runners
   time: `apps/web/server/utils/saved-moments.ts` reads the words when the page
   is made, so corrections and removed names apply. They have no foreign key to
   the meeting, so expect one that's gone.
+- Saved searches: `packages/db/src/saved-searches.ts`. Only their owner may see
+  them, so never show or count them on admin pages, in MCP tools, the public
+  API, downloads or logs, and never add them to a cached route. `/search` reads
+  its address with `readSearchQuery`; a new filter there needs a choice about
+  whether saving keeps it.
 - Admin MCP server (ADR 0019, 0025): `apps/web/server/routes/mcp.ts`, with its
   tools in `apps/web/server/mcp/`. A tool calls an existing API route through
   `useAdminApi` and holds no rules of its own; add the route first. Sign-in is

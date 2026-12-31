@@ -29,7 +29,7 @@ const links = computed(() => [
     : {
         label: "Your account",
         to: "/account",
-        sections: ["/account", "/favorites", "/saved"],
+        sections: ["/account", "/favorites", "/saved", "/searches"],
       },
 ]);
 
@@ -39,7 +39,9 @@ const links = computed(() => [
  * @returns True on any page beneath them.
  */
 function current(sections: string[]): boolean {
-  return sections.some((s) => route.path.startsWith(s));
+  return sections.some(
+    (s) => route.path === s || route.path.startsWith(`${s}/`),
+  );
 }
 </script>
 

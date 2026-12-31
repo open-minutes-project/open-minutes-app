@@ -123,6 +123,10 @@ keeps on their own list, which only they see. _Avoid_: Bookmark, favorite
 **Moment**: One paragraph of a transcript, named by the transcript and the time
 it starts. _Avoid_: Clip, timestamp, highlight
 
+**Saved search**: Words and filters someone with an account keeps, to run again
+and see what's new. Only they see it. _Avoid_: Alert (nothing is sent),
+subscription
+
 **Contributor**: A **Reader** an admin trusts to suggest changes. Their changes
 wait for an admin. _Avoid_: Editor, volunteer (as a role)
 

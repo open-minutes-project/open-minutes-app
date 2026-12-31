@@ -34,7 +34,7 @@ beforeAll(async () => {
   testDb = await createTestDatabase();
   const tables = await sql<{ name: string }>`
     SELECT name FROM sqlite_master WHERE type = 'table'
-      AND name NOT LIKE '%\\_search%' ESCAPE '\\' AND name NOT LIKE 'search\\_index%' ESCAPE '\\'
+      AND (name NOT LIKE '%\\_search%' ESCAPE '\\' OR name = 'saved_search') AND name NOT LIKE 'search\\_index%' ESCAPE '\\'
       AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'
   `.execute(testDb.db);
   const found = await Promise.all(
