@@ -163,8 +163,8 @@ const whyError = computed(() =>
           </template>
         </template>
         <template #cell-status="{ row }">
-          {{ proposalStatusLabels[row.status] }}
-          <template v-if="row.reviewNote">: {{ row.reviewNote }}</template>
+          {{ proposalStatusLabels[row.status]
+          }}<template v-if="row.reviewNote">: {{ row.reviewNote }}</template>
           <form
             v-if="row.status === 'pending'"
             :action="`/proposals/${row.id}/withdraw`"

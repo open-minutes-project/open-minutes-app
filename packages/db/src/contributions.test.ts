@@ -97,6 +97,7 @@ test("an admin's edit changes, locks and records only changed fields", async () 
   ]);
   expect(await listCorrections(db, meeting)).toEqual([
     {
+      kind: "field",
       field: "location",
       before: "City Hall",
       after: "Library",

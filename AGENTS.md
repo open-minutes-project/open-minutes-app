@@ -69,10 +69,12 @@ same on every push, with the e2e specs split over three runners
   `server/middleware/admin.ts` guards; admin pages go under `app/pages/admin/`.
   Better Auth's tables are ordinary migrations (ADR 0007). Roles (ADR 0012):
   public, reader, contributor, admin; what each may do is `can()` in
-  `packages/auth/src/roles.ts`. Pages show controls from `useViewer()`; every
-  write checks `requireCan(event, action)` on the server. Contributors' changes
-  are `proposal` rows an admin approves at `/review`; every change by a person
-  is an append-only `audit_event`, and a changed meeting field is locked in
+  `packages/auth/src/roles.ts`. Readers may suggest speakers' names and report
+  wrong links (ADR 0028), guarded by `requireSuggest`, which also honors the
+  switch on `/review`. Pages show controls from `useViewer()`; every write
+  checks `requireCan(event, action)` on the server. Contributors' changes are
+  `proposal` rows an admin approves at `/review`; every change by a person is an
+  append-only `audit_event`, and a changed meeting field is locked in
   `field_provenance` so imports keep it.
 - Admin sign-in (ADR 0024): guard an admin route with `requireAdmin`, or with
   `requireFreshAdmin` when it hands out access or runs new code
@@ -98,6 +100,10 @@ same on every push, with the e2e specs split over three runners
   `useAdminApi` and holds no rules of its own; add the route first. Sign-in is
   `packages/auth/src/mcp.ts`, apart from `createAuth`. Give each new tool a rule
   in `policy.ts`; without one it is denied.
+- Corrected links (ADR 0028): `packages/db/src/link-corrections.ts` replaces a
+  record's link and locks `source_url` in `field_provenance`; imports keep it
+  (`keepCorrectedLink` in `workers/ingest/src/upsert-artifacts.ts`). Never fetch
+  a suggested address before an admin approves it.
 - Speaker names (ADR 0021): `transcript_speaker` holds who a transcript
   version's numbered speakers are, as corrected or confirmed at
   `/speakers/suggest`. Other names are worked out when the page is made
