@@ -121,8 +121,10 @@ transcripts can all distort comparisons. Repeat visits remain unknown. Follow
 [#271]: https://github.com/open-minutes-project/open-minutes-app/issues/271
 [#272]: https://github.com/open-minutes-project/open-minutes-app/issues/272
 [#203]: https://github.com/open-minutes-project/open-minutes-app/issues/203
-[Hillsboro’s BoardBook listing]: https://meetings.boardbook.org/Public/Organization/1540
-[school board recording law]: https://app.leg.wa.gov/rcw/default.aspx?cite=42.30.035
+[Hillsboro’s BoardBook listing]:
+  https://meetings.boardbook.org/Public/Organization/1540
+[school board recording law]:
+  https://app.leg.wa.gov/rcw/default.aspx?cite=42.30.035
 [#258]: https://github.com/open-minutes-project/open-minutes-app/issues/258
 [#342]: https://github.com/open-minutes-project/open-minutes-app/issues/342
 [#341]: https://github.com/open-minutes-project/open-minutes-app/issues/341
