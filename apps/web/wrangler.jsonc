@@ -40,6 +40,8 @@
     {
       "binding": "DB",
       "database_name": "public-meetings",
+      // The local database's ID, as in workers/local-database.ts.
+      "preview_database_id": "00000000-0000-4000-8000-000000000001",
       // No database_id: scripts/deploy.ts looks it up by name (creating the
       // database on first deploy) and passes a resolved config to wrangler.
       "migrations_dir": "../../packages/db/migrations",

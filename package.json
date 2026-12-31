@@ -7,6 +7,7 @@
     "build": "pnpm run build:plugins && pnpm --filter @pma/web build",
     "build:plugins": "node scripts/build-plugins.ts",
     "check": "pnpm run lint && pnpm run format:check && pnpm run spell",
+    "db:local": "node scripts/local-sql.ts",
     "db:migration": "node scripts/new-migration.ts",
     "deploy:web": "node scripts/deploy.ts",
     "directory:load": "node scripts/load-directory.ts",

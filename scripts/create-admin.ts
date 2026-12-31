@@ -6,8 +6,8 @@
  *   pnpm admin:create --email you@example.org --name "Your Name" --remote  # production
  *
  * Asks for the password (or reads ADMIN_PASSWORD), hashes it with Better
- * Auth, and runs the SQL from `adminSql` with `wrangler d1 execute`. Running
- * it again for the same email sets a new password, signs out every session
+ * Auth, and runs the SQL from `adminSql` with `cf` locally or Wrangler in
+ * production. Running it again for the same email sets a new password, signs out every session
  * and disconnects its apps, then lists the transcription workers, whose own
  * tokens keep working until revoked. `--reset-second-factor` also removes the
  * second factor, for when the app and the backup codes are both lost.
@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { adminSql } from "../packages/auth/src/admin-sql.ts";
+import { queryLocal, runLocalSql } from "./lib/cf.ts";
 import { deployConfig, wrangler, writeDeployConfig } from "./lib/wrangler.ts";
 
 /**
@@ -97,28 +98,26 @@ const sql = await adminSql({
   resetSecondFactor: values["reset-second-factor"],
 });
 
+const remote = ["d1", "execute", "DB", "--remote", "--config", deployConfig];
+const workers =
+  "SELECT name, created_at, last_seen_at FROM transcription_worker WHERE revoked_at IS NULL";
 const dir = mkdtempSync(join(tmpdir(), "create-admin-"));
 try {
   const file = join(dir, "admin.sql");
   writeFileSync(file, sql, { mode: 0o600 });
-  const target = values.remote
-    ? ["--remote", "--config", deployConfig]
-    : ["--local"];
-  wrangler(["d1", "execute", "DB", ...target, "--file", file, "--yes"]);
+  if (values.remote) {
+    wrangler([...remote, "--file", file, "--yes"]);
+  } else {
+    runLocalSql(file);
+  }
   console.log(
     `${values.email} is an admin. Its sessions and connected apps are signed out.`,
   );
   console.log(
     "Transcription workers that still have access. Revoke any you don't recognize at /admin/transcription:",
   );
-  wrangler([
-    "d1",
-    "execute",
-    "DB",
-    ...target,
-    "--command",
-    "SELECT name, created_at, last_seen_at FROM transcription_worker WHERE revoked_at IS NULL",
-  ]);
+  if (values.remote) wrangler([...remote, "--command", workers]);
+  else console.log(queryLocal(workers));
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

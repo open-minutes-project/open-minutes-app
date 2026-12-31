@@ -46,8 +46,9 @@ function endReaderAccess(email: string): string[] {
  * email already has an account, makes it an admin, replaces its password, and
  * signs it out everywhere, connected apps included. This is the only way
  * admins are made, and the offline way back in.
- * It's recorded in the audit trail. The SQL is run with `wrangler d1 execute`, so it works on
- * the local and the production database alike.
+ * It's recorded in the audit trail. The SQL is run with `cf d1 raw` or
+ * `wrangler d1 execute`, so it works on the local and the production database
+ * alike.
  * @param account Email, display name, and password.
  * @param now The time to record, for tests.
  * @returns SQL statements, separated by `;`.
