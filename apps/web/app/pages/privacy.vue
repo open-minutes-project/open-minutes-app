@@ -130,8 +130,8 @@ useSeoMeta({ description, ogDescription: description });
   </p>
   <p>
     Admins review the suggestions and reports you send, and can see which
-    account sent them. Public pages say that a contributor made a correction,
-    but never who.
+    account sent them. Public pages say that a reader or a contributor made a
+    correction, but never who.
   </p>
   <p>
     You can download all of this, or delete your account, from

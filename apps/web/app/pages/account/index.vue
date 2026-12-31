@@ -104,7 +104,8 @@ const whyError = computed(() =>
       <h2 id="contribute">Help keep records right</h2>
       <p>
         Contributors suggest corrections to meeting details and add news
-        coverage. An admin checks each suggestion before it appears.
+        coverage. An admin checks each suggestion before it appears. You don't
+        need to ask before you name speakers or report a wrong link.
       </p>
       <StatusNotice
         v-if="account.contributorRequestedAt"
@@ -180,8 +181,8 @@ const whyError = computed(() =>
           </template>
         </template>
         <template #cell-status="{ row }">
-          {{ proposalStatusLabels[row.status] }}
-          <template v-if="row.reviewNote">: {{ row.reviewNote }}</template>
+          {{ proposalStatusLabels[row.status]
+          }}<template v-if="row.reviewNote">: {{ row.reviewNote }}</template>
           <form
             v-if="row.status === 'pending'"
             :action="`/proposals/${row.id}/withdraw`"

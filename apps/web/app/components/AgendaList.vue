@@ -41,6 +41,8 @@ const props = defineProps<{
   items: AgendaEntry[];
   /** For sections: the site the whole agenda's documents share, if any. */
   site?: string | null;
+  /** Whether to offer to report a document's wrong link. */
+  reportable?: boolean;
 }>();
 
 /**
@@ -155,12 +157,16 @@ function named(item: AgendaEntry, doc: AgendaDocument) {
             v-bind="named(item, doc)"
             :site-named="Boolean(shared)"
           />
+          <template v-if="reportable">
+            {{ " · " }}<WrongLink :record="doc.id" v-bind="named(item, doc)" />
+          </template>
         </li>
       </ul>
       <AgendaList
         v-if="item.children.length"
         :items="item.children"
         :site="shared ?? null"
+        :reportable="reportable"
       />
     </li>
   </ol>

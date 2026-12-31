@@ -1,8 +1,9 @@
 import { z } from "zod";
 
 const decisionForm = z.strictObject({
-  decision: z.enum(["approve", "reject", "close"]),
+  decision: z.enum(["approve", "reject", "remove", "close"]),
   note: z.string().trim().max(2000).default(""),
+  url: z.string().trim().max(2000).default(""),
   requestIds: z.array(z.string().max(50)).max(100).default([]),
 });
 
@@ -10,8 +11,8 @@ const decisionForm = z.strictObject({
  * Decides a proposal, report or tracking request, as the `/review` form
  * does, for callers that send JSON.
  * @param event The current request; `id` is the proposal. For a place
- *   several people asked about, `requestIds` are the requests to decide
- *   with it.
+ *   or link several people wrote about, `requestIds` are the others to
+ *   decide with it. `url` is the right address for a wrong link.
  * @returns The proposal and the decision.
  */
 export default defineEventHandler(
@@ -26,9 +27,12 @@ export default defineEventHandler(
         data: { issues: parsed.error.issues.map((i) => i.message) },
       });
     }
-    const { decision, note, requestIds } = parsed.data;
+    const { decision, note, url, requestIds } = parsed.data;
     const others = requestIds.filter((other) => other !== id);
-    await decideProposal(event, user, id, decision, note, others);
+    await decideProposal(event, user, id, decision, note, {
+      ids: others,
+      url,
+    });
     return { id, decision };
   },
 );

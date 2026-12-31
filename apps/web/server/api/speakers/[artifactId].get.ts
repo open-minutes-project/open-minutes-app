@@ -7,7 +7,7 @@ import { getSpeakerSheet } from "@pma/db";
  * @returns The meeting, the people to choose from and the speakers.
  */
 export default defineEventHandler(async (event) => {
-  await requireCan(event, "propose");
+  await requireSuggest(event, "suggest:speakers");
   setResponseHeader(event, "cache-control", "private, no-store");
   const sheet = await getSpeakerSheet(
     useDb(event),

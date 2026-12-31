@@ -25,6 +25,7 @@ const kinds: Record<ProposalKind, string> = {
   channel: "Recording channel",
   place: "Public body or place to add",
   speakers: "Speakers' names",
+  link: "Wrong link",
 };
 
 const outcomes: Record<ProposalStatus, string> = {

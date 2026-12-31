@@ -21,6 +21,8 @@ cbor
 ccts
 cimd
 civicclerk
+civicplus
+civicweb
 Clackamas
 cloudflared
 codebook
@@ -115,6 +117,7 @@ networkidle
 NOCASE
 nosniff
 nostdin
+novusagenda
 nullary
 numpy
 nums

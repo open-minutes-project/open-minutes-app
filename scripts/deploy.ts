@@ -31,19 +31,12 @@
  * With `--rehearse` it checks and bundles the same files but deploys nothing
  * and needs no Cloudflare access; CI does this on every pull request.
  */
-import { randomBytes } from "node:crypto";
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { cfDirs, rehearseWithCf } from "./lib/cf.ts";
 import { loadDirectory } from "./lib/directory.ts";
-import { needsPushKey, newPushKey, PUSH_SECRET } from "./lib/push-key.ts";
 import {
   deployedVersions,
   effectivePlugins,
@@ -53,40 +46,22 @@ import {
   type ReleaseRecord,
 } from "./lib/release-record.ts";
 import { verifyRelease, writeJson } from "./lib/release.ts";
-import { ensureTurnstile } from "./lib/turnstile.ts";
+import {
+  missingIngestSecrets,
+  missingWebSecrets,
+  withSecrets,
+} from "./lib/worker-secrets.ts";
 import {
   deploymentOrder,
   deployConfig,
   ensureResources,
   ingestDir,
   webDir,
-  webHostnames,
   wrangler,
   workerExists,
   writeDeployConfig,
   writeRehearsalConfig,
 } from "./lib/wrangler.ts";
-
-const AUTH_SECRET = "BETTER_AUTH_SECRET";
-const TURNSTILE_SECRET = "TURNSTILE_SECRET_KEY";
-
-/**
- * Lists the names of the deployed Worker's secrets.
- * @returns Secret names; empty before the first deploy.
- */
-function secretNames(): string[] {
-  try {
-    const list = JSON.parse(
-      wrangler(["secret", "list", "--config", deployConfig], {
-        capture: true,
-      }),
-    ) as { name: string }[];
-    return list.map((secret) => secret.name);
-  } catch {
-    // The Worker doesn't exist yet.
-    return [];
-  }
-}
 
 const root = join(import.meta.dirname, "..");
 const manifest = verifyRelease(root);
@@ -107,32 +82,9 @@ const deployCommand = [
  * @returns Nothing.
  */
 async function deployWeb(): Promise<void> {
-  const deployArgs = [...deployCommand];
-  const secretsDir = mkdtempSync(join(tmpdir(), "deploy-secrets-"));
-  try {
-    const existing = secretNames();
-    const secrets: Record<string, string> = {};
-    if (!existing.includes(AUTH_SECRET)) {
-      console.log(`Generating ${AUTH_SECRET} for the first deploy…`);
-      secrets[AUTH_SECRET] = randomBytes(32).toString("base64");
-    }
-    if (!existing.includes(TURNSTILE_SECRET)) {
-      const keys = await ensureTurnstile(webHostnames());
-      if (keys) {
-        secrets.TURNSTILE_SITE_KEY = keys.siteKey;
-        secrets[TURNSTILE_SECRET] = keys.secretKey;
-      }
-    }
-    if (Object.keys(secrets).length > 0) {
-      const file = join(secretsDir, "secrets.json");
-      writeFileSync(file, JSON.stringify(secrets), { mode: 0o600 });
-      // Additive: secrets already on the Worker are kept.
-      deployArgs.push("--secrets-file", file);
-    }
-    wrangler(deployArgs);
-  } finally {
-    rmSync(secretsDir, { recursive: true, force: true });
-  }
+  withSecrets(await missingWebSecrets(), (extra) => {
+    wrangler([...deployCommand, ...extra]);
+  });
 }
 
 /**
@@ -141,21 +93,9 @@ async function deployWeb(): Promise<void> {
  * @returns Nothing.
  */
 async function deployIngest(): Promise<void> {
-  if (!needsPushKey()) {
-    wrangler(deployCommand, { cwd: ingestDir });
-    return;
-  }
-  console.log(`Generating ${PUSH_SECRET}…`);
-  const secretsDir = mkdtempSync(join(tmpdir(), "deploy-secrets-"));
-  try {
-    const file = join(secretsDir, "secrets.json");
-    const secrets = { [PUSH_SECRET]: await newPushKey() };
-    writeFileSync(file, JSON.stringify(secrets), { mode: 0o600 });
-    // Additive: secrets already on the Worker are kept.
-    wrangler([...deployCommand, "--secrets-file", file], { cwd: ingestDir });
-  } finally {
-    rmSync(secretsDir, { recursive: true, force: true });
-  }
+  withSecrets(await missingIngestSecrets(), (extra) => {
+    wrangler([...deployCommand, ...extra], { cwd: ingestDir });
+  });
 }
 
 /**
@@ -194,7 +134,8 @@ async function deployWorkers(): Promise<void> {
 }
 
 /**
- * Bundles both Workers as a deploy would, and stops there.
+ * Bundles both Workers as a deploy would, and stops there. Does the same with
+ * `cf`, which deploys will move to (issue #107).
  * @returns Nothing.
  */
 function rehearse(): void {
@@ -202,6 +143,7 @@ function rehearse(): void {
     writeRehearsalConfig(dir);
     wrangler([...deployCommand, "--dry-run"], { cwd: dir });
   }
+  for (const dir of cfDirs) rehearseWithCf(dir);
 }
 
 const { files: _files, ...release } = manifest;

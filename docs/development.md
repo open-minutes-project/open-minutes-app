@@ -32,6 +32,7 @@ locally, so the dev server reads the same local D1 as `wrangler dev`.
 | ------------------ | --------------------------------------------- |
 | `apps/web`         | Nuxt app (public site and admin)              |
 | `workers/ingest`   | Import Worker for scheduled source runs       |
+| `workers/web`      | Config to bundle the web app with `cf`        |
 | `packages/db`      | Schema types, queries, and D1 migrations      |
 | `packages/auth`    | Admin sign-in (Better Auth)                   |
 | `packages/email`   | Email sending, logging, and templates         |

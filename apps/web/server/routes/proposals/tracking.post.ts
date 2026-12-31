@@ -54,7 +54,7 @@ export default defineEventHandler(async (event) => {
     ...parsed.data,
     userId: user.id,
     now: new Date().toISOString(),
-    dailyLimit: LIMITS.reportsPerDay,
+    dailyLimit: REPORTS_PER_DAY,
   });
   if (!saved && !(await pendingTracking(db, user.id, census))) {
     throw createError({

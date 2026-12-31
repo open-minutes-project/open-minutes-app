@@ -77,6 +77,34 @@ pnpm --filter @pma/web exec wrangler d1 execute DB --remote \
 
 The ingest Worker then deletes those accounts again within the hour.
 
+## Reviewing suggestions
+
+Everything people send waits at `/review`, and nothing they send shows on the
+site until you approve it
+([ADR 0028](adr/0028-suggestions-from-any-account.md)). Each one says whether a
+reader or a contributor sent it, and you can filter by either. The sender sees
+your decision and your note on `/account`.
+
+**Wrong links.** Reports of the same link appear together, and you decide them
+once:
+
+- "Replace the link" uses a suggested address, or one you type. Imports keep it
+  from then on. Open the address yourself first: we don't check it before you
+  approve, and we mark sites we don't know.
+- "Mark as handled" closes the reports without changing the link.
+- "Reject" closes them and needs a note.
+
+If the new link is a different recording, transcribe the meeting again, because
+the old transcript stays.
+
+**Speakers' names.** If a suggestion names a member of the public, choose
+"Reject and remove wording". That erases the names and the sender's note.
+
+**Too many suggestions.** "Stop suggestions from readers" on `/review` takes
+effect at once. Contributors can still send theirs, and those already waiting
+stay in the queue. Suspending someone on the People page rejects everything they
+have waiting.
+
 ## Second factor
 
 Set one up at `/admin/security` with any authenticator app, and keep the backup

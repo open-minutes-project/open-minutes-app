@@ -116,7 +116,7 @@ function parseJsonc(text: string): Record<string, unknown> {
  * @param dir The Worker's directory.
  * @returns The parsed config.
  */
-function readConfig(dir: string): Record<string, unknown> {
+export function readConfig(dir: string): Record<string, unknown> {
   return parseJsonc(readFileSync(join(dir, "wrangler.jsonc"), "utf8"));
 }
 

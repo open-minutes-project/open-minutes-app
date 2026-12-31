@@ -109,9 +109,10 @@ record until enough **Sources** share them to deserve a real field.
 ## People and contributions
 
 **Reader**: Someone with an account, which needs no email address. Signs in with
-a **Passkey** or a **Recovery code**. Can report problems or request tracking,
-and sees any email updates in one place. Email updates themselves need no
-account. _Avoid_: User, member, subscriber (for the account)
+a **Passkey** or a **Recovery code**. Can report problems and wrong links,
+suggest speakers' names or request tracking, and sees any email updates in one
+place. Email updates themselves need no account. _Avoid_: User, member,
+subscriber (for the account)
 
 **Favorite**: A **Body** someone with an account keeps on their own list, which
 only they see. _Avoid_: Follow (that means calendars and feeds), subscription,
@@ -131,15 +132,17 @@ it starts. _Avoid_: Clip, timestamp, highlight
 and see what's new. Only they see it. _Avoid_: Alert (nothing is sent),
 subscription
 
-**Contributor**: A **Reader** an admin trusts to suggest changes. Their changes
-wait for an admin. _Avoid_: Editor, volunteer (as a role)
+**Contributor**: A **Reader** an admin trusts to suggest any kind of change, and
+more of them. Their changes wait for an admin, like a Reader's. _Avoid_: Editor,
+volunteer (as a role)
 
 **Admin**: Someone who can change anything, approve **Proposals**, and use the
 admin tools. _Avoid_: Moderator (as a role; it names a **Provenance** setter)
 
-**Proposal**: A change a **Contributor** asks for, or a problem a **Reader**
-reports, waiting for an admin. Shown to people as a "suggestion" or "report".
-_Avoid_: Edit request, ticket
+**Proposal**: A change or problem someone with an account sends, waiting for an
+admin. A **Reader** can suggest speakers' names and report problems or wrong
+links; a **Contributor** can suggest other changes too. Shown to people as a
+"suggestion" or "report". _Avoid_: Edit request, ticket
 
 **Passkey**: A key kept on a person's device that signs them in with their
 fingerprint, face or screen lock. _Avoid_: Security key, biometric login
