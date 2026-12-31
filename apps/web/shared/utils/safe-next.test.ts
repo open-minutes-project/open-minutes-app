@@ -37,6 +37,12 @@ describe("what signing in is for", () => {
     expect(signInPurpose("/request-tracking?census=1")).toBe(
       "request tracking",
     );
+    expect(signInPurpose("/links/suggest?record=1")).toBe(
+      "report a wrong link",
+    );
+    expect(signInPurpose("/speakers/suggest?transcript=1")).toBe(
+      "suggest speakers’ names",
+    );
     expect(signInPurpose("/favorites?removed=1")).toBe("see your favorites");
     expect(signInPurpose("/bodies/body_1/city-council")).toBe("save favorites");
     expect(signInPurpose("/saved?removed=1")).toBe("see what you saved");

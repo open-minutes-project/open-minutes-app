@@ -37,7 +37,7 @@ officials and staff are shown by name and public commenters stay unnamed.
   so they improve with the rules and when minutes are posted.
 - A person can correct or confirm a name at `/speakers/suggest`, which shows
   each speaker's longest remarks with links into the recording. An admin's
-  choice applies at once; a contributor's is a `speakers` proposal (ADR 0012).
+  choice applies at once; anyone else's is a `speakers` proposal (ADR 0028).
   Each is an audit event. `transcript_speaker` stores the choice for one speaker
   number of one transcript version, since a redone transcript numbers its voices
   afresh. The table refuses a name on a public commenter.

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { states } from "@pma/legal";
-import type { Directive } from "vue";
+
+import { vKeepEntered } from "~/utils/keep-entered";
 
 import type { FindQuery } from "../../shared/utils/find-query.ts";
 
@@ -28,27 +29,6 @@ watch(
     name.value = query ?? "";
   },
 );
-
-// Taking over the server's page (hydration) sets every field back to what the
-// server rendered. These hooks run just before and just after that, so what
-// the visitor entered while the scripts loaded is put back.
-const entered = new Map<HTMLInputElement | HTMLSelectElement, string>();
-const vKeepEntered: Directive<HTMLFormElement> = {
-  created(form) {
-    for (const field of form.querySelectorAll<
-      HTMLInputElement | HTMLSelectElement
-    >("select, input[type=search]")) {
-      entered.set(field, field.value);
-    }
-  },
-  beforeMount() {
-    for (const [field, value] of entered) {
-      field.value = value;
-      field.dispatchEvent(new Event("input"));
-    }
-    entered.clear();
-  },
-};
 
 // Set on the element, not bound, so a state the visitor chose is kept, even
 // one chosen before the page's scripts loaded.

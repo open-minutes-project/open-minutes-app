@@ -2,7 +2,6 @@ import { can, type SessionUser } from "@pma/auth";
 import {
   buildNameSpeakers,
   changedSpeakers,
-  createProposal,
   type SpeakerChanges,
   type SpeakerChoice,
   type SpeakerSheet,
@@ -11,6 +10,9 @@ import type { H3Event } from "h3";
 import type { CompiledQuery } from "kysely";
 
 const NAME_LENGTH = 100;
+
+/** The most speakers a reader may name in one suggestion (ADR 0028). */
+export const READER_SPEAKERS = 5;
 
 /**
  * The error for names given to a transcript that was made again since, whose
@@ -69,7 +71,8 @@ export function parseSpeakerForm(
  * @param sheet The transcript's speakers now.
  * @param choices Who they are, by speaker number.
  * @param reason How the person knows.
- * @returns `edited`, `proposed`, or `unchanged` when nothing differs.
+ * @returns `edited`, `proposed`, or `unchanged` when nothing differs; or why
+ *   it wasn't saved: `many` speakers for a reader, or past a `limit`.
  */
 export async function nameSpeakers(
   event: H3Event,
@@ -77,7 +80,7 @@ export async function nameSpeakers(
   sheet: SpeakerSheet,
   choices: Record<string, SpeakerChoice>,
   reason: string,
-): Promise<"edited" | "proposed" | "unchanged"> {
+): Promise<"edited" | "proposed" | "unchanged" | "many" | "limit"> {
   const speakers = changedSpeakers(sheet, choices);
   if (Object.keys(speakers).length === 0) return "unchanged";
   const now = new Date().toISOString();
@@ -96,18 +99,19 @@ export async function nameSpeakers(
     await runBatch(event, statements);
     return "edited";
   }
-  await checkLimits(event, user, "speakers");
-  await createProposal(useDb(event), {
+  if (!can(user, "propose") && Object.keys(speakers).length > READER_SPEAKERS) {
+    return "many";
+  }
+  const saved = await trySuggestion(event, user, {
     kind: "speakers",
     targetId: sheet.meetingId,
     changes: { ...changes },
     base: {},
     reason,
     evidenceUrl: null,
-    proposedBy: user.id,
     now,
   });
-  return "proposed";
+  return saved ? "proposed" : "limit";
 }
 
 /**

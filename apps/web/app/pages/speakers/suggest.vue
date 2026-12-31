@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vKeepEntered } from "~/utils/keep-entered";
+
 const route = useRoute();
 const { can } = useViewer();
 const { data: sheet, error: failed } = await useFetch(
@@ -13,6 +15,8 @@ if (!sheet.value) {
 }
 
 const isEdit = computed(() => can("edit"));
+/** Readers may name a few at a time (ADR 0028). */
+const limited = computed(() => !can("propose"));
 const heading = computed(() =>
   isEdit.value ? "Name the speakers" : "Suggest speakers' names",
 );
@@ -26,6 +30,10 @@ const messages = Object.fromEntries(
 const { value, error } = useSuggestForm({
   ...messages,
   reason: "Say how you know, so the reviewer can check it",
+});
+const refused = computed(() => {
+  if (error("many")) return "You can name up to 5 speakers at a time";
+  return error("limit") ? "You've reached the limit for now" : null;
 });
 const failedCount = computed(
   () =>
@@ -77,13 +85,26 @@ useHead({
         recognize and leave the rest. Name only elected or appointed officials
         and staff, never members of the public, even if they say their names.
         <template v-if="!isEdit">An admin checks every suggestion.</template>
+        <template v-if="limited">
+          You can name up to 5 speakers at a time.</template
+        >
       </p>
     </PageHeading>
+    <StatusNotice v-if="refused" :title="refused">
+      <p v-if="error('many')">
+        Nothing was sent yet. Leave some speakers as they are, then send the
+        rest.
+      </p>
+      <p v-else>
+        Your suggestion wasn't sent. You can send more tomorrow, or once an
+        admin has checked the ones that are waiting.
+      </p>
+    </StatusNotice>
     <StatusNotice
-      v-if="failedCount"
+      v-else-if="failedCount"
       title="Nothing was saved yet. Check the fields marked below"
     />
-    <form action="/proposals/speakers" method="post">
+    <form v-keep-entered action="/proposals/speakers" method="post">
       <input type="hidden" name="transcript" :value="sheet.artifactId" />
       <input type="hidden" name="version" :value="sheet.versionId" />
       <fieldset

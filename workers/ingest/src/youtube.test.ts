@@ -1,6 +1,7 @@
+import { youTubeVideoId } from "@pma/db";
 import { describe, expect, it } from "vitest";
 
-import { withYouTubeId, youTubeVideoId } from "./youtube.ts";
+import { withYouTubeId } from "./youtube.ts";
 
 describe("youTubeVideoId", () => {
   it("reads watch, live, short and embed links", () => {

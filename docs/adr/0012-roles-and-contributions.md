@@ -4,7 +4,9 @@ Status: accepted (Hunter, 2026-12-13). Hunter chose account-free alerts with
 optional sign-in, contributors granted by admins only, and public history that
 says "a contributor" rather than a name. Steps 1 and 2 of the build order are
 built; "Not built yet" below lists the rest. "How readers sign in" is replaced
-by [ADR 0026](0026-accounts-without-an-email-address.md).
+by [ADR 0026](0026-accounts-without-an-email-address.md). Readers can now also
+suggest speakers' names and report wrong links
+([ADR 0028](0028-suggestions-from-any-account.md)).
 
 Until now the site had two kinds of visitor: anonymous people, who read, and one
 admin, who changes things under `/admin` (ADR 0007). Hunter wants editing to
