@@ -2,7 +2,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { expectAccessible } from "./admin-helpers.ts";
-import { finishSignInByLink, signInByLink } from "./reader-helpers.ts";
+import { finishSignIn, signInAsReader } from "./reader-helpers.ts";
 
 const board = "body_01m9nvzyrnf25txmsjrdjbrec4";
 const filtered = `/search?q=bridge&body=${board}&transcript=yes&from=2026-12-01`;
@@ -17,8 +17,8 @@ const notice = (page: Page) => page.getByRole("main").getByRole("status");
 
 let visitors = 0;
 /**
- * Headers that give a visitor their own address, since the site sends ten
- * sign-in links an hour to one.
+ * Headers that give a visitor their own address, since the site lets
+ * each try only ten recovery codes in 15 minutes.
  * @returns The headers.
  */
 const ownAddress = () => ({
@@ -65,7 +65,7 @@ test("a visitor signs in from a search, saves it, opens it and removes it", asyn
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Sign in to save your search",
   );
-  await finishSignInByLink(page, address("visitor"));
+  await finishSignIn(page, address("visitor"));
   await expect(page).toHaveURL(filtered);
 
   await saveButton(page).click();
@@ -109,7 +109,7 @@ test("a visitor signs in from a search, saves it, opens it and removes it", asyn
 test("the list is private and accessible, and links from the account page", async ({
   page,
 }) => {
-  await signInByLink(page, address("list"));
+  await signInAsReader(page, address("list"));
   await page.getByRole("link", { name: "See your saved searches" }).click();
   await expect(page.getByText("You have no saved searches yet")).toBeVisible();
   await expectAccessible(page);
@@ -142,7 +142,7 @@ test("the list is private and accessible, and links from the account page", asyn
 test("a row still works when its count fails or its body is gone", async ({
   page,
 }) => {
-  await signInByLink(page, address("broken"));
+  await signInAsReader(page, address("broken"));
   await save(page, "/search?q=bridge");
   await save(page, `/search?q=zoning&body=${board}`);
   await page.route("**/api/searches/*/new", (route) =>
@@ -177,8 +177,8 @@ test("saving works without JavaScript, and nobody else sees it", async ({
   const [first, second, visitor] = await Promise.all(
     [0, 1, 2].map(() => withoutScripts(browser)),
   );
-  await signInByLink(first!, address("first"));
-  await signInByLink(second!, address("second"));
+  await signInAsReader(first!, address("first"));
+  await signInAsReader(second!, address("second"));
   await save(first!, "/search?q=bridge");
   await second!.goto("/search?q=bridge");
   await expect(saveButton(second!)).toBeVisible();
@@ -228,7 +228,7 @@ test("a page left open since before signing out leads to signing in", async ({
 });
 
 test("the site says why a search wasn't saved", async ({ page }) => {
-  await signInByLink(page, address("refused"));
+  await signInAsReader(page, address("refused"));
   const post = async (search: string) =>
     await page.request.post("/searches/save", {
       form: { search },

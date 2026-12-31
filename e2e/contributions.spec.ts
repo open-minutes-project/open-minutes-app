@@ -1,6 +1,6 @@
 /**
- * Roles and contributions (ADR 0012), end to end: a reader signs in by email
- * link and asks to contribute, an admin promotes them, they suggest a change,
+ * Roles and contributions (ADR 0012), end to end: a reader signs in
+ * and asks to contribute, an admin promotes them, they suggest a change,
  * and the admin approves it. Runs in order, since each step needs the last.
  */
 import {
@@ -12,7 +12,7 @@ import {
 } from "@playwright/test";
 
 import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
-import { finishSignInByLink, signInByLink } from "./reader-helpers.ts";
+import { finishSignIn, signInAsReader } from "./reader-helpers.ts";
 
 const meetingId = "meeting_01m9nx1hnafqv8dves3c34zq0m";
 const meetingPath = `/meetings/${meetingId}/business-meeting-2026-12-03`;
@@ -22,12 +22,12 @@ const placePath =
   "/jurisdictions/jurisdiction_01m9nvzyrmf25txmqrqmgdywqe/clackamas-county";
 const channelId = `UCe2e${String(Date.now()).padStart(19, "0")}`;
 const originalLocation = "2051 Kaen Road #409, Oregon City";
-// A new address each run, so per-address sign-in limits never carry over.
+// A new account each run.
 const email = `e2e-reader-${Date.now()}@example.org`;
 
 test.describe.configure({ mode: "serial" });
 
-/** The contributor's cookies, kept so later steps skip the per-address sign-in limit. */
+/** The contributor's cookies, kept so later steps skip signing in. */
 let contributorState: Awaited<ReturnType<BrowserContext["storageState"]>>;
 
 test("visitors see Report a problem, which asks them to sign in", async ({
@@ -44,24 +44,15 @@ test("visitors see Report a problem, which asks them to sign in", async ({
   );
   await expectAccessible(page);
 
-  // Signing in leads to the report, and so does asking again after a used link.
-  // Its own address, since each may ask for only a few links an hour.
-  await finishSignInByLink(page, `e2e-report-${Date.now()}@example.org`);
+  // Signing in leads to the report.
+  await finishSignIn(page, `e2e-report-${Date.now()}@example.org`);
   await expect(page).toHaveURL(
     new RegExp(`/report\\?about=${meetingId}$`, "u"),
   );
-  await page.goto(
-    `/sign-in/confirm?token=used&next=${encodeURIComponent(`/report?about=${meetingId}`)}`,
-  );
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("has expired or was already used")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Sign in to report a problem",
-  );
 });
 
-test("a reader signs in by link and asks to contribute", async ({ page }) => {
-  await signInByLink(page, email);
+test("a reader signs in and asks to contribute", async ({ page }) => {
+  await signInAsReader(page, email);
   await expect(page.getByText("(Reader)")).toBeVisible();
   await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
   await expectAccessible(page);
@@ -75,7 +66,7 @@ test("a reader signs in by link and asks to contribute", async ({ page }) => {
 test("a reader can report a problem but not suggest changes", async ({
   page,
 }) => {
-  await signInByLink(page, email);
+  await signInAsReader(page, email);
   await page.goto(meetingPath);
   await expect(page.getByRole("navigation", { name: "Admin" })).toHaveCount(0);
   const improve = page.getByRole("navigation", { name: "Improve this page" });
@@ -117,7 +108,7 @@ test("an admin makes the reader a contributor", async ({ page }) => {
 test("a contributor suggests a change, and it waits for review", async ({
   page,
 }) => {
-  await signInByLink(page, email);
+  await signInAsReader(page, email);
   await page.goto(meetingPath);
   await expect(page.getByRole("navigation", { name: "Admin" })).toHaveCount(0);
   await page.getByRole("link", { name: "Suggest a change" }).click();

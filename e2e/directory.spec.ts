@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { signInAsAdmin } from "./admin-helpers.ts";
-import { signInByLink } from "./reader-helpers.ts";
+import { signInAsReader } from "./reader-helpers.ts";
 
 const listing = "186236";
 const form = `/request-tracking?census=${listing}`;
@@ -184,7 +184,7 @@ test("a reader requests, withdraws, then receives a review decision without enab
 }) => {
   test.setTimeout(60_000);
   const email = `e2e-tracking-${Date.now()}@example.org`;
-  await signInByLink(page, email);
+  await signInAsReader(page, email);
   await page.goto(form);
   await page.getByLabel("Public body").fill("City Council");
   await page.getByRole("button", { name: "Send for review" }).click();

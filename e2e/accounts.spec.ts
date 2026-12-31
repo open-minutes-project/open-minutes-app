@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { expectAccessible } from "./admin-helpers.ts";
 import { addAuthenticator } from "./passkey-helpers.ts";
-import { signInByLink } from "./reader-helpers.ts";
+import { signInAsReader } from "./reader-helpers.ts";
 
 /** A page that takes a sign-in, to come back to. */
 const form = "/request-tracking?census=186236";
@@ -153,17 +153,17 @@ test("someone without a passkey uses only a code, and replaces it", async ({
   await expect(page).toHaveURL(/\/account$/u);
 });
 
-test("someone with an email account moves off it", async ({ page }) => {
+test("someone with an address on their account removes it", async ({
+  page,
+}) => {
   const address = `e2e-leaving-${Date.now()}@example.org`;
   await addAuthenticator(page);
-  await signInByLink(page, address);
+  await signInAsReader(page, address);
   await page.waitForLoadState("networkidle");
   await expect(page.getByText(`Signed in as ${address}`)).toBeVisible();
   await page.getByLabel("Passkey name").fill("My laptop");
   await page.getByRole("button", { name: "Add passkey" }).click();
   await expect(page.getByText("Passkey added.")).toBeVisible();
-  await page.getByRole("button", { name: "Make a new recovery code" }).click();
-  await saveCode(page);
   await page.getByRole("button", { name: "Remove my email address" }).click();
   await page.getByRole("button", { name: "Remove it" }).click();
   await expect(page.getByText("Your email address is removed.")).toBeVisible();
@@ -178,12 +178,13 @@ test("someone with an email account moves off it", async ({ page }) => {
 test("an old sign-in must be renewed before changing how to sign in", async ({
   page,
 }) => {
-  await signInByLink(page, `e2e-stale-${Date.now()}@example.org`);
+  await signInAsReader(page, `e2e-stale-${Date.now()}@example.org`);
   await page.waitForLoadState("networkidle");
   await page.route("**/api/auth/recovery-code/create", (route) =>
     route.fulfill({ status: 403, json: { code: "FRESH_SIGN_IN_NEEDED" } }),
   );
   await page.getByRole("button", { name: "Make a new recovery code" }).click();
+  await page.getByRole("button", { name: "Replace my code" }).click();
   await expect(page.getByText("Sign in again to continue")).toBeVisible();
   await expect(page).toHaveURL(/next=\/account/u);
 });
