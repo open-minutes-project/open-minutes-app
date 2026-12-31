@@ -17,6 +17,7 @@ test("robots.txt keeps crawlers off private pages and names the sitemap", async 
     "/favorites",
     "/mcp",
     "/review",
+    "/saved",
     "/sign-in",
     "/subscriptions",
     "/*/suggest",

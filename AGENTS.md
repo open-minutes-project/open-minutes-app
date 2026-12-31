@@ -93,6 +93,14 @@ same on every push, with the e2e specs split over three runners
   which says what deleting an account does to it and how the export reads it. A
   unit test fails without one. Mention what's stored on `/privacy` and, if
   deleting removes it, on `/account/delete`.
+- Saved meetings and moments: `packages/db/src/saved.ts` and `saved-list.ts`.
+  Only their owner may see them, so never show or count them on admin pages, in
+  MCP tools, the public API, downloads or logs, and never add them to a cached
+  route. A meeting's page reads them through `useSaved`, apart from the meeting,
+  and marks itself `private, no-store`. Store only the meeting, transcript and
+  time: `apps/web/server/utils/saved-moments.ts` reads the words when the page
+  is made, so corrections and removed names apply. They have no foreign key to
+  the meeting, so expect one that's gone.
 - Admin MCP server (ADR 0019, 0025): `apps/web/server/routes/mcp.ts`, with its
   tools in `apps/web/server/mcp/`. A tool calls an existing API route through
   `useAdminApi` and holds no rules of its own; add the route first. Sign-in is

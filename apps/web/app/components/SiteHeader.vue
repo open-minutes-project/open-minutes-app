@@ -29,7 +29,7 @@ const links = computed(() => [
     : {
         label: "Your account",
         to: "/account",
-        sections: ["/account", "/favorites"],
+        sections: ["/account", "/favorites", "/saved"],
       },
 ]);
 

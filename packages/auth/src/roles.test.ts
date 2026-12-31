@@ -13,6 +13,7 @@ describe("can", () => {
   test.each<[Action, string[]]>([
     ["alerts:manage", ["reader", "contributor", "admin"]],
     ["favorites:manage", ["reader", "contributor", "admin"]],
+    ["saved:manage", ["reader", "contributor", "admin"]],
     ["tracking:request", ["reader", "contributor", "admin"]],
     ["report", ["reader", "contributor", "admin"]],
     ["contributor:request", ["reader"]],

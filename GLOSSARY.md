@@ -118,6 +118,12 @@ the account)
 only they see. _Avoid_: Follow (that means calendars and feeds), subscription,
 bookmark
 
+**Saved item**: A meeting, or a **Moment** in one, that someone with an account
+keeps on their own list, which only they see. _Avoid_: Bookmark, favorite
+
+**Moment**: One paragraph of a transcript, named by the transcript and the time
+it starts. _Avoid_: Clip, timestamp, highlight
+
 **Contributor**: A **Reader** an admin trusts to suggest changes. Their changes
 wait for an admin. _Avoid_: Editor, volunteer (as a role)
 

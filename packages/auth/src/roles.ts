@@ -20,6 +20,8 @@ export type Action =
   | "favorites:manage"
   /** Report a problem on a page. */
   | "report"
+  /** Keep a private list of saved meetings and moments. */
+  | "saved:manage"
   /** Ask for coverage without gaining permission to edit. */
   | "tracking:request"
   /** Ask an admin to become a contributor. */
@@ -38,6 +40,7 @@ export type Action =
 const allowed: Record<Action, readonly ViewerRole[]> = {
   "alerts:manage": ["reader", "contributor", "admin"],
   "favorites:manage": ["reader", "contributor", "admin"],
+  "saved:manage": ["reader", "contributor", "admin"],
   "tracking:request": ["reader", "contributor", "admin"],
   report: ["reader", "contributor", "admin"],
   "contributor:request": ["reader"],

@@ -9,6 +9,7 @@ import {
   readNewsArticles,
   readPasskeys,
   readRecoveryCode,
+  readSaved,
   readSignIns,
   readSuggestions,
   type ExportReader,
@@ -73,6 +74,12 @@ export const ACCOUNT_DATA: readonly AccountData[] = [
     column: "user_id",
     onDelete: "delete",
     inExport: { section: "favorites", read: readFavorites },
+  },
+  {
+    table: "saved_item",
+    column: "user_id",
+    onDelete: "delete",
+    inExport: { section: "savedMeetingsAndMoments", read: readSaved },
   },
   {
     table: "auth_account",

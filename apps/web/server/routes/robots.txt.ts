@@ -9,6 +9,7 @@ const disallowed = [
   "/favorites",
   "/mcp",
   "/review",
+  "/saved",
   "/sign-in",
   "/subscriptions",
   "/*/suggest",
