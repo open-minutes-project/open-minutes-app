@@ -149,13 +149,17 @@ test("the list goes by meeting, latest first, then by time", async () => {
 
 test("an account stops at the limit, but keeps what it has", async () => {
   const { db, testDb } = world;
-  await testDb.d1.batch(
-    Array.from({ length: maxSaved }, (_, n) =>
-      testDb.d1
-        .prepare("INSERT INTO saved_item VALUES ('ann', ?, ?, ?)")
-        .bind(MEETING, transcript, n),
-    ),
-  );
+  // One statement, since hundreds are slow on a busy computer.
+  await testDb.d1
+    .prepare(
+      "INSERT INTO saved_item SELECT 'ann', ?, ?, value FROM json_each(?)",
+    )
+    .bind(
+      MEETING,
+      transcript,
+      JSON.stringify(Array.from({ length: maxSaved }, (_, n) => n)),
+    )
+    .run();
   expect(await saveItem(db, "ann", whole)).toBe(false);
   expect(await saveItem(db, "ann", at(0))).toBe(true);
   expect(await saveItem(db, "ben", whole)).toBe(true);

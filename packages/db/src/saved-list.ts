@@ -18,6 +18,8 @@ export interface SavedMeeting {
   status: MeetingStatus;
   /** UTC ISO 8601. */
   startAt: string;
+  /** Whether only its date is known. */
+  startTimeUnknown: boolean;
   timeZone: string;
   /** The convening body and its place, if it has one. */
   body: string | null;
@@ -96,6 +98,7 @@ async function readMeetings(
       "m.title",
       "m.status",
       "m.start_at as startAt",
+      "m.start_time_unknown as startTimeUnknown",
       "m.time_zone as timeZone",
       "m.location",
       conveningBodyName().as("conveningBody"),
