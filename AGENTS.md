@@ -29,6 +29,10 @@ same on every push, with the e2e specs split over three runners
   Server code reaches D1 through `useDb(event)` (`server/utils/db.ts`), never
   through the raw binding. Bindings are typed in `server/env.d.ts`; add one
   there and in `wrangler.jsonc` together.
+- `workers/web`: how `cf`, the Cloudflare CLI replacing Wrangler (issue #107),
+  bundles the web app; no code of its own. Until deploys move to `cf`, each
+  Worker has two configs: change `wrangler.jsonc` and `cloudflare.config.ts`
+  together, or `scripts/lib/cf-config.test.ts` fails.
 - UI: build pages from the shared components in `apps/web/app/components` (shown
   together at `/design-system`) and the tokens in `app/assets/css/main.css`. Use
   color tokens, never hex values, so dark mode (which follows the device

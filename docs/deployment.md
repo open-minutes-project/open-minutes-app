@@ -64,7 +64,9 @@ digests of the lockfile and of every built file. The browser tests run on that
 build. The deploy job then checks that its own checkout and files match, and
 stops if a file is missing or changed or the plugins are at another commit. It
 also needs every check to have passed. On pull requests, the "Rehearse the
-deploy" job runs the same steps with made-up credentials and sends nothing.
+deploy" job runs the same steps with made-up credentials and sends nothing. It
+also builds both Workers with [`cf`](https://developers.cloudflare.com/cf/),
+which will replace Wrangler.
 
 Actions are pinned to full commit IDs. Renovate proposes updates to them and to
 packages, and opens pull requests for published vulnerabilities; review what
