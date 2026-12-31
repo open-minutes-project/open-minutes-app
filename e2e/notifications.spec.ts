@@ -1,5 +1,5 @@
 /** Browser notifications about favorites, with a stand-in push service. */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Worker } from "@playwright/test";
 
 import { expectAccessible } from "./admin-helpers.ts";
 import { signInAsReader } from "./reader-helpers.ts";
@@ -52,6 +52,26 @@ async function standIn(
     },
     { answer, id },
   );
+}
+
+/**
+ * Records what a service worker asks to show, instead of showing it: Chrome's
+ * headless shell, which CI uses, never allows notifications.
+ * @param worker The service worker.
+ * @returns Nothing.
+ */
+async function recordNotes(worker: Worker): Promise<void> {
+  await worker.evaluate(() => {
+    const scope = globalThis as unknown as {
+      registration: ServiceWorkerRegistration;
+      shown: unknown[];
+    };
+    scope.shown = [];
+    scope.registration.showNotification = (title, options) => {
+      scope.shown.push([title, options?.body, options?.data]);
+      return Promise.resolve();
+    };
+  });
 }
 
 test("someone turns notifications on, sends a test, and turns them off", async ({
@@ -112,7 +132,6 @@ test("the account page turns them off everywhere", async ({ page }) => {
 });
 
 test("the service worker shows what arrives", async ({ page, context }) => {
-  await context.grantPermissions(["notifications"]);
   await page.goto("/privacy");
   const devtools = await context.newCDPSession(page);
   const registered = new Promise<string>((resolve) => {
@@ -122,28 +141,35 @@ test("the service worker shows what arrives", async ({ page, context }) => {
     });
   });
   await devtools.send("ServiceWorker.enable");
+  const started = context.waitForEvent("serviceworker");
   await page.evaluate(async () => {
     await navigator.serviceWorker.register("/notifications.js");
     await navigator.serviceWorker.ready;
   });
+  const worker = await started;
+  await recordNotes(worker);
   await devtools.send("ServiceWorker.deliverPushMessage", {
     origin: new URL(page.url()).origin,
     registrationId: await registered,
     data: JSON.stringify({
       title: "City Council, Happy Valley",
       body: "Posted an agenda",
-      path: "/favorites",
+      path: "/favorites/new",
     }),
   });
   const shown = async () =>
-    await page.evaluate(async () => {
-      const { ready } = navigator.serviceWorker;
-      const notes = await (await ready).getNotifications();
-      return notes.map((n) => `${n.title}: ${n.body}`);
-    });
+    await worker.evaluate(
+      () => (globalThis as unknown as { shown: unknown[] }).shown,
+    );
   await expect
     .poll(shown)
-    .toEqual(["City Council, Happy Valley: Posted an agenda"]);
+    .toEqual([
+      [
+        "City Council, Happy Valley",
+        "Posted an agenda",
+        { path: "/favorites/new" },
+      ],
+    ]);
 });
 
 test("a browser that blocks them says so", async ({ page }) => {
