@@ -31,6 +31,9 @@ coverage
 .wrangler/
 wrangler.deploy.json
 
+# What `cf` builds and generates
+.cloudflare/
+
 # What a build was made of and what a deploy put live (scripts/release.ts)
 /release/
 

@@ -40,6 +40,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { cfDirs, rehearseWithCf } from "./lib/cf.ts";
 import { loadDirectory } from "./lib/directory.ts";
 import {
   deployedVersions,
@@ -168,7 +169,8 @@ async function deployWorkers(): Promise<void> {
 }
 
 /**
- * Bundles both Workers as a deploy would, and stops there.
+ * Bundles both Workers as a deploy would, and stops there. Does the same with
+ * `cf`, which deploys will move to (issue #107).
  * @returns Nothing.
  */
 function rehearse(): void {
@@ -176,6 +178,7 @@ function rehearse(): void {
     writeRehearsalConfig(dir);
     wrangler([...deployCommand, "--dry-run"], { cwd: dir });
   }
+  for (const dir of cfDirs) rehearseWithCf(dir);
 }
 
 const { files: _files, ...release } = manifest;
