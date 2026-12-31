@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { buildSuspend } from "./accounts.ts";
 import { directoryWords } from "./directory-text.ts";
 import { findPlaces } from "./directory.ts";
-import { countProposals, listProposals } from "./proposals.ts";
+import { listProposals } from "./proposals.ts";
 import { createTestDatabase, type TestDatabase } from "./testing.ts";
 import {
   buildTrackingDecision,
@@ -120,10 +120,9 @@ test("a request is private, limited and idempotent and creates no source", async
   expect(await requestTracking(db, input)).toBe(true);
   expect(await requestTracking(db, { ...input, dailyLimit: 10 })).toBe(false);
   expect(await requestTracking(db, { ...input, census: "999999" })).toBe(false);
-  expect(await countProposals(db, "reader", now, ["report"])).toEqual({
-    recent: 1,
-    pending: 1,
-  });
+  expect(await listProposals(db, { proposedBy: "reader" })).toMatchObject([
+    { status: "pending", from: "reader" },
+  ]);
   expect(await sourceIds()).toEqual(before);
   expect(
     (await findPlaces(db, { q: "Kansas City", state: "mo" })).rows[0],

@@ -77,6 +77,7 @@ export default defineConfig({
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/titles.sql",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/statuses.sql",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/speakers.sql",
+      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/reader-suggestions.sql",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/mobile.sql",
       "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/news.sql",
       `ADMIN_PASSWORD='${e2eAdmin.password}' pnpm admin:create --email ${e2eAdmin.email}`,

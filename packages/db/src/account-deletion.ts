@@ -4,13 +4,11 @@ import { sql, type CompiledQuery } from "kysely";
 import { ACCOUNT_DATA } from "./account-data.ts";
 import { contactEmail, PLACEHOLDER_EMAIL_SUFFIX } from "./account-email.ts";
 import type { Db } from "./index.ts";
+import { REMOVED_WORDING } from "./proposal-wording.ts";
 import { newTypeId } from "./typeid.ts";
 
 /** What a deleted account is called where its row has to stay. */
 export const DELETED_ACCOUNT_NAME = "Deleted account";
-
-/** Stands in for wording that was never published; a reason can't be empty. */
-export const REMOVED_WORDING = "(removed)";
 
 /** Which account to delete, and when. */
 export interface AccountDeletion {
@@ -24,8 +22,8 @@ export interface AccountDeletion {
 
 /**
  * Withdraws what still waits for review, then removes the wording of all that
- * was never published. An approved report or tracking request publishes
- * nothing, so its wording goes, but the body that was asked for stays: an
+ * was never published. An approved report, wrong link or tracking request
+ * publishes none of its wording, so that goes, but the body that was asked for stays: an
  * admin may be setting it up.
  * @param db The database.
  * @param userId The account.
@@ -51,7 +49,7 @@ function buildClearProposals(
       .where((eb) =>
         eb.or([
           eb("status", "<>", "approved"),
-          eb("kind", "in", ["report", "place"]),
+          eb("kind", "in", ["report", "place", "link"]),
         ]),
       )
       .compile(),

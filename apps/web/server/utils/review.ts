@@ -1,13 +1,13 @@
 import type { SessionUser } from "@pma/auth";
 import {
   buildDecision,
+  buildRemoveWording,
   buildTrackingDecision,
   contactEmail,
   isTrackingRequest,
   buildMeetingEdit,
   buildSavePressItem,
   listProposals,
-  parseTypeId,
   type MeetingChanges,
   type PressInput,
   type ProposalView,
@@ -21,94 +21,7 @@ import {
 import type { H3Event } from "h3";
 import type { CompiledQuery } from "kysely";
 
-/** Where a record lives on the site, and what to call it. */
-export interface TargetSummary {
-  label: string;
-  path: string;
-  /** The meeting's time zone, to show times in. */
-  timeZone: string | null;
-  /** Current values of the fields a proposal would change. */
-  current: Record<string, unknown>;
-}
-
-/**
- * Names a meeting and gives its page and the fields a proposal may change.
- * @param event The current request.
- * @param id The meeting.
- * @returns Its summary; undefined when it's gone.
- */
-async function describeMeeting(
-  event: H3Event,
-  id: string,
-): Promise<TargetSummary | undefined> {
-  const row = await useDb(event)
-    .selectFrom("meeting")
-    .select(["id", "title", "start_at", "time_zone", "status", "location"])
-    .where("id", "=", id)
-    .executeTakeFirst();
-  if (!row) return undefined;
-  return {
-    label: row.title,
-    path: meetingPath({
-      id: row.id,
-      title: row.title,
-      startAt: row.start_at,
-      timeZone: row.time_zone,
-    }),
-    timeZone: row.time_zone,
-    current: {
-      title: row.title,
-      status: row.status,
-      start_at: row.start_at,
-      location: row.location,
-    },
-  };
-}
-
-/**
- * Names a public body or place and gives its page.
- * @param event The current request.
- * @param table `body` or `jurisdiction`; undefined for anything else.
- * @param id Its TypeID.
- * @returns Its summary; undefined when it's gone.
- */
-async function describeNamed(
-  event: H3Event,
-  table: "body" | "jurisdiction" | undefined,
-  id: string,
-): Promise<TargetSummary | undefined> {
-  if (!table) return;
-  const row = await useDb(event)
-    .selectFrom(table)
-    .select(["id", "name"])
-    .where("id", "=", id)
-    .executeTakeFirst();
-  if (!row) return undefined;
-  return {
-    label: row.name,
-    path: table === "body" ? bodyPath(row) : jurisdictionPath(row),
-    timeZone: null,
-    current: {},
-  };
-}
-
-/**
- * Names the record a proposal is about and gives its page.
- * @param event The current request.
- * @param targetId A meeting, body or place TypeID.
- * @returns Its label and path; undefined when it's gone or empty.
- */
-export function describeProposalTarget(
-  event: H3Event,
-  targetId: string,
-): Promise<TargetSummary | undefined> {
-  if (parseTypeId(targetId, "meeting")) return describeMeeting(event, targetId);
-  if (parseTypeId(targetId, "body")) {
-    return describeNamed(event, "body", targetId);
-  }
-  const isPlace = parseTypeId(targetId, "jurisdiction") !== undefined;
-  return describeNamed(event, isPlace ? "jurisdiction" : undefined, targetId);
-}
+import type { ReviewDecision } from "./link-reports.ts";
 
 /**
  * Emails a contributor that their proposal was decided, if they want that.
@@ -127,6 +40,8 @@ async function emailDecision(
 ): Promise<void> {
   const env = event.context.cloudflare?.env;
   if (!env?.EMAIL || !env.NOTICES_FROM || proposal.kind === "report") return;
+  // Readers are told on their account page, and promised no email (ADR 0028).
+  if (proposal.from === "reader") return;
   const db = useDb(event);
   const person = await db
     .selectFrom("auth_user")
@@ -155,6 +70,27 @@ async function emailDecision(
     },
     new Date().toISOString(),
   );
+}
+
+/**
+ * Emails everyone whose suggestions were decided together.
+ * @param event The current request.
+ * @param proposals What they sent.
+ * @param decision What was decided.
+ * @param decision.status The outcome.
+ * @param decision.note The reviewer's note.
+ * @returns Nothing.
+ */
+async function emailDecisions(
+  event: H3Event,
+  proposals: ProposalView[],
+  decision: { status: string; note: string | null },
+): Promise<void> {
+  const approved = decision.status === "approved";
+  for (const proposal of proposals) {
+    // oxlint-disable-next-line no-await-in-loop -- one email at a time
+    await emailDecision(event, proposal, approved, decision.note);
+  }
 }
 
 /**
@@ -200,13 +136,22 @@ async function buildApproval(
 }
 
 /** What a reviewer decided. */
-export type Decision = "approve" | "reject" | "close";
+export type Decision =
+  | "approve"
+  | "reject"
+  /** Reject it and take out its wording, which names a private person. */
+  | "remove"
+  | "close";
 
 const decisionStatus = {
   approve: "approved",
   reject: "rejected",
+  remove: "rejected",
   close: "closed",
 } as const;
+
+/** What the sender is told when the wording is removed without a note. */
+const REMOVED_NOTE = "It may name a member of the public, so we removed it.";
 
 /**
  * Applies an admin's decision on a pending proposal or report. Approving a
@@ -217,7 +162,9 @@ const decisionStatus = {
  * @param id The proposal.
  * @param decision What they decided.
  * @param note Why; required to reject.
- * @param ids Visible tracking request IDs.
+ * @param options The rest of what the reviewer saw or chose.
+ * @param options.ids The other tracking requests or link reports shown with it.
+ * @param options.url The right address, for reports of a wrong link.
  * @returns Nothing.
  */
 export async function decideProposal(
@@ -226,44 +173,67 @@ export async function decideProposal(
   id: string,
   decision: Decision,
   note: string,
-  ids: string[],
+  options: { ids: string[]; url: string },
 ): Promise<void> {
   const db = useDb(event);
   const proposal = await pendingReview(db, id, decision, note);
-  const actor = actorOf(reviewer);
-  const now = new Date().toISOString();
-  const status = decisionStatus[decision];
+  const removeWording = decision === "remove";
+  const how = {
+    status: decisionStatus[decision],
+    removeWording,
+    note: note || (removeWording ? REMOVED_NOTE : null),
+    url: options.url,
+    actor: actorOf(reviewer),
+    now: new Date().toISOString(),
+  };
   if (isTrackingRequest(proposal)) {
-    return runBatch(
-      event,
-      buildTrackingDecision(db, proposal.targetId, {
-        ids: [id, ...ids.slice(0, 99)],
-        status,
-        actor,
-        now,
-        note: note || null,
+    const ids = [id, ...options.ids.slice(0, 99)];
+    await runBatch(event, [
+      ...buildTrackingDecision(db, proposal.targetId, {
+        ...how,
+        ids,
       }),
-    );
-  }
-  const close = buildDecision(
-    db,
-    { id: proposal.id, targetId: proposal.targetId },
-    { status, actor, note: note || null, now },
-  );
-  if (decision !== "approve" || proposal.kind === "report") {
-    await runBatch(event, close);
-    if (decision !== "close") await emailDecision(event, proposal, false, note);
+      ...(removeWording ? ids.map((each) => buildRemoveWording(db, each)) : []),
+    ]);
     return;
   }
-  const apply = await buildApproval(event, proposal, actor, now);
-  if (!apply) {
-    throw createError({
-      statusCode: 410,
-      statusMessage: "The page it was about is gone",
-    });
+  const decided =
+    proposal.kind === "link"
+      ? await decideLinkReports(event, proposal, options.ids, how)
+      : await decideOne(event, proposal, how);
+  if (decision !== "close") await emailDecisions(event, decided, how);
+}
+
+/**
+ * Applies a decision on one proposal that stands alone.
+ * @param event The current request.
+ * @param proposal The proposal.
+ * @param decision What was decided.
+ * @returns The proposal, in a list.
+ */
+async function decideOne(
+  event: H3Event,
+  proposal: ProposalView,
+  decision: ReviewDecision,
+): Promise<ProposalView[]> {
+  const db = useDb(event);
+  const { status, actor, note, now } = decision;
+  const statements = buildDecision(db, proposal, { status, actor, note, now });
+  if (decision.removeWording) {
+    statements.push(buildRemoveWording(db, proposal.id));
   }
-  await runBatch(event, [...close, ...apply]);
-  await emailDecision(event, proposal, true, note || null);
+  if (status === "approved" && proposal.kind !== "report") {
+    const apply = await buildApproval(event, proposal, actor, now);
+    if (!apply) {
+      throw createError({
+        statusCode: 410,
+        statusMessage: "The page it was about is gone",
+      });
+    }
+    statements.push(...apply);
+  }
+  await runBatch(event, statements);
+  return [proposal];
 }
 
 /**

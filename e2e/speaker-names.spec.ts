@@ -18,13 +18,18 @@ const chair = /^Craig Roberts\s+Chair\s+\(matches the meeting’s records\)$/u;
 
 test.describe.configure({ mode: "serial" });
 
-test("visitors can't name speakers", async ({ page, request }) => {
+test("visitors are asked to sign in before they name speakers", async ({
+  page,
+  request,
+}) => {
   await page.goto(speakersPath);
   await expect(page.getByTestId("speaker-names")).toContainText(
     "Software worked out who is speaking",
   );
-  await expect(page.getByTestId("speaker-names").getByRole("link")).toHaveCount(
-    0,
+  await page.getByRole("link", { name: "Suggest speakers’ names" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?next=/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Sign in to suggest speakers’ names",
   );
   const response = await request.post("/proposals/speakers", {
     form: { transcript: "x" },

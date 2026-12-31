@@ -4,7 +4,7 @@
  * and title. A new version is added only when the URL, stage or content hash
  * changed; nothing is ever deleted.
  */
-import { newTypeId } from "@pma/db";
+import { LINK_FIELD, newTypeId } from "@pma/db";
 import type { Artifact, Meeting } from "@pma/source-sdk";
 
 import {
@@ -139,8 +139,16 @@ function matchArtifact(
   const candidates = plan.stored.filter(
     (s) => !plan.used.has(s.id) && s.type === artifact.type,
   );
+  const linked = candidates.filter((s) => s.urls.has(artifact.url));
   return (
-    candidates.find((s) => s.urls.has(artifact.url)) ??
+    // A person may have pointed one record at an address that another one,
+    // later in the list, is published at.
+    linked.find(
+      (s) =>
+        s.latest?.source_url !== artifact.url ||
+        !plan.locks.get(s.id)?.has(LINK_FIELD),
+    ) ??
+    linked[0] ??
     candidates.find(
       (s) =>
         s.agenda_item_id === fields.agenda_item_id &&
@@ -151,26 +159,71 @@ function matchArtifact(
 }
 
 /**
- * Plans the insert or update of one artifact and its new version, if any.
+ * Keeps a link a person corrected (ADR 0028): the record is read from their
+ * address, and the publisher's is stored for review.
+ * @param plan The shared planning state.
+ * @param current The stored artifact, if any.
+ * @param artifact The plugin's artifact.
+ * @returns The artifact at the address to use.
+ */
+function keepCorrectedLink(
+  plan: ArtifactPlan,
+  current: StoredArtifact | undefined,
+  artifact: Artifact,
+): Artifact {
+  const kept = current?.latest?.source_url;
+  if (!current || !kept || kept === artifact.url) return artifact;
+  if (!plan.locks.get(current.id)?.has(LINK_FIELD)) return artifact;
+  const { ctx, statements } = plan;
+  statements.push(
+    ctx.db
+      .updateTable("field_provenance")
+      .set({
+        pending_value: JSON.stringify(artifact.url),
+        pending_at: ctx.now,
+      })
+      .where("record_id", "=", current.id)
+      .where("field", "=", LINK_FIELD)
+      .compile(),
+  );
+  // The rest says how to read the publisher's file, not the one kept.
+  const { via: _via, ...extras } = artifact.extras ?? {};
+  const unknown = { mediaType: undefined, inline: undefined };
+  return { ...artifact, ...unknown, url: kept, extras };
+}
+
+/**
+ * Resolves an artifact's columns.
  * @param plan The shared planning state.
  * @param artifact The plugin's artifact.
- * @returns Whether a version was added.
+ * @returns The columns the import sets.
  */
-async function planArtifact(
-  plan: ArtifactPlan,
-  artifact: Artifact,
-): Promise<boolean> {
-  const { ctx, statements } = plan;
-  const fields = {
+function artifactFields(plan: ArtifactPlan, artifact: Artifact) {
+  return {
     agenda_item_id: artifact.agendaItemKey
       ? (plan.itemIds.get(artifact.agendaItemKey) ?? null)
       : null,
-    body_id: artifact.body ? mapBody(ctx, artifact.body) : null,
+    body_id: artifact.body ? mapBody(plan.ctx, artifact.body) : null,
     title: artifact.title,
     sequence: artifact.sequence ?? 1,
     origin: artifact.origin ?? null,
   };
-  const current = matchArtifact(plan, artifact, fields);
+}
+
+/**
+ * Plans the insert or update of one artifact and its new version, if any.
+ * @param plan The shared planning state.
+ * @param published The plugin's artifact.
+ * @returns Whether a version was added.
+ */
+async function planArtifact(
+  plan: ArtifactPlan,
+  published: Artifact,
+): Promise<boolean> {
+  const { ctx, statements } = plan;
+  const fields = artifactFields(plan, published);
+  const current = matchArtifact(plan, published, fields);
+  const artifact = keepCorrectedLink(plan, current, published);
   const id = current?.id ?? newTypeId("artifact");
   plan.used.add(id);
   const extras = withYouTubeId(

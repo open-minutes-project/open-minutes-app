@@ -189,7 +189,11 @@ export type ProposalKind =
   | "record"
   | "channel"
   | "place"
-  | "speakers";
+  | "speakers"
+  | "link";
+
+/** The role someone sent a proposal with. */
+export type ProposerRole = "reader" | "contributor" | "admin";
 
 export type ProposalStatus =
   | "pending"
@@ -213,6 +217,8 @@ export interface ProposalTable {
   evidence_url: string | null;
   status: ProposalStatus;
   proposed_by: string;
+  /** Their role when they sent it (ADR 0028). */
+  proposer_role: Generated<ProposerRole>;
   created_at: string;
   reviewed_by: string | null;
   reviewed_at: string | null;

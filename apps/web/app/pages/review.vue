@@ -1,7 +1,21 @@
 <script setup lang="ts">
 const locale = useLocale();
 const route = useRoute();
-const { data: proposals } = await useFetch("/api/review");
+
+const senders = [
+  { from: undefined, label: "Everyone" },
+  { from: "reader", label: "Readers" },
+  { from: "contributor", label: "Contributors" },
+];
+const { viewer } = useViewer();
+const from = computed(() =>
+  senders.some((s) => s.from === route.query.from)
+    ? String(route.query.from)
+    : undefined,
+);
+const { data: proposals } = await useFetch("/api/review", {
+  query: { from },
+});
 
 useHead({
   title: "Review",
@@ -12,6 +26,9 @@ const done: Record<string, string> = {
   approve: "Approved",
   reject: "Rejected",
   close: "Marked as handled",
+  remove: "Rejected, and its wording removed",
+  stop: "Suggestions from readers are stopped",
+  resume: "Readers can send suggestions again",
 };
 
 /**
@@ -29,16 +46,49 @@ function show(field: string, value: unknown, timeZone: string | null): string {
 <template>
   <PageHeading title="Review">
     <p>
-      Suggestions from contributors and problem reports from readers, oldest
-      first. Approving a tracking request leaves imports off until you enable a
-      source.
+      Suggestions and problem reports from readers and contributors, oldest
+      first. Nothing is published until you approve it. Approving a tracking
+      request leaves imports off until you enable a source.
     </p>
   </PageHeading>
   <StatusNotice
     v-if="typeof route.query.done === 'string' && done[route.query.done]"
     :title="done[route.query.done]!"
   />
-  <p v-if="!proposals?.length">Nothing is waiting for review.</p>
+  <nav aria-label="Who sent it" class="senders">
+    <span aria-hidden="true">From:</span>
+    <NuxtLink
+      v-for="s in senders"
+      :key="s.label"
+      :to="{ path: '/review', query: s.from ? { from: s.from } : {} }"
+      :aria-current="from === s.from ? 'page' : undefined"
+      >{{ s.label }}</NuxtLink
+    >
+  </nav>
+  <form action="/review/readers" method="post" class="switch">
+    <input
+      type="hidden"
+      name="open"
+      :value="viewer.readerSuggestions ? '0' : '1'"
+    />
+    <p>
+      {{
+        viewer.readerSuggestions
+          ? "Readers can name speakers and report wrong links."
+          : "Readers can't send suggestions now. Contributors still can."
+      }}
+      <button type="submit" class="button button--secondary">
+        {{
+          viewer.readerSuggestions
+            ? "Stop suggestions from readers"
+            : "Let readers send suggestions"
+        }}
+      </button>
+    </p>
+  </form>
+  <p v-if="!proposals?.length">
+    Nothing {{ from ? `from ${from}s ` : "" }}is waiting for review.
+  </p>
   <article
     v-for="p in proposals"
     :id="p.id"
@@ -92,9 +142,10 @@ function show(field: string, value: unknown, timeZone: string | null): string {
         >
       </p>
     </template>
+    <ReviewLinkReports v-else-if="p.link" :link="p.link" />
     <p v-else class="text-muted">
       From {{ p.proposedBy.name || p.proposedBy.email }} ({{
-        roleLabels[p.proposedBy.role] ?? p.proposedBy.role
+        roleLabels[p.from]
       }}), {{ formatDate(p.createdAt.slice(0, 10), locale) }}
     </p>
 
@@ -159,7 +210,7 @@ function show(field: string, value: unknown, timeZone: string | null): string {
       :changes="p.changes"
     />
 
-    <p v-if="!p.requests.length && p.kind !== 'press'">
+    <p v-if="!p.requests.length && !p.link && p.kind !== 'press'">
       <strong>{{ p.kind === "report" ? "Report" : "Why" }}:</strong>
       {{ p.reason }}
     </p>
@@ -182,13 +233,29 @@ function show(field: string, value: unknown, timeZone: string | null): string {
             .join(',')
         "
       />
+      <template v-if="p.link">
+        <input
+          type="hidden"
+          name="requests"
+          :value="p.link.reports.map((r) => r.id).join(',')"
+        />
+        <ReviewLinkAddress
+          v-if="p.link.record"
+          :addresses="p.link.addresses"
+          :error="
+            route.query.error === 'address' && route.query.id === p.id
+              ? 'Give the right address, starting with https://'
+              : undefined
+          "
+        />
+      </template>
       <FormField
         label="Note"
         optional
         :hint="
           p.changes.censusId
             ? 'Needed to reject. Shown in the reader’s account.'
-            : 'Needed to reject. The contributor sees it.'
+            : 'Needed to reject. Whoever sent it sees it.'
         "
         :error="
           route.query.error === 'note' && route.query.id === p.id
@@ -214,7 +281,16 @@ function show(field: string, value: unknown, timeZone: string | null): string {
         </template>
         <template v-else>
           <button type="submit" name="decision" value="approve" class="button">
-            Approve
+            {{ p.link ? "Replace the link" : "Approve" }}
+          </button>
+          <button
+            v-if="p.link"
+            type="submit"
+            name="decision"
+            value="close"
+            class="button button--secondary"
+          >
+            Mark as handled
           </button>
           <button
             type="submit"
@@ -223,6 +299,16 @@ function show(field: string, value: unknown, timeZone: string | null): string {
             class="button button--secondary"
           >
             Reject
+          </button>
+          <!-- For a suggestion that names a member of the public (ADR 0021). -->
+          <button
+            v-if="p.link || p.kind === 'speakers'"
+            type="submit"
+            name="decision"
+            value="remove"
+            class="button button--secondary"
+          >
+            Reject and remove wording
           </button>
         </template>
       </div>
@@ -263,6 +349,26 @@ function show(field: string, value: unknown, timeZone: string | null): string {
 .press dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.senders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.senders [aria-current] {
+  color: inherit;
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.switch p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .decide__buttons {

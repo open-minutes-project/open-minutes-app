@@ -34,6 +34,8 @@ export function safeNext(next: unknown): string {
 export function signInPurpose(next: string): string | null {
   const { pathname } = new URL(next, base);
   if (pathname === "/report") return "report a problem";
+  if (pathname === "/links/suggest") return "report a wrong link";
+  if (pathname === "/speakers/suggest") return "suggest speakers’ names";
   if (pathname === "/request-tracking") return "request tracking";
   if (pathname === "/favorites") return "see your favorites";
   if (pathname === "/favorites/new") return "see what's new";
