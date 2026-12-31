@@ -38,10 +38,11 @@ allowed on Workers, and no isolation); a separate plugins Worker per vendor
 - `source.title_rules` route a meeting whose title contains some text to a body,
   or skip it, whatever the plugin said. First match wins.
 - `recording_channel` rows say where a body posts recordings its platform
-  doesn't link. After each import round the ingest Worker matches the channel's
-  newest uploads to the body's recent meetings by the date in the title or the
-  upload time, links each match as a `video` artifact (never stored) and marks
-  the meeting held. A later import that finds no minutes doesn't undo `held`.
+  doesn't link: a YouTube channel or playlist. After each import round the
+  ingest Worker matches the channel's newest uploads to the body's recent
+  meetings by the date in the title or the upload time, links each match as a
+  `video` artifact (never stored) and marks the meeting held. A later import
+  that finds no minutes doesn't undo `held`.
 - Plugins gain optional `detect(url)` (settings from a page address, no
   fetching) and `listBodies(ctx)` (the platform's own list), which the "Add a
   government" flow uses.

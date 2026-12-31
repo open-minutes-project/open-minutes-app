@@ -46,10 +46,10 @@ const text = (key: string): string => String(props.changes[key] ?? "");
       </dd>
     </template>
     <template v-else-if="props.kind === 'channel'">
-      <dt>YouTube channel</dt>
+      <dt>YouTube channel or playlist</dt>
       <dd>
         <a
-          :href="`https://www.youtube.com/channel/${text('channelId')}`"
+          :href="youtubeSourceUrl(text('channelId'))"
           rel="external noopener nofollow"
           >{{ text("channelId") }}</a
         >

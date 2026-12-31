@@ -1,15 +1,18 @@
-import { addRecordingChannel } from "@pma/db";
+import { addRecordingChannel, parseChannelId } from "@pma/db";
 import { z } from "zod";
 
 const channelForm = z.strictObject({
   bodyId: z.string().min(1, "Choose a body"),
-  channelId: z
-    .string()
-    .trim()
-    .regex(
-      /^UC[\w-]{22}$/u,
-      "Channel ID: use the ID starting UC, 24 characters",
-    ),
+  channelId: z.string().transform((text, ctx) => {
+    const id = parseChannelId(text);
+    if (id !== undefined) return id;
+    ctx.addIssue({
+      code: "custom",
+      message:
+        "Channel or playlist: use its address, or its ID starting UC or PL",
+    });
+    return z.NEVER;
+  }),
   titleIncludes: z
     .string()
     .trim()
@@ -18,7 +21,7 @@ const channelForm = z.strictObject({
 });
 
 /**
- * Adds a YouTube channel where a body posts its recordings.
+ * Adds a YouTube channel or playlist where a body posts its recordings.
  * @param event The current request.
  * @returns The channel's ID.
  */

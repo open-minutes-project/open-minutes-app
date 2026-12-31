@@ -12,7 +12,8 @@ const heading = computed(() =>
   isEdit.value ? "Add a recording channel" : "Suggest a recording channel",
 );
 const { value, error } = useSuggestForm({
-  channel: "Enter a YouTube channel address, such as youtube.com/channel/UC…",
+  channel:
+    "Enter a YouTube address, such as youtube.com/channel/UC… or youtube.com/playlist?list=PL…",
   titleIncludes: "Shorten the title text",
   reason: "Say how you know it's theirs",
 });
@@ -42,8 +43,8 @@ useHead({
     <form class="card card--form" action="/proposals/channel" method="post">
       <input type="hidden" name="about" :value="target.id" />
       <FormField
-        label="YouTube channel"
-        hint="Its address, such as https://www.youtube.com/channel/UC…, or the ID starting UC."
+        label="YouTube channel or playlist"
+        hint="Its address, such as https://www.youtube.com/channel/UC… or https://www.youtube.com/playlist?list=PL…, or its ID. A playlist of just their meetings is best."
         :error="error('channel')"
       >
         <template #default="f">

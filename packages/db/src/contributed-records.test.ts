@@ -17,6 +17,7 @@ const body = "body_01m9nvzyrnf25txmsjrdjbrec4";
 const admin = { id: "user-admin", role: "admin" };
 const now = "2026-12-13T12:00:00.000Z";
 const channelId = "UC0123456789abcdefghij_-";
+const playlistId = "PL0123456789abcdefghijklmnopqrs_-";
 
 /**
  * Runs statements in one batch, as the web app does.
@@ -122,6 +123,11 @@ test.each([
   [`https://www.youtube.com/channel/${channelId}/videos`, channelId],
   ["https://www.youtube.com/@ncsd", undefined],
   ["UCshort", undefined],
+  [playlistId, playlistId],
+  [`https://www.youtube.com/playlist?list=${playlistId}`, playlistId],
+  [`https://youtube.com/playlist?si=x&list=${playlistId}&jct=y`, playlistId],
+  [`https://www.youtube.com/watch?v=mcIuKuyAaHE&list=${playlistId}`, undefined],
+  ["PLshort", undefined],
 ])("parseChannelId(%s)", (text, expected) => {
   expect(parseChannelId(text)).toBe(expected);
 });

@@ -171,6 +171,7 @@ export interface RecordingChannelTable {
   id: string;
   body_id: string;
   platform: "youtube";
+  /** A YouTube channel's ID (`UC…`) or a playlist's (`PL…`). */
   channel_id: string;
   title_includes: string;
   lookback_days: Generated<number>;

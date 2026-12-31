@@ -44,7 +44,7 @@ const fieldLabels: Record<string, string> = {
   config: "Settings",
   enabled: "Scheduled imports on",
   pluginId: "Plugin",
-  channelId: "YouTube channel",
+  channelId: "YouTube channel or playlist",
   titleIncludes: "Words in every title",
   how: "How to stop it",
   requestIds: "Requests",
