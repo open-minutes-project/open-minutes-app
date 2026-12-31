@@ -2,7 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { expectAccessible } from "./admin-helpers.ts";
-import { finishSignInByLink, signInByLink } from "./reader-helpers.ts";
+import { finishSignIn, signInAsReader } from "./reader-helpers.ts";
 
 /** A meeting with two transcripts, from e2e/fixtures/reading.sql. */
 const policyId = "meeting_01ma30ev2vft7tde4b9kb6kaac";
@@ -26,8 +26,8 @@ const rows = (page: Page) =>
 
 let visitors = 0;
 /**
- * Headers that give a visitor their own address, since the site sends ten
- * sign-in links an hour to one.
+ * Headers that give a visitor their own address, since the site lets
+ * each try only ten recovery codes in 15 minutes.
  * @returns The headers.
  */
 const ownAddress = () => ({
@@ -52,7 +52,7 @@ async function overflow(page: Page): Promise<number> {
 test("someone saves a moment with the keyboard and opens it from the list", async ({
   page,
 }) => {
-  await signInByLink(page, address("keyboard"));
+  await signInAsReader(page, address("keyboard"));
   await page.goto(`${policy}?transcript=${machine}`, {
     waitUntil: "networkidle",
   });
@@ -90,7 +90,7 @@ test("someone saves a moment by touch at phone width", async ({ browser }) => {
     extraHTTPHeaders: ownAddress(),
   });
   const page = await context.newPage();
-  await signInByLink(page, address("phone"));
+  await signInAsReader(page, address("phone"));
   await page.goto(`${policy}?transcript=${machine}`, {
     waitUntil: "networkidle",
   });
@@ -116,7 +116,7 @@ test("a visitor signs in and comes back to the same paragraph", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Sign in to save meetings and moments",
   );
-  await finishSignInByLink(page, address("visitor"));
+  await finishSignIn(page, address("visitor"));
   await expect(page).toHaveURL(
     new RegExp(`\\?transcript=${machine}${paragraph}$`, "u"),
   );
@@ -128,7 +128,7 @@ test("a visitor signs in and comes back to the same paragraph", async ({
 test("the list shows meetings and moments, and passes axe", async ({
   page,
 }) => {
-  await signInByLink(page, address("list"));
+  await signInAsReader(page, address("list"));
   await page.goto(policy, { waitUntil: "networkidle" });
   await saveMeeting(page).click();
   await expect(savedMeeting(page)).toBeVisible();
@@ -170,7 +170,7 @@ test("saving a meeting works without JavaScript", async ({ browser }) => {
     extraHTTPHeaders: ownAddress(),
   });
   const page = await context.newPage();
-  await signInByLink(page, address("plain"));
+  await signInAsReader(page, address("plain"));
   await page.goto(policy);
   await saveMeeting(page).click();
   // The address never says what was saved.
@@ -188,7 +188,7 @@ test("saving a meeting works without JavaScript", async ({ browser }) => {
 });
 
 test("nobody else sees what someone saved", async ({ page, browser }) => {
-  await signInByLink(page, address("owner"));
+  await signInAsReader(page, address("owner"));
   await page.goto(policy, { waitUntil: "networkidle" });
   await saveMeeting(page).click();
   await expect(savedMeeting(page)).toBeVisible();
