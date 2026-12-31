@@ -56,6 +56,10 @@ const checked = computed(() => {
 const isRecording = computed(() =>
   ["video", "audio"].includes(props.link.record?.type ?? ""),
 );
+const label = computed(() => {
+  const { record } = props.link;
+  return record ? artifactLabel(record.type, record.stage) : "";
+});
 </script>
 
 <template>
@@ -63,8 +67,9 @@ const isRecording = computed(() =>
   <dl v-else class="reports">
     <dt>Record</dt>
     <dd>
-      {{ artifactLabel(props.link.record.type, props.link.record.stage)
-      }}<template v-if="props.link.record.title"
+      {{ label
+      }}<template
+        v-if="props.link.record.title && props.link.record.title !== label"
         >: {{ props.link.record.title }}</template
       >
     </dd>

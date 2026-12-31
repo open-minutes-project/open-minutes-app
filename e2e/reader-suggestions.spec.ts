@@ -11,7 +11,7 @@ import {
   type Page,
 } from "@playwright/test";
 
-import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
+import { expectAccessibleInBoth, signInAsAdmin } from "./admin-helpers.ts";
 import { signInByLink } from "./reader-helpers.ts";
 
 const meetingId = "meeting_01m9nx1hnafqv8dves3cread00";
@@ -115,7 +115,7 @@ test("a reader reports a wrong link, and the right one", async ({
   await page.getByRole("link", { name: "Wrong link? Agenda" }).click();
   await expect(page.getByLabel("What's wrong with it?")).toBeVisible();
   await expect(page.getByRole("definition").first()).toHaveText("Agenda");
-  await expectAccessible(page);
+  await expectAccessibleInBoth(page);
   await page
     .getByLabel("What's wrong with it?")
     .selectOption("It opens a different meeting");
@@ -124,7 +124,7 @@ test("a reader reports a wrong link, and the right one", async ({
     .fill("https://example.org/e2e/readers-agenda.pdf");
   await page.getByRole("button", { name: "Send for review" }).click();
   await expect(page.getByText("That's the address we have now")).toBeVisible();
-  await expectAccessible(page);
+  await expectAccessibleInBoth(page);
   await page.getByLabel("Right web address").fill(right);
   await page.getByLabel("Anything else?").fill("It's on the clerk's page.");
   await page.getByRole("button", { name: "Send for review" }).click();
@@ -167,7 +167,7 @@ test("a reader names a speaker, up to 5 at a time", async ({ browser }) => {
   await page.goto(path);
   await page.getByRole("link", { name: "Suggest speakers’ names" }).click();
   await expect(page.getByText("up to 5 speakers at a time")).toBeVisible();
-  await expectAccessible(page);
+  await expectAccessibleInBoth(page);
   const all = [1, 2, 3, 4, 5, 6];
   for (const n of all) {
     // oxlint-disable-next-line no-await-in-loop -- one after another
@@ -178,7 +178,7 @@ test("a reader names a speaker, up to 5 at a time", async ({ browser }) => {
   await expect(
     page.getByText("You can name up to 5 speakers at a time", { exact: true }),
   ).toBeVisible();
-  await expectAccessible(page);
+  await expectAccessibleInBoth(page);
   for (const n of all) {
     // oxlint-disable-next-line no-await-in-loop -- one after another
     await page
@@ -215,7 +215,7 @@ test("an admin approves the link once for both, and rejects the name", async ({
   await expect(link).toContainText("Waiting to be checked again");
   await expect(link).toContainText("Same here.");
   await expect(link).toContainText("(Reader)");
-  await expectAccessible(page);
+  await expectAccessibleInBoth(page);
 
   // One without an address to use can't be approved.
   const broken = page
@@ -223,7 +223,7 @@ test("an admin approves the link once for both, and rejects the name", async ({
     .filter({ hasText: "readers-minutes.pdf" });
   await broken.getByRole("button", { name: "Replace the link" }).click();
   await expect(broken).toContainText("Give the right address");
-  await expectAccessible(page);
+  await expectAccessibleInBoth(page);
   await broken.getByRole("button", { name: "Mark as handled" }).click();
   await expect(page.getByText("Marked as handled")).toBeVisible();
 
@@ -248,7 +248,7 @@ test("the page leads to the right record, credited to a reader", async ({
   await expect(corrections).toContainText("by a reader, checked by an admin");
   await expect(corrections).toContainText("right-agenda.pdf");
   await expect(corrections).not.toContainText("clerk's page");
-  await expectAccessible(page);
+  await expectAccessibleInBoth(page);
   const text = await publicText(request);
   expect(text).toContain(right);
   expect(text).not.toContain(name);
@@ -266,7 +266,7 @@ test("the reader sees both outcomes", async ({ browser }) => {
   await expect(
     table.getByRole("row").filter({ hasText: "Speakers' names" }),
   ).toContainText("Not accepted: It may name a member of the public");
-  await expectAccessible(page);
+  await expectAccessibleInBoth(page);
 });
 
 test("an admin can stop them all", async ({ page, browser }) => {
