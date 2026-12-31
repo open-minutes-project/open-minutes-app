@@ -67,6 +67,7 @@ HACC
 Haddad
 happyvalleyor
 highbond
+Hillsboro
 hjkmnp
 HSTS
 huggingface
@@ -80,6 +81,7 @@ JPACT
 julianday
 Kaen
 kbps
+Keizer
 Kysely
 landuse
 lede
@@ -195,6 +197,7 @@ videolink
 viewerng
 VTIMEZONE
 Wasco
+Washougal
 wayback
 WCAG
 webapi
