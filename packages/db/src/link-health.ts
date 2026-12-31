@@ -41,7 +41,7 @@ export async function queueArtifactLinks(db: Db): Promise<void> {
 }
 
 /**
- * The links due a check: never checked first, then those checked longest
+ * The links due a check: reported ones first, then never checked, then those checked longest
  * ago, up to a limit.
  * @param db The database.
  * @param checkedBefore UTC ISO 8601: links checked since then aren't due.
@@ -58,10 +58,12 @@ export async function dueLinks(
     .select("url")
     .where((eb) =>
       eb.or([
+        eb("requested_at", "is not", null),
         eb("checked_at", "is", null),
         eb("checked_at", "<", checkedBefore),
       ]),
     )
+    .orderBy(sql`requested_at IS NULL`)
     .orderBy(sql`checked_at IS NOT NULL`)
     .orderBy("checked_at")
     .limit(limit)
@@ -111,7 +113,12 @@ export async function recordLinkCheck(
   }
   await db
     .updateTable("link_check")
-    .set({ ...set, http_status: result.httpStatus, checked_at: now })
+    .set({
+      ...set,
+      http_status: result.httpStatus,
+      checked_at: now,
+      requested_at: null,
+    })
     .where("url", "=", url)
     .execute();
   return (set.status as LinkStatus | undefined) ?? row.status;

@@ -8,7 +8,6 @@ import {
   buildSuspend,
   changedMeetingFields,
   countPendingProposals,
-  countProposals,
   createProposal,
   listAccounts,
   listCorrections,
@@ -221,7 +220,7 @@ test("audit events can't be changed or deleted", async () => {
   ).rejects.toThrow(/append-only/u);
 });
 
-test("counts recent and pending proposals per person", async () => {
+test("a problem report is saved with its sender's role", async () => {
   await createProposal(db, {
     kind: "report",
     targetId: meeting,
@@ -232,12 +231,9 @@ test("counts recent and pending proposals per person", async () => {
     proposedBy: reader.id,
     now,
   });
-  expect(
-    await countProposals(db, reader.id, "2026-12-13T00:00:00Z", ["report"]),
-  ).toEqual({ recent: 1, pending: 1 });
-  expect(
-    await countProposals(db, reader.id, "2026-12-14T00:00:00Z", ["meeting"]),
-  ).toEqual({ recent: 0, pending: 0 });
+  expect(await listProposals(db, { from: "reader" })).toMatchObject([
+    { kind: "report", from: "reader" },
+  ]);
 });
 
 test("a request, then a grant, makes a contributor and clears the request", async () => {

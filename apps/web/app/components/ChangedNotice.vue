@@ -11,7 +11,7 @@ const notices: Record<string, { title: string; text?: string }> = {
   unchanged: { title: "Nothing was changed: the values were the same" },
   reported: {
     title: "Thanks. Your report was sent",
-    text: "An admin reads every report.",
+    text: "An admin reads every report. You can follow it from your account page.",
   },
 };
 

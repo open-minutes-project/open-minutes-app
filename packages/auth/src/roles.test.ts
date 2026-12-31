@@ -15,6 +15,8 @@ describe("can", () => {
     ["tracking:request", ["reader", "contributor", "admin"]],
     ["report", ["reader", "contributor", "admin"]],
     ["contributor:request", ["reader"]],
+    ["suggest:speakers", ["reader", "contributor", "admin"]],
+    ["suggest:link", ["reader", "contributor", "admin"]],
     ["propose", ["contributor", "admin"]],
     ["edit", ["admin"]],
     ["review", ["admin"]],

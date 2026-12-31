@@ -213,7 +213,7 @@ const blocks = computed<(TranscriptBlock & { context?: number })[]>(() => {
     : transcriptBlocks(passages, speakers.value);
 });
 
-const { can } = useViewer();
+const { can, offers } = useViewer();
 
 /** Whether the active transcript's speakers are numbered, so can be named. */
 const numbered = computed(
@@ -347,7 +347,7 @@ onMounted(() => {
         :time-zone="timeZone"
       />
       <p
-        v-if="guessed || (numbered && can('propose'))"
+        v-if="guessed || (numbered && offers('suggest:speakers'))"
         class="meeting-transcript__about"
         data-testid="speaker-names"
       >
@@ -357,7 +357,7 @@ onMounted(() => {
           “likely” means it’s less certain.{{ " " }}</template
         >
         <NuxtLink
-          v-if="numbered && can('propose')"
+          v-if="numbered && offers('suggest:speakers')"
           :to="`/speakers/suggest?transcript=${active.artifactId}`"
           >{{
             can("edit") ? "Name the speakers" : "Suggest speakers’ names"

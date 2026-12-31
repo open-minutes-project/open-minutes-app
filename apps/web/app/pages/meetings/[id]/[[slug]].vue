@@ -24,6 +24,7 @@ if (route.path !== meeting.value.path) {
   );
 }
 
+const { offers } = useViewer();
 const m = computed(() => meeting.value!);
 const convening = computed(() => m.value.bodies[0]);
 const holder = computed(() => heldBy(m.value.displayTitle, convening.value));
@@ -390,7 +391,11 @@ onMounted(() => {
         </MeetingTranscript>
       </template>
       <template #agenda>
-        <AgendaList v-if="agenda.length" :items="agenda" />
+        <AgendaList
+          v-if="agenda.length"
+          :items="agenda"
+          :reportable="offers('suggest:link')"
+        />
         <template v-else>
           <p data-testid="agenda-state">{{ agendaStateText(agendaStatus) }}</p>
           <p v-if="agendaDoc">
@@ -403,6 +408,7 @@ onMounted(() => {
           :artifacts="records"
           :time-zone="meeting.timeZone"
           :missing="missing"
+          :reportable="offers('suggest:link')"
         />
       </template>
     </MeetingViews>

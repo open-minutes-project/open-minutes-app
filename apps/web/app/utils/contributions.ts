@@ -18,6 +18,15 @@ export const proposalKindLabels: Record<string, string> = {
   channel: "Recording channel",
   place: "Public body or place to add",
   speakers: "Speakers' names",
+  link: "Wrong link",
+};
+
+/** What can be wrong with a link; matches `LINK_PROBLEMS`. */
+export const linkProblemLabels: Record<string, string> = {
+  broken: "It doesn't open",
+  other_meeting: "It opens a different meeting",
+  other_record: "It opens a different kind of record",
+  other: "Something else",
 };
 
 /** Records a person may add a link for; matches `LINKABLE_RECORD_TYPES`. */

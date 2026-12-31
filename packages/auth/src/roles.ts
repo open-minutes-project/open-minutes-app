@@ -22,7 +22,11 @@ export type Action =
   | "tracking:request"
   /** Ask an admin to become a contributor. */
   | "contributor:request"
-  /** Propose a change, which waits for an admin. */
+  /** Suggest who a transcript's speakers are (ADR 0028). */
+  | "suggest:speakers"
+  /** Report that a record's link opens the wrong thing (ADR 0028). */
+  | "suggest:link"
+  /** Propose any other change, which waits for an admin. */
   | "propose"
   /** Change a page at once, without review. */
   | "edit"
@@ -38,6 +42,8 @@ const allowed: Record<Action, readonly ViewerRole[]> = {
   "tracking:request": ["reader", "contributor", "admin"],
   report: ["reader", "contributor", "admin"],
   "contributor:request": ["reader"],
+  "suggest:speakers": ["reader", "contributor", "admin"],
+  "suggest:link": ["reader", "contributor", "admin"],
   propose: ["contributor", "admin"],
   edit: ["admin"],
   review: ["admin"],

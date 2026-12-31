@@ -583,6 +583,7 @@ const rows: {
     time-zone="America/Los_Angeles"
     :corrections="[
       {
+        kind: 'field',
         field: 'location',
         before: 'City Hall',
         after: 'Public Services Building, Room 1',
