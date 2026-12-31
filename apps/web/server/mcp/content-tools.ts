@@ -232,11 +232,15 @@ export const contentTools = [
     name: "add_recording_channel",
     title: "Add a recording channel",
     description:
-      "Checks a YouTube channel for a public body's recordings after each import round.",
+      "Checks a YouTube channel or playlist for a public body's recordings after each import round. Only 15 videos are checked: a channel's newest, or a playlist's first. Use a playlist when the channel posts a lot besides meetings.",
     effect: "write",
     input: z.object({
       bodyId: typeId("body"),
-      channelId: z.string().describe("Starts with UC, 24 characters"),
+      channelId: z
+        .string()
+        .describe(
+          "The channel's ID, starting UC, or a playlist's, starting PL",
+        ),
       titleIncludes: z
         .string()
         .min(1)
@@ -250,7 +254,7 @@ export const contentTools = [
     name: "remove_recording_channel",
     title: "Remove a recording channel",
     description:
-      "Stops checking a YouTube channel. Recordings it already linked stay.",
+      "Stops checking a YouTube channel or playlist. Recordings it already linked stay.",
     effect: "destroy",
     input: z.object({ id: typeId("recording_channel") }),
     run: ({ id }, api) =>

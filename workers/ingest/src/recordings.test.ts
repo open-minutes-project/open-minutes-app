@@ -258,6 +258,17 @@ async function videosOf(id: string): Promise<unknown[]> {
     .execute();
 }
 
+describe("feedUrl", () => {
+  it("reads a channel's uploads or one playlist", () => {
+    expect(feedUrl(CHANNEL)).toBe(
+      `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL}`,
+    );
+    expect(feedUrl("PL0123456789abcdefghijklmnopqrs_-")).toBe(
+      "https://www.youtube.com/feeds/videos.xml?playlist_id=PL0123456789abcdefghijklmnopqrs_-",
+    );
+  });
+});
+
 describe("runRecordingChannels", () => {
   it("links the recording, marks the meeting held, and only once", async () => {
     const id = await addMeeting("2026-12-11T02:00:00Z");

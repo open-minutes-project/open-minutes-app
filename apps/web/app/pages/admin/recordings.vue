@@ -22,7 +22,7 @@ const message = ref("");
 
 const columns = [
   { key: "bodyName", label: "Body" },
-  { key: "channelId", label: "YouTube channel" },
+  { key: "channelId", label: "YouTube channel or playlist" },
   { key: "titleIncludes", label: "Titles contain" },
   { key: "lastCheckedAt", label: "Last checked" },
   { key: "actions", label: "Actions" },
@@ -77,7 +77,7 @@ async function remove(channelId: string): Promise<void> {
     row-header="bodyName"
   >
     <template #cell-channelId="{ row }">
-      <a :href="`https://www.youtube.com/channel/${row.channelId}`">
+      <a :href="youtubeSourceUrl(row.channelId)">
         {{ row.channelId }}
       </a>
     </template>
@@ -118,9 +118,11 @@ async function remove(channelId: string): Promise<void> {
       </select>
     </div>
     <div class="field">
-      <label :for="`${id}-channel`">YouTube channel ID</label>
+      <label :for="`${id}-channel`">YouTube channel or playlist</label>
       <p :id="`${id}-channel-hint`" class="hint">
-        Starts with UC, from the channel page's address or "Share channel".
+        Its address, or its ID starting UC or PL. Use a playlist when the
+        channel posts a lot besides meetings: only the 15 newest uploads are
+        checked. The playlist's newest videos must come first.
       </p>
       <input
         :id="`${id}-channel`"

@@ -87,7 +87,8 @@ export function buildAddRecordLink(
  * @param db The database.
  * @param channel The body, the channel's ID and text every title has.
  * @param channel.bodyId The body.
- * @param channel.channelId The channel's ID, starting `UC`.
+ * @param channel.channelId The channel's ID, starting `UC`, or a
+ * playlist's, starting `PL`.
  * @param channel.titleIncludes Text every recording's title has.
  * @param context Who, why and when.
  * @returns The statements.
@@ -122,13 +123,19 @@ export function buildAddChannel(
 }
 
 /**
- * Reads a YouTube channel ID from what a person pasted: the ID itself or a
- * `youtube.com/channel/UC…` address. Handles (`@name`) need a lookup, so
- * they aren't accepted.
+ * Reads a YouTube channel or playlist ID from what a person pasted: the ID
+ * itself, a `youtube.com/channel/UC…` address or a `youtube.com/playlist?list=PL…`
+ * one. Handles (`@name`) need a lookup, so they aren't accepted. A video's
+ * address isn't either, even when it names the playlist it was opened from.
  * @param text What was pasted.
  * @returns The ID, or undefined.
  */
 export function parseChannelId(text: string): string | undefined {
-  const match = /(?:^|\/channel\/)(UC[\w-]{22})(?:[/?#]|$)/u.exec(text.trim());
+  const pasted = text.trim();
+  const match =
+    /(?:^|\/channel\/)(UC[\w-]{22})(?:[/?#]|$)/u.exec(pasted) ??
+    /(?:^|\/playlist\?(?:[^#]*&)?list=)(PL[\w-]{10,64})(?:[&#]|$)/u.exec(
+      pasted,
+    );
   return match?.[1];
 }

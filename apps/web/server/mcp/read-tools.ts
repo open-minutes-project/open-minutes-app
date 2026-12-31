@@ -223,7 +223,7 @@ export const readTools = [
     name: "list_recording_channels",
     title: "Recording channels",
     description:
-      "The YouTube channels checked for each public body's recordings.",
+      "The YouTube channels and playlists checked for each public body's recordings.",
     effect: "read",
     input: z.object({}),
     run: (_, api) => api({ path: "/api/admin/recordings" }),
