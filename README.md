@@ -34,12 +34,12 @@ records are the official ones.
 [Look it up](https://openminutesproject.org/find). The directory lists
 governments in all 50 states and DC, but meetings are only collected for some of
 them so far. If yours isn't one, you can request it from its listing after
-signing in with your email address.
+signing in. An account takes no name or email address.
 
 ## Get involved
 
 - **Something wrong or missing?** Use "Report a problem" on the meeting's page
-  (you'll sign in with your email address), or
+  (you'll sign in first), or
   [open an issue](https://github.com/open-minutes-project/open-minutes-app/issues)
   about the site itself.
 - **Want to add a source?** Each kind of government website is read by a small

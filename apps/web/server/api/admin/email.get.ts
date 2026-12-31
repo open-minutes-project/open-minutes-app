@@ -1,5 +1,8 @@
 import { emailVolume, subscriptionCounts, type EmailVolume } from "@pma/db";
 
+/** Emails a month included with Workers Paid; then $0.35 per 1,000. */
+const EMAILS_PER_MONTH = 3000;
+
 /**
  * This month's and today's email volume against the budget, and how many
  * people are subscribed (docs/research/email-provider.md). Never lists

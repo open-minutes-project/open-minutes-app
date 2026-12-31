@@ -53,13 +53,13 @@ export interface CloudflareEnv {
   BETTER_AUTH_SECRET?: string;
   /**
    * The sign-in form's Turnstile widget (ADR 0012), set by
-   * `scripts/deploy.ts` as secrets. Without them, sign-in has no bot check.
+   * `scripts/deploy.ts` as secrets. Without them, creating an account has no bot check.
    */
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   /**
-   * "1" only on the e2e server: sign-in links are kept for the tests instead
-   * of emailed (`server/api/e2e/`). Never set in production.
+   * "1" only on the e2e server, where tests can sign in as anyone
+   * (`server/api/e2e/`). Never set in production.
    */
   E2E_OUTBOX?: string;
 }

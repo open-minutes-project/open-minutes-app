@@ -7,11 +7,11 @@
 import { expect, test } from "@playwright/test";
 
 import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
-import { signInByLink } from "./reader-helpers.ts";
+import { signInAsReader } from "./reader-helpers.ts";
 
 const speakersPath =
   "/meetings/meeting_01m9nx1hnafqv8dves3cspeak0/speaker-names-meeting-2019-03-07";
-// A new address each run, so per-address sign-in limits never carry over.
+// A new account each run.
 const email = `e2e-speakers-${Date.now()}@example.org`;
 // The agenda says who ran the meeting, so nobody needs to check it.
 const chair = /^Craig Roberts\s+Chair\s+\(matches the meeting’s records\)$/u;
@@ -58,7 +58,7 @@ test("public excerpts distinguish matched, likely and unknown voices", async ({
 });
 
 test("an admin makes a reader a contributor", async ({ page, browser }) => {
-  await signInByLink(page, email);
+  await signInAsReader(page, email);
   await page
     .getByLabel("Why would you like to contribute?")
     .fill("I know everyone on the board.");
@@ -74,7 +74,7 @@ test("an admin makes a reader a contributor", async ({ page, browser }) => {
 });
 
 test("a contributor suggests who is speaking", async ({ page }) => {
-  await signInByLink(page, email);
+  await signInAsReader(page, email);
   await page.goto(speakersPath);
   const labels = page.locator(".meeting-transcript__speaker");
   await expect(labels).toHaveText([

@@ -110,13 +110,8 @@ const saved = computed(() => props.recoveryCode?.confirmedAt ?? null);
       </p>
       <p v-else>
         <strong>You have no saved recovery code.</strong>
-        <template v-if="email">
-          It signs you in without a passkey or an email.
-        </template>
-        <template v-else>
-          If you lose your passkeys, you lose this account, and we can't restore
-          it.
-        </template>
+        If you lose your passkeys, you lose this account, and we can't restore
+        it.
       </p>
       <template v-if="confirming === 'code'">
         <p>
@@ -160,9 +155,8 @@ const saved = computed(() => props.recoveryCode?.confirmedAt ?? null);
       </p>
       <template v-else-if="confirming === 'email'">
         <p>
-          Sign-in links will stop working, and any email updates sent to
-          {{ email }} will stop. We can't restore the account if you lose your
-          passkeys and recovery code. Your account gets a random name.
+          Any email updates sent to {{ email }} will stop, and your account gets
+          a random name.
         </p>
         <div class="access__actions">
           <button

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
- * Cloudflare Turnstile's bot check (ADR 0012). Inside a plain form it adds
- * its own hidden field; a page that posts with JavaScript reads the model.
- * Drawn by hand, so it also works after in-app navigation.
+ * Cloudflare Turnstile's bot check (ADR 0012), whose token the page
+ * reads from the model. Drawn by hand, so it also works after in-app navigation.
  */
 interface Turnstile {
   render(

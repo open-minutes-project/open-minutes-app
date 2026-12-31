@@ -1,8 +1,5 @@
 import type { H3Event } from "h3";
 
-/** The form field Turnstile's widget adds to the form it sits in. */
-export const TURNSTILE_FIELD = "cf-turnstile-response";
-
 /**
  * The Turnstile site key, when the bot check is set up.
  * @param event The current request.
@@ -19,7 +16,7 @@ export function turnstileSiteKey(event: H3Event): string | null {
  * Checks a Turnstile token with Cloudflare. Passes when Turnstile isn't set
  * up, so local development and e2e runs need no keys.
  * @param event The current request.
- * @param token The token the widget put in the form.
+ * @param token The token the widget gave the page.
  * @returns Whether the visitor passed.
  */
 export async function passesTurnstile(
