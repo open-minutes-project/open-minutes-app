@@ -23,5 +23,7 @@ export interface LinkCheckTable {
   archive_requested_at: string | null;
   /** Why the last save request was refused, if it was (migration 20261214080236). */
   archive_save_error: string | null;
+  /** Set when a reader reported the link, until it's checked (ADR 0028). */
+  requested_at: Generated<string | null>;
   created_at: Generated<string>;
 }

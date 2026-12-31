@@ -67,3 +67,15 @@ export async function expectAccessible(page: Page): Promise<void> {
     .analyze();
   expect(results.violations).toEqual([]);
 }
+
+/**
+ * Checks the current page against WCAG 2.2 AA in light and dark mode.
+ * @param page The page, on the state to check.
+ * @returns When both checks passed.
+ */
+export async function expectAccessibleInBoth(page: Page): Promise<void> {
+  await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: "light" });
+}

@@ -2,7 +2,6 @@ import { can, type SessionUser } from "@pma/auth";
 import {
   buildAddChannel,
   buildAddRecordLink,
-  createProposal,
   type LinkableRecordType,
   type ProposalView,
 } from "@pma/db";
@@ -59,15 +58,13 @@ export async function addRecord(
     );
     return "edited";
   }
-  await checkLimits(event, user, "record");
-  await createProposal(useDb(event), {
+  await saveSuggestion(event, user, {
     kind: "record",
     targetId: meetingId,
     changes: { type, url },
     base: {},
     reason,
     evidenceUrl: url.startsWith("https://") ? url : null,
-    proposedBy: user.id,
     now,
   });
   return "proposed";
@@ -98,15 +95,13 @@ export async function addChannel(
     );
     return "edited";
   }
-  await checkLimits(event, user, "channel");
-  await createProposal(useDb(event), {
+  await saveSuggestion(event, user, {
     kind: "channel",
     targetId: bodyId,
     changes: { channelId, titleIncludes },
     base: {},
     reason,
     evidenceUrl: youtubeSourceUrl(channelId),
-    proposedBy: user.id,
     now,
   });
   return "proposed";
@@ -125,15 +120,13 @@ export async function proposePlace(
   user: SessionUser,
   input: PlaceInput,
 ): Promise<void> {
-  await checkLimits(event, user, "place");
-  await createProposal(useDb(event), {
+  await saveSuggestion(event, user, {
     kind: "place",
     targetId: input.placeId,
     changes: { name: input.name, website: input.website },
     base: {},
     reason: input.reason,
     evidenceUrl: input.website.startsWith("https://") ? input.website : null,
-    proposedBy: user.id,
     now: new Date().toISOString(),
   });
 }

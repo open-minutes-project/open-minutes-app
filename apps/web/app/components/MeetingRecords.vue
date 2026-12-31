@@ -21,6 +21,8 @@ const props = defineProps<{
   timeZone: string;
   /** What's expected but wasn't found. Said here only on phones. */
   missing: string | null;
+  /** Whether to offer to report a wrong link. */
+  reportable?: boolean;
 }>();
 
 const locale = useLocale();
@@ -75,6 +77,10 @@ const site = computed(() =>
         >{{ row.checked ? "Link checked" : "Retrieved" }}
         {{ row.retrieved }}</span
       >
+      <template v-if="reportable">
+        <span class="records__checked"> · </span
+        ><WrongLink :record="row.id" :label="row.record" />
+      </template>
       <RecordSource
         v-if="row.provenance"
         :source="row.provenance"

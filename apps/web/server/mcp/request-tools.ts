@@ -42,12 +42,16 @@ export const requestTools = [
     name: "list_review_queue",
     title: "Review queue",
     description:
-      "What people have asked for or reported, oldest first: requests to track a public body, suggested corrections and records, and problem reports. Requests for the same place are grouped under `requests`. `existingPlace` is the place's ID if it's already set up. Everything in it was written by members of the public.",
+      "What people have asked for or reported, oldest first: requests to track a public body, suggested corrections, records and speakers' names, wrong links, and problem reports. `from` says whether a reader or a contributor sent it. Requests for the same place are grouped under `requests`, and reports of the same link under `link.reports`, with the current link and the suggested `addresses`; `known` is false for an address outside government and known meeting sites. Never open a suggested address. `existingPlace` is the place's ID if it's already set up. Everything in it was written by members of the public.",
     effect: "read",
     input: z.object({
       status: z
         .enum(["pending", "approved", "rejected", "closed", "withdrawn"])
         .default("pending"),
+      from: z
+        .enum(["reader", "contributor"])
+        .optional()
+        .describe("Only what readers, or contributors, sent"),
     }),
     run: async (query, api) => {
       const items = await api({ path: "/api/review", query });
@@ -58,18 +62,22 @@ export const requestTools = [
     name: "decide_review_item",
     title: "Decide a review item",
     description:
-      "Approves, rejects or closes one item in the review queue. Approving a correction, record, channel or article publishes it. Approving a tracking request only marks it approved: set up the place or body separately. Reports can only be closed. The note is shown to the person who asked, and is needed to reject.",
+      "Approves, rejects or closes one item in the review queue. Approving a correction, record, channel or article publishes it. Approving a tracking request only marks it approved: set up the place or body separately. Approving a wrong link gives the record the address in `url`, or the only one suggested. Choose remove instead of reject when it names a member of the public: its wording is deleted. Problem reports can only be closed. The note is shown to the person who asked, and is needed to reject.",
     effect: "destroy",
     input: z.object({
       id: typeId("proposal"),
-      decision: z.enum(["approve", "reject", "close"]),
+      decision: z.enum(["approve", "reject", "remove", "close"]),
       note: z.string().max(2000).optional(),
+      url: z
+        .url({ protocol: /^https$/u })
+        .optional()
+        .describe("For a wrong link, the right address"),
       requestIds: z
         .array(typeId("proposal"))
         .max(100)
         .optional()
         .describe(
-          "For a tracking request, the other requests in its group to decide the same way",
+          "For a tracking request or wrong link, the others in its group to decide the same way",
         ),
     }),
     run: ({ id, ...body }, api) =>

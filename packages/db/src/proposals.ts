@@ -2,13 +2,15 @@
  * Proposals (ADR 0012): changes contributors ask for and problems readers
  * report, which wait for an admin.
  */
-import { sql, type SqlBool, type CompiledQuery, type Selectable } from "kysely";
+import type { CompiledQuery, Selectable } from "kysely";
 
 import { contactEmail } from "./account-email.ts";
 import { buildAuditEvent, type Actor } from "./audit.ts";
 import type { Db } from "./index.ts";
+import { proposerRole } from "./proposal-limits.ts";
 import type {
   ProposalKind,
+  ProposerRole,
   ProposalStatus,
   ProposalTable,
 } from "./schema-auth.ts";
@@ -49,54 +51,11 @@ export async function createProposal(
       evidence_url: input.evidenceUrl,
       status: "pending",
       proposed_by: input.proposedBy,
+      proposer_role: proposerRole(input.proposedBy),
       created_at: input.now,
     })
     .execute();
   return id;
-}
-
-/**
- * Counts a person's proposals, for limits.
- * @param db The database.
- * @param userId Who.
- * @param since Count those made after this time, ISO 8601.
- * @param kinds Which kinds to count.
- * @returns Made since then, and still pending (of any age).
- */
-export async function countProposals(
-  db: Db,
-  userId: string,
-  since: string,
-  kinds: readonly ProposalKind[],
-): Promise<{ recent: number; pending: number }> {
-  const row = await db
-    .selectFrom("proposal")
-    .select((eb) => [
-      eb.fn
-        .sum<number>(
-          eb.case().when("created_at", ">=", since).then(1).else(0).end(),
-        )
-        .as("recent"),
-      eb.fn
-        .sum<number>(
-          eb.case().when("status", "=", "pending").then(1).else(0).end(),
-        )
-        .as("pending"),
-    ])
-    .where("proposed_by", "=", userId)
-    .where((eb) =>
-      kinds.includes("report")
-        ? eb.or([
-            eb("kind", "in", kinds),
-            sql<SqlBool>`target_id GLOB 'census_*'`,
-          ])
-        : eb.and([
-            eb("kind", "in", kinds),
-            sql<SqlBool>`target_id NOT GLOB 'census_*'`,
-          ]),
-    )
-    .executeTakeFirstOrThrow();
-  return { recent: Number(row.recent ?? 0), pending: Number(row.pending ?? 0) };
 }
 
 /** A proposal, as reviewers and proposers see it. */
@@ -116,6 +75,8 @@ export interface ProposalView {
     email: string | null;
     role: string;
   };
+  /** Their role when they sent it, which may have changed since. */
+  from: ProposerRole;
   createdAt: string;
   reviewedAt: string | null;
   reviewNote: string | null;
@@ -129,6 +90,7 @@ export interface ProposalView {
  * @param filter.forSetup Pending or approved requests for setup.
  * @param filter.proposedBy Only this person's.
  * @param filter.kind Only this kind.
+ * @param filter.from Only those sent by people with this role at the time.
  * @param filter.targetId Only this record or directory listing.
  * @param filter.id Only this one.
  * @param filter.limit At most this many.
@@ -142,6 +104,7 @@ export async function listProposals(
     forSetup?: boolean;
     proposedBy?: string | undefined;
     kind?: ProposalKind | undefined;
+    from?: ProposerRole | undefined;
     targetId?: string | undefined;
     id?: string | undefined;
     limit?: number | undefined;
@@ -167,6 +130,9 @@ export async function listProposals(
       q.where("p.proposed_by", "=", filter.proposedBy!),
     )
     .$if(filter.kind !== undefined, (q) => q.where("p.kind", "=", filter.kind!))
+    .$if(filter.from !== undefined, (q) =>
+      q.where("p.proposer_role", "=", filter.from!),
+    )
     .$if(filter.targetId !== undefined, (q) =>
       q.where("p.target_id", "=", filter.targetId!),
     )
@@ -206,6 +172,7 @@ function toProposalView(
       email: contactEmail(row.user_email),
       role: row.user_role,
     },
+    from: row.proposer_role,
     createdAt: row.created_at,
     reviewedAt: row.reviewed_at,
     reviewNote: row.review_note,
