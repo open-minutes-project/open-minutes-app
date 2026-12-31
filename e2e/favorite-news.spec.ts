@@ -4,22 +4,23 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
 import { signInAsReader } from "./reader-helpers.ts";
 
-const commission = "/bodies/body_01mb0newsfeqxbr6twtqj0dx00/harbor-commission";
-const hearing = "meeting_01mb0newsfeqxbr6twtqj0dx01";
+const board =
+  "/bodies/body_01kcfedjcqfnks02fx6bwnf6d2/zz-e2e-directory-board-24";
+const hearing = "meeting_01mb0n0000000000000000dx01";
 
 const address = (name: string) =>
   `e2e-news-${name}-${Date.now()}-${process.pid}@example.org`;
 const entries = (page: Page) =>
-  page.getByRole("list", { name: /^Found / }).locator("> li");
+  page.getByRole("list", { name: /^Found /u }).locator("> li");
 const marks = (page: Page) => page.getByText("New", { exact: true });
 
 /**
- * Adds the commission to favorites.
+ * Adds the board to favorites.
  * @param page The page, signed in.
  * @returns Nothing.
  */
-async function addCommission(page: Page): Promise<void> {
-  await page.goto(commission);
+async function addBoard(page: Page): Promise<void> {
+  await page.goto(board);
   await page.getByRole("button", { name: "Add to favorites" }).click();
   await expect(
     page.getByRole("button", { name: "Favorite (press to remove)" }),
@@ -31,14 +32,16 @@ test("a second visit marks only what arrived since the first", async ({
   browser,
 }) => {
   await signInAsReader(page, address("visits"));
-  await addCommission(page);
+  await addBoard(page);
   await page.goto("/favorites/new", { waitUntil: "networkidle" });
   await expect(entries(page).first()).toBeVisible();
   await expect(marks(page)).toHaveCount(0);
 
   const admin = await (await browser.newContext()).newPage();
   await signInAsAdmin(admin, "/admin");
-  await admin.goto(`/records/suggest?about=${hearing}`);
+  await admin.goto(`/records/suggest?about=${hearing}`, {
+    waitUntil: "networkidle",
+  });
   await admin.getByLabel("What is it?").selectOption("agenda");
   await admin
     .getByLabel("Web address")
@@ -66,7 +69,7 @@ test("the page groups finds by day and folds a long one", async ({ page }) => {
   await expect(page.getByText("You have no favorites yet")).toBeVisible();
   await expectAccessible(page);
 
-  await addCommission(page);
+  await addBoard(page);
   await page.goto("/");
   await page
     .getByRole("region", { name: "Your favorites" })
@@ -85,11 +88,13 @@ test("the page groups finds by day and folds a long one", async ({ page }) => {
   expect(response?.headers()["x-robots-tag"]).toBe("noindex");
   const cancelled = entries(page).filter({ hasText: "Fee Workshop" });
   await expect(cancelled).toContainText("Cancelled");
-  await expect(cancelled).toContainText("Harbor Commission, Clackamas County");
+  await expect(cancelled).toContainText(
+    "ZZ E2E Directory Board 24, Clackamas County",
+  );
   await expect(cancelled).toContainText("Added: Meeting listing");
   await expect(
-    page.getByRole("link", { name: /^and 2 more meetings/u }),
-  ).toHaveAttribute("href", commission);
+    page.getByRole("link", { name: /^2 more meetings/u }),
+  ).toHaveAttribute("href", board);
   await expect(page.getByText("Founding Meeting")).toHaveCount(0);
 
   await page.emulateMedia({ colorScheme: "light" });

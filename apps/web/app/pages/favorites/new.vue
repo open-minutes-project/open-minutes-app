@@ -124,7 +124,7 @@ const days = computed(() =>
           </template>
           <template v-else-if="row.more">
             <NuxtLink :to="row.body.path"
-              >and {{ row.more.count }} more
+              >{{ row.more.count }} more
               {{ row.more.count === 1 ? "meeting" : "meetings"
               }}<span class="visually-hidden">
                 of {{ row.body.name }}, {{ row.body.place }}</span

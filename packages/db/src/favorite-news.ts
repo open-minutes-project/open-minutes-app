@@ -78,7 +78,9 @@ interface Entry {
 
 /**
  * Everything found lately for an account's favorites. A joint meeting comes
- * once, under the first of its bodies that's a favorite.
+ * once, under the first of its bodies that's a favorite. The plus sign keeps
+ * SQLite from reading the site's every record through the index on agenda
+ * items, instead of only these meetings'.
  * @param db The database.
  * @param userId The account.
  * @param since The oldest find to include, UTC ISO 8601.
@@ -105,7 +107,7 @@ async function foundRows(
       FROM mine JOIN meeting m ON m.id = mine.meeting_id
         JOIN artifact a ON a.meeting_id = m.id
       WHERE a.type IN (${sql.join(NEWS_RECORD_TYPES)})
-        AND a.agenda_item_id IS NULL AND a.created_at >= ${since}
+        AND +a.agenda_item_id IS NULL AND a.created_at >= ${since}
         AND ${wasNews("a.created_at", "m.start_at")}
     )
     SELECT n.id AS meetingId, n.start_at AS startAt, n.time_zone AS timeZone,
