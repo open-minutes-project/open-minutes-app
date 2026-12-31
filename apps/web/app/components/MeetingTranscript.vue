@@ -30,6 +30,8 @@ const props = defineProps<{
   timeZone: string;
   /** The meeting's path, for links to each paragraph. */
   path: string;
+  /** The meeting's TypeID; without it, moments can't be saved. */
+  meetingId?: string;
   /** Words to find when the page opens, such as from a search result. */
   find?: string;
   /** Whether the page can play the recording this transcript is of. */
@@ -214,6 +216,16 @@ const blocks = computed<(TranscriptBlock & { context?: number })[]>(() => {
 });
 
 const { can, offers } = useViewer();
+
+const { isSaved } = useSaved(props.meetingId);
+const list = useTemplateRef<HTMLElement>("list");
+const saver = useTemplateRef("saver");
+// The control for saving sits inside a paragraph, which may be about to go.
+watch(
+  () => [active.value?.artifactId, needle.value],
+  () => saver.value?.release(),
+  { flush: "pre" },
+);
 
 /** Whether the active transcript's speakers are numbered, so can be named. */
 const numbered = computed(
@@ -425,7 +437,11 @@ onMounted(() => {
           </template>
         </p>
       </form>
+      <p v-if="meetingId" class="meeting-transcript__hint">
+        Tap a paragraph to save that moment.
+      </p>
       <ol
+        ref="list"
         class="meeting-transcript__passages"
         :class="{ 'meeting-transcript__passages--labeled': labeled }"
       >
@@ -437,12 +453,20 @@ onMounted(() => {
               : passageAnchor(active.artifactId, b.start)
           "
           :key="`${active.artifactId}-${b.start ?? `n${n}`}`"
+          :data-start="b.start"
           class="meeting-transcript__passage"
           :class="{
             'meeting-transcript__passage--vote': b.vote,
             'meeting-transcript__passage--short': b.short,
           }"
         >
+          <span
+            v-if="isSaved(active.artifactId, b.start)"
+            class="meeting-transcript__saved"
+            ><SaveMark filled /><span class="visually-hidden"
+              >Saved moment</span
+            ></span
+          >
           <p v-if="b.vote" class="meeting-transcript__speaker">
             {{ b.vote.rollCall ? "Roll call" : "Motion and vote" }}
           </p>
@@ -503,6 +527,14 @@ onMounted(() => {
           </div>
         </li>
       </ol>
+      <SaveMoment
+        v-if="meetingId"
+        ref="saver"
+        :meeting-id="meetingId"
+        :path="path"
+        :artifact-id="active.artifactId"
+        :list="list"
+      />
     </template>
   </div>
 </template>
@@ -601,6 +633,7 @@ onMounted(() => {
 
 /* The speaker sits above their words, with the time in its own column. */
 .meeting-transcript__passage {
+  position: relative;
   display: grid;
   grid-template:
     "time speaker" auto
@@ -608,10 +641,36 @@ onMounted(() => {
   column-gap: var(--space-2);
   margin-bottom: 1.25rem;
   border-radius: var(--radius-sm);
-  /* Clears the view links that stick to the top, and the player above it. */
+  /* Clears the view links that stick to the top, the player above it, and the
+     control for saving it. */
   scroll-margin-top: calc(
-    var(--views-bar, 0rem) + var(--space-2) + var(--recording-height, 0rem)
+    var(--views-bar, 0rem) + 2rem + var(--recording-height, 0rem)
   );
+}
+
+/* In the margin, so it takes nothing from the time or the words. */
+.meeting-transcript__saved {
+  position: absolute;
+  top: 0.375rem;
+  right: calc(100% + 0.125rem);
+  line-height: 0;
+}
+
+.meeting-transcript__saved .save-mark {
+  width: 0.875rem;
+}
+
+/* With a mouse, the control for saving shows by itself. */
+.meeting-transcript__hint {
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+@media (hover: hover), print {
+  .meeting-transcript__hint {
+    display: none;
+  }
 }
 
 .meeting-transcript__passage:target {

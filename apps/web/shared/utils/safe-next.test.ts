@@ -32,7 +32,7 @@ describe("where to go after signing in", () => {
 });
 
 describe("what signing in is for", () => {
-  it("names forms, favorites and saved searches only", () => {
+  it("names forms, favorites, saved items and saved searches only", () => {
     expect(signInPurpose("/report?about=x")).toBe("report a problem");
     expect(signInPurpose("/request-tracking?census=1")).toBe(
       "request tracking",
@@ -45,6 +45,11 @@ describe("what signing in is for", () => {
     );
     expect(signInPurpose("/favorites?removed=1")).toBe("see your favorites");
     expect(signInPurpose("/bodies/body_1/city-council")).toBe("save favorites");
+    expect(signInPurpose("/saved?removed=1")).toBe("see what you saved");
+    expect(signInPurpose("/meetings/meeting_1/work-session#t-a-0")).toBe(
+      "save meetings and moments",
+    );
+    expect(signInPurpose("/meetings/meeting_1/suggest")).toBeNull();
     expect(signInPurpose("/searches?removed=1")).toBe(
       "see your saved searches",
     );

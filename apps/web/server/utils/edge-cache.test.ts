@@ -289,3 +289,12 @@ it.each(["private, max-age=120", "NO-STORE", "public, no-cache"])(
     expect(t.cache.entries.size).toBe(0);
   },
 );
+
+it.each([
+  "/saved",
+  "/saved/change",
+  "/api/saved",
+  "/api/saved/meetings/meeting_1",
+])("never keeps what someone saved: %s", (path) => {
+  expect(edgeCacheKind(path)).toBeNull();
+});

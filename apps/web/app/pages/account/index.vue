@@ -82,6 +82,12 @@ const whyError = computed(() =>
       their next meetings. Only you can see this list here.
     </p>
 
+    <h2 id="saved">Your saved items</h2>
+    <p>
+      <NuxtLink to="/saved">See your saved meetings and moments</NuxtLink>. Only
+      you can see this list here.
+    </p>
+
     <h2 id="searches">Your saved searches</h2>
     <p>
       <NuxtLink to="/searches">See your saved searches</NuxtLink> and what's new

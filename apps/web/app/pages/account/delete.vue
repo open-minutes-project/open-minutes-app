@@ -37,6 +37,7 @@ useHead({
         signed out.
       </li>
       <li>Your favorites.</li>
+      <li>Your saved meetings and moments.</li>
       <li>Suggestions and reports still waiting for review.</li>
       <li>Your saved searches.</li>
       <li>

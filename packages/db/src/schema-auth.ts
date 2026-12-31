@@ -255,6 +255,16 @@ export interface McpPlanTable {
   results: string | null;
 }
 
+/** A meeting, or a moment in one, that an account saved. Private to its owner. */
+export interface SavedItemTable {
+  user_id: string;
+  /** Not a foreign key: a saved item outlives its meeting. */
+  meeting_id: string;
+  /** The transcript's artifact, or empty for the meeting itself. */
+  artifact_id: string;
+  start_ms: number;
+}
+
 /** One change or decision by a person. Append-only. */
 export interface AuditEventTable {
   id: string;
