@@ -11,6 +11,7 @@ import { provenanceColumns } from "./record-provenance.ts";
 import {
   conditions,
   localDates,
+  matchingRecords,
   repeatsItem,
   type SearchParams,
 } from "./search-conditions.ts";
@@ -125,11 +126,7 @@ function scoredMatches(where: RawBuilder<boolean>[]) {
   return sql`
     SELECT e.id, e.meeting_id, m.start_at, e.kind = 'meeting' AS in_heading,
       bm25(search_index, 10.0, 1.0) AS score
-    FROM search_index
-    INNER JOIN search_entry AS e ON e.id = search_index.rowid
-    INNER JOIN meeting AS m ON m.id = e.meeting_id
-    LEFT JOIN artifact AS a ON a.id = e.record_id AND e.kind = 'artifact'
-    WHERE ${sql.join(where, sql` AND `)}
+    ${matchingRecords(where)}
   `;
 }
 

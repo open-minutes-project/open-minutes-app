@@ -82,6 +82,12 @@ const whyError = computed(() =>
       their next meetings. Only you can see this list here.
     </p>
 
+    <h2 id="searches">Your saved searches</h2>
+    <p>
+      <NuxtLink to="/searches">See your saved searches</NuxtLink> and what's new
+      for each this week. Only you can see this list here.
+    </p>
+
     <template v-if="account.abilities.includes('contributor:request')">
       <h2 id="contribute">Help keep records right</h2>
       <p>

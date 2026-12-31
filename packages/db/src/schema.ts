@@ -23,6 +23,7 @@ import type {
   FavoriteBodyTable,
   ProposalTable,
   RateCounterTable,
+  SavedSearchTable,
 } from "./schema-auth.ts";
 import type {
   CountyTable,
@@ -242,6 +243,7 @@ export interface Database {
   press_link: PressLinkTable;
   proposal: ProposalTable;
   rate_counter: RateCounterTable;
+  saved_search: SavedSearchTable;
   raw_payload: RawPayloadTable;
   search_entry: SearchEntryTable;
   search_index: SearchIndexTable;
