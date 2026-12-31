@@ -88,10 +88,19 @@ useSeoMeta({ description, ogDescription: description });
     </li>
     <li>your sign-ins: when each began and when it ends;</li>
     <li>
+      the public bodies you add to your favorites, but not when you added them;
+    </li>
+    <li>
       what you send us, such as reports, suggestions, requests to contribute and
       your email choices.
     </li>
   </ul>
+  <p>
+    Your favorites are stored with your account. The site shows them only to
+    you, but the people who run it could technically read them in its database.
+    To stop abuse, we count how often an account changes its favorites, not
+    which ones, and delete that count within about a day.
+  </p>
   <p>
     We don't store an IP address or browser with your sign-ins. The site's
     admins are the exception, to protect their access. To stop abuse, we count

@@ -36,6 +36,7 @@ useHead({
         Your passkeys and recovery code. Every device you're signed in on is
         signed out.
       </li>
+      <li>Your favorites.</li>
       <li>Suggestions and reports still waiting for review.</li>
       <li>
         What you wrote in suggestions and reports that were never published.
