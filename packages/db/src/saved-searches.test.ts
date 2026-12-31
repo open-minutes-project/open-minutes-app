@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 
+import { addAccount, openAccounts } from "./accounts.fixture.ts";
 import {
   countMatches,
+  exportAccount,
   findSavedSearch,
   getSavedSearch,
   listSavedSearches,
@@ -104,6 +106,21 @@ test("a search keeps its filter when the body is gone", async () => {
   await saveSearch(db, "ann", { query: "zoning", bodyId: "body_gone" });
   const [saved] = await listSavedSearches(db, "ann");
   expect(saved?.body).toEqual({ id: "body_gone", name: null, placeName: null });
+});
+
+test("the export lists saved searches, and deleting an account removes them", async () => {
+  const world = await openAccounts();
+  await addAccount(world, "cat");
+  await saveSearch(world.db, "cat", { query: "zoning", bodyId: board });
+  const context = { userId: "cat", siteUrl: "https://example.org" };
+  expect(await exportAccount(world.db, context, recent)).toMatchObject({
+    savedSearches: [
+      { words: "zoning", publicBody: `https://example.org/bodies/${board}` },
+    ],
+  });
+  await world.remove("cat");
+  expect(await listSavedSearches(world.db, "cat")).toEqual([]);
+  await world.testDb.dispose();
 });
 
 test("new means the last 7 days", () => {

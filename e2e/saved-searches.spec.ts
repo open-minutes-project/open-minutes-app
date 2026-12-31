@@ -125,6 +125,9 @@ test("the list is private and accessible, and links from the account page", asyn
   await expect(rows(page).first()).toContainText("no such words");
   await expect(rows(page).first()).toContainText("Nothing new this week");
   await expect(rows(page).nth(1)).toContainText("Only agendas");
+  await expect(
+    page.getByRole("banner").locator('a[aria-current="page"]'),
+  ).toHaveText("Your account");
   await page.emulateMedia({ colorScheme: "light" });
   await expectAccessible(page);
   await page.emulateMedia({ colorScheme: "dark" });
