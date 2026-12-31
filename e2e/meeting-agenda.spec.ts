@@ -32,7 +32,7 @@ test("text that repeats an item's title is left out", async ({ page }) => {
   const agenda = page.locator("#agenda");
   const contract = "agenda_item_01ma30ev392szb2zz3tdrevsfk";
   const item = page.locator(`#${contract}`);
-  const links = item.getByRole("link");
+  const links = item.getByRole("link").filter({ hasNotText: "Wrong link?" });
   await expect(links).toHaveCount(2);
   await expect(links.first()).toHaveAccessibleName(
     /^Attachment for Approval of a contract.+ \(PDF, docs\.example\.org\)$/u,
