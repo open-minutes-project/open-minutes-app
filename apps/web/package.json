@@ -7,10 +7,10 @@
     "build": "nuxt build",
     "deploy": "wrangler deploy",
     "dev": "nuxt dev",
-    "migrate:local": "wrangler d1 migrations apply DB --local --force",
+    "migrate:local": "pnpm --dir ../../workers/web migrate:local",
     "migrate:remote": "wrangler d1 migrations apply DB --remote",
     "postinstall": "nuxt prepare",
-    "preview": "wrangler dev --port 3000 --infer-origin-from-routes=false",
+    "preview": "node ../../scripts/preview.ts",
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {

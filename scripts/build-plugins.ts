@@ -8,7 +8,7 @@
  *     pnpm build:plugins
  *
  * Runs as part of `pnpm build`, so CI deploys always carry fresh bundles.
- * Run it before `wrangler dev` in `workers/ingest`.
+ * Run it before `cf dev` in `workers/ingest`.
  */
 import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -10,6 +10,8 @@
  */
 import { bindings, defineConfig } from "cf/config";
 
+import { LOCAL_DATABASE_ID } from "../local-database.ts";
+
 export default defineConfig({
   worker: {
     name: "public-meetings",
@@ -25,7 +27,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
-      DB: bindings.d1({ name: "public-meetings" }),
+      DB: bindings.d1({ name: "public-meetings", id: LOCAL_DATABASE_ID }),
       EMAIL: bindings.sendEmail({}),
       IMPORT_QUEUE: bindings.queue({ name: "public-meetings-imports" }),
       INGEST: bindings.worker({

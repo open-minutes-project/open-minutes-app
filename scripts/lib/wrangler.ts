@@ -27,6 +27,9 @@ export const ingestDir = join(
   "ingest",
 );
 
+/** The local database and other local data, shared with `cf dev`. */
+const localState = join(ingestDir, "..", "web", ".cloudflare", "state");
+
 /**
  * Config written by `writeDeployConfig`, relative to the Worker's directory.
  * Gitignored.
@@ -57,7 +60,10 @@ export function wrangler(
   options: { capture?: boolean; input?: string; cwd?: string } = {},
 ): string {
   try {
-    const output = execFileSync("pnpm", ["exec", "wrangler", ...args], {
+    // Local data is where `cf` keeps it.
+    const state = args.includes("--local") ? ["--persist-to", localState] : [];
+    const command = ["exec", "wrangler", ...args, ...state];
+    const output = execFileSync("pnpm", command, {
       cwd: options.cwd ?? webDir,
       encoding: "utf8",
       // Keeps wrangler's banner out of captured `--json` output.
