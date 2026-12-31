@@ -32,16 +32,15 @@ export interface MeetingSummary {
 }
 
 /**
- * The query behind every body meeting list.
+ * The query behind every list of meetings with their records.
  * @param db The database.
- * @param bodyId A body TypeID.
  * @param now The current time, for transcript status.
- * @returns A select of meeting summary rows for the body.
+ * @returns A select of rows for {@link toMeetingSummary}, from `meeting`
+ *   aliased as `m`.
  */
-function bodyMeetings(db: Db, bodyId: string, now: string) {
+export function selectMeetingSummaries(db: Db, now: string) {
   return db
     .selectFrom("meeting as m")
-    .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
     .select([
       "m.id",
       "m.title",
@@ -59,7 +58,19 @@ function bodyMeetings(db: Db, bodyId: string, now: string) {
         "types",
       ),
       transcriptStatus(now).as("transcript"),
-    ])
+    ]);
+}
+
+/**
+ * The query behind every body meeting list.
+ * @param db The database.
+ * @param bodyId A body TypeID.
+ * @param now The current time, for transcript status.
+ * @returns A select of meeting summary rows for the body.
+ */
+function bodyMeetings(db: Db, bodyId: string, now: string) {
+  return selectMeetingSummaries(db, now)
+    .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
     .where("mb.body_id", "=", bodyId);
 }
 
@@ -88,8 +99,8 @@ export async function listBodyMeetings(
       .execute(),
   ]);
   return {
-    upcoming: upcoming.map((row) => toSummary(row)),
-    past: past.map((row) => toSummary(row)),
+    upcoming: upcoming.map((row) => toMeetingSummary(row)),
+    past: past.map((row) => toMeetingSummary(row)),
   };
 }
 
@@ -113,7 +124,7 @@ export async function getLatestMeeting(
     .orderBy("m.id")
     .limit(1)
     .executeTakeFirst();
-  return row ? toSummary(row) : null;
+  return row ? toMeetingSummary(row) : null;
 }
 
 /** How many past meetings a body had in one local calendar month. */
@@ -205,7 +216,7 @@ export async function listPastMeetingsInMonth(
     )
     .orderBy("m.start_at", "desc")
     .execute();
-  return rows.map((row) => toSummary(row));
+  return rows.map((row) => toMeetingSummary(row));
 }
 
 /**
@@ -213,7 +224,7 @@ export async function listPastMeetingsInMonth(
  * @param row The selected row.
  * @returns The summary.
  */
-function toSummary(row: {
+export function toMeetingSummary(row: {
   id: string;
   title: string;
   conveningBody: string | null;
@@ -253,6 +264,6 @@ export async function publicMeetingPage(db: Db, bodyId: string, page: number) {
     page,
     pageSize,
     hasMore: rows.length > pageSize,
-    rows: rows.slice(0, pageSize).map((row) => toSummary(row)),
+    rows: rows.slice(0, pageSize).map((row) => toMeetingSummary(row)),
   };
 }

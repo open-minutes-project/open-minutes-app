@@ -1,5 +1,5 @@
 /** What's tracked around a visitor's city, ZIP code or state, for the home page. */
-import { sql } from "kysely";
+import { sql, type RawBuilder } from "kysely";
 
 import { directoryWords } from "./directory-text.ts";
 import { placeState, trackingFor } from "./directory.ts";
@@ -134,19 +134,19 @@ async function locate(
 }
 
 /**
- * Meetings of some places' bodies on one side of a moment. A joint meeting is
- * listed once, under the first of its bodies in those places.
+ * Meetings of some bodies on one side of a moment. A joint meeting is listed
+ * once, under the first of those bodies.
  * @param db The database.
- * @param places Jurisdiction IDs.
+ * @param chosen Picks the bodies: a condition on the body table, as `b`.
  * @param side Upcoming or recent, and how many at most.
  * @param side.upcoming Whether to look ahead.
  * @param side.limit Most to list.
  * @param now The dividing moment, UTC ISO 8601.
  * @returns The nearest in time, first.
  */
-export async function meetingsIn(
+export async function meetingsWhere(
   db: Db,
-  places: string[],
+  chosen: RawBuilder<unknown>,
   { upcoming, limit }: { upcoming: boolean; limit: number },
   now: string,
 ): Promise<NearbyMeeting[]> {
@@ -155,10 +155,8 @@ export async function meetingsIn(
           ORDER BY m.start_at, m.id LIMIT ${limit}`
     : sql`m.start_at < ${now} AND m.status <> 'cancelled'
           ORDER BY m.start_at DESC, m.id LIMIT ${limit}`;
-  // One JSON parameter, since D1 allows only 100 per query.
   const held = sql`FROM meeting_body mb JOIN body b ON b.id = mb.body_id
-    WHERE mb.meeting_id = m.id
-      AND b.jurisdiction_id IN (SELECT value FROM json_each(${JSON.stringify(places)}))`;
+    WHERE mb.meeting_id = m.id AND ${chosen}`;
   const { rows } = await sql<
     Omit<NearbyMeeting, "displayTitle" | "startTimeUnknown"> & {
       startTimeUnknown: number;
@@ -182,6 +180,27 @@ export async function meetingsIn(
     JOIN jurisdiction j ON j.id = b.jurisdiction_id
     ORDER BY p.start_at ${upcoming ? sql`` : sql`DESC`}, p.id`.execute(db);
   return rows.map((row) => withDisplayTitle(row));
+}
+
+/**
+ * Meetings of some places' bodies on one side of a moment.
+ * @param db The database.
+ * @param places Jurisdiction IDs.
+ * @param side Upcoming or recent, and how many at most.
+ * @param side.upcoming Whether to look ahead.
+ * @param side.limit Most to list.
+ * @param now The dividing moment, UTC ISO 8601.
+ * @returns The nearest in time, first.
+ */
+export async function meetingsIn(
+  db: Db,
+  places: string[],
+  side: { upcoming: boolean; limit: number },
+  now: string,
+): Promise<NearbyMeeting[]> {
+  // One JSON parameter, since D1 allows only 100 per query.
+  const chosen = sql`b.jurisdiction_id IN (SELECT value FROM json_each(${JSON.stringify(places)}))`;
+  return await meetingsWhere(db, chosen, side, now);
 }
 
 interface TrackedPlace {

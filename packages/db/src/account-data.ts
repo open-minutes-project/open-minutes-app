@@ -5,6 +5,7 @@
  */
 import {
   readActivity,
+  readFavorites,
   readNewsArticles,
   readPasskeys,
   readRecoveryCode,
@@ -66,6 +67,12 @@ export const ACCOUNT_DATA: readonly AccountData[] = [
     column: "user_id",
     onDelete: "delete",
     inExport: { section: "recoveryCode", read: readRecoveryCode },
+  },
+  {
+    table: "favorite_body",
+    column: "user_id",
+    onDelete: "delete",
+    inExport: { section: "favorites", read: readFavorites },
   },
   {
     table: "auth_account",

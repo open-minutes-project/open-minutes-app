@@ -6,6 +6,7 @@ const disallowed = [
   "/account",
   "/admin",
   "/api/",
+  "/favorites",
   "/mcp",
   "/review",
   "/sign-in",

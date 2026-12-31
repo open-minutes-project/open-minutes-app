@@ -106,6 +106,31 @@ export const readRecoveryCode: ExportReader = async (db, context) =>
     .executeTakeFirst()) ?? null;
 
 /**
+ * The public bodies the person keeps as favorites. No dates are stored.
+ * @param db The database.
+ * @param context Whose data to read, and the site's origin.
+ * @returns Each body's name, place and page, by name.
+ */
+export const readFavorites: ExportReader = async (db, context) => {
+  const { userId, siteUrl } = context;
+  const rows = await db
+    .selectFrom("favorite_body as f")
+    .innerJoin("body as b", "b.id", "f.body_id")
+    .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
+    .select(["b.id", "b.name", "j.name as place"])
+    .where("f.user_id", "=", userId)
+    .orderBy("b.name")
+    .orderBy("j.name")
+    .orderBy("b.id")
+    .execute();
+  return rows.map(({ id, name, place }) => ({
+    name,
+    place,
+    address: recordAddress(id, siteUrl),
+  }));
+};
+
+/**
  * Everything the person sent for review, and what became of it.
  * @param db The database.
  * @param context Whose data to read, and the site's origin.
