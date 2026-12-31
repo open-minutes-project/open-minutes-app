@@ -3,6 +3,7 @@
  * person can understand and nothing that could be used to sign in.
  */
 import type { Db } from "./index.ts";
+import { listSavedSearches } from "./saved-searches.ts";
 import type { ProposalKind, ProposalStatus } from "./schema-auth.ts";
 
 /** Whose data to read, and what a reader needs to describe it. */
@@ -128,6 +129,24 @@ export const readFavorites: ExportReader = async (db, context) => {
     name,
     place,
     address: recordAddress(id, siteUrl),
+  }));
+};
+
+/**
+ * The searches the person saved, with their filters.
+ * @param db The database.
+ * @param context Whose data to read, and the site's origin.
+ * @returns The searches, in order of their words.
+ */
+export const readSavedSearches: ExportReader = async (db, context) => {
+  const { userId, siteUrl } = context;
+  const searches = await listSavedSearches(db, userId);
+  return searches.map((s) => ({
+    words: s.query,
+    place: s.jurisdiction && recordAddress(s.jurisdiction.id, siteUrl),
+    publicBody: s.body && recordAddress(s.body.id, siteUrl),
+    typeOfRecord: s.artifactType,
+    meetingsWithTranscript: s.transcript,
   }));
 };
 

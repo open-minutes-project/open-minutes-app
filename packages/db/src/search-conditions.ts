@@ -20,6 +20,8 @@ export interface SearchParams {
   from?: string;
   /** Last local date to include. */
   to?: string;
+  /** Only records first found at or after this time, UTC ISO 8601. */
+  foundAfter?: string;
   /** Only documents of this type. */
   artifactType?: ArtifactType;
   /** Only meetings with a transcript (`yes`), or without one (`no`). */
@@ -59,8 +61,23 @@ export function repeatsItem(
 }
 
 /**
+ * The records that match, with the aliases `conditions` refers to.
+ * @param where Conditions to join with AND.
+ * @returns The FROM and WHERE of a SELECT.
+ */
+export function matchingRecords(where: RawBuilder<boolean>[]) {
+  return sql`
+    FROM search_index
+    INNER JOIN search_entry AS e ON e.id = search_index.rowid
+    INNER JOIN meeting AS m ON m.id = e.meeting_id
+    LEFT JOIN artifact AS a ON a.id = e.record_id AND e.kind = 'artifact'
+    WHERE ${sql.join(where, sql` AND `)}
+  `;
+}
+
+/**
  * The WHERE conditions for a search: the match and every filter given.
- * Columns refer to the aliases in `matchingRecords` in `search.ts`.
+ * Columns refer to the aliases in `matchingRecords`.
  * @param dates The same local date limits used to count available records.
  * @param match The FTS5 query.
  * @param params The filters.
@@ -93,11 +110,13 @@ export function conditions(
       sql<boolean>`e.kind = 'artifact' AND a.type = ${params.artifactType}`,
     );
   } else {
-    // Its agenda item has every word in its title, so it matches too.
+    // Its agenda item has every word in its title, so it matches too, unless
+    // it was found too early.
     where.push(sql<boolean>`NOT (
       e.kind = 'artifact' AND a.agenda_item_id IS NOT NULL AND EXISTS (
         SELECT 1 FROM agenda_item AS own
         WHERE own.id = a.agenda_item_id AND ${repeatsItem("a", "own")}
+          AND own.created_at >= ${params.foundAfter ?? ""}
       )
     )`);
   }
@@ -105,8 +124,23 @@ export function conditions(
   if (params.transcript === "no") {
     where.push(sql<boolean>`NOT ${hasTranscript()}`);
   }
+  if (params.foundAfter) where.push(foundAfter(params.foundAfter));
   if (dates) where.push(dates);
   return where;
+}
+
+/**
+ * Matches records by when they were first found, not by their meeting's date.
+ * A transcript keeps its artifact when it's made again, so that isn't new.
+ * @param time UTC ISO 8601.
+ * @returns A condition on the matching record.
+ */
+function foundAfter(time: string): RawBuilder<boolean> {
+  return sql<boolean>`CASE e.kind
+    WHEN 'meeting' THEN m.created_at
+    WHEN 'artifact' THEN a.created_at
+    ELSE (SELECT created_at FROM agenda_item WHERE id = e.record_id)
+  END >= ${time}`;
 }
 
 /**

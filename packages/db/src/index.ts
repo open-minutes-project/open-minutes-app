@@ -92,7 +92,9 @@ export * from "./local-dates.ts";
 export * from "./schedules.ts";
 export * from "./schedule-pauses.ts";
 export * from "./schedule-page.ts";
+export * from "./saved-searches.ts";
 export * from "./search.ts";
+export * from "./search-count.ts";
 export type { SearchParams } from "./search-conditions.ts";
 export type {
   SearchGroup,

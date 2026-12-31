@@ -18,6 +18,8 @@ export type Action =
   | "alerts:manage"
   /** Keep a private list of favorite public bodies. */
   | "favorites:manage"
+  /** Keep a private list of searches. */
+  | "searches:manage"
   /** Report a problem on a page. */
   | "report"
   /** Ask for coverage without gaining permission to edit. */
@@ -42,6 +44,7 @@ export type Action =
 const allowed: Record<Action, readonly ViewerRole[]> = {
   "alerts:manage": ["reader", "contributor", "admin"],
   "favorites:manage": ["reader", "contributor", "admin"],
+  "searches:manage": ["reader", "contributor", "admin"],
   "tracking:request": ["reader", "contributor", "admin"],
   report: ["reader", "contributor", "admin"],
   "contributor:request": ["reader"],

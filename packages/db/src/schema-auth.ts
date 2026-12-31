@@ -6,6 +6,8 @@
  */
 import type { Generated } from "kysely";
 
+import type { ArtifactType } from "./schema-meetings.ts";
+
 export interface AuthUserTable {
   id: string;
   name: string;
@@ -157,6 +159,19 @@ export interface AuthOauthConsentTable {
 export interface FavoriteBodyTable {
   user_id: string;
   body_id: string;
+}
+
+/** A search an account keeps. Private to its owner. */
+export interface SavedSearchTable {
+  id: string;
+  user_id: string;
+  query: string;
+  jurisdiction_id: string | null;
+  body_id: string | null;
+  artifact_type: ArtifactType | null;
+  transcript: "yes" | "no" | null;
+  /** The words in lower case and the filters, unique in an account. */
+  search_key: string;
 }
 
 /** A client's refresh token, hashed (columns we read). */

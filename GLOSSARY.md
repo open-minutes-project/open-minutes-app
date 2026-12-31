@@ -118,6 +118,10 @@ subscriber (for the account)
 only they see. _Avoid_: Follow (that means calendars and feeds), subscription,
 bookmark
 
+**Saved search**: Words and filters someone with an account keeps, to run again
+and see what's new. Only they see it. _Avoid_: Alert (nothing is sent),
+subscription
+
 **Contributor**: A **Reader** an admin trusts to suggest any kind of change, and
 more of them. Their changes wait for an admin, like a Reader's. _Avoid_: Editor,
 volunteer (as a role)
