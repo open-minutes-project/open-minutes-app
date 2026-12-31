@@ -64,9 +64,9 @@ test("a meeting page shows its time, bodies, records and agenda", async ({
   await page.goto(`${meetingPath}#records`);
   const records = page.getByTestId("records");
   await expect(
-    records.getByRole("link", { name: /Draft minutes/u }),
+    records.getByRole("link", { name: /^Draft minutes/u }),
   ).toHaveAttribute("href", /#minutes$/u);
-  await expect(records.getByRole("link", { name: /Video/u })).toHaveAttribute(
+  await expect(records.getByRole("link", { name: /^Video/u })).toHaveAttribute(
     "href",
     "https://youtu.be/WihTFpJ9XLA",
   );

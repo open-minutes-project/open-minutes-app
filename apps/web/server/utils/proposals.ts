@@ -1,18 +1,16 @@
-import { can, type SessionUser } from "@pma/auth";
+import { can, type RoleHolder, type SessionUser } from "@pma/auth";
 import {
   buildMeetingEdit,
-  countProposals,
-  createProposal,
+  createProposalWithin,
   submitReport,
   changedMeetingFields,
   meetingFieldValues,
   type MeetingChanges,
   type PressInput,
+  type ProposalInput,
   type ProposalKind,
 } from "@pma/db";
 import type { H3Event } from "h3";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Kinds that share the suggestion limits; reports have their own. */
 const SUGGESTION_KINDS: ProposalKind[] = [
@@ -22,42 +20,63 @@ const SUGGESTION_KINDS: ProposalKind[] = [
   "channel",
   "place",
   "speakers",
+  "link",
 ];
 
-/** Limits per person (ADR 0012). Admins' own edits aren't limited. */
-export const LIMITS = {
-  proposalsPerDay: 50,
-  pendingProposals: 25,
-  reportsPerDay: 10,
-} as const;
+/** Problem reports and tracking requests each person may send a day. */
+export const REPORTS_PER_DAY = 10;
 
 /**
- * Stops the request when a person has proposed too much.
+ * How many suggestions someone may send (ADR 0012, 0028). Readers may send
+ * fewer, since anyone can make an account. Admins' own edits aren't limited.
+ * @param user Who.
+ * @returns The most in a day, and the most waiting for review at once.
+ */
+export function suggestionLimits(user: RoleHolder): {
+  perDay: number;
+  waiting: number;
+} {
+  return can(user, "propose")
+    ? { perDay: 50, waiting: 25 }
+    : { perDay: 10, waiting: 10 };
+}
+
+/**
+ * Saves a suggestion if the person is within their limits.
  * @param event The current request.
  * @param user Who.
- * @param kind What they're proposing.
- * @returns Nothing; throws 429 past a limit.
+ * @param input What they suggest, about which record, and why.
+ * @returns Whether it was saved.
  */
-export async function checkLimits(
+export async function trySuggestion(
   event: H3Event,
   user: SessionUser,
-  kind: ProposalKind,
+  input: Omit<ProposalInput, "proposedBy">,
+): Promise<boolean> {
+  return await createProposalWithin(
+    useDb(event),
+    { ...input, proposedBy: user.id },
+    { ...suggestionLimits(user), kinds: SUGGESTION_KINDS },
+  );
+}
+
+/**
+ * Saves a suggestion, or stops the request past a limit.
+ * @param event The current request.
+ * @param user Who.
+ * @param input What they suggest, about which record, and why.
+ * @returns Nothing; throws 429 past a limit.
+ */
+export async function saveSuggestion(
+  event: H3Event,
+  user: SessionUser,
+  input: Omit<ProposalInput, "proposedBy">,
 ): Promise<void> {
-  const since = new Date(Date.now() - DAY_MS).toISOString();
-  const kinds: ProposalKind[] =
-    kind === "report" ? ["report"] : SUGGESTION_KINDS;
-  const counts = await countProposals(useDb(event), user.id, since, kinds);
-  const perDay =
-    kind === "report" ? LIMITS.reportsPerDay : LIMITS.proposalsPerDay;
-  if (
-    counts.recent >= perDay ||
-    (kind !== "report" && counts.pending >= LIMITS.pendingProposals)
-  ) {
-    throw createError({
-      statusCode: 429,
-      statusMessage: "You've reached today's limit. Try again tomorrow.",
-    });
-  }
+  if (await trySuggestion(event, user, input)) return;
+  throw createError({
+    statusCode: 429,
+    statusMessage: "You've reached the limit. Try again tomorrow.",
+  });
 }
 
 /**
@@ -104,8 +123,7 @@ export async function changeMeeting(
     await runBatch(event, statements ?? []);
     return "edited";
   }
-  await checkLimits(event, user, "meeting");
-  await createProposal(db, {
+  await saveSuggestion(event, user, {
     kind: "meeting",
     targetId: meetingId,
     changes,
@@ -114,7 +132,6 @@ export async function changeMeeting(
     ),
     reason: input.reason,
     evidenceUrl: input.evidenceUrl,
-    proposedBy: user.id,
     now,
   });
   return "proposed";
@@ -132,7 +149,6 @@ export async function proposePress(
   user: SessionUser,
   input: PressInput,
 ): Promise<void> {
-  await checkLimits(event, user, "press");
   const db = useDb(event);
   const duplicate = await db
     .selectFrom("press_item")
@@ -145,14 +161,13 @@ export async function proposePress(
       statusMessage: "That article has already been added",
     });
   }
-  await createProposal(db, {
+  await saveSuggestion(event, user, {
     kind: "press",
     targetId: input.targets[0] ?? "",
     changes: { ...input },
     base: {},
     reason: "Suggested news article",
     evidenceUrl: input.url,
-    proposedBy: user.id,
     now: new Date().toISOString(),
   });
 }
@@ -176,7 +191,7 @@ export async function reportProblem(
     targetId,
     note,
     now: new Date().toISOString(),
-    dailyLimit: LIMITS.reportsPerDay,
+    dailyLimit: REPORTS_PER_DAY,
   });
   if (!saved)
     throw createError({

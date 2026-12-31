@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import type { Actor } from "./audit.ts";
 import { trackingFor } from "./directory.ts";
 import type { Db } from "./index.ts";
+import { proposerRole } from "./proposal-limits.ts";
 import { newTypeId } from "./typeid.ts";
 
 /**
@@ -42,10 +43,10 @@ export async function requestTracking(
   input: TrackingInput,
 ): Promise<boolean> {
   const result = await sql<{ id: string }>`
-    INSERT INTO proposal (id,decision_event_id,kind,target_id,changes,reason,evidence_url,proposed_by,created_at)
+    INSERT INTO proposal (id,decision_event_id,kind,target_id,changes,reason,evidence_url,proposed_by,proposer_role,created_at)
     SELECT ${newTypeId("proposal")},${newTypeId("audit_event")},'place','census_' || census_id,
       json_object('censusId',census_id,'body',${input.body},'name',name,'state',upper(state)),
-      ${input.note || "Please track this public body."},${input.website || null},${input.userId},${input.now}
+      ${input.note || "Please track this public body."},${input.website || null},${input.userId},${proposerRole(input.userId)},${input.now}
     FROM jurisdiction_directory
     WHERE census_id=${input.census} AND active=1 AND retired=0 AND NOT ${trackingFor("jurisdiction_id")}
       AND ${withinLimit(input)}
@@ -125,8 +126,8 @@ export async function submitReport(
   input: ReportAllowance & { targetId: string; note: string },
 ): Promise<boolean> {
   const saved = await sql<{ id: string }>`
-    INSERT INTO proposal (id,kind,target_id,reason,proposed_by,created_at)
-    SELECT ${newTypeId("proposal")},'report',${input.targetId},${input.note},${input.userId},${input.now}
+    INSERT INTO proposal (id,kind,target_id,reason,proposed_by,proposer_role,created_at)
+    SELECT ${newTypeId("proposal")},'report',${input.targetId},${input.note},${input.userId},${proposerRole(input.userId)},${input.now}
     WHERE ${withinLimit(input)} RETURNING id
   `.execute(db);
   return saved.rows.length > 0;

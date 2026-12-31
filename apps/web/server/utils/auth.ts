@@ -14,7 +14,7 @@ import {
   type SessionUser,
   type ViewerRole,
 } from "@pma/auth";
-import { contactEmail } from "@pma/db";
+import { contactEmail, readerSuggestionsOpen } from "@pma/db";
 import type { H3Event } from "h3";
 
 /**
@@ -206,6 +206,28 @@ export async function requireCan(
     throw createError({ statusCode: 403, statusMessage: "Not allowed" });
   }
   return signIn.user;
+}
+
+/**
+ * Stops the request unless the signed-in user may make a suggestion that is
+ * open to every account (ADR 0028). Readers can't while an admin has stopped
+ * their suggestions.
+ * @param event The current request.
+ * @param action What they want to suggest.
+ * @returns The user.
+ */
+export async function requireSuggest(
+  event: H3Event,
+  action: "suggest:speakers" | "suggest:link",
+): Promise<SessionUser> {
+  const user = await requireCan(event, action);
+  if (!can(user, "propose") && !(await readerSuggestionsOpen(useDb(event)))) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: "Suggestions from readers are stopped for now",
+    });
+  }
+  return user;
 }
 
 /**

@@ -9,6 +9,8 @@ export type Input = Record<string, unknown>;
 interface ReviewItem {
   id: string;
   requests: { id: string }[];
+  /** Set for reports of one record's wrong link. */
+  link?: { currentUrl: string | null; reports: { id: string }[] } | null;
 }
 
 /**
@@ -114,8 +116,13 @@ export function reviewItems(ids: readonly unknown[]): TargetRead[] {
     read: { path: "/api/review", query: { status: "pending" } },
     pick: (answer) => {
       const item = (answer as ReviewItem[]).find(
-        (i) => i.id === id || i.requests.some((r) => r.id === id),
+        (i) =>
+          i.id === id ||
+          i.requests.some((r) => r.id === id) ||
+          i.link?.reports.some((r) => r.id === id),
       );
+      const report = item?.link?.reports.find((r) => r.id === id);
+      if (report) return { ...report, currentUrl: item?.link?.currentUrl };
       // Others may join a group of requests without changing this one.
       return item?.requests.find((r) => r.id === id) ?? item;
     },
