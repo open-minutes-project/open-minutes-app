@@ -218,3 +218,30 @@ export const readNewsArticles: ExportReader = async (db, context) =>
     .where("added_by", "=", context.userId)
     .orderBy("created_at")
     .execute();
+
+/**
+ * The meetings and moments the person saved.
+ * @param db The database.
+ * @param context Whose data to read, and the site's origin.
+ * @returns Each one's page and, for a moment, its transcript and time.
+ */
+export const readSaved: ExportReader = async (db, context) => {
+  const { userId, siteUrl } = context;
+  const rows = await db
+    .selectFrom("saved_item")
+    .select(["meeting_id", "artifact_id", "start_ms"])
+    .where("user_id", "=", userId)
+    .orderBy("meeting_id")
+    .orderBy("artifact_id")
+    .orderBy("start_ms")
+    .execute();
+  return rows.map((row) => ({
+    meeting: recordAddress(row.meeting_id, siteUrl),
+    moment: row.artifact_id
+      ? {
+          transcript: row.artifact_id,
+          secondsIntoRecording: row.start_ms / 1000,
+        }
+      : null,
+  }));
+};

@@ -318,15 +318,29 @@ onMounted(() => {
         { label: date },
       ]"
     />
-    <PageHeading
-      :title="`${meeting.displayTitle}, ${date}`"
-      :caption="holder"
-      caption-in-trail
-    >
-      <MeetingFacts :meeting="meeting" :past="isPast" />
-    </PageHeading>
+    <div class="meeting-title">
+      <PageHeading
+        :title="`${meeting.displayTitle}, ${date}`"
+        :caption="holder"
+        caption-in-trail
+      >
+        <MeetingFacts :meeting="meeting" :past="isPast" />
+      </PageHeading>
+      <SaveMeeting
+        :key="meeting.id"
+        :meeting-id="meeting.id"
+        :path="meeting.path"
+        class="meeting-title__save"
+      />
+    </div>
 
     <ChangedNotice />
+    <StatusNotice
+      v-if="route.query.moment === 'gone'"
+      title="The transcript has changed"
+    >
+      <p>The moment you saved can't be found in it any more.</p>
+    </StatusNotice>
 
     <MeetingActions
       ref="actions"
@@ -371,6 +385,7 @@ onMounted(() => {
           :transcripts="meeting.transcripts"
           :time-zone="meeting.timeZone"
           :path="meeting.path"
+          :meeting-id="meeting.id"
           :find="String(route.query.find ?? '')"
           :playable="Boolean(spoken)"
           :playing="playing !== null"
@@ -418,3 +433,30 @@ onMounted(() => {
     <ContributeLinks :about="meeting.id" kind="meeting" />
   </template>
 </template>
+
+<style scoped>
+.meeting-title {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.meeting-title .page-heading {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.meeting-title__save {
+  margin-bottom: var(--space-3);
+}
+
+/* Kept short, so the transcript starts on a phone's first screen. */
+@media (max-width: 36rem) {
+  .meeting-title .page-heading,
+  .meeting-title__save {
+    margin-bottom: var(--space-2);
+  }
+}
+</style>

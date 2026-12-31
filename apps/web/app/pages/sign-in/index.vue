@@ -16,8 +16,8 @@ useHead({
 <template>
   <PageHeading :title="title">
     <p v-if="options?.signUpsOpen">
-      An account lets you save favorites and searches, report problems and
-      request tracking. We never ask for your name or an email address.
+      An account lets you save favorites, meetings and searches, report problems
+      and request tracking. We never ask for your name or an email address.
     </p>
     <p v-else>
       New accounts aren't open yet. If you have one, sign in with your passkey

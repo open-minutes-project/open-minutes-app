@@ -23,6 +23,7 @@ import type {
   FavoriteBodyTable,
   ProposalTable,
   RateCounterTable,
+  SavedItemTable,
   SavedSearchTable,
 } from "./schema-auth.ts";
 import type {
@@ -245,6 +246,7 @@ export interface Database {
   rate_counter: RateCounterTable;
   saved_search: SavedSearchTable;
   raw_payload: RawPayloadTable;
+  saved_item: SavedItemTable;
   search_entry: SearchEntryTable;
   search_index: SearchIndexTable;
   source: SourceTable;

@@ -45,6 +45,9 @@ export default defineNuxtConfig({
     "/admin/sign-in": { headers: noindex, appLayout: "default" },
     "/review": { headers: noindex, appLayout: "admin" },
     "/review/**": { headers: noindex, appLayout: "admin" },
+    "/saved/**": {
+      headers: { ...noindex, "cache-control": "private, no-store" },
+    },
     "/sign-in/**": { headers: noindex },
     "/subscriptions/**": { headers: noindex },
     "/request-tracking": { headers: noindex },
