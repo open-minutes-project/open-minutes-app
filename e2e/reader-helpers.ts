@@ -1,38 +1,57 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+let visitors = 0;
 
 /**
- * Signs in by email link. The e2e server keeps links instead of sending
- * them, and serves the latest at `/api/e2e/sign-in-link`.
+ * Makes sure someone with an email address has an account.
  * @param page The page.
- * @param address The address to sign in with.
+ * @param address Their address.
+ * @returns A recovery code that signs in to it; older codes stop working.
+ */
+async function readerCode(page: Page, address: string): Promise<string> {
+  const made = await page.request.post("/api/e2e/reader", {
+    data: { email: address },
+  });
+  return ((await made.json()) as { code: string }).code;
+}
+
+/**
+ * Signs in as a reader whose account has an email address, making the account
+ * the first time.
+ * @param page The page.
+ * @param address The address, which tells accounts apart.
  * @returns Nothing; ends on the account page.
  */
-export async function signInByLink(page: Page, address: string): Promise<void> {
-  await page.goto("/sign-in");
-  await finishSignInByLink(page, address);
+export async function signInAsReader(
+  page: Page,
+  address: string,
+): Promise<void> {
+  const code = await readerCode(page, address);
+  // Each IP address may try ten codes in 15 minutes.
+  const ip = `203.0.113.${(process.pid + ++visitors) % 250}`;
+  const signedIn = await page.request.post("/api/auth/sign-in/recovery-code", {
+    data: { code },
+    headers: {
+      "cf-connecting-ip": ip,
+      origin: test.info().project.use.baseURL ?? "",
+    },
+  });
+  expect(signedIn.ok()).toBe(true);
+  await page.goto("/account");
   await expect(page).toHaveURL(/\/account$/u);
 }
 
 /**
- * Asks for a link on the open sign-in form, then opens it and signs in. The
- * account is made first, since links no longer create one (ADR 0026).
- * @param page The page, showing the sign-in form.
- * @param address The address to sign in with.
+ * Signs in from the open sign-in page, which then leads to the page that
+ * asked for it.
+ * @param page The page, showing the ways to sign in.
+ * @param address The account's address.
+ * @returns Nothing.
  */
-export async function finishSignInByLink(
-  page: Page,
-  address: string,
-): Promise<void> {
-  await page.request.post("/api/e2e/reader", { data: { email: address } });
-  await page.getByLabel("Email address").fill(address);
-  await page.getByRole("button", { name: "Email me a link" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Check your email" }),
-  ).toBeVisible();
-  const response = await page.request.get(
-    `/api/e2e/sign-in-link?email=${encodeURIComponent(address)}`,
-  );
-  const { path } = (await response.json()) as { path: string };
-  await page.goto(path);
+export async function finishSignIn(page: Page, address: string): Promise<void> {
+  const code = await readerCode(page, address);
+  await page.getByRole("link", { name: "Use a recovery code" }).click();
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Recovery code").fill(code);
   await page.getByRole("button", { name: "Sign in" }).click();
 }

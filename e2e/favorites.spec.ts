@@ -2,7 +2,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { expectAccessible } from "./admin-helpers.ts";
-import { finishSignInByLink, signInByLink } from "./reader-helpers.ts";
+import { finishSignIn, signInAsReader } from "./reader-helpers.ts";
 
 /** Meets next in 2036, and last met in 2026. */
 const board = {
@@ -25,8 +25,8 @@ const rows = (page: Page) =>
 
 let visitors = 0;
 /**
- * Headers that give a visitor their own address, since the site sends ten
- * sign-in links an hour to one.
+ * Headers that give a visitor their own address, since the site lets
+ * each try only ten recovery codes in 15 minutes.
  * @returns The headers.
  */
 const ownAddress = () => ({
@@ -70,7 +70,7 @@ test("a visitor signs in from a body's page, adds it, and removes it", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Sign in to save favorites",
   );
-  await finishSignInByLink(page, address("visitor"));
+  await finishSignIn(page, address("visitor"));
   await expect(page).toHaveURL(board.path);
 
   await addButton(page).click();
@@ -84,7 +84,7 @@ test("a visitor signs in from a body's page, adds it, and removes it", async ({
 test("the list shows each body's meetings and records, soonest first", async ({
   page,
 }) => {
-  await signInByLink(page, address("list"));
+  await signInAsReader(page, address("list"));
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Your favorites" }),
@@ -126,7 +126,7 @@ test("the list shows each body's meetings and records, soonest first", async ({
 });
 
 test("the home page shows the favorites' next meetings", async ({ page }) => {
-  await signInByLink(page, address("home"));
+  await signInAsReader(page, address("home"));
   await add(page, board.path);
   const response = await page.goto("/");
   expect(response?.headers()["cache-control"]).toBe("private, no-store");
@@ -143,7 +143,7 @@ test("the home page shows the favorites' next meetings", async ({ page }) => {
 
 test("favorites work without JavaScript", async ({ browser }) => {
   const page = await withoutScripts(browser);
-  await signInByLink(page, address("plain"));
+  await signInAsReader(page, address("plain"));
   await add(page, board.path);
   await add(page, former);
   await page.goto("/favorites");
@@ -164,8 +164,8 @@ test("nobody else sees someone's favorites", async ({ browser }) => {
   const [first, second, visitor] = await Promise.all(
     [0, 1, 2].map(() => withoutScripts(browser)),
   );
-  await signInByLink(first!, address("first"));
-  await signInByLink(second!, address("second"));
+  await signInAsReader(first!, address("first"));
+  await signInAsReader(second!, address("second"));
   await add(first!, board.path);
 
   await second!.goto(board.path);
@@ -203,7 +203,7 @@ test("nobody else sees someone's favorites", async ({ browser }) => {
 });
 
 test("the page says why a favorite wasn't added", async ({ page }) => {
-  await signInByLink(page, address("full"));
+  await signInAsReader(page, address("full"));
   await page.goto("/favorites?error=full");
   await expect(page.getByRole("main").getByRole("status")).toContainText(
     "up to 200",

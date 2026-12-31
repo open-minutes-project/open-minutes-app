@@ -8,7 +8,6 @@ import { recoveryCodes } from "./recovery-plugin.ts";
 import { can } from "./roles.ts";
 import { CLOSED_AUTH_PATHS, secondFactorHooks } from "./second-factor.ts";
 import { sessionRules } from "./session-rules.ts";
-import { signInLinks } from "./sign-in-links.ts";
 
 export { TRANSCRIPTION_WORKER_CLIENT_ID } from "./device-authorization.ts";
 
@@ -16,7 +15,6 @@ export * from "./assurance.ts";
 export type * from "./config.ts";
 export * from "./roles.ts";
 export { hashSecret } from "./recovery-code.ts";
-export { SIGN_IN_LINK_SECONDS } from "./sign-in-links.ts";
 export { issueSignUpTicket } from "./sign-up-tickets.ts";
 export { APIError } from "better-auth/api";
 
@@ -152,13 +150,12 @@ export function authOptions(config: AuthConfig) {
     emailAndPassword: {
       enabled: true,
       // Admin passwords are set with `pnpm admin:create`, never through the
-      // API. Everyone else uses a passkey, a code or an emailed link.
+      // API. Everyone else uses a passkey or a recovery code.
       disableSignUp: true,
     },
     plugins: [
       passkeys(config),
       recoveryCodes(config),
-      signInLinks(config),
       adminSecondFactor(),
       transcriptionWorkerDeviceAuthorization(),
       bearer(),
