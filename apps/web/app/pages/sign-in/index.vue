@@ -48,7 +48,10 @@ useHead({
     </p>
   </PageHeading>
   <StatusNotice v-if="route.query.again" title="Sign in again to continue">
-    <p>Changing how you sign in takes a sign-in from the last 10 minutes.</p>
+    <p>
+      Downloading or deleting your account, or changing how you sign in, takes a
+      sign-in from the last 10 minutes.
+    </p>
   </StatusNotice>
   <template v-if="options?.signUpsOpen">
     <PasskeySignIn :next="next">

@@ -1,9 +1,8 @@
 /**
- * Recording channels: matching a body's recent uploads on its YouTube channel
- * to its meetings, for platforms that link only to the channel (BoardBook,
- * for one). Reads the channel's public Atom feed (the 15 newest uploads, no
- * API key) through the polite fetch, and links each match as the meeting's
- * `video` artifact. Video is never stored.
+ * For meetings without a recording, match recent uploads from the body's
+ * YouTube channel. Some BoardBook listings link only to a channel. Read its
+ * public Atom feed (the 15 newest uploads, no API key) through polite fetch
+ * and link each match as a video artifact. Video is never stored.
  */
 // cspell:ignore videoid
 import {

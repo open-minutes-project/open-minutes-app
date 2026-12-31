@@ -88,6 +88,11 @@ same on every push, with the e2e specs split over three runners
   the public API, downloads or logs, and never add them to a cached route. Pages
   read them through `useFavorites`, which marks the page `private, no-store`.
   Post a body's ID in a form, never in an address.
+- Exporting and deleting accounts (ADR 0027): a table that stores something per
+  person needs an entry in `ACCOUNT_DATA` (`packages/db/src/account-data.ts`),
+  which says what deleting an account does to it and how the export reads it. A
+  unit test fails without one. Mention what's stored on `/privacy` and, if
+  deleting removes it, on `/account/delete`.
 - Admin MCP server (ADR 0019, 0025): `apps/web/server/routes/mcp.ts`, with its
   tools in `apps/web/server/mcp/`. A tool calls an existing API route through
   `useAdminApi` and holds no rules of its own; add the route first. Sign-in is

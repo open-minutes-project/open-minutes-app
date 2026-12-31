@@ -18,14 +18,14 @@ export function isAdminPath(path: string): boolean {
 
 /**
  * Where to go after signing in, from the `next` query parameter. Only admin
- * paths and the review queue are allowed, so the parameter can't send
- * anyone off-site.
+ * paths, the review queue and the account page are allowed, so the parameter
+ * can't send anyone off-site.
  * @param next The raw `next` query value.
  * @returns A safe admin path.
  */
 export function afterSignInPath(next: unknown): string {
   return typeof next === "string" &&
-    (isAdminPath(next) || next === "/review" || next.startsWith("/review?")) &&
+    (isAdminPath(next) || /^\/(?:review|account)(?:[?#]|$)/u.test(next)) &&
     !next.startsWith(SIGN_IN_PATH) &&
     !next.startsWith(VERIFY_PATH)
     ? next
@@ -42,6 +42,7 @@ export function isSignedInPath(path: string): boolean {
   return (
     path === "/account" ||
     path === "/favorites" ||
+    path === "/account/delete" ||
     path === "/request-tracking" ||
     path === "/report" ||
     path === "/press/suggest" ||

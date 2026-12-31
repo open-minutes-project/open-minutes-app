@@ -25,6 +25,8 @@ async function deleteUnfinishedAccounts(db: Db, cutoff: string): Promise<void> {
   await db
     .deleteFrom("auth_user")
     .where("role", "=", "reader")
+    // A deleted account's row looks the same, but other rows refer to it.
+    .where("deleted_at", "is", null)
     .where("email", "like", `%${PLACEHOLDER_EMAIL_SUFFIX}`)
     .where("created_at", "<", cutoff)
     .where(({ not, exists, selectFrom }) =>
