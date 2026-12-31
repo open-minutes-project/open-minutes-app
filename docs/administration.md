@@ -32,9 +32,9 @@ password leaves passkeys registered. Turning off the second factor or using
 
 `ACCOUNT_SIGN_UPS` in `apps/web/wrangler.jsonc` decides whether visitors can
 create an account with a passkey or a recovery code
-([ADR 0026](adr/0026-accounts-without-an-email-address.md)). `open` lets them,
-and stops emailed links from creating accounts. Anything else closes it. People
-who already have an account can sign in either way.
+([ADR 0026](adr/0026-accounts-without-an-email-address.md)). `open` lets them.
+Anything else closes it. People who already have an account can sign in either
+way.
 
 Accounts without an email address appear under a random name on the People page.
 Nobody can restore one whose owner has lost every passkey and the recovery code,

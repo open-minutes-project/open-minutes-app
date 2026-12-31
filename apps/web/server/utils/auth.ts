@@ -35,8 +35,6 @@ export function useAuth(event: H3Event): Auth {
     db: useDb(event),
     secret,
     baseURL: getRequestURL(event).origin,
-    sendSignInLink: ({ email, token, next }) =>
-      sendSignInLink(event, email, token, safeNext(next)),
     signUpsOpen: accountSignUpsOpen(event),
     // Catches a schema drift early in `nuxt dev`; too slow per request in prod.
     validateSchema: import.meta.dev,

@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { expectAccessible, signInAsAdmin } from "./admin-helpers.ts";
 import { addAuthenticator } from "./passkey-helpers.ts";
-import { signInByLink } from "./reader-helpers.ts";
+import { signInAsReader } from "./reader-helpers.ts";
 
 const meetingId = "meeting_01m9nx1hnafqv8dves3c34zq0m";
 
@@ -99,7 +99,7 @@ test.describe("without JavaScript", () => {
     page,
   }) => {
     const address = `e2e-delete-${Date.now()}@example.org`;
-    await signInByLink(page, address);
+    await signInAsReader(page, address);
     await page.goto("/bodies/body_01m9nvzyrnf25txmv53yycr8b6/city-council");
     await page.getByRole("button", { name: "Add to favorites" }).click();
     await page.goto("/account");

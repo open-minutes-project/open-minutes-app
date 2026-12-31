@@ -21,11 +21,11 @@ every session an IP address and browser. Favorites and suggestions need neither
   rotating that secret would lock people out for good.
 - **We can't restore a lost account.** Nothing proves whose it is, and the
   sign-up page says so before anything is created.
-- **Emailed links stop creating accounts** once new accounts open (Hunter,
-  2026-12-30). They still sign in to accounts that have an address. Its owner
-  can remove it after saving a code; that also deletes email updates sent there.
-- **One switch.** `ACCOUNT_SIGN_UPS` in `apps/web/wrangler.jsonc` stays `closed`
-  until people can export and delete their account (#329). It only covers
+- **Emailed links no longer sign anyone in** (Hunter, 2026-12-31). They were to
+  keep working for accounts that have an address, but only one existed. Such an
+  account signs in with a passkey or code like any other. Its owner can remove
+  the address after saving a code; that also deletes email updates sent there.
+- **One switch.** `ACCOUNT_SIGN_UPS` in `apps/web/wrangler.jsonc` covers only
   creating accounts and removing an address. Existing accounts can always sign
   in, and can add a passkey or code, so closing it again locks nobody out.
 - **A ticket stands between the bot check and Better Auth.** Its passkey

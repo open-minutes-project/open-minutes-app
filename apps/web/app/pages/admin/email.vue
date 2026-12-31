@@ -33,9 +33,8 @@ function byKind(sent: Record<string, number>): string {
   />
   <PageHeading title="Email">
     <p>
-      Notices, confirmations, alerts and sign-in links, counted the way
-      Cloudflare bills them: once per recipient. Addresses are never listed
-      here.
+      Notices, confirmations, and alerts, counted the way Cloudflare bills them:
+      once per recipient. Addresses are never listed here.
     </p>
   </PageHeading>
 
