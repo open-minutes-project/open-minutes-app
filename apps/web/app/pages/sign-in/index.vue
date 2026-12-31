@@ -31,8 +31,8 @@ useHead({
 <template>
   <PageHeading :title="title">
     <p v-if="options?.signUpsOpen">
-      An account lets you save favorites, report problems and request tracking.
-      We never ask for your name or an email address.
+      An account lets you save favorites and searches, report problems and
+      request tracking. We never ask for your name or an email address.
     </p>
     <p v-else-if="purpose">
       We'll email you a link to sign in, and it opens the page you asked for.
@@ -44,7 +44,7 @@ useHead({
       <template v-if="emailSignUpsOpen">
         see all your email updates in one place and
       </template>
-      save favorite public bodies and report problems on pages.
+      save favorite public bodies and searches, and report problems on pages.
     </p>
   </PageHeading>
   <StatusNotice v-if="route.query.again" title="Sign in again to continue">

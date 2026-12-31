@@ -87,6 +87,7 @@ useSeoMeta({ description, ogDescription: description });
       can't read the code itself;
     </li>
     <li>your sign-ins: when each began and when it ends;</li>
+    <li>the searches you save, but not when you saved them;</li>
     <li>
       the public bodies you add to your favorites, but not when you added them;
     </li>
@@ -96,10 +97,10 @@ useSeoMeta({ description, ogDescription: description });
     </li>
   </ul>
   <p>
-    Your favorites are stored with your account. The site shows them only to
-    you, but the people who run it could technically read them in its database.
-    To stop abuse, we count how often an account changes its favorites, not
-    which ones, and delete that count within about a day.
+    Your favorites and saved searches are stored with your account. The site
+    shows them only to you, but the people who run it could technically read
+    them in its database. To stop abuse, we count how often an account changes
+    each list, not what changed, and delete that count within about a day.
   </p>
   <p>
     We don't store an IP address or browser with your sign-ins. The site's

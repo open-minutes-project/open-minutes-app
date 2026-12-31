@@ -60,12 +60,13 @@ function placeFilters(scope: ScopeRecord, locale: string): SearchFilter[] {
 }
 
 /**
- * The search page's own filters: record type, transcript and date range.
+ * The search page's own filters: record type, transcript when it was found, and
+ * date range.
  * @param param Reads a query parameter.
  * @param locale The visitor's locale, for dates.
  * @returns The filters that apply.
  */
-function recordFilters(
+export function recordFilters(
   param: (name: string) => string,
   locale: string,
 ): SearchFilter[] {
@@ -87,6 +88,14 @@ function recordFilters(
       value: transcript,
       kind: "only",
       label: `meetings ${transcript === "yes" ? "with" : "without"} transcripts`,
+    });
+  }
+  if (param("found") === "week") {
+    found.push({
+      name: "found",
+      value: "week",
+      kind: "found",
+      label: "in the last 7 days",
     });
   }
   for (const name of ["from", "to"]) {

@@ -38,6 +38,7 @@ useHead({
       </li>
       <li>Your favorites.</li>
       <li>Suggestions and reports still waiting for review.</li>
+      <li>Your saved searches.</li>
       <li>
         What you wrote in suggestions and reports that were never published.
       </li>

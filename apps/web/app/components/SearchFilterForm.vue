@@ -30,6 +30,12 @@ const documentTypes = Object.entries(artifactTypePlurals).filter(
       name="meeting"
       :value="param('meeting')"
     />
+    <input
+      v-if="param('found') === 'week'"
+      type="hidden"
+      name="found"
+      value="week"
+    />
     <div class="field">
       <label for="search-jurisdiction">Place</label>
       <select id="search-jurisdiction" name="jurisdiction">

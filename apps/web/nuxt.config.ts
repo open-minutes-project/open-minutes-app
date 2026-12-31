@@ -35,6 +35,9 @@ export default defineNuxtConfig({
     "/favorites/**": {
       headers: { ...noindex, "cache-control": "private, no-store" },
     },
+    "/searches/**": {
+      headers: { ...noindex, "cache-control": "private, no-store" },
+    },
     // The admin console's rail of sections (issue #144). Signing in keeps the
     // public layout: there is no console to show yet.
     "/admin": { headers: noindex, appLayout: "admin" },
