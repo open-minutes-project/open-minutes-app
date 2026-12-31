@@ -72,7 +72,7 @@ export async function adminSql(
     `INSERT INTO auth_user (id, name, email, email_verified, created_at, updated_at, role)
 VALUES (${literal(crypto.randomUUID())}, ${literal(account.name)}, ${literal(email)}, 1, ${at}, ${at}, 'admin')
 ON CONFLICT (email) DO UPDATE SET role = 'admin', updated_at = excluded.updated_at`,
-    ...["auth_session", "auth_device_code"].map(
+    ...["auth_session", "auth_device_code", "push_device"].map(
       (table) => `DELETE FROM ${table} WHERE user_id = ${userId}`,
     ),
     // Connected apps, and changes they were waiting to make.

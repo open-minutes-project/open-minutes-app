@@ -153,6 +153,27 @@ function roundOutcome(row: ScheduleRow): string {
 }
 
 /**
+ * Says how many browser notifications went out, for everyone together.
+ * @returns Such as "120 sent, 2 failed".
+ */
+function sentAndFailed(): string {
+  const { sent = 0, failed = 0 } = page.value?.notifications ?? {};
+  return `${sent} sent, ${failed} failed`;
+}
+
+/**
+ * Says when a schedule last ran.
+ * @param row The schedule.
+ * @returns Such as "Import queued …"; null when its runs aren't recorded.
+ */
+function lastRun(row: ScheduleRow): string | null {
+  if (!row.kind) return null;
+  return row.lastRun
+    ? `${adminJobKindLabel(row.kind)} queued ${adminTime(row.lastRun.queuedAt)}`
+    : "None yet";
+}
+
+/**
  * The facts listed for a schedule.
  * @param row The schedule.
  * @returns The details.
@@ -170,10 +191,12 @@ function details(row: ScheduleRow): Detail[] {
         : adminTime(row.nextRunAt),
     },
     {
+      label: "Last 30 days",
+      value: row.key === "notifications" ? sentAndFailed() : null,
+    },
+    {
       label: "Last run",
-      value: row.lastRun
-        ? `${adminJobKindLabel(row.kind)} queued ${adminTime(row.lastRun.queuedAt)}`
-        : "None yet",
+      value: lastRun(row),
       to: row.lastRun ? `/admin/activity/${row.lastRun.id}` : undefined,
     },
     { label: "Last round", value: roundOutcome(row) },
@@ -263,7 +286,10 @@ function details(row: ScheduleRow): Detail[] {
         >
           {{ row.pause ? "Resume" : "Pause" }}
         </button>
-        <NuxtLink :to="{ path: '/admin/activity', query: { kind: row.kind } }">
+        <NuxtLink
+          v-if="row.kind"
+          :to="{ path: '/admin/activity', query: { kind: row.kind } }"
+        >
           See its runs
         </NuxtLink>
       </p>

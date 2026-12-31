@@ -7,6 +7,7 @@ import {
   readActivity,
   readFavorites,
   readNewsArticles,
+  readNotificationDevices,
   readPasskeys,
   readRecoveryCode,
   readSaved,
@@ -75,6 +76,15 @@ export const ACCOUNT_DATA: readonly AccountData[] = [
     column: "user_id",
     onDelete: "delete",
     inExport: { section: "favorites", read: readFavorites },
+  },
+  {
+    table: "push_device",
+    column: "user_id",
+    onDelete: "delete",
+    inExport: {
+      section: "notificationDevices",
+      read: readNotificationDevices,
+    },
   },
   {
     table: "saved_item",

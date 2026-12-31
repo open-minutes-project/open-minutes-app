@@ -33,6 +33,10 @@ const rows = computed(() =>
       </p>
     </PageHeading>
 
+    <StatusNotice
+      v-if="route.query.notifications === 'off'"
+      title="Notifications are off on this device"
+    />
     <StatusNotice v-if="route.query.removed" title="Removed from favorites" />
     <StatusNotice
       v-if="route.query.error === 'full'"
@@ -99,6 +103,7 @@ const rows = computed(() =>
         />
       </template>
     </RowList>
+    <NotificationSettings />
   </template>
 </template>
 

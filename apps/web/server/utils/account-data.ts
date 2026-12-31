@@ -37,10 +37,12 @@ export async function recentUserOrRedirect(
 
 /**
  * Ends this browser's session, if it's still there, and clears its cookie.
+ * Also turns off its notifications.
  * @param event The current request.
  * @returns Nothing.
  */
 export async function clearSignIn(event: H3Event): Promise<void> {
+  await forgetThisDevice(event);
   const result = await useAuth(event).api.signOut({
     headers: event.headers,
     returnHeaders: true,

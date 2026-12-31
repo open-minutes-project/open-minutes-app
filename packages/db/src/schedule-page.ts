@@ -4,6 +4,7 @@
  */
 import type { Db } from "./index.ts";
 import { isJobRunStuck } from "./job-run-types.ts";
+import { recentPushTotals, type PushTotals } from "./push-devices.ts";
 import {
   listSchedulePauses,
   type SchedulePause,
@@ -60,6 +61,8 @@ export interface SchedulePage {
   schedules: ScheduleRow[];
   sourcesOff: ScheduleSourceOff[];
   sourcesOn: number;
+  /** Browser notifications in the last 30 days, for everyone together. */
+  notifications: PushTotals;
 }
 
 /**
@@ -74,6 +77,7 @@ async function lastRun(
   schedule: ScheduleDefinition,
   now: Date,
 ): Promise<ScheduleLastRun | null> {
+  if (!schedule.kind) return null;
   let query = db
     .selectFrom("job_run")
     .select(["id", "status", "queued_at", "finished_at", "deadline_at"])
@@ -171,7 +175,7 @@ export async function getSchedulePage(
   db: Db,
   now: Date,
 ): Promise<SchedulePage> {
-  const [pauses, runs, sourcesOff, on] = await Promise.all([
+  const [pauses, runs, sourcesOff, on, notifications] = await Promise.all([
     listSchedulePauses(db),
     Promise.all(SCHEDULES.map(async (s) => await lastRun(db, s, now))),
     listSourcesOff(db),
@@ -180,12 +184,14 @@ export async function getSchedulePage(
       .select((eb) => eb.fn.countAll<number>().as("n"))
       .where("enabled", "=", 1)
       .executeTakeFirstOrThrow(),
+    recentPushTotals(db, now),
   ]);
   return {
     allPaused: pauses.all,
     schedules: SCHEDULES.map((s, i) => toRow(s, runs[i] ?? null, pauses, now)),
     sourcesOff,
     sourcesOn: Number(on.n),
+    notifications,
   };
 }
 

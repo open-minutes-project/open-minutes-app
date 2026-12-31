@@ -16,6 +16,8 @@ import {
   type ImportMessage,
   type SchedulerEnv,
 } from "./job-scheduler.ts";
+import { queueNotifications } from "./push-schedule.ts";
+import { handlePushBatch, PUSH_QUEUE, type PushMessage } from "./push-send.ts";
 import { handleQueueBatch } from "./queue-worker.ts";
 import { setVendorTunnel } from "./vendor-tunnel.ts";
 import type { TranscribeParams } from "./whisper.ts";
@@ -28,6 +30,13 @@ export interface Env extends SchedulerEnv {
   /** Raw payloads. */
   RAW: R2Bucket;
   IMPORT_QUEUE: Queue<ImportMessage>;
+  /** Browser notifications, sent apart from imports so neither waits. */
+  PUSH_QUEUE: Queue<PushMessage>;
+  /**
+   * Signs browser notifications (a secret): a private JWK, made by
+   * scripts/deploy.ts. Without it, none are sent.
+   */
+  PUSH_SIGNING_KEY?: string;
   /**
    * Optional secret: archive.org keys (access:secret, from
    * https://archive.org/account/s3.php) for more Wayback Machine saves a day.
@@ -90,6 +99,12 @@ export default {
       console.error("Deleting restored accounts failed", error);
     }
     if (controller.cron === LINK_CHECK_CRON) {
+      try {
+        const queued = await queueNotifications(env, new Date());
+        if (queued > 0) console.log("Queued notifications", { queued });
+      } catch (error) {
+        console.error("Queueing notifications failed", error);
+      }
       await runScheduledLinkCheck(env);
       return;
     }
@@ -98,6 +113,14 @@ export default {
   },
 
   async queue(batch, env, ctx): Promise<void> {
-    await handleQueueBatch(batch, env, ctx.exports);
+    if (batch.queue === PUSH_QUEUE) {
+      await handlePushBatch(batch as MessageBatch<PushMessage>, env);
+      return;
+    }
+    await handleQueueBatch(
+      batch as MessageBatch<ImportMessage>,
+      env,
+      ctx.exports,
+    );
   },
-} satisfies ExportedHandler<Env, ImportMessage>;
+} satisfies ExportedHandler<Env, ImportMessage | PushMessage>;

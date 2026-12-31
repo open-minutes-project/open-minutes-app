@@ -3,9 +3,12 @@
  * minutes that appeared since the last notice run. Imports stamp each new
  * row's `created_at`, so a window of creation times finds them.
  */
+import { sql, type RawBuilder, type SqlBool } from "kysely";
+
 import type { Db } from "./index.ts";
 import { sameTitleMeetings } from "./meeting-label.ts";
 import { conveningBodyName, withDisplayTitle } from "./meeting-title.ts";
+import { wasNews } from "./news-rule.ts";
 import type { ArtifactType } from "./schema.ts";
 
 /** Documents worth an email. Video and attachments aren't. */
@@ -50,6 +53,26 @@ interface NoticeWindow {
   now: string;
 }
 
+/**
+ * Narrows notices to the bodies of one time zone that a device's owner has as
+ * a favorite, with records of older meetings too.
+ */
+export interface NoticeAudience {
+  timeZone: string;
+}
+
+/**
+ * Whether a body is in the time zone and a favorite of someone with a device.
+ * @param audience Which bodies count.
+ * @returns A condition on `b` and `j`.
+ */
+function inAudience(audience: NoticeAudience): RawBuilder<SqlBool> {
+  return sql<SqlBool>`j.time_zone = ${audience.timeZone} AND b.id IN (
+    SELECT f.body_id FROM favorite_body f
+    JOIN push_device d ON d.user_id = f.user_id
+  )`;
+}
+
 const meetingColumns = [
   "b.id as bodyId",
   "b.name as bodyName",
@@ -67,9 +90,14 @@ const meetingColumns = [
  * Upcoming meetings created in the window, once per body they convene.
  * @param db The database.
  * @param window The window.
+ * @param audience Only these bodies.
  * @returns Rows by start time.
  */
-async function newMeetings(db: Db, window: NoticeWindow) {
+async function newMeetings(
+  db: Db,
+  window: NoticeWindow,
+  audience?: NoticeAudience,
+) {
   return await db
     .selectFrom("meeting as m")
     .innerJoin("meeting_body as mb", "mb.meeting_id", "m.id")
@@ -82,6 +110,7 @@ async function newMeetings(db: Db, window: NoticeWindow) {
     .where("m.created_at", "<=", window.through)
     .where("m.start_at", ">=", window.now)
     .where("m.status", "!=", "cancelled")
+    .$if(audience !== undefined, (q) => q.where(inAudience(audience!)))
     .orderBy("m.start_at")
     .execute();
 }
@@ -90,9 +119,14 @@ async function newMeetings(db: Db, window: NoticeWindow) {
  * Agendas, packets and minutes first seen in the window, for recent meetings.
  * @param db The database.
  * @param window The window.
+ * @param audience Only these bodies.
  * @returns Rows by meeting start time.
  */
-async function newDocuments(db: Db, window: NoticeWindow) {
+async function newDocuments(
+  db: Db,
+  window: NoticeWindow,
+  audience?: NoticeAudience,
+) {
   const oldest = new Date(
     Date.parse(window.now) - NOTICE_DOCUMENT_MAX_AGE_MS,
   ).toISOString();
@@ -110,7 +144,12 @@ async function newDocuments(db: Db, window: NoticeWindow) {
     .where("a.created_at", ">", window.after)
     .where("a.created_at", "<=", window.through)
     .where("a.type", "in", NOTICE_DOCUMENT_TYPES)
-    .where("m.start_at", ">=", oldest)
+    .$if(audience === undefined, (q) => q.where("m.start_at", ">=", oldest))
+    .$if(audience !== undefined, (q) =>
+      q
+        .where(inAudience(audience!))
+        .where(wasNews("a.created_at", "m.start_at")),
+    )
     .orderBy("m.start_at")
     .execute();
 }
@@ -132,15 +171,17 @@ function toNoticeMeeting(
  * Collects what's new per body in a window of creation times.
  * @param db The database.
  * @param window The window and the current time, ISO 8601.
+ * @param audience Only these bodies; every body when left out.
  * @returns One notice per body with news, by body name.
  */
 export async function collectNotices(
   db: Db,
   window: NoticeWindow,
+  audience?: NoticeAudience,
 ): Promise<BodyNotice[]> {
   const [meetings, documents] = await Promise.all([
-    newMeetings(db, window),
-    newDocuments(db, window),
+    newMeetings(db, window, audience),
+    newDocuments(db, window, audience),
   ]);
   const notices = new Map<string, BodyNotice>();
   const noticeFor = (row: {

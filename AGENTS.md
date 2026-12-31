@@ -88,6 +88,15 @@ same on every push, with the e2e specs split over three runners
   the public API, downloads or logs, and never add them to a cached route. Pages
   read them through `useFavorites`, which marks the page `private, no-store`.
   Post a body's ID in a form, never in an address.
+- Browser notifications: devices are in `packages/db/src/push-devices.ts`, who
+  hears what and when in `push-news.ts`, and the ingest Worker queues them every
+  hour (`push-schedule.ts`) and sends them (`push-send.ts`). A device's endpoint
+  is a secret that reaches one person's browser: never log it, or an error that
+  could quote it, and never call it from the web Worker, whose traces record
+  addresses. `apps/web/public/notifications.js` is the site's only service
+  worker; it must never handle `fetch`. Whatever ends someone's access also
+  turns their devices off (`buildRemovePushDevices`). `scripts/deploy.ts` makes
+  the signing key, `PUSH_SIGNING_KEY`, once; a new one turns off every device.
 - Exporting and deleting accounts (ADR 0027): a table that stores something per
   person needs an entry in `ACCOUNT_DATA` (`packages/db/src/account-data.ts`),
   which says what deleting an account does to it and how the export reads it. A

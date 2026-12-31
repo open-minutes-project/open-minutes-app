@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@pma/db": "workspace:*",
     "@pma/email": "workspace:*",
     "@pma/legal": "workspace:*",

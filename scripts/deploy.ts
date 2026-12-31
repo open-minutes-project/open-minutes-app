@@ -19,7 +19,9 @@
  *    it with the deploy. It is never printed or stored anywhere else;
  *    replacing it signs everyone out. If it has no Turnstile keys yet, finds
  *    or creates the sign-in widget (`lib/turnstile.ts`) and uploads its keys
- *    as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+ *    as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. The ingest Worker
+ *    likewise gets a key for signing notifications, `PUSH_SIGNING_KEY`
+ *    (`lib/push-key.ts`), once: replacing it turns everyone's off.
  *
  * First it checks that this is exactly the release that was built and tested
  * (`lib/release.ts`), so run `pnpm build && pnpm release:manifest` before it.
@@ -41,6 +43,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { loadDirectory } from "./lib/directory.ts";
+import { needsPushKey, newPushKey, PUSH_SECRET } from "./lib/push-key.ts";
 import {
   deployedVersions,
   effectivePlugins,
@@ -133,6 +136,29 @@ async function deployWeb(): Promise<void> {
 }
 
 /**
+ * Deploys the ingest Worker, with a new key for signing notifications if it
+ * has none.
+ * @returns Nothing.
+ */
+async function deployIngest(): Promise<void> {
+  if (!needsPushKey()) {
+    wrangler(deployCommand, { cwd: ingestDir });
+    return;
+  }
+  console.log(`Generating ${PUSH_SECRET}…`);
+  const secretsDir = mkdtempSync(join(tmpdir(), "deploy-secrets-"));
+  try {
+    const file = join(secretsDir, "secrets.json");
+    const secrets = { [PUSH_SECRET]: await newPushKey() };
+    writeFileSync(file, JSON.stringify(secrets), { mode: 0o600 });
+    // Additive: secrets already on the Worker are kept.
+    wrangler([...deployCommand, "--secrets-file", file], { cwd: ingestDir });
+  } finally {
+    rmSync(secretsDir, { recursive: true, force: true });
+  }
+}
+
+/**
  * Brings the database up to date.
  * @returns The last migration before and after.
  */
@@ -160,9 +186,9 @@ function migrate(): ReleaseRecord["migrations"] {
 async function deployWorkers(): Promise<void> {
   if (deploymentOrder(workerExists(ingestDir))[0] === "web") {
     await deployWeb();
-    wrangler(deployCommand, { cwd: ingestDir });
+    await deployIngest();
   } else {
-    wrangler(deployCommand, { cwd: ingestDir });
+    await deployIngest();
     await deployWeb();
   }
 }

@@ -36,6 +36,10 @@ const whyError = computed(() =>
       <p>An admin will look at it. {{ requestAnswer }}</p>
     </StatusNotice>
     <StatusNotice v-if="route.query.saved" title="Saved" />
+    <StatusNotice
+      v-if="route.query.notifications === 'off'"
+      title="Notifications turned off"
+    />
     <StatusNotice v-if="route.query.sent === 'place'" title="Suggestion sent">
       <p>An admin will look at it. It's listed below.</p>
     </StatusNotice>
@@ -81,6 +85,8 @@ const whyError = computed(() =>
       <NuxtLink to="/favorites">See your favorite public bodies</NuxtLink> and
       their next meetings. Only you can see this list here.
     </p>
+
+    <NotificationDevices />
 
     <h2 id="saved">Your saved items</h2>
     <p>

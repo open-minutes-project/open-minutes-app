@@ -6,6 +6,7 @@ import type { CompiledQuery } from "kysely";
 
 import { buildAuditEvent, type Actor } from "./audit.ts";
 import type { Db } from "./index.ts";
+import { buildRemovePushDevices } from "./push-devices.ts";
 
 /** What a security event did, as an audit action. */
 export type SecurityAction =
@@ -89,6 +90,7 @@ export function buildSecurityReset(
 ): CompiledQuery[] {
   return [
     db.deleteFrom("auth_session").where("user_id", "=", actor.id).compile(),
+    buildRemovePushDevices(db, actor.id),
     db.deleteFrom("auth_device_code").where("user_id", "=", actor.id).compile(),
     db
       .deleteFrom("auth_oauth_refresh_token")
