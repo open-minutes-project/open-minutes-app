@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local --dir ../../packages/db/migrations",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

@@ -68,6 +68,8 @@ export default defineNuxtConfig({
     preset: "cloudflare_module",
     cloudflare: {
       nodeCompat: true,
+      // The same local data as `cf dev` in `workers/web`.
+      dev: { persistDir: "../../workers/web/.cloudflare/state/v3" },
     },
     typescript: {
       tsConfig: {

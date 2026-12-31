@@ -19,7 +19,10 @@ const notDeployed = new Set(["$schema", "main"]);
 
 /** How each kind of binding in `wrangler.jsonc` reads in `cf`'s config. */
 const bindingKinds: Record<string, (b: Named) => [string, Settings]> = {
-  d1_databases: (b) => [b.binding!, { type: "d1", name: b.database_name }],
+  d1_databases: (b) => [
+    b.binding!,
+    { type: "d1", name: b.database_name, id: b.preview_database_id },
+  ],
   r2_buckets: (b) => [b.binding!, { type: "r2", name: b.bucket_name }],
   send_email: (b) => [b.name!, { type: "send-email" }],
   worker_loaders: (b) => [b.binding!, { type: "worker-loader" }],

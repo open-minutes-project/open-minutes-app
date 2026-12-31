@@ -49,6 +49,15 @@ function shardFiles(shard: string | undefined): {
   return { testMatch };
 }
 
+/**
+ * Lists fixtures for `pnpm db:local`.
+ * @param names File names in `e2e/fixtures`, without `.sql`.
+ * @returns Their paths, separated by spaces.
+ */
+function fixtures(names: string[]): string {
+  return names.map((name) => `e2e/fixtures/${name}.sql`).join(" ");
+}
+
 export default defineConfig({
   testDir: "./e2e",
   ...shardFiles(process.env.E2E_SHARD),
@@ -63,7 +72,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   // Serves the production build (`pnpm build` first) in workerd via
-  // `wrangler dev`, against a local D1 with migrations applied and an admin.
+  // `cf dev`, against a local D1 with migrations applied and an admin.
   // `ADMIN_MFA:enroll` lets that admin in without a second factor, which
   // production requires.
   webServer: {
@@ -71,18 +80,10 @@ export default defineConfig({
     command: [
       "pnpm --filter @pma/web migrate:local",
       "pnpm directory:load",
-      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/bodies.sql",
-      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/transcript.sql",
-      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/reading.sql",
-      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/titles.sql",
-      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/statuses.sql",
-      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/speakers.sql",
-      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/reader-suggestions.sql",
-      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/mobile.sql",
+      `pnpm db:local ${fixtures(["bodies", "transcript", "reading", "titles", "statuses", "speakers", "reader-suggestions", "mobile"])}`,
       `ADMIN_PASSWORD='${e2eAdmin.password}' pnpm admin:create --email ${e2eAdmin.email}`,
       `ADMIN_PASSWORD='${e2eDisposableAdmin.password}' pnpm admin:create --reset-second-factor --email ${e2eDisposableAdmin.email}`,
-      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/jobs.sql",
-      "pnpm --filter @pma/web exec wrangler d1 execute DB --local --file ../../e2e/fixtures/mcp.sql",
+      `pnpm db:local ${fixtures(["jobs", "mcp"])}`,
       `pnpm --filter @pma/web preview --var BETTER_AUTH_SECRET:${e2eSecret} --var E2E_OUTBOX:1 --var ADMIN_MFA:enroll --var ACCOUNT_SIGN_UPS:open`,
     ].join(" && "),
     url: baseURL,

@@ -15,8 +15,8 @@ versions pinned by mise.
    every source plugin) into `plugins/` at the commit pinned in `plugins.json`,
    then `pnpm install`
 3. `pnpm --filter @pma/web migrate:local` to create the local D1 database
-   (stored under `apps/web/.wrangler/`). Then run `pnpm directory:load` to load
-   the national directory into local D1.
+   (stored under `workers/web/.cloudflare/`). Then run `pnpm directory:load` to
+   load the national directory into local D1.
 4. `cp apps/web/.dev.vars.example apps/web/.dev.vars` for the local auth secret.
 5. `pnpm admin:create --email you@example.org --name "Your Name"` to make a
    local admin (it asks for a password).
@@ -24,7 +24,14 @@ versions pinned by mise.
    `/admin`.
 
 `nuxt dev` emulates the Cloudflare bindings in `apps/web/wrangler.jsonc`
-locally, so the dev server reads the same local D1 as `wrangler dev`.
+locally. It reads the same local D1 as the production build that
+`pnpm --filter @pma/web preview` serves with
+[`cf`](https://developers.cloudflare.com/cf/), the Cloudflare CLI. Both take
+secrets from `apps/web/.dev.vars`.
+
+`cf` is replacing Wrangler here (issue #107). Deploys still use Wrangler, and so
+does `pnpm directory:load`, because `cf` has no bulk import. The unit tests and
+`nuxt dev` get their bindings from it too.
 
 ## Layout
 
@@ -55,12 +62,15 @@ locally, so the dev server reads the same local D1 as `wrangler dev`.
 | `pnpm plugins`                   | Check out the plugins repo at the pinned commit    |
 | `pnpm plugins:update`            | Pin the plugins repo's latest `main`, check it out |
 | `pnpm test:e2e`                  | Serve the build in workerd and run Playwright      |
+| `pnpm db:local <file.sql>`       | Run SQL files on the local database                |
 | `pnpm --filter @pma/web preview` | Serve the production build at port 3000            |
 
 `pnpm test:e2e` needs `pnpm build` first and a Playwright browser
 (`pnpm exec playwright install chromium`). Run `pnpm build:plugins` before
-`wrangler dev` in `workers/ingest`: the ingest Worker imports the generated
-plugin bundles ([ADR 0011](adr/0011-sandboxed-plugins-and-host-routing.md)).
+`pnpm --filter @pma/ingest dev`: the ingest Worker imports the generated plugin
+bundles ([ADR 0011](adr/0011-sandboxed-plugins-and-host-routing.md)). That
+Worker uses Workers AI, which has no local version, so sign in with
+`pnpm --filter @pma/ingest exec cf auth login` first.
 
 ## Migrations
 
@@ -71,8 +81,8 @@ Each Worker's `wrangler.jsonc` points its `migrations_dir` there.
 - New migration: `pnpm db:migration <snake_case_name>` creates
   `YYYYMMDDHHMMSS_name.sql` (UTC), so parallel branches never pick the same
   name. Write the SQL, then update the Kysely types in
-  `packages/db/src/schema.ts`. Don't use `wrangler d1 migrations create`: it
-  numbers files `NNNN_`, which collide between branches.
+  `packages/db/src/schema.ts`. Don't use `cf d1 migrations create`: it numbers
+  files `NNNN_`, which collide between branches.
 - Apply locally: `pnpm --filter @pma/web migrate:local`
 - Apply to production: done by the [deploy](deployment.md). To run it by hand,
   use `pnpm deploy:web`, which resolves the database ID first.
