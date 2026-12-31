@@ -6,6 +6,7 @@ interface MeetingEditData {
   title: string;
   status: string;
   startAt: string;
+  startTimeUnknown: boolean;
   endAt: string | null;
   timeZone: string;
   location: string | null;
@@ -182,7 +183,11 @@ async function save(): Promise<void> {
           />
         </template>
       </FormField>
-      <FormField label="Start time" :error="errors.time">
+      <FormField
+        label="Start time"
+        :hint="unknownStartHint(m.startTimeUnknown)"
+        :error="errors.time"
+      >
         <template #default="f">
           <input
             :id="f.id"

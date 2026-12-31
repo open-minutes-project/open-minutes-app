@@ -41,10 +41,14 @@ export function markdownLink(label: string, url?: string | null): string {
  * @returns Its local date, time, zone and status.
  */
 export function markdownWhen(
-  meeting: Pick<MeetingSummary, "startAt" | "timeZone" | "status">,
+  meeting: Pick<
+    MeetingSummary,
+    "startAt" | "startTimeUnknown" | "timeZone" | "status"
+  >,
 ): string {
   const { date, time } = inputDateTime(meeting.startAt, meeting.timeZone);
-  return `${date} ${time} ${meeting.timeZone} (${meeting.status})`;
+  const at = meeting.startTimeUnknown ? "(start time unknown)" : time;
+  return `${date} ${at} ${meeting.timeZone} (${meeting.status})`;
 }
 
 /**

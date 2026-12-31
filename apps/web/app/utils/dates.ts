@@ -29,6 +29,13 @@ function formatter(
   return format;
 }
 
+/** A time of day with its zone. */
+const clock: Intl.DateTimeFormatOptions = {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+};
+
 /**
  * Formats an ISO 8601 date, which may be partial, in the visitor's locale.
  * @param date `"2020-06-30"`, `"2020-06"` or `"2020"`.
@@ -72,21 +79,22 @@ export function formatMeetingDate(
  * @param instant UTC ISO 8601.
  * @param timeZone The meeting's IANA time zone.
  * @param locale From `useLocale()`.
- * @returns Such as `"Thursday, December 3, 2026 at 10:00 AM PST"` (en-US).
+ * @param timeUnknown Whether only its date is known.
+ * @returns Such as `"Thursday, December 3, 2026 at 10:00 AM PST"` (en-US), or
+ *   without the time when it's unknown.
  */
 export function formatMeetingTime(
   instant: string,
   timeZone: string,
   locale: string,
+  timeUnknown = false,
 ): string {
   return formatter(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
+    ...(timeUnknown ? {} : clock),
     timeZone,
   }).format(new Date(instant));
 }
@@ -96,13 +104,18 @@ export function formatMeetingTime(
  * @param instant UTC ISO 8601.
  * @param timeZone The meeting's IANA time zone.
  * @param locale From `useLocale()`.
- * @returns Such as `"Thursday at 10:00 AM PST"` (en-US).
+ * @param timeUnknown Whether only its date is known.
+ * @returns Such as `"Thursday at 10:00 AM PST"` (en-US), or `"Thursday, start
+ *   time not published"`.
  */
 export function formatMeetingWeekday(
   instant: string,
   timeZone: string,
   locale: string,
+  timeUnknown = false,
 ): string {
+  if (timeUnknown)
+    return meetingDateParts(instant, timeZone, locale, true).time;
   return formatter(locale, {
     weekday: "long",
     hour: "numeric",
@@ -118,7 +131,10 @@ export interface MeetingDateParts {
   month: string;
   /** Such as `"3"`. */
   day: string;
-  /** Weekday and time, such as `"Thursday, 10:00 AM PST"`. */
+  /**
+   * Weekday and time, such as `"Thursday, 10:00 AM PST"` or `"Thursday, start
+   * time not published"`.
+   */
   time: string;
   /** Such as `"2026"`. */
   year: string;
@@ -129,12 +145,14 @@ export interface MeetingDateParts {
  * @param instant UTC ISO 8601.
  * @param timeZone The meeting's IANA time zone.
  * @param locale From `useLocale()`.
+ * @param timeUnknown Whether only its date is known.
  * @returns Each piece, written the locale's way.
  */
 export function meetingDateParts(
   instant: string,
   timeZone: string,
   locale: string,
+  timeUnknown = false,
 ): MeetingDateParts {
   const at = new Date(instant);
   const write = (options: Intl.DateTimeFormatOptions) =>
@@ -142,7 +160,7 @@ export function meetingDateParts(
   return {
     month: write({ month: "short" }),
     day: write({ day: "numeric" }),
-    time: `${write({ weekday: "long" })}, ${write({ hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`,
+    time: `${write({ weekday: "long" })}, ${timeUnknown ? "start time not published" : write(clock)}`,
     year: write({ year: "numeric" }),
   };
 }
@@ -156,6 +174,7 @@ const yearNeededMs = 300 * 24 * 60 * 60 * 1000;
  * @param timeZone The meeting's IANA time zone.
  * @param locale From `useLocale()`.
  * @param now Milliseconds since the epoch.
+ * @param timeUnknown Whether only its date is known.
  * @returns Such as `"Thursday, 10:00 AM PST"`, with the year when it's far off.
  */
 export function timeBesideDate(
@@ -163,8 +182,14 @@ export function timeBesideDate(
   timeZone: string,
   locale: string,
   now: number,
+  timeUnknown = false,
 ): string {
-  const { time, year } = meetingDateParts(instant, timeZone, locale);
+  const { time, year } = meetingDateParts(
+    instant,
+    timeZone,
+    locale,
+    timeUnknown,
+  );
   return Math.abs(Date.parse(instant) - now) < yearNeededMs
     ? time
     : `${time} (${year})`;

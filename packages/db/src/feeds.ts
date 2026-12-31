@@ -1,17 +1,11 @@
 /**
  * What a body's calendar and news feeds list.
  */
+import { loadFeedBodies, type FeedBody } from "./feed-bodies.ts";
 import type { Db } from "./index.ts";
-import { selectInChunks } from "./limits.ts";
 import { sameTitleMeetings } from "./meeting-label.ts";
 import { meetingDisplayTitle } from "./meeting-title.ts";
 import type { ArtifactType, MeetingStatus } from "./schema.ts";
-
-/** A body and the place it belongs to, by name. */
-export interface FeedBody {
-  name: string;
-  place: string;
-}
 
 export interface FeedMeeting {
   id: string;
@@ -21,12 +15,19 @@ export interface FeedMeeting {
   status: MeetingStatus;
   /** UTC ISO 8601. */
   startAt: string;
+  /** Whether only its date is known; `startAt` is then local midnight. */
+  startTimeUnknown: boolean;
   endAt: string | null;
   timeZone: string;
   location: string | null;
   closed: boolean;
   /** The replacement meeting, for a rescheduled one whose new date is known. */
-  rescheduledTo: { id: string; title: string; startAt: string } | null;
+  rescheduledTo: {
+    id: string;
+    title: string;
+    startAt: string;
+    startTimeUnknown: boolean;
+  } | null;
   /** Every body convened, convening body first. */
   bodies: FeedBody[];
   createdAt: string;
@@ -45,6 +46,7 @@ export interface FeedArtifact {
     /** The title to show; see `meetingDisplayTitle`. */
     displayTitle: string;
     startAt: string;
+    startTimeUnknown: boolean;
     timeZone: string;
     /** The convening body. */
     body: FeedBody | undefined;
@@ -77,6 +79,7 @@ function selectMeetings(db: Db, bodyId: string) {
       "m.title",
       "m.status",
       "m.start_at as startAt",
+      "m.start_time_unknown as startTimeUnknown",
       "m.end_at as endAt",
       "m.time_zone as timeZone",
       "m.location",
@@ -87,6 +90,7 @@ function selectMeetings(db: Db, bodyId: string) {
       "r.id as rId",
       "r.title as rTitle",
       "r.start_at as rStartAt",
+      "r.start_time_unknown as rStartTimeUnknown",
     ])
     .where("mb.body_id", "=", bodyId);
 }
@@ -105,23 +109,38 @@ async function toFeedMeetings(
   db: Db,
   rows: MeetingRow[],
 ): Promise<FeedMeeting[]> {
-  const bodies = await loadBodies(
+  const bodies = await loadFeedBodies(
     db,
     rows.map((r) => r.id),
   );
-  return rows.map(({ closed, rId, rTitle, rStartAt, sameTitle, ...rest }) =>
-    Object.assign(rest, {
-      displayTitle: meetingDisplayTitle(
-        { ...rest, sameTitle },
-        bodies.get(rest.id)?.[0]?.name ?? null,
-      ),
-      closed: closed === 1,
-      rescheduledTo:
-        rId && rTitle && rStartAt
-          ? { id: rId, title: rTitle, startAt: rStartAt }
-          : null,
-      bodies: bodies.get(rest.id) ?? [],
-    }),
+  return rows.map(
+    ({
+      closed,
+      rId,
+      rTitle,
+      rStartAt,
+      rStartTimeUnknown,
+      sameTitle,
+      ...rest
+    }) =>
+      Object.assign(rest, {
+        startTimeUnknown: rest.startTimeUnknown === 1,
+        displayTitle: meetingDisplayTitle(
+          { ...rest, sameTitle },
+          bodies.get(rest.id)?.[0]?.name ?? null,
+        ),
+        closed: closed === 1,
+        rescheduledTo:
+          rId && rTitle && rStartAt
+            ? {
+                id: rId,
+                title: rTitle,
+                startAt: rStartAt,
+                startTimeUnknown: rStartTimeUnknown === 1,
+              }
+            : null,
+        bodies: bodies.get(rest.id) ?? [],
+      }),
   );
 }
 
@@ -147,37 +166,6 @@ export async function listFeedMeetings(
 }
 
 /**
- * The bodies each meeting convened, convening body first.
- * @param db The database.
- * @param meetingIds Meeting TypeIDs.
- * @returns Bodies by meeting ID.
- */
-async function loadBodies(
-  db: Db,
-  meetingIds: string[],
-): Promise<Map<string, FeedBody[]>> {
-  const bodies = new Map<string, FeedBody[]>();
-  if (meetingIds.length === 0) return bodies;
-  const rows = await selectInChunks(
-    meetingIds,
-    async (ids) =>
-      await db
-        .selectFrom("meeting_body as mb")
-        .innerJoin("body as b", "b.id", "mb.body_id")
-        .innerJoin("jurisdiction as j", "j.id", "b.jurisdiction_id")
-        .select(["mb.meeting_id as meetingId", "b.name", "j.name as place"])
-        .where("mb.meeting_id", "in", ids)
-        .orderBy("mb.meeting_id")
-        .orderBy("mb.position")
-        .execute(),
-  );
-  for (const { meetingId, ...body } of rows) {
-    bodies.set(meetingId, [...(bodies.get(meetingId) ?? []), body]);
-  }
-  return bodies;
-}
-
-/**
  * Shapes artifact rows, adding who held each meeting.
  * @param db The database.
  * @param rows The selected rows.
@@ -190,12 +178,13 @@ async function toFeedArtifacts(
     meetingTitle: string;
     meetingStatus: MeetingStatus;
     meetingStartAt: string;
+    startTimeUnknown: number;
     meetingTimeZone: string;
     location: string | null;
     sameTitle: string;
   })[],
 ): Promise<FeedArtifact[]> {
-  const bodies = await loadBodies(db, [
+  const bodies = await loadFeedBodies(db, [
     ...new Set(rows.map((r) => r.meetingId)),
   ]);
   return rows.map(({ id, type, title, createdAt, ...row }) => {
@@ -204,6 +193,7 @@ async function toFeedArtifacts(
       title: row.meetingTitle,
       status: row.meetingStatus,
       startAt: row.meetingStartAt,
+      startTimeUnknown: row.startTimeUnknown === 1,
       timeZone: row.meetingTimeZone,
       location: row.location,
       sameTitle: row.sameTitle,
@@ -218,6 +208,7 @@ async function toFeedArtifacts(
         title: meeting.title,
         displayTitle: meetingDisplayTitle(meeting, body?.name ?? null),
         startAt: meeting.startAt,
+        startTimeUnknown: meeting.startTimeUnknown,
         timeZone: meeting.timeZone,
         body,
       },
@@ -256,6 +247,7 @@ export async function listFeedNews(
         "m.id as meetingId",
         "m.title as meetingTitle",
         "m.start_at as meetingStartAt",
+        "m.start_time_unknown as startTimeUnknown",
         "m.time_zone as meetingTimeZone",
         "m.status as meetingStatus",
         "m.location",

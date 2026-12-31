@@ -86,6 +86,8 @@ export interface MeetingDetail {
   notice: string | null;
   status: MeetingStatus;
   startAt: string;
+  /** Whether only its date is known; `startAt` is then local midnight. */
+  startTimeUnknown: boolean;
   endAt: string | null;
   timeZone: string;
   location: string | null;
@@ -95,6 +97,7 @@ export interface MeetingDetail {
     id: string;
     title: string;
     startAt: string;
+    startTimeUnknown: boolean;
     timeZone: string;
   } | null;
   /** The convening body first. */
@@ -123,6 +126,7 @@ async function loadMeetingRow(db: Db, id: string) {
       "m.title",
       "m.status",
       "m.start_at as startAt",
+      "m.start_time_unknown as startTimeUnknown",
       "m.end_at as endAt",
       "m.time_zone as timeZone",
       "m.location",
@@ -132,6 +136,7 @@ async function loadMeetingRow(db: Db, id: string) {
       "r.id as rId",
       "r.title as rTitle",
       "r.start_at as rStartAt",
+      "r.start_time_unknown as rStartTimeUnknown",
       "r.time_zone as rTimeZone",
       transcriptStatus(new Date().toISOString()).as("transcript"),
     ])
@@ -210,6 +215,29 @@ async function loadAgendaItems(db: Db, id: string): Promise<AgendaItem[]> {
 }
 
 /**
+ * Gathers the replacement meeting's columns into one value.
+ * @param row From {@link loadMeetingRow}.
+ * @returns The row with `rescheduledTo`, null when there's none.
+ */
+function withReplacement(
+  row: NonNullable<Awaited<ReturnType<typeof loadMeetingRow>>>,
+) {
+  const { rId, rTitle, rStartAt, rStartTimeUnknown, rTimeZone, ...meeting } =
+    row;
+  const rescheduledTo: MeetingDetail["rescheduledTo"] =
+    rId && rTitle && rStartAt && rTimeZone
+      ? {
+          id: rId,
+          title: rTitle,
+          startAt: rStartAt,
+          startTimeUnknown: rStartTimeUnknown === 1,
+          timeZone: rTimeZone,
+        }
+      : null;
+  return Object.assign(meeting, { rescheduledTo });
+}
+
+/**
  * One meeting with its bodies, closed-session citations, agenda and
  * artifacts.
  * @param db The database.
@@ -223,8 +251,7 @@ export async function getMeeting(
   if (!parseTypeId(id, "meeting")) return undefined;
   const row = await loadMeetingRow(db, id);
   if (!row) return undefined;
-  const { rId, rTitle, rStartAt, rTimeZone, closed, sameTitle, ...meeting } =
-    row;
+  const { closed, sameTitle, ...meeting } = withReplacement(row);
   const [bodies, closedAuthorities, agendaItems, artifacts] = await Promise.all(
     [
       loadBodies(db, id),
@@ -244,11 +271,8 @@ export async function getMeeting(
       bodies[0]?.name ?? null,
     ),
     notice: meetingNotice(meeting),
+    startTimeUnknown: meeting.startTimeUnknown === 1,
     closed: closed === 1,
-    rescheduledTo:
-      rId && rTitle && rStartAt && rTimeZone
-        ? { id: rId, title: rTitle, startAt: rStartAt, timeZone: rTimeZone }
-        : null,
     bodies,
     closedAuthorities: closedAuthorities.map((c) => c.cited_text),
     agendaItems,

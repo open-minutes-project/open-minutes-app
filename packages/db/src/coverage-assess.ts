@@ -29,6 +29,8 @@ export interface CoverageMeetingInput {
   status: MeetingStatus;
   /** UTC ISO 8601. */
   startAt: string;
+  /** Whether only its date is known; `startAt` is then local midnight. */
+  startTimeUnknown: boolean;
   timeZone: string;
   closed: boolean;
   /** Local date, `YYYY-MM-DD`. */

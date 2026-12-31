@@ -44,6 +44,7 @@ export * from "./archive-lookups.ts";
 export * from "./link-corrections.ts";
 export * from "./link-health.ts";
 export * from "./link-reports.ts";
+export type { FeedBody } from "./feed-bodies.ts";
 export * from "./favorite-list.ts";
 export * from "./favorites.ts";
 export * from "./feeds.ts";

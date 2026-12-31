@@ -104,6 +104,14 @@ test("an old slug keeps the month it asks for", async ({ page }) => {
   await expect(page.getByTestId("past-meetings")).toContainText("Work Session");
 });
 
+test("a meeting without a known start time says so", async ({ page }) => {
+  await page.goto("/meetings/meeting_01mayvkdtffqxbr6twtqj0dx43");
+  await expect(page.getByTestId("meeting-facts")).toContainText(
+    "Tuesday, start time not published",
+  );
+  await expect(page.getByRole("main")).not.toContainText("12:00 AM");
+});
+
 test("choosing a year goes to its meetings", async ({ page }) => {
   await page.goto(council, { waitUntil: "networkidle" });
   await page.getByRole("link", { name: /^2025/u }).click();

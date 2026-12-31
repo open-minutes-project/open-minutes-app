@@ -192,6 +192,16 @@ export async function buildAdminMeetingEdit(
   if (changed.length === 0) return [];
   const statements: CompiledQuery[] = [
     buildMeetingUpdate(db, id, next, context.now),
+    // A person gave the time.
+    ...(changed.includes("start_at")
+      ? [
+          db
+            .updateTable("meeting")
+            .set({ start_time_unknown: 0 })
+            .where("id", "=", id)
+            .compile(),
+        ]
+      : []),
   ];
   for (const field of changed) {
     statements.push(

@@ -25,6 +25,8 @@ export interface NoticeMeeting {
   /** The title to show; see `meetingDisplayTitle`. */
   displayTitle: string;
   startAt: string;
+  /** Whether only its date is known; `startAt` is then local midnight. */
+  startTimeUnknown: boolean;
   timeZone: string;
 }
 
@@ -56,6 +58,7 @@ const meetingColumns = [
   "m.title",
   "m.status",
   "m.start_at as startAt",
+  "m.start_time_unknown as startTimeUnknown",
   "m.time_zone as timeZone",
   "m.location",
 ] as const;
@@ -120,8 +123,9 @@ async function newDocuments(db: Db, window: NoticeWindow) {
 function toNoticeMeeting(
   row: Parameters<typeof withDisplayTitle>[0] & { id: string },
 ): NoticeMeeting {
-  const { id, title, displayTitle, startAt, timeZone } = withDisplayTitle(row);
-  return { id, title, displayTitle, startAt, timeZone };
+  const { id, title, displayTitle, startAt, startTimeUnknown, timeZone } =
+    withDisplayTitle(row);
+  return { id, title, displayTitle, startAt, startTimeUnknown, timeZone };
 }
 
 /**

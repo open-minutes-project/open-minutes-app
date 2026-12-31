@@ -5,12 +5,14 @@ import {
   formatMeetingDate,
   inputDateTime,
   formatMeetingTime,
+  formatMeetingWeekday,
   formatDayInMonth,
   formatMonthShort,
   formatTimestamp,
   meetingDateParts,
   timeBesideDate,
 } from "./dates.ts";
+import { machineStart } from "./machine-dates.ts";
 
 /**
  * Intl puts narrow no-break spaces before AM/PM; compare with plain ones.
@@ -91,4 +93,23 @@ it("adds the year beside a date block only when it's far off", () => {
     );
   expect(beside("2026-12-28T00:00:00Z")).toBe("Thursday, 6:30 PM PST");
   expect(beside("2028-01-01T00:00:00Z")).toBe("Thursday, 6:30 PM PST (2026)");
+});
+
+it("leaves out a start time that isn't known", () => {
+  const start = "2026-12-17T08:00:00Z";
+  const zone = "America/Los_Angeles";
+  expect(formatMeetingTime(start, zone, "en-US", true)).toBe(
+    "Thursday, December 17, 2026",
+  );
+  expect(formatMeetingWeekday(start, zone, "en-US", true)).toBe(
+    "Thursday, start time not published",
+  );
+  expect(timeBesideDate(start, zone, "en-US", Date.parse(start), true)).toBe(
+    "Thursday, start time not published",
+  );
+  const meeting = { startAt: start, timeZone: zone };
+  expect(machineStart({ ...meeting, startTimeUnknown: true })).toBe(
+    "2026-12-17",
+  );
+  expect(machineStart({ ...meeting, startTimeUnknown: false })).toBe(start);
 });

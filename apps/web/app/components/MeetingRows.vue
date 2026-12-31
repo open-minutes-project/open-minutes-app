@@ -9,6 +9,7 @@ export interface ListedMeeting {
   displayTitle: string;
   status: MeetingStatus;
   startAt: string;
+  startTimeUnknown: boolean;
   timeZone: string;
   closed: boolean;
   transcript: TranscriptStatus;
@@ -42,7 +43,10 @@ const rows = computed(() => {
       facts.push("No records found yet");
     }
     if (props.inFull) {
-      facts.unshift(meetingDateParts(m.startAt, m.timeZone, locale).time);
+      facts.unshift(
+        meetingDateParts(m.startAt, m.timeZone, locale, m.startTimeUnknown)
+          .time,
+      );
     }
     return { meeting: m, date, again, past, facts };
   });

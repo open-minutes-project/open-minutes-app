@@ -16,6 +16,7 @@ export function publicMeetingDetail(m: MeetingDetail, origin: string) {
     url,
     sourceUrl: m.url,
     startAt: m.startAt,
+    startTimeUnknown: m.startTimeUnknown,
     endAt: m.endAt,
     timeZone: m.timeZone,
     status: m.status,

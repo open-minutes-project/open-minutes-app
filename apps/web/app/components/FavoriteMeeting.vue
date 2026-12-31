@@ -15,7 +15,12 @@ const props = defineProps<{
 
 const locale = useLocale();
 const when = computed(() =>
-  formatMeetingTime(props.meeting.startAt, props.meeting.timeZone, locale),
+  formatMeetingTime(
+    props.meeting.startAt,
+    props.meeting.timeZone,
+    locale,
+    props.meeting.startTimeUnknown,
+  ),
 );
 const links = computed(() =>
   (props.records ?? []).map((record) => ({
@@ -39,7 +44,7 @@ const about = computed(() => `${props.meeting.displayTitle}, ${when.value}`);
     <p>
       {{ label }}: <MeetingLink :meeting="meeting" /> {{ " "
       }}<MeetingStatusTag :status="meeting.status" :past="past" /><br />
-      <time :datetime="meeting.startAt">{{ when }}</time>
+      <time :datetime="machineStart(meeting)">{{ when }}</time>
     </p>
     <ul v-if="links.length || transcript" role="list">
       <li v-if="transcript">
