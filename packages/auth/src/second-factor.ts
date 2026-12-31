@@ -17,7 +17,8 @@ import {
 } from "better-auth/api";
 
 import { isFresh, type AssuredUser, type SessionProof } from "./assurance.ts";
-import { guardPasskeys } from "./passkeys.ts";
+import type { AuthConfig } from "./config.ts";
+import { guardPasskeys, relabelPasskeyOptions } from "./passkeys.ts";
 import { roleOf } from "./roles.ts";
 
 /** Endpoints that check a code. */
@@ -107,11 +108,13 @@ async function whoIsActing(ctx: Context, db: Db) {
 /**
  * Refuses a factor change without a recent code, and too many guesses.
  * @param ctx The request.
- * @param db The database.
+ * @param config The database, and whether sign-ups are open.
  * @returns Nothing; throws to refuse.
  */
-async function before(ctx: Context, db: Db): Promise<void> {
-  if (ctx.path.startsWith("/passkey/")) await guardPasskeys(ctx);
+async function before(ctx: Context, config: AuthConfig): Promise<void> {
+  const { db } = config;
+  const aboutPasskeys = ctx.path.startsWith("/passkey/");
+  if (aboutPasskeys) await guardPasskeys(ctx, config);
   const verifying = VERIFY_PATHS.has(ctx.path);
   if (!verifying && !CHANGE_PATHS.has(ctx.path)) return;
   if ((ctx.body as { trustDevice?: boolean } | undefined)?.trustDevice) {
@@ -121,6 +124,8 @@ async function before(ctx: Context, db: Db): Promise<void> {
   }
   const who = await whoIsActing(ctx, db);
   if (!who) return;
+  // The rest is for admins; a reader's own passkeys aren't an audited change.
+  if (aboutPasskeys && roleOf(who.user) !== "admin") return;
   const now = new Date();
   acting.set(ctx.context, {
     user: who.user,
@@ -208,6 +213,7 @@ async function updateSessions(
  * @returns Nothing.
  */
 async function after(ctx: Context, db: Db): Promise<void> {
+  await relabelPasskeyOptions(ctx);
   const who = acting.get(ctx.context);
   if (!who) return;
   const now = new Date().toISOString();
@@ -226,13 +232,15 @@ async function after(ctx: Context, db: Db): Promise<void> {
 }
 
 /**
- * Better Auth's request hooks for the second factor.
- * @param db The database.
+ * Better Auth's request hooks for passkeys and the second factor.
+ * @param config The database, and whether sign-ups are open.
  * @returns The `hooks` option.
  */
-export function secondFactorHooks(db: Db): BetterAuthOptions["hooks"] {
+export function secondFactorHooks(
+  config: AuthConfig,
+): BetterAuthOptions["hooks"] {
   return {
-    before: createAuthMiddleware((ctx) => before(ctx, db)),
-    after: createAuthMiddleware((ctx) => after(ctx, db)),
+    before: createAuthMiddleware((ctx) => before(ctx, config)),
+    after: createAuthMiddleware((ctx) => after(ctx, config.db)),
   };
 }

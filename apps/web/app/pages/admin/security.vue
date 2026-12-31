@@ -152,7 +152,16 @@ const eventRows = computed(() =>
   />
 
   <template v-if="admin?.twoFactorEnabled && !setup">
-    <AdminPasskeys v-if="security" @changed="refreshSecurity()" />
+    <PasskeyList
+      v-if="security"
+      :verify-path="`${VERIFY_PATH}?next=${encodeURIComponent(SECURITY_PATH)}`"
+      @changed="refreshSecurity()"
+    >
+      <p>
+        Use your device’s screen lock or security key instead of your password
+        and authenticator code. Keep your password as a backup.
+      </p>
+    </PasskeyList>
     <h2>Authenticator app</h2>
     <p>
       A second factor is on for {{ admin.email }}. Turning it off also removes

@@ -108,9 +108,11 @@ record until enough **Sources** share them to deserve a real field.
 
 ## People and contributions
 
-**Reader**: Someone signed in by email link. Sees their email updates in one
-place and can report problems or request tracking. Email updates themselves need
-no account. _Avoid_: User, member, subscriber (for the account)
+**Reader**: Someone with an account, which needs no email address. Signs in with
+a **Passkey**, a **Recovery code** or, on older accounts, an emailed link. Can
+report problems or request tracking, and sees any email updates in one place.
+Email updates themselves need no account. _Avoid_: User, member, subscriber (for
+the account)
 
 **Contributor**: A **Reader** an admin trusts to suggest changes. Their changes
 wait for an admin. _Avoid_: Editor, volunteer (as a role)
@@ -121,6 +123,20 @@ admin tools. _Avoid_: Moderator (as a role; it names a **Provenance** setter)
 **Proposal**: A change a **Contributor** asks for, or a problem a **Reader**
 reports, waiting for an admin. Shown to people as a "suggestion" or "report".
 _Avoid_: Edit request, ticket
+
+**Passkey**: A key kept on a person's device that signs them in with their
+fingerprint, face or screen lock. _Avoid_: Security key, biometric login
+
+**Recovery code**: The 25 characters that sign a **Reader** or **Contributor**
+in without a **Passkey**, as often as needed. Admins have backup codes instead.
+_Avoid_: Backup code, password
+
+**Account name**: The random words and number an account without an email
+address is known by, such as "Quiet Heron 4821". _Avoid_: Username, handle
+
+**Deleted account**: What is left of an account whose suggestions or corrections
+remain after its owner deleted it: a random ID, with no name, address or way to
+sign in. _Avoid_: Deactivated account, suspended account
 
 **Second factor**: A code an **Admin** enters after their password, from an
 authenticator app or a backup code. _Avoid_: 2FA, two-step verification

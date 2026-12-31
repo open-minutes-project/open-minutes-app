@@ -1,5 +1,10 @@
 import { can } from "@pma/auth";
-import { isTrackingRequest, listAlertsForEmail, listProposals } from "@pma/db";
+import {
+  isTrackingRequest,
+  listAlertsForEmail,
+  listProposals,
+  recoveryCodeState,
+} from "@pma/db";
 import type { H3Event } from "h3";
 
 /**
@@ -16,23 +21,22 @@ export default defineEventHandler(async (event) => {
     10000,
     Math.max(1, Math.trunc(Number(getQuery(event).history)) || 1),
   );
-  const [alerts, row, history] = await Promise.all([
+  const [alerts, row, history, recoveryCode] = await Promise.all([
     listAlertsForEmail(db, user.email),
-    db
-      .selectFrom("auth_user")
-      .select(["contributor_requested_at", "notify_decisions"])
-      .where("id", "=", user.id)
-      .executeTakeFirstOrThrow(),
+    accountRow(event, user.id),
     listProposals(db, {
       proposedBy: user.id,
       limit: 51,
       offset: (page - 1) * 50,
     }),
+    recoveryCodeState(db, user.id),
   ]);
   const proposals = history.slice(0, 50);
   const targets = await proposalTargets(event, proposals);
   return {
     ...describeViewer(await getSignIn(event)),
+    recoveryCode,
+    canRemoveEmail: accountSignUpsOpen(event),
     page,
     hasOlder: history.length > 50,
     alerts: alerts.map((a) => Object.assign(a, { bodyPath: bodyPath(a.body) })),
@@ -57,6 +61,20 @@ export default defineEventHandler(async (event) => {
     })),
   };
 });
+
+/**
+ * Reads what the session doesn't hold about an account.
+ * @param event Account request.
+ * @param id The account.
+ * @returns When they asked to contribute, and whether to email decisions.
+ */
+async function accountRow(event: H3Event, id: string) {
+  return await useDb(event)
+    .selectFrom("auth_user")
+    .select(["contributor_requested_at", "notify_decisions"])
+    .where("id", "=", id)
+    .executeTakeFirstOrThrow();
+}
 
 /**
  * Fetch the display names of linked records once each.

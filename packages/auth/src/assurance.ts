@@ -8,7 +8,10 @@ import { roleOf, type RoleHolder } from "./roles.ts";
 /** How long an admin's session lasts, however much it's used. */
 export const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000;
 
-/** How recently a code must have been entered for the riskiest actions. */
+/**
+ * How recently someone must have proved who they are for the riskiest
+ * actions: an admin with a code, anyone else by signing in.
+ */
 export const FRESH_MS = 10 * 60 * 1000;
 
 /**
@@ -77,8 +80,8 @@ export function assuranceNeed(
 
 /**
  * Whether a session was verified recently enough for the riskiest actions:
- * connecting an app, approving a worker, changing the second factor or
- * activating plugin code.
+ * connecting an app, approving a worker, activating plugin code, or changing
+ * how you sign in.
  * @param user The signed-in user.
  * @param session Their session.
  * @param stage The rollout stage.
@@ -91,6 +94,7 @@ export function isFresh(
   stage: MfaStage,
   now: Date,
 ): boolean {
+  if (roleOf(user) !== "admin") return within(session.createdAt, FRESH_MS, now);
   if (assuranceNeed(user, session, stage, now)) return false;
   // Only while enrolling is optional: there's no factor to ask for yet.
   if (!user.twoFactorEnabled) return true;

@@ -3,3 +3,5 @@
 BETTER_AUTH_SECRET=replace-with-a-random-string-of-32-characters
 # Lets a local admin in without setting up a second factor.
 ADMIN_MFA=enroll
+# Lets anyone create an account with a passkey, as the site will once it opens.
+ACCOUNT_SIGN_UPS=open

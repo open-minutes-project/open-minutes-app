@@ -79,7 +79,10 @@ const pages = [
   },
   { name: "admin sign-in", path: "/admin/sign-in" },
   { name: "sign-in", path: "/sign-in?error=email" },
+  { name: "create account", path: "/sign-in/create" },
+  { name: "recovery code sign-in", path: "/sign-in/recovery" },
   { name: "sign-in sent", path: "/sign-in/sent" },
+  { name: "account deleted", path: "/account/deleted" },
   { name: "sign-in confirm", path: "/sign-in/confirm?token=unknown" },
   {
     name: "email sign-up",

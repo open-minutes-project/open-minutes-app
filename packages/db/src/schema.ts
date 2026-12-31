@@ -5,6 +5,7 @@
 import type { Generated } from "kysely";
 
 import type {
+  AccountDeletionTable,
   AuditEventTable,
   McpPlanTable,
   AuthAccountTable,
@@ -14,6 +15,7 @@ import type {
   AuthOauthRefreshTokenTable,
   AuthPasskeyTable,
   AuthRateLimitTable,
+  AuthRecoveryCodeTable,
   AuthSessionTable,
   AuthTwoFactorTable,
   AuthUserTable,
@@ -198,10 +200,12 @@ export interface Database {
   app_meta: AppMetaTable;
   artifact: ArtifactTable;
   artifact_version: ArtifactVersionTable;
+  account_deletion: AccountDeletionTable;
   audit_event: AuditEventTable;
   mcp_plan: McpPlanTable;
   auth_user: AuthUserTable;
   auth_passkey: AuthPasskeyTable;
+  auth_recovery_code: AuthRecoveryCodeTable;
   auth_session: AuthSessionTable;
   auth_two_factor: AuthTwoFactorTable;
   auth_account: AuthAccountTable;

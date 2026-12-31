@@ -4,6 +4,7 @@
  */
 import type { CompiledQuery } from "kysely";
 
+import { contactEmail } from "./account-email.ts";
 import { buildAuditEvent, type Actor } from "./audit.ts";
 import type { Db } from "./index.ts";
 
@@ -14,7 +15,8 @@ export type GrantableRole = "reader" | "contributor";
 export interface Account {
   id: string;
   name: string;
-  email: string;
+  /** Null for an account without an address (ADR 0026). */
+  email: string | null;
   role: string;
   suspendedAt: string | null;
   suspendedReason: string | null;
@@ -43,6 +45,7 @@ export async function listAccounts(db: Db, id?: string): Promise<Account[]> {
       "contributor_requested_at",
       "created_at",
     ])
+    .where("deleted_at", "is", null)
     .$if(id !== undefined, (q) => q.where("id", "=", id!))
     .orderBy((eb) =>
       eb
@@ -58,7 +61,7 @@ export async function listAccounts(db: Db, id?: string): Promise<Account[]> {
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
-    email: row.email,
+    email: contactEmail(row.email),
     role: row.role,
     suspendedAt: row.suspended_at,
     suspendedReason: row.suspended_reason,

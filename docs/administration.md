@@ -28,6 +28,43 @@ Remove lost keys on the security page. Signing out everywhere or changing the
 password leaves passkeys registered. Turning off the second factor or using
 `--reset-second-factor` removes them all.
 
+## Accounts for everyone else
+
+`ACCOUNT_SIGN_UPS` in `apps/web/wrangler.jsonc` decides whether visitors can
+create an account with a passkey or a recovery code
+([ADR 0026](adr/0026-accounts-without-an-email-address.md)). `open` lets them,
+and stops emailed links from creating accounts. Anything else closes it. People
+who already have an account can sign in either way.
+
+Accounts without an email address appear under a random name on the People page.
+Nobody can restore one whose owner has lost every passkey and the recovery code,
+because nothing proves whose it is.
+
+People export or delete their own account at `/account`
+([ADR 0027](adr/0027-exporting-and-deleting-accounts.md)). A deleted account
+leaves the People page. Where its suggestions or corrections remain, they show
+"Deleted account". Admin accounts can't be deleted there.
+
+### Restoring the database
+
+Restoring D1 to an earlier time brings back accounts deleted since then. Save
+the list of deleted accounts first:
+
+```sh
+pnpm --filter @pma/web exec wrangler d1 export DB --remote --no-schema \
+  --table account_deletion --output account-deletions.sql
+```
+
+After restoring, put it back. Rows that are already there cause an error, so
+change `INSERT INTO` to `INSERT OR IGNORE INTO` in the file:
+
+```sh
+pnpm --filter @pma/web exec wrangler d1 execute DB --remote \
+  --file account-deletions.sql
+```
+
+The ingest Worker then deletes those accounts again within the hour.
+
 ## Second factor
 
 Set one up at `/admin/security` with any authenticator app, and keep the backup

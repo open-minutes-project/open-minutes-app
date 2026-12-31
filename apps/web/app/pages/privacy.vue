@@ -69,15 +69,50 @@ useSeoMeta({ description, ogDescription: description });
     </p>
   </template>
 
-  <h2 id="accounts">If you sign in or suggest a change</h2>
+  <h2 id="accounts">If you have an account</h2>
+  <p>For each account we store:</p>
+  <ul>
+    <li>a random ID and a random name;</li>
+    <li>when it was created and last changed, and its role on the site;</li>
+    <li>
+      its email address, but only if you signed up with one and haven't removed
+      it;
+    </li>
+    <li>
+      for each passkey, its public key, name, type and when you added it. Your
+      fingerprint, face and screen lock never leave your device;
+    </li>
+    <li>
+      a one-way hash of your recovery code, and when you made and saved it. We
+      can't read the code itself;
+    </li>
+    <li>your sign-ins: when each began and when it ends;</li>
+    <li>
+      what you send us, such as reports, suggestions, requests to contribute and
+      your email choices.
+    </li>
+  </ul>
   <p>
-    We store your email address, and each sign-in's IP address and browser. A
-    cookie keeps you signed in. The sign-in page may use Cloudflare Turnstile to
-    check that you're not a bot, which loads a script from Cloudflare.
+    We don't store an IP address or browser with your sign-ins. The site's
+    admins are the exception, to protect their access. To stop abuse, we count
+    sign-in attempts by IP address and delete those counts within a day.
+    Cloudflare's logs still include IP addresses for a few days.
   </p>
   <p>
-    We keep the suggestions and reports you send, with your account, so admins
-    can review them. Public pages say that a contributor made a correction, but
-    never who.
+    A cookie keeps you signed in. The sign-in pages may use Cloudflare Turnstile
+    to check that you're not a bot, which loads a script from Cloudflare.
+  </p>
+  <p>
+    Admins review the suggestions and reports you send, and can see which
+    account sent them. Public pages say that a contributor made a correction,
+    but never who.
+  </p>
+  <p>
+    You can download all of this, or delete your account, from
+    <NuxtLink to="/account">your account page</NuxtLink>. Deleting it happens at
+    once. Published corrections stay, along with the notes written for them,
+    without anything that says whose they were. We keep the deleted account's
+    random ID, so that restoring a backup can't bring the account back. Database
+    backups keep deleted data for up to 30 days.
   </p>
 </template>

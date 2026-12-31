@@ -1,6 +1,10 @@
+import { isPlaceholderEmail } from "@pma/db";
 import { z } from "zod";
 
-const email = z.email().max(254);
+const email = z
+  .email()
+  .max(254)
+  .refine((address) => !isPlaceholderEmail(address));
 
 /**
  * Asks Better Auth to email a sign-in link (ADR 0012). A plain form post, so

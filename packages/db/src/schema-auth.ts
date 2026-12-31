@@ -25,6 +25,14 @@ export interface AuthUserTable {
   notify_decisions: Generated<number>;
   /** 1 once an admin has turned on a second factor. */
   two_factor_enabled: Generated<number | null>;
+  /** Set when the person deleted their account but its row had to stay. */
+  deleted_at: Generated<string | null>;
+}
+
+/** One deleted account, by ID alone, so a restored backup can't undo it. */
+export interface AccountDeletionTable {
+  account_id: string;
+  deleted_at: string;
 }
 
 /** An admin's TOTP secret and backup codes, encrypted by Better Auth. */
@@ -38,7 +46,7 @@ export interface AuthTwoFactorTable {
   locked_until: string | null;
 }
 
-/** A discoverable credential for admin sign-in. */
+/** A discoverable credential for signing in. */
 export interface AuthPasskeyTable {
   id: string;
   name: string | null;
@@ -53,12 +61,25 @@ export interface AuthPasskeyTable {
   aaguid: string | null;
 }
 
+/** The one recovery code an account without a password can use (ADR 0026). */
+export interface AuthRecoveryCodeTable {
+  user_id: string;
+  /** SHA-256, hex. */
+  code_hash: string;
+  created_at: string;
+  /** When the person showed they had saved this code. */
+  confirmed_at: string | null;
+  /** When they first saved any code; survives making a new one. */
+  first_confirmed_at: string | null;
+}
+
 export interface AuthSessionTable {
   id: string;
   expires_at: string;
   token: string;
   created_at: string;
   updated_at: string;
+  /** Kept for admins only (ADR 0026), as is the browser. */
   ip_address: string | null;
   user_agent: string | null;
   user_id: string;

@@ -247,7 +247,7 @@ beforeAll(() => {
 });
 
 test.each(["generate-register-options", "list-user-passkeys"])(
-  "passkey %s requires an admin session",
+  "passkey %s requires a session while sign-ups are closed",
   async (path) => {
     const cookie = await signInByLink("passkeys@example.org");
     const url = `${baseURL}/api/auth/passkey/${path}`;
@@ -256,7 +256,7 @@ test.each(["generate-register-options", "list-user-passkeys"])(
       new Request(url, { headers: { cookie } }),
     );
     expect(guest.status).toBe(401);
-    expect(reader.status).toBe(403);
+    expect(reader.status).toBe(200);
   },
 );
 

@@ -14,7 +14,8 @@ export async function signInByLink(page: Page, address: string): Promise<void> {
 }
 
 /**
- * Asks for a link on the open sign-in form, then opens it and signs in.
+ * Asks for a link on the open sign-in form, then opens it and signs in. The
+ * account is made first, since links no longer create one (ADR 0026).
  * @param page The page, showing the sign-in form.
  * @param address The address to sign in with.
  */
@@ -22,6 +23,7 @@ export async function finishSignInByLink(
   page: Page,
   address: string,
 ): Promise<void> {
+  await page.request.post("/api/e2e/reader", { data: { email: address } });
   await page.getByLabel("Email address").fill(address);
   await page.getByRole("button", { name: "Email me a link" }).click();
   await expect(

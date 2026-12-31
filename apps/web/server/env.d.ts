@@ -42,6 +42,11 @@ export interface CloudflareEnv {
    */
   ADMIN_MFA?: string;
   /**
+   * `open` lets anyone create an account without an email address; anything
+   * else, or nothing, doesn't (ADR 0026). From `wrangler.jsonc`.
+   */
+  ACCOUNT_SIGN_UPS?: string;
+  /**
    * Signs session cookies. A Worker secret in production (set by
    * `scripts/deploy.ts`); `.dev.vars` locally.
    */

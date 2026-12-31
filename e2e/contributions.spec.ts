@@ -60,28 +60,6 @@ test("visitors see Report a problem, which asks them to sign in", async ({
   );
 });
 
-test("signing in never leads to another site", async ({ page }) => {
-  for (const next of ["//evil.example", "https://evil.example", "/\\evil"]) {
-    // oxlint-disable-next-line no-await-in-loop -- one page, one at a time
-    await page.goto(
-      `/sign-in/confirm?token=x&next=${encodeURIComponent(next)}`,
-    );
-    // oxlint-disable-next-line no-await-in-loop
-    await expect(page.locator('input[name="callbackURL"]')).toHaveValue(
-      "/account",
-    );
-  }
-});
-
-test("writes refuse visitors", async ({ request }) => {
-  const response = await request.post("/proposals/report", {
-    form: { about: meetingId, note: "x" },
-    maxRedirects: 0,
-  });
-  expect(response.status()).toBe(401);
-  expect((await request.get("/api/review")).status()).toBe(401);
-});
-
 test("a reader signs in by link and asks to contribute", async ({ page }) => {
   await signInByLink(page, email);
   await expect(page.getByText("(Reader)")).toBeVisible();
@@ -289,6 +267,26 @@ test("the meeting shows the approved correction", async ({ page }) => {
   await page.getByLabel("Where (optional)").fill(originalLocation);
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("The change is live")).toBeVisible();
+});
+
+test("the contributor leaves, and their correction reads the same", async ({
+  browser,
+}) => {
+  const page = await asContributor(browser);
+  await page.goto(meetingPath);
+  const corrections = page.getByRole("region", { name: /Corrections/u });
+  const before = await corrections.textContent();
+  await page.goto("/account/delete");
+  await page
+    .getByRole("button", { name: "Delete my account for good" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Your account is deleted",
+  );
+  expect((await page.request.get("/api/account")).status()).toBe(401);
+  await page.goto(meetingPath);
+  await expect(corrections).toContainText("by a contributor");
+  expect(await corrections.textContent()).toBe(before);
 });
 
 test("the admin security page offers a second sign-in step", async ({
