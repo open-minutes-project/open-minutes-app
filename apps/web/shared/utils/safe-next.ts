@@ -38,6 +38,7 @@ export function signInPurpose(next: string): string | null {
   if (pathname === "/speakers/suggest") return "suggest speakers’ names";
   if (pathname === "/request-tracking") return "request tracking";
   if (pathname === "/favorites") return "see your favorites";
+  if (pathname === "/favorites/new") return "see what's new";
   if (pathname.startsWith("/bodies/")) return "save favorites";
   if (pathname === "/saved") return "see what you saved";
   if (/^\/meetings\/[^/]+(?:\/(?!suggest$)[^/]*)?$/u.test(pathname)) {

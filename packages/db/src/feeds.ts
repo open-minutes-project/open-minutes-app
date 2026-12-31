@@ -5,6 +5,7 @@ import { loadFeedBodies, type FeedBody } from "./feed-bodies.ts";
 import type { Db } from "./index.ts";
 import { sameTitleMeetings } from "./meeting-label.ts";
 import { meetingDisplayTitle } from "./meeting-title.ts";
+import { NEWS_RECORD_TYPES } from "./news-rule.ts";
 import type { ArtifactType, MeetingStatus } from "./schema.ts";
 
 export interface FeedMeeting {
@@ -52,16 +53,6 @@ export interface FeedArtifact {
     body: FeedBody | undefined;
   };
 }
-
-/** Artifact types announced in the news feed; attachments are too many. */
-const announcedTypes: ArtifactType[] = [
-  "agenda",
-  "packet",
-  "minutes",
-  "video",
-  "audio",
-  "transcript",
-];
 
 /**
  * Selects a body's meetings with the columns feeds need.
@@ -254,7 +245,7 @@ export async function listFeedNews(
         sameTitleMeetings().as("sameTitle"),
       ])
       .where("mb.body_id", "=", bodyId)
-      .where("a.type", "in", announcedTypes)
+      .where("a.type", "in", NEWS_RECORD_TYPES)
       .where("a.agenda_item_id", "is", null)
       .orderBy("a.created_at", "desc")
       .limit(limit)

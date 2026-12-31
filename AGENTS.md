@@ -103,6 +103,10 @@ same on every push, with the e2e specs split over three runners
   worker; it must never handle `fetch`. Whatever ends someone's access also
   turns their devices off (`buildRemovePushDevices`). `scripts/deploy.ts` makes
   the signing key, `PUSH_SIGNING_KEY`, once; a new one turns off every device.
+- What's new (`/favorites/new`): `packages/db/src/favorite-news.ts`. What counts
+  as news is `news-rule.ts`; use it wherever the site says something is new. The
+  last visit stays in the browser's local storage (`useLastVisit`), so never
+  send it to the server or store when someone reads.
 - Exporting and deleting accounts (ADR 0027): a table that stores something per
   person needs an entry in `ACCOUNT_DATA` (`packages/db/src/account-data.ts`),
   which says what deleting an account does to it and how the export reads it. A

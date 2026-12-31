@@ -10,7 +10,7 @@ export interface PushNote {
 }
 
 /** Where a notification about several meetings leads. */
-export const NEWS_PATH = "/favorites";
+export const NEWS_PATH = "/favorites/new";
 
 /** Most bodies named in one notification. */
 const NAMED = 3;

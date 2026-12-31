@@ -101,7 +101,7 @@ export async function addChannel(
     changes: { channelId, titleIncludes },
     base: {},
     reason,
-    evidenceUrl: `https://www.youtube.com/channel/${channelId}`,
+    evidenceUrl: youtubeSourceUrl(channelId),
     now,
   });
   return "proposed";

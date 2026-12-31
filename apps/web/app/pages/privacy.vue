@@ -119,6 +119,10 @@ useSeoMeta({ description, ogDescription: description });
     While they're on, a cookie remembers which device this is.
   </p>
   <p>
+    So that "What's new" can mark what you haven't seen, your browser remembers
+    when you last opened that page. It never sends that to us.
+  </p>
+  <p>
     We don't store an IP address or browser with your sign-ins. The site's
     admins are the exception, to protect their access. To stop abuse, we count
     sign-in attempts by IP address and delete those counts within a day.

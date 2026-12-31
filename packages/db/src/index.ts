@@ -46,6 +46,7 @@ export * from "./link-health.ts";
 export * from "./link-reports.ts";
 export type { FeedBody } from "./feed-bodies.ts";
 export * from "./favorite-list.ts";
+export * from "./favorite-news.ts";
 export * from "./favorites.ts";
 export * from "./feeds.ts";
 export * from "./jurisdictions.ts";

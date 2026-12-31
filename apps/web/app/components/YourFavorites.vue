@@ -19,7 +19,10 @@ const { data } = await useFavorites("/api/favorites/upcoming");
       show-place
     />
     <p v-else>None of your favorites has a meeting listed yet.</p>
-    <p><NuxtLink to="/favorites">See all your favorites</NuxtLink></p>
+    <p class="your-favorites__links">
+      <NuxtLink to="/favorites/new">See what's new</NuxtLink>
+      <NuxtLink to="/favorites">See all your favorites</NuxtLink>
+    </p>
   </section>
 </template>
 
@@ -34,5 +37,11 @@ const { data } = await useFavorites("/api/favorites/upcoming");
 
 .your-favorites p {
   margin: var(--space-1) 0 0;
+}
+
+.your-favorites .your-favorites__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
 }
 </style>
