@@ -92,6 +92,11 @@ useSeoMeta({ description, ogDescription: description });
       the public bodies you add to your favorites, but not when you added them;
     </li>
     <li>
+      for each device where you turn on notifications, an address and two keys
+      that reach that browser, the date you added it, and how many notifications
+      it last got in a day;
+    </li>
+    <li>
       the meetings and transcript moments you save, but not when you saved them;
     </li>
     <li>
@@ -105,6 +110,13 @@ useSeoMeta({ description, ogDescription: description });
     read them in its database. To stop abuse, we count how often an account
     changes each list, not what changed, and delete that count within about a
     day.
+  </p>
+  <p>
+    Notifications travel through your browser's maker, such as Apple, Google,
+    Microsoft or Mozilla. It can see when one arrives, but not what it says. A
+    device's address is deleted when you turn notifications off, sign out on
+    that device or sign out everywhere, and when you make a new recovery code.
+    While they're on, a cookie remembers which device this is.
   </p>
   <p>
     So that "What's new" can mark what you haven't seen, your browser remembers

@@ -7,6 +7,7 @@ import type { CompiledQuery } from "kysely";
 import { contactEmail } from "./account-email.ts";
 import { buildAuditEvent, type Actor } from "./audit.ts";
 import type { Db } from "./index.ts";
+import { buildRemovePushDevices } from "./push-devices.ts";
 
 /** Roles an admin can give from the people page. Admins are made by script. */
 export type GrantableRole = "reader" | "contributor";
@@ -157,6 +158,7 @@ export function buildSuspend(
       .where("role", "<>", "admin")
       .compile(),
     db.deleteFrom("auth_session").where("user_id", "=", userId).compile(),
+    buildRemovePushDevices(db, userId),
     db
       .updateTable("proposal")
       .set({

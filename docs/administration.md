@@ -45,6 +45,18 @@ People export or delete their own account at `/account`
 leaves the People page. Where its suggestions or corrections remain, they show
 "Deleted account". Admin accounts can't be deleted there.
 
+### Browser notifications
+
+The first deploy with notifications makes their signing key, the ingest Worker's
+`PUSH_SIGNING_KEY` secret, so there's nothing to set up. Each hour's run
+publishes its public half, so people can turn notifications on within an hour of
+that deploy. Browsers accept messages only from the key they signed up with. If
+the secret is ever deleted or replaced, every device is forgotten and people
+have to turn notifications on again.
+
+Pause them on the Schedule page, which also shows how many were sent and failed
+in the last 30 days. Nothing shows admins who gets them or about what.
+
 ### Restoring the database
 
 Restoring D1 to an earlier time brings back accounts deleted since then. Save

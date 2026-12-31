@@ -23,6 +23,11 @@ export interface CloudflareEnv {
   /** Queues imports for the ingest Worker (`workers/ingest`). */
   IMPORT_QUEUE: Queue<IngestMessage>;
   /**
+   * Queues a test notification for one device. Mirrors `PushMessage` in
+   * `workers/ingest/src/push-send.ts`.
+   */
+  PUSH_QUEUE?: Queue<{ kind: "test"; deviceId: string }>;
+  /**
    * The ingest Worker's `PluginService`: runs plugin code in sandboxes for
    * the admin plugin editor. Absent when the ingest Worker isn't running
    * (local development).

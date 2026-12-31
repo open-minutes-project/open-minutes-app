@@ -27,12 +27,19 @@ export default defineConfig({
         maxConcurrency: 1,
         maxRetries: 3,
       }),
+      triggers.queue({
+        name: "public-meetings-notifications",
+        maxBatchSize: 10,
+        maxBatchTimeout: 2,
+        maxRetries: 5,
+      }),
     ],
     env: {
       AI: bindings.ai({}),
       DB: bindings.d1({ name: "public-meetings", id: LOCAL_DATABASE_ID }),
       EMAIL: bindings.sendEmail({}),
       IMPORT_QUEUE: bindings.queue({ name: "public-meetings-imports" }),
+      PUSH_QUEUE: bindings.queue({ name: "public-meetings-notifications" }),
       LOADER: bindings.workerLoader(),
       RAW: bindings.r2({ name: "public-meetings-raw" }),
       TRANSCRIBE: bindings.workflow({

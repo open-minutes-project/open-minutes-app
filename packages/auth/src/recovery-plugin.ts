@@ -4,6 +4,7 @@
  * their own access. As a plugin, sessions, cookies and hooks work as usual.
  */
 import {
+  buildRemovePushDevices,
   confirmRecoveryCode,
   findRecoveryCodeOwner,
   recoveryCodeState,
@@ -100,7 +101,8 @@ const signUpWithCode = (config: AuthConfig) =>
   );
 
 /**
- * Replaces the signed-in person's code and ends their other sessions.
+ * Replaces the signed-in person's code, ends their other sessions and turns
+ * off notifications everywhere.
  * @param config The database.
  * @returns The endpoint.
  */
@@ -116,6 +118,7 @@ const makeCode = (config: AuthConfig) =>
         .where("user_id", "=", user.id)
         .where("token", "<>", session.token)
         .execute();
+      await config.db.executeQuery(buildRemovePushDevices(config.db, user.id));
       return ctx.json({ code });
     },
   );
@@ -140,7 +143,8 @@ const confirmCode = (config: AuthConfig) =>
   );
 
 /**
- * Ends every session the signed-in person has, this one included.
+ * Ends every session the signed-in person has, this one included, and turns
+ * off notifications everywhere.
  * @param config The database.
  * @returns The endpoint.
  */
@@ -154,6 +158,7 @@ const signOutEverywhere = (config: AuthConfig) =>
         .deleteFrom("auth_session")
         .where("user_id", "=", user.id)
         .execute();
+      await config.db.executeQuery(buildRemovePushDevices(config.db, user.id));
       deleteSessionCookie(ctx);
       return ctx.json({ ok: true });
     },

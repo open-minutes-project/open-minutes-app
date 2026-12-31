@@ -3,6 +3,7 @@
  * person can understand and nothing that could be used to sign in.
  */
 import type { Db } from "./index.ts";
+import { listPushDevices } from "./push-devices.ts";
 import { listSavedSearches } from "./saved-searches.ts";
 import type { ProposalKind, ProposalStatus } from "./schema-auth.ts";
 
@@ -245,4 +246,16 @@ export const readSaved: ExportReader = async (db, context) => {
         }
       : null,
   }));
+};
+
+/**
+ * When each device was added for notifications. Its address and keys are left
+ * out: they reach the person's browser.
+ * @param db The database.
+ * @param context Whose data to read.
+ * @returns The dates.
+ */
+export const readNotificationDevices: ExportReader = async (db, context) => {
+  const devices = await listPushDevices(db, context.userId);
+  return devices.map((device) => ({ added: device.addedOn }));
 };

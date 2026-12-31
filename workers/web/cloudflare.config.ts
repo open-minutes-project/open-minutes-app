@@ -30,6 +30,7 @@ export default defineConfig({
       DB: bindings.d1({ name: "public-meetings", id: LOCAL_DATABASE_ID }),
       EMAIL: bindings.sendEmail({}),
       IMPORT_QUEUE: bindings.queue({ name: "public-meetings-imports" }),
+      PUSH_QUEUE: bindings.queue({ name: "public-meetings-notifications" }),
       INGEST: bindings.worker({
         worker: "public-meetings-ingest",
         exportName: "PluginService",

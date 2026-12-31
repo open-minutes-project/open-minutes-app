@@ -81,12 +81,17 @@
     "TRANSCRIBE_DAY_MINUTES": "150",
     "TRANSCRIBE_MONTH_MINUTES": "4500",
   },
-  // Manual imports from the admin API; the ingest Worker consumes them.
+  // Manual imports from the admin API, and test notifications; the ingest
+  // Worker consumes both.
   "queues": {
     "producers": [
       {
         "binding": "IMPORT_QUEUE",
         "queue": "public-meetings-imports",
+      },
+      {
+        "binding": "PUSH_QUEUE",
+        "queue": "public-meetings-notifications",
       },
     ],
   },

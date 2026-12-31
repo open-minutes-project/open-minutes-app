@@ -118,6 +118,10 @@ subscriber (for the account)
 only they see. _Avoid_: Follow (that means calendars and feeds), subscription,
 bookmark
 
+**Notification**: A message a browser shows about someone's **Favorites**, on
+each device where they turned that on. _Avoid_: Alert (an import failing),
+notice (an email update), push
+
 **Saved item**: A meeting, or a **Moment** in one, that someone with an account
 keeps on their own list, which only they see. _Avoid_: Bookmark, favorite
 

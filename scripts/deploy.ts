@@ -19,7 +19,9 @@
  *    it with the deploy. It is never printed or stored anywhere else;
  *    replacing it signs everyone out. If it has no Turnstile keys yet, finds
  *    or creates the sign-in widget (`lib/turnstile.ts`) and uploads its keys
- *    as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+ *    as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. The ingest Worker
+ *    likewise gets a key for signing notifications, `PUSH_SIGNING_KEY`
+ *    (`lib/push-key.ts`), once: replacing it turns everyone's off.
  *
  * First it checks that this is exactly the release that was built and tested
  * (`lib/release.ts`), so run `pnpm build && pnpm release:manifest` before it.
@@ -29,14 +31,7 @@
  * With `--rehearse` it checks and bundles the same files but deploys nothing
  * and needs no Cloudflare access; CI does this on every pull request.
  */
-import { randomBytes } from "node:crypto";
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -51,40 +46,22 @@ import {
   type ReleaseRecord,
 } from "./lib/release-record.ts";
 import { verifyRelease, writeJson } from "./lib/release.ts";
-import { ensureTurnstile } from "./lib/turnstile.ts";
+import {
+  missingIngestSecrets,
+  missingWebSecrets,
+  withSecrets,
+} from "./lib/worker-secrets.ts";
 import {
   deploymentOrder,
   deployConfig,
   ensureResources,
   ingestDir,
   webDir,
-  webHostnames,
   wrangler,
   workerExists,
   writeDeployConfig,
   writeRehearsalConfig,
 } from "./lib/wrangler.ts";
-
-const AUTH_SECRET = "BETTER_AUTH_SECRET";
-const TURNSTILE_SECRET = "TURNSTILE_SECRET_KEY";
-
-/**
- * Lists the names of the deployed Worker's secrets.
- * @returns Secret names; empty before the first deploy.
- */
-function secretNames(): string[] {
-  try {
-    const list = JSON.parse(
-      wrangler(["secret", "list", "--config", deployConfig], {
-        capture: true,
-      }),
-    ) as { name: string }[];
-    return list.map((secret) => secret.name);
-  } catch {
-    // The Worker doesn't exist yet.
-    return [];
-  }
-}
 
 const root = join(import.meta.dirname, "..");
 const manifest = verifyRelease(root);
@@ -105,32 +82,20 @@ const deployCommand = [
  * @returns Nothing.
  */
 async function deployWeb(): Promise<void> {
-  const deployArgs = [...deployCommand];
-  const secretsDir = mkdtempSync(join(tmpdir(), "deploy-secrets-"));
-  try {
-    const existing = secretNames();
-    const secrets: Record<string, string> = {};
-    if (!existing.includes(AUTH_SECRET)) {
-      console.log(`Generating ${AUTH_SECRET} for the first deploy…`);
-      secrets[AUTH_SECRET] = randomBytes(32).toString("base64");
-    }
-    if (!existing.includes(TURNSTILE_SECRET)) {
-      const keys = await ensureTurnstile(webHostnames());
-      if (keys) {
-        secrets.TURNSTILE_SITE_KEY = keys.siteKey;
-        secrets[TURNSTILE_SECRET] = keys.secretKey;
-      }
-    }
-    if (Object.keys(secrets).length > 0) {
-      const file = join(secretsDir, "secrets.json");
-      writeFileSync(file, JSON.stringify(secrets), { mode: 0o600 });
-      // Additive: secrets already on the Worker are kept.
-      deployArgs.push("--secrets-file", file);
-    }
-    wrangler(deployArgs);
-  } finally {
-    rmSync(secretsDir, { recursive: true, force: true });
-  }
+  withSecrets(await missingWebSecrets(), (extra) => {
+    wrangler([...deployCommand, ...extra]);
+  });
+}
+
+/**
+ * Deploys the ingest Worker, with a new key for signing notifications if it
+ * has none.
+ * @returns Nothing.
+ */
+async function deployIngest(): Promise<void> {
+  withSecrets(await missingIngestSecrets(), (extra) => {
+    wrangler([...deployCommand, ...extra], { cwd: ingestDir });
+  });
 }
 
 /**
@@ -161,9 +126,9 @@ function migrate(): ReleaseRecord["migrations"] {
 async function deployWorkers(): Promise<void> {
   if (deploymentOrder(workerExists(ingestDir))[0] === "web") {
     await deployWeb();
-    wrangler(deployCommand, { cwd: ingestDir });
+    await deployIngest();
   } else {
-    wrangler(deployCommand, { cwd: ingestDir });
+    await deployIngest();
     await deployWeb();
   }
 }

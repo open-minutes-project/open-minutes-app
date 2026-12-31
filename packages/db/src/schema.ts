@@ -57,6 +57,11 @@ import type {
 } from "./schema-meetings.ts";
 import type { PressItemTable, PressLinkTable } from "./schema-press.ts";
 import type {
+  PushDeviceTable,
+  PushHeldTable,
+  PushTotalTable,
+} from "./schema-push.ts";
+import type {
   DocumentOfficialTable,
   CaptionCheckTable,
   TranscriptionJobTable,
@@ -73,6 +78,7 @@ export type * from "./schema-meetings.ts";
 export type * from "./schema-imports.ts";
 export type * from "./schema-links.ts";
 export type * from "./schema-press.ts";
+export type * from "./schema-push.ts";
 export type * from "./schema-transcripts.ts";
 
 export interface AppMetaTable {
@@ -242,6 +248,9 @@ export interface Database {
   recording_channel: RecordingChannelTable;
   press_item: PressItemTable;
   press_link: PressLinkTable;
+  push_device: PushDeviceTable;
+  push_held: PushHeldTable;
+  push_total: PushTotalTable;
   proposal: ProposalTable;
   rate_counter: RateCounterTable;
   saved_search: SavedSearchTable;

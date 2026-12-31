@@ -16,7 +16,8 @@ export type ScheduleKey =
   | "imports"
   | "transcript_scan"
   | "link_check"
-  | "backfills";
+  | "backfills"
+  | "notifications";
 
 /** One schedule, as the Schedule page lists it. */
 export interface ScheduleDefinition {
@@ -28,8 +29,8 @@ export interface ScheduleDefinition {
   queues: string;
   /** The cron strings that start it, in UTC. */
   crons: readonly string[];
-  /** The kind of job run it records. */
-  kind: JobKind;
+  /** The kind of job run it records; null when it records none. */
+  kind: JobKind | null;
   /** The admin job route that runs it now, when it has one. */
   runNow: "imports" | "transcripts" | "links" | null;
 }
@@ -73,6 +74,16 @@ export const SCHEDULES: readonly ScheduleDefinition[] = [
       "The next chunk of any backfill that has none queued. Each chunk then queues the next one itself. Once a week for each source, the imports also start a recheck of its last six months, for late minutes and replaced files.",
     crons: [IMPORT_CRON, LINK_CHECK_CRON],
     kind: "backfill",
+    runNow: null,
+  },
+  {
+    key: "notifications",
+    label: "Browser notifications",
+    cadence: "Every hour, at half past",
+    queues:
+      "A notification for each device whose owner's favorites have news, between 8 a.m. and 9 p.m. in the public body's time zone. News that comes while this is paused isn't sent once it's over a day old.",
+    crons: [LINK_CHECK_CRON],
+    kind: null,
     runNow: null,
   },
 ];

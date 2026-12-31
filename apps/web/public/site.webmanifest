@@ -3,7 +3,8 @@
   "short_name": "Open Minutes",
   "description": "Agendas, minutes, recordings and transcripts of public meetings.",
   "start_url": "/",
-  "display": "minimal-ui",
+  "display": "standalone",
+  "display_override": ["minimal-ui"],
   "background_color": "#ffffff",
   "theme_color": "#ffd52e",
   "icons": [

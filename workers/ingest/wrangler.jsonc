@@ -79,13 +79,19 @@
       "bucket_name": "public-meetings-raw",
     },
   ],
-  // One message per import. scripts/deploy.ts creates the queue if it's
+  // One message per import. scripts/deploy.ts creates the queues if they're
   // missing. Imports run one at a time so sources see polite traffic.
+  // Notifications have their own queue, so they never wait for an import; they
+  // need the PUSH_SIGNING_KEY secret, which scripts/deploy.ts also makes.
   "queues": {
     "producers": [
       {
         "binding": "IMPORT_QUEUE",
         "queue": "public-meetings-imports",
+      },
+      {
+        "binding": "PUSH_QUEUE",
+        "queue": "public-meetings-notifications",
       },
     ],
     "consumers": [
@@ -94,6 +100,12 @@
         "max_batch_size": 1,
         "max_concurrency": 1,
         "max_retries": 3,
+      },
+      {
+        "queue": "public-meetings-notifications",
+        "max_batch_size": 10,
+        "max_batch_timeout": 2,
+        "max_retries": 5,
       },
     ],
   },

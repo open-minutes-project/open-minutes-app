@@ -156,6 +156,7 @@ Schrader
 SCRIPTDIR
 seglst
 Semrush
+serviceworker
 sfcensus
 shellcheck
 shellcheckrc
@@ -185,6 +186,7 @@ unarchived
 uncaptioned
 unmute
 unpdf
+unstub
 untick
 unticked
 unticking

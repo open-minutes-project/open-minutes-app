@@ -36,7 +36,7 @@ useHead({
         Your passkeys and recovery code. Every device you're signed in on is
         signed out.
       </li>
-      <li>Your favorites.</li>
+      <li>Your favorites, and the devices that get notifications.</li>
       <li>Your saved meetings and moments.</li>
       <li>Suggestions and reports still waiting for review.</li>
       <li>Your saved searches.</li>
