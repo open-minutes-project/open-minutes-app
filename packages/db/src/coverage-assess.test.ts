@@ -19,6 +19,7 @@ function meeting(
     title: "Business Meeting",
     status: "held",
     startAt: "2026-12-03T18:00:00Z",
+    startTimeUnknown: false,
     timeZone: "America/Los_Angeles",
     closed: false,
     localDate: "2026-12-03",

@@ -107,6 +107,7 @@ export default defineEventHandler(async (event) => {
           id: m.id,
           title: m.displayTitle,
           startAt: m.startAt,
+          startTimeUnknown: m.startTimeUnknown,
           timeZone: m.timeZone,
           url: origin + path,
         },

@@ -253,10 +253,10 @@ importers:
         version: 9.0.18
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
 
   plugins/source-civicclerk:
@@ -266,10 +266,10 @@ importers:
         version: link:../source-sdk
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
 
   plugins/source-clackamas-county:
@@ -282,10 +282,10 @@ importers:
         version: 9.0.18
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
 
   plugins/source-diligent-community:
@@ -301,10 +301,10 @@ importers:
         version: 12.0.0
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
 
   plugins/source-example:
@@ -314,10 +314,10 @@ importers:
         version: link:../source-sdk
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
 
   plugins/source-granicus:
@@ -330,10 +330,10 @@ importers:
         version: 9.0.18
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
 
   plugins/source-legistar:
@@ -343,10 +343,10 @@ importers:
         version: link:../source-sdk
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
 
   plugins/source-portland-gov:
@@ -359,10 +359,10 @@ importers:
         version: 9.0.18
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
 
   plugins/source-primegov:
@@ -375,10 +375,10 @@ importers:
         version: 9.0.18
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
 
   plugins/source-sdk:
@@ -388,10 +388,10 @@ importers:
         version: 4.6.7
     devDependencies:
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 26.6.12
         version: 26.6.12
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
 
   workers/ingest:

@@ -67,7 +67,11 @@ export function escapeXml(value: string): string {
  * @returns The item.
  */
 function meetingItem(meeting: FeedMeeting, options: NewsOptions): Item {
-  const when = readableDateTime(meeting.startAt, meeting.timeZone);
+  const when = readableDateTime(
+    meeting.startAt,
+    meeting.timeZone,
+    meeting.startTimeUnknown,
+  );
   const prefix =
     meeting.status === "cancelled"
       ? "Cancelled: "
@@ -96,7 +100,11 @@ function meetingItem(meeting: FeedMeeting, options: NewsOptions): Item {
  */
 function artifactItem(artifact: FeedArtifact, options: NewsOptions): Item {
   const { meeting } = artifact;
-  const when = readableDateTime(meeting.startAt, meeting.timeZone);
+  const when = readableDateTime(
+    meeting.startAt,
+    meeting.timeZone,
+    meeting.startTimeUnknown,
+  );
   const name = artifactNames[artifact.type] ?? artifact.type;
   return {
     title: `${name} posted: ${meetingFullName(meeting.displayTitle, meeting.body)}, ${when}`,

@@ -15,6 +15,7 @@ const meeting: FeedMeeting = {
   displayTitle: "Business Meeting",
   status: "scheduled",
   startAt: "2026-12-03T18:00:00Z",
+  startTimeUnknown: false,
   endAt: null,
   timeZone: "America/Los_Angeles",
   location: null,
@@ -50,6 +51,13 @@ describe("buildNewsFeed", () => {
     { meetings: [meeting], artifacts: [minutes] },
     options,
   );
+
+  test("gives only the date when no start time is known", () => {
+    const unknown = { ...meeting, startTimeUnknown: true };
+    const text = buildNewsFeed({ meetings: [unknown], artifacts: [] }, options);
+    expect(text).toContain("Thursday, December 3, 2026.");
+    expect(text).not.toContain("10:00");
+  });
 
   test("is well-formed RSS 2.0", () => {
     expect(XMLValidator.validate(xml)).toBe(true);

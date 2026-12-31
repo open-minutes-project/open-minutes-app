@@ -19,6 +19,7 @@ function meeting(overrides: Partial<FeedMeeting> = {}): FeedMeeting {
     displayTitle: "Business Meeting",
     status: "scheduled",
     startAt: "2026-12-03T18:00:00Z",
+    startTimeUnknown: false,
     endAt: "2026-12-03T20:30:00Z",
     timeZone: tz,
     location: "Public Services Building, 2051 Kaen Road, Oregon City",
@@ -104,6 +105,23 @@ describe("buildCalendar", () => {
   });
 });
 
+test("makes a meeting without a start time an all-day event", () => {
+  const text = buildCalendar(
+    [
+      meeting({
+        startAt: "2026-12-03T08:00:00Z",
+        startTimeUnknown: true,
+      }),
+    ],
+    options,
+  );
+  expect(text).toContain("DTSTART;VALUE=DATE:20261203\r\n");
+  expect(text).not.toContain("DTEND");
+  const [event] = parse(text);
+  expect(event?.startDate.isDate).toBe(true);
+  expect(event?.description).toContain("No start time was published.");
+});
+
 describe("buildCalendar changes", () => {
   test("keeps cancelled and rescheduled meetings, marked cancelled", () => {
     const text = buildCalendar(
@@ -116,6 +134,7 @@ describe("buildCalendar changes", () => {
             id: "meeting_3",
             title: "Business Meeting",
             startAt: "2026-12-10T18:00:00Z",
+            startTimeUnknown: false,
           },
         }),
       ],

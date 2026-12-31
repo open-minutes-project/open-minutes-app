@@ -102,6 +102,7 @@ async function meetingFields(
         : meeting.status,
     rescheduled_to_id: await resolveRef(ctx, meeting.rescheduledTo),
     start_at: meeting.start,
+    start_time_unknown: meeting.startTimeUnknown ? 1 : 0,
     end_at: meeting.end ?? null,
     time_zone: meeting.timeZone,
     location: meeting.location ?? null,
@@ -141,14 +142,16 @@ async function planMeetingRow(
     statements.push(ctx.db.insertInto("meeting").values(row).compile());
     return;
   }
-  const locks = await loadLocks(ctx.db, [meetingId]);
+  const locked = (await loadLocks(ctx.db, [meetingId])).get(meetingId);
+  // A start a person set is one they know.
+  if (locked?.has("start_at")) locked.add("start_time_unknown");
   const set = changedFields(
     ctx,
     {
       id: meetingId,
       current: existing,
       ownerId: existing.source_id,
-      locked: locks.get(meetingId),
+      locked,
     },
     fields,
     statements,

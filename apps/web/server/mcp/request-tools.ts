@@ -79,7 +79,7 @@ export const requestTools = [
     name: "detect_platform",
     title: "Detect a meeting platform",
     description:
-      "Finds which plugins can read a meeting website, from its address alone, with the settings each proposes.",
+      "Finds which plugins can read a meeting website, from its address alone, with the settings each proposes. When they lack a `timeZone`, add the place's IANA time zone, such as America/Los_Angeles, unless list_plugins shows the plugin has no such setting.",
     effect: "read",
     input: z.object({ url: z.url({ protocol: /^https?$/u }) }),
     run: (body, api) =>

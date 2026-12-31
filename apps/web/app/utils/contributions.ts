@@ -80,3 +80,14 @@ export function showMeetingValue(
   if (field === "closed") return value ? "Yes" : "No";
   return String(value);
 }
+
+/**
+ * What to say beside a start time field that shows a stand-in midnight.
+ * @param unknown Whether only the meeting's date is known.
+ * @returns The hint, or `undefined` when the time is known.
+ */
+export function unknownStartHint(unknown: boolean): string | undefined {
+  return unknown
+    ? "The publisher didn't give one, so this shows midnight. Change it only if you know the time."
+    : undefined;
+}

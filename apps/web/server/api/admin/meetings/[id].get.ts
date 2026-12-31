@@ -9,10 +9,15 @@ export default defineEventHandler(async (event) => {
   if (!event.context.admin) await requireAdmin(event);
   const id = getRouterParam(event, "id") ?? "";
   const db = useDb(event);
-  const [values, holder] = parseTypeId(id, "meeting")
+  const [values, holder, start] = parseTypeId(id, "meeting")
     ? await Promise.all([
         adminMeetingFieldValues(db, id),
         meetingHolder(db, id),
+        db
+          .selectFrom("meeting")
+          .select("start_time_unknown as unknown")
+          .where("id", "=", id)
+          .executeTakeFirst(),
       ])
     : [];
   if (!values) {
@@ -23,6 +28,7 @@ export default defineEventHandler(async (event) => {
     title: values.title,
     status: values.status,
     startAt: values.start_at,
+    startTimeUnknown: start?.unknown === 1,
     endAt: values.end_at,
     timeZone: values.time_zone,
     location: values.location,

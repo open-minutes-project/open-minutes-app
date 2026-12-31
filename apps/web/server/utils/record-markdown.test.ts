@@ -19,10 +19,22 @@ it("uses the meeting's local date across a UTC day boundary", () => {
   expect(
     markdownWhen({
       startAt: "2026-11-13T02:00:00Z",
+      startTimeUnknown: false,
       timeZone: "America/Los_Angeles",
       status: "held",
     }),
   ).toBe("2026-11-12 18:00 America/Los_Angeles (held)");
+});
+
+it("says when a start time isn't known", () => {
+  expect(
+    markdownWhen({
+      startAt: "2026-11-12T08:00:00Z",
+      startTimeUnknown: true,
+      timeZone: "America/Los_Angeles",
+      status: "held",
+    }),
+  ).toBe("2026-11-12 (start time unknown) America/Los_Angeles (held)");
 });
 
 it("preserves speaker uncertainty and links to the original passage", () => {

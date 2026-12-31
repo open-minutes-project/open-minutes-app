@@ -124,7 +124,11 @@ useHead({
           />
         </template>
       </FormField>
-      <FormField label="Start time" :error="error('time')">
+      <FormField
+        label="Start time"
+        :hint="unknownStartHint(m.startTimeUnknown)"
+        :error="error('time')"
+      >
         <template #default="f">
           <input
             :id="f.id"

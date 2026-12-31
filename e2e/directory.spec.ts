@@ -261,7 +261,8 @@ async function rejectsUnconfirmedSource(admin: Page): Promise<void> {
       url: "",
       source: {
         pluginId: "example",
-        config: '{"baseUrl":"https://example.org"}',
+        config:
+          '{"baseUrl":"https://example.org","timeZone":"America/Los_Angeles"}',
       },
       bodies: [
         {
