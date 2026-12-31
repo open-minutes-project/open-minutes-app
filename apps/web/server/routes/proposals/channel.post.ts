@@ -10,7 +10,7 @@ const channelForm = z.strictObject({
 });
 
 /**
- * Adds a YouTube channel where a body posts recordings (admins) or suggests
+ * Adds a YouTube channel or playlist of recordings (admins) or suggests
  * it (contributors). A plain form post from `/recordings/suggest`.
  * @param event The current request: `about` (the body), channel, title text,
  * reason.

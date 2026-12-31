@@ -31,6 +31,10 @@ const rows = computed(() =>
         The public bodies you've added, those meeting soonest first. Other
         visitors can't see this list.
       </p>
+      <p v-if="rows.length">
+        <NuxtLink to="/favorites/new">See what's new</NuxtLink> from them in the
+        last 30 days.
+      </p>
     </PageHeading>
 
     <StatusNotice v-if="route.query.removed" title="Removed from favorites" />

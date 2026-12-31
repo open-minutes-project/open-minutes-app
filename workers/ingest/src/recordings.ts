@@ -1,8 +1,11 @@
 /**
  * For meetings without a recording, match recent uploads from the body's
- * YouTube channel. Some BoardBook listings link only to a channel. Read its
- * public Atom feed (the 15 newest uploads, no API key) through polite fetch
- * and link each match as a video artifact. Video is never stored.
+ * YouTube channel, or from a playlist when the channel posts too much else.
+ * Read its public Atom feed (no API key) through polite fetch and link each
+ * match as a video artifact. Video is never stored.
+ *
+ * A feed holds 15 videos: a channel's newest, or a playlist's first. A playlist
+ * that adds new videos at its end stops showing them once it has more than 15.
  */
 // cspell:ignore videoid
 import {
@@ -35,12 +38,13 @@ export interface RecordingsSummary {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * The feed URL for a channel.
- * @param channelId The channel ID, `UC…`.
+ * The feed URL for a channel or playlist.
+ * @param channelId The channel's ID, `UC…`, or the playlist's, `PL…`.
  * @returns The Atom feed's URL.
  */
 export function feedUrl(channelId: string): string {
-  return `https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`;
+  const kind = channelId.startsWith("PL") ? "playlist_id" : "channel_id";
+  return `https://www.youtube.com/feeds/videos.xml?${kind}=${channelId}`;
 }
 
 /**
@@ -59,7 +63,7 @@ function xmlText(text: string): string {
 }
 
 /**
- * Parses a channel's Atom feed.
+ * Parses a channel's or playlist's Atom feed.
  * @param xml The feed.
  * @returns Its uploads, in feed order.
  */

@@ -80,7 +80,7 @@ export default defineConfig({
     command: [
       "pnpm --filter @pma/web migrate:local",
       "pnpm directory:load",
-      `pnpm db:local ${fixtures(["bodies", "transcript", "reading", "titles", "statuses", "speakers", "reader-suggestions", "mobile"])}`,
+      `pnpm db:local ${fixtures(["bodies", "transcript", "reading", "titles", "statuses", "speakers", "reader-suggestions", "mobile", "news"])}`,
       `ADMIN_PASSWORD='${e2eAdmin.password}' pnpm admin:create --email ${e2eAdmin.email}`,
       `ADMIN_PASSWORD='${e2eDisposableAdmin.password}' pnpm admin:create --reset-second-factor --email ${e2eDisposableAdmin.email}`,
       `pnpm db:local ${fixtures(["jobs", "mcp"])}`,

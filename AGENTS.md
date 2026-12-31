@@ -95,6 +95,10 @@ same on every push, with the e2e specs split over three runners
   the public API, downloads or logs, and never add them to a cached route. Pages
   read them through `useFavorites`, which marks the page `private, no-store`.
   Post a body's ID in a form, never in an address.
+- What's new (`/favorites/new`): `packages/db/src/favorite-news.ts`. What counts
+  as news is `news-rule.ts`; use it wherever the site says something is new. The
+  last visit stays in the browser's local storage (`useLastVisit`), so never
+  send it to the server or store when someone reads.
 - Exporting and deleting accounts (ADR 0027): a table that stores something per
   person needs an entry in `ACCOUNT_DATA` (`packages/db/src/account-data.ts`),
   which says what deleting an account does to it and how the export reads it. A

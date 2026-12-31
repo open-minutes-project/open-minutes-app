@@ -44,6 +44,7 @@ describe("what signing in is for", () => {
       "suggest speakers’ names",
     );
     expect(signInPurpose("/favorites?removed=1")).toBe("see your favorites");
+    expect(signInPurpose("/favorites/new")).toBe("see what's new");
     expect(signInPurpose("/bodies/body_1/city-council")).toBe("save favorites");
     expect(signInPurpose("/saved?removed=1")).toBe("see what you saved");
     expect(signInPurpose("/meetings/meeting_1/work-session#t-a-0")).toBe(

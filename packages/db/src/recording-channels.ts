@@ -1,7 +1,8 @@
 /**
  * Recording channels (`recording_channel`): where a body posts recordings its
- * meeting platform doesn't link. The ingest Worker matches a channel's recent
- * uploads to the body's meetings and links each match as a `video` artifact.
+ * meeting platform doesn't link, on a YouTube channel or in one of its
+ * playlists. The ingest Worker matches its recent uploads to the body's
+ * meetings and links each match as a `video` artifact.
  * Video is linked, never stored.
  */
 import type { Db } from "./index.ts";
@@ -12,6 +13,7 @@ export interface RecordingChannel {
   id: string;
   bodyId: string;
   platform: "youtube";
+  /** A YouTube channel's ID (`UC…`) or a playlist's (`PL…`). */
   channelId: string;
   titleIncludes: string;
   lookbackDays: number;
