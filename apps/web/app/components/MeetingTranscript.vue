@@ -353,21 +353,13 @@ onMounted(() => {
         >, retrieved
         {{ formatMeetingDate(active.retrievedAt, timeZone, locale) }}.
       </p>
-      <RecordSource
-        v-if="active.provenance"
-        :source="active.provenance"
-        :time-zone="timeZone"
-      />
-      <p
-        v-if="guessed || (numbered && offers('suggest:speakers'))"
-        class="meeting-transcript__about"
-        data-testid="speaker-names"
-      >
-        <template v-if="guessed"
-          >Software worked out who is speaking. A check mark means the name also
-          matches the meeting’s agenda or minutes, or a person confirmed it;
-          “likely” means it’s less certain.{{ " " }}</template
-        >
+      <!-- One row, so the words start on a phone's first screen. -->
+      <div class="meeting-transcript__details">
+        <RecordSource
+          v-if="active.provenance"
+          :source="active.provenance"
+          :time-zone="timeZone"
+        />
         <NuxtLink
           v-if="numbered && offers('suggest:speakers')"
           :to="`/speakers/suggest?transcript=${active.artifactId}`"
@@ -375,6 +367,15 @@ onMounted(() => {
             can("edit") ? "Name the speakers" : "Suggest speakers’ names"
           }}</NuxtLink
         >
+      </div>
+      <p
+        v-if="guessed"
+        class="meeting-transcript__about"
+        data-testid="speaker-names"
+      >
+        Software worked out who is speaking. A check mark means the name also
+        matches the meeting’s agenda or minutes, or a person confirmed it;
+        “likely” means it’s less certain.
       </p>
       <!-- With JavaScript this filters the paragraphs below as you type;
            without it, the form reloads the page with the same filter. -->
@@ -580,6 +581,18 @@ onMounted(() => {
 .meeting-transcript__about {
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
+}
+
+.meeting-transcript__details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.meeting-transcript__details > [open] {
+  flex-basis: 100%;
 }
 
 .meeting-transcript__versions {
