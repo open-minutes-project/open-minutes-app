@@ -100,8 +100,14 @@ test.describe("without JavaScript", () => {
   }) => {
     const address = `e2e-delete-${Date.now()}@example.org`;
     await signInAsReader(page, address);
+    await page.goto("/bodies/body_01m9nvzyrnf25txmv53yycr8b6/city-council");
+    await page.getByRole("button", { name: "Add to favorites" }).click();
+    await page.goto("/account");
     const { file } = await downloadData(page);
-    expect(file).toMatchObject({ account: { emailAddress: address } });
+    expect(file).toMatchObject({
+      account: { emailAddress: address },
+      favorites: [{ name: "City Council" }],
+    });
     await page.getByRole("link", { name: "Delete my account" }).click();
     await expect(page.getByText("your email address")).toBeVisible();
     await page

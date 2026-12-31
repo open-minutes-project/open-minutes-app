@@ -184,6 +184,7 @@ test("an old sign-in must be renewed before changing how to sign in", async ({
     route.fulfill({ status: 403, json: { code: "FRESH_SIGN_IN_NEEDED" } }),
   );
   await page.getByRole("button", { name: "Make a new recovery code" }).click();
+  await page.getByRole("button", { name: "Replace my code" }).click();
   await expect(page.getByText("Sign in again to continue")).toBeVisible();
   await expect(page).toHaveURL(/next=\/account/u);
 });

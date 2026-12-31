@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { ACCOUNT_DATA } from "./account-data.ts";
 import {
   addAccount,
+  BODY,
   MEETING,
   NOW,
   openAccounts,
@@ -11,6 +12,7 @@ import {
   type Accounts,
 } from "./accounts.fixture.ts";
 import {
+  addFavorite,
   buildDecision,
   buildMeetingEdit,
   exportAccount,
@@ -87,7 +89,8 @@ async function askForTracking(userId: string): Promise<void> {
 test("an account with nothing to its name leaves only its ID", async () => {
   await addAccount(world, "quiet");
   await requestContributor(world.db, "quiet", "I'd like to help.", NOW);
-  expect(await rowsNaming("quiet")).toHaveLength(4);
+  await addFavorite(world.db, "quiet", BODY);
+  expect(await rowsNaming("quiet")).toHaveLength(5);
   await world.remove("quiet");
   expect(await rowsNaming("quiet")).toEqual([]);
   expect(await row("quiet")).toBeUndefined();
@@ -251,6 +254,7 @@ test("the export has everything but secrets, in plain words", async () => {
     changes: {},
     reason: "The link is broken.",
   });
+  await addFavorite(db, "curious", BODY);
   const context = { userId: "curious", siteUrl: "https://example.org" };
   const file = await exportAccount(db, context, NOW);
   expect(file).toMatchObject({
@@ -265,6 +269,13 @@ test("the export has everything but secrets, in plain words", async () => {
     signIns: [{ began: NOW }],
     passkeys: [{ name: "My laptop", added: NOW }],
     recoveryCode: { made: NOW },
+    favorites: [
+      {
+        name: expect.any(String) as string,
+        place: expect.any(String) as string,
+        address: `https://example.org/bodies/${BODY}`,
+      },
+    ],
     suggestionsAndReports: [
       {
         type: "Problem report",

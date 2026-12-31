@@ -26,7 +26,11 @@ const links = computed(() => [
     : []),
   viewer.value.role === "public"
     ? { label: "Sign in", to: "/sign-in", sections: ["/sign-in"] }
-    : { label: "Your account", to: "/account", sections: ["/account"] },
+    : {
+        label: "Your account",
+        to: "/account",
+        sections: ["/account", "/favorites"],
+      },
 ]);
 
 /**

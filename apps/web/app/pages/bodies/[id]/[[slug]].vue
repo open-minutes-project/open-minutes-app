@@ -170,13 +170,18 @@ function nameSpan(name: {
     />
     <div class="body-page">
       <div class="body-page__now">
-        <PageHeading :title="displayName" :caption="display.caption">
-          <p v-if="body.description">{{ body.description }}</p>
-        </PageHeading>
-        <!-- On wide screens the Follow section is already beside the title. -->
-        <a href="#follow" class="button button--secondary body-page__follow"
-          >Follow</a
-        >
+        <div class="body-page__title">
+          <PageHeading :title="displayName" :caption="display.caption">
+            <p v-if="body.description">{{ body.description }}</p>
+          </PageHeading>
+          <div class="body-page__actions">
+            <FavoriteButton :body-id="body.id" :path="body.path" />
+            <!-- On wide screens the Follow section is already beside the title. -->
+            <a href="#follow" class="button button--secondary body-page__follow"
+              >Follow</a
+            >
+          </div>
+        </div>
         <ChangedNotice />
         <BodyNextMeeting
           :upcoming="meetings.upcoming"
@@ -265,7 +270,22 @@ function nameSpan(name: {
   min-width: 0;
 }
 
-.body-page__follow {
+.body-page__title {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.body-page__title .page-heading {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.body-page__actions {
+  display: flex;
+  gap: var(--space-1);
+  align-items: flex-start;
   margin-bottom: var(--space-3);
 }
 

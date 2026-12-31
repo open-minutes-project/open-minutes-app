@@ -6,6 +6,7 @@ const title = computed(() =>
   purpose.value ? `Sign in to ${purpose.value}` : "Sign in",
 );
 const { data: options } = await useFetch("/api/sign-in-options");
+
 useHead({
   title: () => title.value,
   meta: [{ name: "robots", content: "noindex" }],
@@ -15,8 +16,8 @@ useHead({
 <template>
   <PageHeading :title="title">
     <p v-if="options?.signUpsOpen">
-      An account lets you report problems and request tracking. We never ask for
-      your name or an email address.
+      An account lets you save favorites, report problems and request tracking.
+      We never ask for your name or an email address.
     </p>
     <p v-else>
       New accounts aren't open yet. If you have one, sign in with your passkey
@@ -24,7 +25,10 @@ useHead({
     </p>
   </PageHeading>
   <StatusNotice v-if="route.query.again" title="Sign in again to continue">
-    <p>Changing how you sign in takes a sign-in from the last 10 minutes.</p>
+    <p>
+      Downloading or deleting your account, or changing how you sign in, takes a
+      sign-in from the last 10 minutes.
+    </p>
   </StatusNotice>
   <PasskeySignIn :next="next">
     <NuxtLink
