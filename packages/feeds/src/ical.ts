@@ -87,18 +87,35 @@ function summary(meeting: FeedMeeting): string {
  */
 function description(meeting: FeedMeeting, options: CalendarOptions): string {
   const lines = [meeting.bodies.map((b) => bodyInPlace(b)).join("; ")];
+  if (meeting.startTimeUnknown) lines.push("No start time was published.");
   if (meeting.closed) lines.push("Executive session, closed to the public.");
   if (meeting.status === "cancelled") lines.push("This meeting was cancelled.");
   if (meeting.status === "rescheduled") {
     const to = meeting.rescheduledTo;
     lines.push(
       to
-        ? `This meeting was rescheduled to ${readableDateTime(to.startAt, meeting.timeZone)}: ${options.meetingUrl({ ...to, timeZone: meeting.timeZone })}`
+        ? `This meeting was rescheduled to ${readableDateTime(to.startAt, meeting.timeZone, to.startTimeUnknown)}: ${options.meetingUrl({ ...to, timeZone: meeting.timeZone })}`
         : "This meeting was rescheduled; the new date isn't known yet.",
     );
   }
   lines.push(`Agenda and records: ${options.meetingUrl(meeting)}`);
   return lines.join("\n");
+}
+
+/**
+ * When an event is: an all-day one when only the date is known.
+ * @param meeting The meeting.
+ * @returns `DTSTART`, and `DTEND` if it's known.
+ */
+function when(meeting: FeedMeeting): string[] {
+  const { startAt, endAt, timeZone: tz } = meeting;
+  const start = localDateTime(startAt, tz);
+  if (meeting.startTimeUnknown) {
+    return [`DTSTART;VALUE=DATE:${start.slice(0, 8)}`];
+  }
+  const lines = [`DTSTART;TZID=${tz}:${start}`];
+  if (endAt) lines.push(`DTEND;TZID=${tz}:${localDateTime(endAt, tz)}`);
+  return lines;
 }
 
 /**
@@ -113,22 +130,16 @@ function vevent(
   options: CalendarOptions,
   stamp: string,
 ): string[] {
-  const tz = meeting.timeZone;
   const cancelled =
     meeting.status === "cancelled" || meeting.status === "rescheduled";
   const lines = [
     "BEGIN:VEVENT",
     `UID:${meeting.id}@${options.host}`,
     `DTSTAMP:${stamp}`,
-    `DTSTART;TZID=${tz}:${localDateTime(meeting.startAt, tz)}`,
-  ];
-  if (meeting.endAt) {
-    lines.push(`DTEND;TZID=${tz}:${localDateTime(meeting.endAt, tz)}`);
-  }
-  lines.push(
+    ...when(meeting),
     `SUMMARY:${escapeText(summary(meeting))}`,
     `DESCRIPTION:${escapeText(description(meeting, options))}`,
-  );
+  ];
   if (meeting.location) lines.push(`LOCATION:${escapeText(meeting.location)}`);
   lines.push(
     `URL:${options.meetingUrl(meeting)}`,

@@ -13,7 +13,9 @@ async function fillNewSource(page: Page, name: string): Promise<void> {
   await page.getByLabel("Plugin").selectOption("example");
   await page
     .getByRole("textbox", { name: "Settings", exact: true })
-    .fill('{ "baseUrl": "https://example.org/" }');
+    .fill(
+      '{ "baseUrl": "https://example.org/", "timeZone": "America/Los_Angeles" }',
+    );
   await page.getByRole("button", { name: "Add a body" }).click();
   await page.getByLabel("Scheme").fill("example:body");
   await page.getByLabel("Value").fill("c4");
@@ -109,7 +111,9 @@ test("the admin adds a source, fixes its settings and imports it", async ({
 
   await page
     .getByRole("textbox", { name: "Settings", exact: true })
-    .fill('{ "baseUrl": "https://example.org" }');
+    .fill(
+      '{ "baseUrl": "https://example.org", "timeZone": "America/Los_Angeles" }',
+    );
   await page.getByRole("button", { name: "Add source" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
   await expect(page.getByText("This source hasn't run yet.")).toBeVisible();
@@ -148,7 +152,8 @@ test("an unmapped source can be saved off and cannot import", async ({
   const data = {
     pluginId: "example",
     name: `Unmapped test ${Date.now()}`,
-    config: '{"baseUrl":"https://example.org"}',
+    config:
+      '{"baseUrl":"https://example.org","timeZone":"America/Los_Angeles"}',
     enabled: true,
     lookbackDays: 30,
     lookaheadDays: 60,
@@ -196,7 +201,8 @@ test("a stale settings form cannot resume a source or undo its body mappings", a
   const data = {
     pluginId: "example",
     name: `Revision test ${Date.now()}`,
-    config: '{"baseUrl":"https://example.org"}',
+    config:
+      '{"baseUrl":"https://example.org","timeZone":"America/Los_Angeles"}',
     enabled: true,
     lookbackDays: 30,
     lookaheadDays: 60,

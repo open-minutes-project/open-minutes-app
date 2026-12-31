@@ -145,17 +145,26 @@ export function meetingFullName(
 /**
  * Adds the display title to a meeting row that carries its convening body.
  * @param row The row.
- * @returns The row with `displayTitle`, without what only it needed.
+ * @returns The row with `displayTitle` and booleans, without what only it
+ *   needed.
  */
 export function withDisplayTitle<
   T extends TitledMeeting & { conveningBody: string | null },
 >(
   row: T,
-): Omit<T, "conveningBody" | "location" | "sameTitle"> & {
+): Omit<T, "conveningBody" | "location" | "sameTitle" | "startTimeUnknown"> & {
   displayTitle: string;
+  startTimeUnknown: boolean;
 } {
-  const { conveningBody, location: _, sameTitle: __, ...meeting } = row;
+  const {
+    conveningBody,
+    location: _,
+    sameTitle: __,
+    startTimeUnknown,
+    ...meeting
+  } = row;
   return Object.assign(meeting, {
+    startTimeUnknown: Boolean(startTimeUnknown),
     displayTitle: meetingDisplayTitle(row, conveningBody),
   });
 }

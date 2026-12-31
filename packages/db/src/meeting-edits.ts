@@ -140,6 +140,8 @@ export async function buildMeetingEdit(
       .set({
         ...(set as { title?: string; start_at?: string; location?: string }),
         ...(set.status ? { status: set.status as MeetingStatus } : {}),
+        // A person gave the time.
+        ...(set.start_at ? { start_time_unknown: 0 } : {}),
         updated_at: context.now,
       })
       .where("id", "=", id)

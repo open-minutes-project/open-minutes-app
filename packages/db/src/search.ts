@@ -264,6 +264,7 @@ function selectMatches(db: Db, match: string, ids: number[], now?: string) {
       "m.title as meetingTitle",
       "m.status",
       "m.start_at as startAt",
+      "m.start_time_unknown as startTimeUnknown",
       "m.time_zone as timeZone",
       sql<string>`highlight(search_index, 0, ${open}, ${close})`.as("title"),
       sql<

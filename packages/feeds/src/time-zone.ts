@@ -185,18 +185,24 @@ export function vtimezone(
  * A moment as people read it, in a time zone.
  * @param instant UTC ISO 8601.
  * @param timeZone IANA time zone.
- * @returns Such as `"Thursday, December 3, 2026 at 10:00 AM PST"`.
+ * @param timeUnknown Whether only the date is known.
+ * @returns Such as `"Thursday, December 3, 2026 at 10:00 AM PST"`, or without
+ *   the time when it's unknown.
  */
-export function readableDateTime(instant: string, timeZone: string): string {
+export function readableDateTime(
+  instant: string,
+  timeZone: string,
+  timeUnknown = false,
+): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone,
     weekday: "long",
     month: "long",
     day: "numeric",
     year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
+    ...(timeUnknown
+      ? {}
+      : { hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
   })
     .format(new Date(instant))
     .replaceAll(" ", " ");

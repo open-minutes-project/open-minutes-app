@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
       title: m.displayTitle,
       status: m.status,
       startAt: m.startAt,
+      startTimeUnknown: m.startTimeUnknown,
       timeZone: m.timeZone,
       cells: m.cells,
       url: siteOrigin(event) + meetingPath(m),

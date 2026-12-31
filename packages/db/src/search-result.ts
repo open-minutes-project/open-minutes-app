@@ -59,6 +59,8 @@ export interface SearchMeeting {
   /** The title to show, split into matched and unmatched runs. */
   heading: TextSegment[];
   startAt: string;
+  /** Whether only its date is known; `startAt` is then local midnight. */
+  startTimeUnknown: boolean;
   timeZone: string;
   /** The convening body's name. */
   bodyName: string | null;
@@ -104,6 +106,7 @@ export function toMeeting(row: {
   meetingTitle: string;
   status: MeetingStatus;
   startAt: string;
+  startTimeUnknown: number;
   timeZone: string;
   location: string | null;
   sameTitle: string;
@@ -132,6 +135,7 @@ export function toMeeting(row: {
           ]
         : [{ text: displayTitle, match: false }],
     startAt,
+    startTimeUnknown: row.startTimeUnknown === 1,
     timeZone,
     bodyName: row.bodyName,
     placeName: row.placeName,

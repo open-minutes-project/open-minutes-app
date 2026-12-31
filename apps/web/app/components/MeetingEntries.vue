@@ -17,7 +17,13 @@ const now = Date.now();
 const entries = computed(() =>
   props.meetings.map((m) => ({
     meeting: m,
-    time: timeBesideDate(m.startAt, m.timeZone, locale, now),
+    time: timeBesideDate(
+      m.startAt,
+      m.timeZone,
+      locale,
+      now,
+      m.startTimeUnknown,
+    ),
     about: [
       titleBesideBody(m.displayTitle, m.body),
       props.showPlace ? m.place : "",
@@ -55,7 +61,7 @@ const entries = computed(() =>
         />
         <p v-if="about">{{ about }}</p>
         <p>
-          <time :datetime="m.startAt">{{ time }}</time>
+          <time :datetime="machineStart(m)">{{ time }}</time>
         </p>
       </MeetingEntry>
     </li>

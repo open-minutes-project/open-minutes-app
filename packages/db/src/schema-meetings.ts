@@ -14,6 +14,8 @@ export interface MeetingTable {
   rescheduled_to_id: string | null;
   /** UTC ISO 8601, ending in `Z`. */
   start_at: string;
+  /** 1 when only the date is known; `start_at` is then local midnight. */
+  start_time_unknown: Generated<number>;
   end_at: string | null;
   /** IANA time zone, such as `America/Los_Angeles`. */
   time_zone: string;
