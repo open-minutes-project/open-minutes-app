@@ -7,7 +7,7 @@
  */
 import type { PluginFetch } from "@pma/source-sdk";
 
-/** The tunnel's binding (`vpc_networks` in the deployed config). */
+/** The tunnel's binding (`VENDOR_TUNNEL` in `cloudflare.config.ts`). */
 export type VendorTunnel = Pick<Fetcher, "fetch">;
 
 /** Hosts whose requests use the tunnel, and the paths allowed on each. */

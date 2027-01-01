@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import {
   buildSetSchedulePause,
   createDb,
@@ -11,6 +8,7 @@ import {
 import { createTestDatabase, type TestDatabase } from "@pma/db/testing";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 
+import config from "../cloudflare.config.ts";
 import {
   runScheduledJobs,
   runScheduledLinkCheck,
@@ -121,21 +119,14 @@ it("queues nothing while all scheduled work is paused", async () => {
   expect(runs).toEqual([]);
 });
 
-/**
- * The crons in the Worker's wrangler.jsonc.
- * @returns Its cron strings.
- */
-function configuredCrons(): string[] {
-  const config = readFileSync(
-    join(import.meta.dirname, "..", "wrangler.jsonc"),
-    "utf8",
-  );
-  const [, crons = ""] = /"crons":\s*\[([^\]]*)\]/u.exec(config) ?? [];
-  return [...crons.matchAll(/"([^"]+)"/gu)].map((m) => m[1] ?? "");
-}
-
 it("lists the same crons as the Worker's config", () => {
-  expect(new Set(configuredCrons())).toEqual(
-    new Set(SCHEDULES.flatMap((s) => s.crons)),
-  );
+  const { triggers } = (
+    config as unknown as {
+      worker: { triggers: { type: string; schedule?: string }[] };
+    }
+  ).worker;
+  const crons = triggers
+    .filter((trigger) => trigger.type === "scheduled")
+    .map((trigger) => trigger.schedule);
+  expect(new Set(crons)).toEqual(new Set(SCHEDULES.flatMap((s) => s.crons)));
 });

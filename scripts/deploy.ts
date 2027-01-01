@@ -3,10 +3,10 @@
  * (`workers/ingest`) and the web app. Runs in CI on pushes to `main`, or
  * locally with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID set.
  *
- * 1. Finds the D1 database named in `apps/web/wrangler.jsonc`, creating it on
- *    the first deploy, so its ID never has to be copied into the repo.
- * 2. Writes `wrangler.deploy.json` (gitignored) for each Worker with that ID
- *    filled in, plus the vendor tunnel (ADR 0023) if VENDOR_TUNNEL_ID is set.
+ * 1. Finds the D1 database the Workers name, creating it on the first deploy,
+ *    so its ID never has to be copied into the repo.
+ * 2. Passes its ID to both `cloudflare.config.ts` files, and the vendor tunnel
+ *    (ADR 0023) to the ingest Worker's if VENDOR_TUNNEL_ID is set.
  * 3. Applies pending migrations and refreshes changed directory data.
  * 4. Creates the R2 buckets and queue the ingest Worker uses, if missing. This
  *    needs the token's "Workers R2 Storage: Edit" and "Queues: Edit"; if it
@@ -35,7 +35,14 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { cfDirs, rehearseWithCf } from "./lib/cf.ts";
+import {
+  deploymentOrder,
+  ensureResources,
+  findDatabase,
+  workerExists,
+  workerNames,
+} from "./lib/account.ts";
+import { cf, cfIngestDir, cfWebDir, migrationsDir } from "./lib/cf.ts";
 import { loadDirectory } from "./lib/directory.ts";
 import {
   deployedVersions,
@@ -51,17 +58,7 @@ import {
   missingWebSecrets,
   withSecrets,
 } from "./lib/worker-secrets.ts";
-import {
-  deploymentOrder,
-  deployConfig,
-  ensureResources,
-  ingestDir,
-  webDir,
-  wrangler,
-  workerExists,
-  writeDeployConfig,
-  writeRehearsalConfig,
-} from "./lib/wrangler.ts";
+import { writeDeployConfig } from "./lib/wrangler.ts";
 
 const root = join(import.meta.dirname, "..");
 const manifest = verifyRelease(root);
@@ -69,8 +66,9 @@ const manifest = verifyRelease(root);
 // Cloudflare too.
 const deployCommand = [
   "deploy",
-  "--config",
-  deployConfig,
+  // Everything a Worker binds exists by now. A missing one is an error, not
+  // something to create.
+  "--no-provision",
   "--tag",
   manifest.app.slice(0, 12),
   "--message",
@@ -79,71 +77,63 @@ const deployCommand = [
 
 /**
  * Deploys the web app with its required secrets.
+ * @param databaseId The database's ID.
  * @returns Nothing.
  */
-async function deployWeb(): Promise<void> {
-  withSecrets(await missingWebSecrets(), (extra) => {
-    wrangler([...deployCommand, ...extra]);
+async function deployWeb(databaseId: string): Promise<void> {
+  withSecrets(await missingWebSecrets(), (extra, env) => {
+    cf([...deployCommand, ...extra], {
+      env: { ...env, DEPLOY_DATABASE_ID: databaseId },
+    });
   });
 }
 
 /**
  * Deploys the ingest Worker, with a new key for signing notifications if it
  * has none.
+ * @param databaseId The database's ID.
  * @returns Nothing.
  */
-async function deployIngest(): Promise<void> {
-  withSecrets(await missingIngestSecrets(), (extra) => {
-    wrangler([...deployCommand, ...extra], { cwd: ingestDir });
+async function deployIngest(databaseId: string): Promise<void> {
+  withSecrets(await missingIngestSecrets(), (extra, env) => {
+    cf([...deployCommand, ...extra], {
+      cwd: cfIngestDir,
+      env: { ...env, DEPLOY_DATABASE_ID: databaseId },
+    });
   });
 }
 
 /**
  * Brings the database up to date.
+ * @param databaseId The database's ID.
  * @returns The last migration before and after.
  */
-function migrate(): ReleaseRecord["migrations"] {
-  const databases = writeDeployConfig(true);
-  const from = lastMigration(deployConfig);
-  for (const db of databases) {
-    wrangler([
-      "d1",
-      "migrations",
-      "apply",
-      db.binding,
-      "--remote",
-      "--config",
-      deployConfig,
-    ]);
-  }
-  return { from, to: lastMigration(deployConfig) };
+function migrate(databaseId: string): ReleaseRecord["migrations"] {
+  const from = lastMigration(databaseId);
+  cf(["d1", "migrations", "apply", databaseId, "--dir", migrationsDir]);
+  return { from, to: lastMigration(databaseId) };
 }
 
 /**
  * Deploys both Workers, in the order that's safe.
+ * @param databaseId The database's ID.
  * @returns Nothing.
  */
-async function deployWorkers(): Promise<void> {
-  if (deploymentOrder(workerExists(ingestDir))[0] === "web") {
-    await deployWeb();
-    await deployIngest();
+async function deployWorkers(databaseId: string): Promise<void> {
+  if (deploymentOrder(workerExists(workerNames.ingest))[0] === "web") {
+    await deployWeb(databaseId);
+    await deployIngest(databaseId);
   } else {
-    await deployIngest();
-    await deployWeb();
+    await deployIngest(databaseId);
+    await deployWeb(databaseId);
   }
 }
 
-/**
- * Bundles both Workers as a deploy would, and stops there. Does the same with
- * `cf`, which deploys will move to (issue #107).
- * @returns Nothing.
- */
+/** Bundles both Workers as a deploy would, and stops there. */
 function rehearse(): void {
-  for (const dir of [webDir, ingestDir]) {
-    writeRehearsalConfig(dir);
-    wrangler([...deployCommand, "--dry-run"], { cwd: dir });
+  for (const cwd of [cfWebDir, cfIngestDir]) {
+    cf([...deployCommand, "--dry-run"], { cwd });
   }
-  for (const dir of cfDirs) rehearseWithCf(dir);
 }
 
 const { files: _files, ...release } = manifest;
@@ -163,14 +153,15 @@ if (record.rehearsal) {
   const report = join(mkdtempSync(join(tmpdir(), "deploy-")), "report.ndjson");
   process.env.WRANGLER_OUTPUT_FILE_PATH = report;
   try {
-    record.migrations = migrate();
+    const databaseId = findDatabase(true);
+    record.migrations = migrate(databaseId);
+    writeDeployConfig(databaseId);
     loadDirectory(true);
-    ensureResources(ingestDir);
-    writeDeployConfig(false, ingestDir);
-    await deployWorkers();
+    ensureResources();
+    await deployWorkers(databaseId);
     record.effectivePlugins = effectivePlugins(
       manifest.pluginVersions,
-      uploadedPlugins(deployConfig),
+      uploadedPlugins(databaseId),
     );
   } finally {
     // Written even when a step fails, to show how far it got.

@@ -16,7 +16,7 @@ export type IngestMessage =
   | { kind: "captions"; jobRunId: string }
   | { kind: "transcription"; meetingId: string; jobRunId: string };
 
-/** Bindings declared in `wrangler.jsonc`, plus Worker secrets. */
+/** Bindings declared in `workers/web/cloudflare.config.ts`, plus Worker secrets. */
 export interface CloudflareEnv {
   ASSETS: Fetcher;
   DB: D1Database;
@@ -37,18 +37,18 @@ export interface CloudflareEnv {
   EMAIL?: SendEmail;
   /** The address subscription email comes from. */
   NOTICES_FROM?: string;
-  /** Whisper audio minutes per UTC day, from `wrangler.jsonc`. */
+  /** Whisper audio minutes per UTC day, from `cloudflare.config.ts`. */
   TRANSCRIBE_DAY_MINUTES?: string;
-  /** Whisper audio minutes per month, from `wrangler.jsonc`. */
+  /** Whisper audio minutes per month, from `cloudflare.config.ts`. */
   TRANSCRIBE_MONTH_MINUTES?: string;
   /**
    * `enroll` while admins may still work without a second factor; anything
-   * else, or nothing, requires one (ADR 0024). From `wrangler.jsonc`.
+   * else, or nothing, requires one (ADR 0024). From `cloudflare.config.ts`.
    */
   ADMIN_MFA?: string;
   /**
    * `open` lets anyone create an account without an email address; anything
-   * else, or nothing, doesn't (ADR 0026). From `wrangler.jsonc`.
+   * else, or nothing, doesn't (ADR 0026). From `cloudflare.config.ts`.
    */
   ACCOUNT_SIGN_UPS?: string;
   /**

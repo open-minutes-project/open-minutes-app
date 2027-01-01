@@ -22,8 +22,7 @@ function d1(event: H3Event): CloudflareEnv["DB"] {
 
 /**
  * Typed Kysely instance for this request's D1 binding. Works in `nuxt dev`
- * (Nitro emulates bindings from `wrangler.jsonc`) and on Workers. One per
- * request, so reads from different handlers in the same turn share a D1
+ * (Nitro emulates the binding) and on Workers. One per request, so reads from different handlers in the same turn share a D1
  * batch.
  * @param event The current request.
  * @returns A Kysely instance backed by the `DB` binding.

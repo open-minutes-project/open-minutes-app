@@ -2,8 +2,8 @@
  * The record of what a deploy put live, and how to compare it with what's
  * live now (docs/deployment.md). Holds no account, database or tunnel IDs.
  */
+import { queryRows } from "./cf.ts";
 import type { Manifest } from "./release.ts";
-import { wrangler } from "./wrangler.ts";
 
 /** Where the deploy writes its record. Gitignored. */
 export const RECORD_FILE = "release/record.json";
@@ -56,7 +56,7 @@ export function effectivePlugins(
 }
 
 /**
- * Reads the Workers' new version IDs from the file wrangler reports to.
+ * Reads the Workers' new version IDs from the file the deploys report to.
  * @param text The file: one JSON object a line.
  * @returns Version IDs by Worker name, leaving out everything else.
  */
@@ -149,42 +149,18 @@ export function compareRecord(
 }
 
 /**
- * Reads rows from the production database.
- * @param config The deploy config, with the database's ID.
- * @param sql A SELECT.
- * @returns The rows.
- */
-function query<Row>(config: string, sql: string): Row[] {
-  const output = wrangler(
-    [
-      "d1",
-      "execute",
-      "DB",
-      "--remote",
-      "--json",
-      "--config",
-      config,
-      "--command",
-      sql,
-    ],
-    { capture: true },
-  );
-  return (JSON.parse(output) as { results: Row[] }[])[0]?.results ?? [];
-}
-
-/**
  * The last migration the production database has.
- * @param config The deploy config.
+ * @param databaseId The database's ID.
  * @returns Its file name; null before the first.
  */
-export function lastMigration(config: string): string | null {
-  const [table] = query(
-    config,
+export function lastMigration(databaseId: string): string | null {
+  const [table] = queryRows(
+    databaseId,
     "SELECT name FROM sqlite_master WHERE name = 'd1_migrations'",
   );
   if (!table) return null;
-  const [row] = query<{ name: string }>(
-    config,
+  const [row] = queryRows<{ name: string }>(
+    databaseId,
     "SELECT name FROM d1_migrations ORDER BY id DESC LIMIT 1",
   );
   return row?.name ?? null;
@@ -192,30 +168,14 @@ export function lastMigration(config: string): string | null {
 
 /**
  * The plugin versions admins uploaded and activated.
- * @param config The deploy config.
+ * @param databaseId The database's ID.
  * @returns Them, without their code.
  */
 export function uploadedPlugins(
-  config: string,
+  databaseId: string,
 ): { plugin_id: string; version: string; sha256: string }[] {
-  return query(
-    config,
+  return queryRows(
+    databaseId,
     "SELECT plugin_id, version, sha256 FROM plugin_version WHERE status = 'active'",
   );
-}
-
-/**
- * The versions of a Worker taking traffic.
- * @param name The Worker.
- * @returns Their IDs.
- */
-export function liveVersions(name: string): string[] {
-  const status = JSON.parse(
-    wrangler(["deployments", "status", "--json", "--name", name], {
-      capture: true,
-    }),
-  ) as { versions: { version_id: string; percentage: number }[] };
-  return status.versions
-    .filter((v) => v.percentage > 0)
-    .map((v) => v.version_id);
 }
