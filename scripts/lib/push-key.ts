@@ -5,8 +5,6 @@
  */
 import { webcrypto } from "node:crypto";
 
-import { deployConfig, ingestDir, workerExists, wrangler } from "./wrangler.ts";
-
 /** The ingest Worker's secret. */
 export const PUSH_SECRET = "PUSH_SIGNING_KEY";
 
@@ -25,20 +23,4 @@ export async function newPushKey(): Promise<string> {
     privateKey,
   );
   return JSON.stringify({ kty, crv, x, y, d });
-}
-
-/**
- * Whether the ingest Worker still needs a signing key. Throws rather than
- * guess when Cloudflare can't say, since replacing the key can't be undone.
- * @returns True on the first deploy with notifications.
- */
-export function needsPushKey(): boolean {
-  if (!workerExists(ingestDir)) return true;
-  const list = JSON.parse(
-    wrangler(["secret", "list", "--config", deployConfig], {
-      capture: true,
-      cwd: ingestDir,
-    }),
-  ) as { name: string }[];
-  return !list.some((secret) => secret.name === PUSH_SECRET);
 }

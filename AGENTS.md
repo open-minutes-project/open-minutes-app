@@ -28,12 +28,14 @@ same on every push, with the e2e specs split over three runners
 - `apps/web`: Nuxt app, deployed as one Worker (Nitro `cloudflare_module`).
   Server code reaches D1 through `useDb(event)` (`server/utils/db.ts`), never
   through the raw binding. Bindings are typed in `server/env.d.ts`; add one
-  there and in `wrangler.jsonc` together.
-- `workers/web`: how `cf`, the Cloudflare CLI replacing Wrangler (issue #107),
-  serves and bundles the web app; no code of its own. Local data lives there, in
-  `.cloudflare/state`. Until deploys move to `cf`, each Worker has two configs:
-  change `wrangler.jsonc` and `cloudflare.config.ts` together, or
-  `scripts/lib/cf-config.test.ts` fails.
+  there and in `workers/web/cloudflare.config.ts` together.
+- `workers/web`: how `cf`, the Cloudflare CLI, serves, bundles and deploys the
+  web app; no code of its own. Local data lives there, in `.cloudflare/state`.
+  Each Worker is described by its `cloudflare.config.ts`, and
+  `workers/deploy-settings.ts` holds what a deploy fills in. Use Wrangler only
+  for what `cf` can't do (docs/development.md), through
+  `scripts/lib/wrangler.ts`. A new kind of binding in the web app needs a line
+  there, so `nuxt dev` gets it too.
 - UI: build pages from the shared components in `apps/web/app/components` (shown
   together at `/design-system`) and the tokens in `app/assets/css/main.css`. Use
   color tokens, never hex values, so dark mode (which follows the device
@@ -85,11 +87,11 @@ same on every push, with the e2e specs split over three runners
   `requireFreshAdmin` when it hands out access or runs new code
   (`apps/web/server/utils/auth.ts`). Never trust `isAdmin` alone there.
 - Accounts without an email address (ADR 0026): `packages/auth/src/passkeys.ts`
-  and `recovery-plugin.ts`, opened by `ACCOUNT_SIGN_UPS` in `wrangler.jsonc`.
-  Such an account stores a placeholder address, so read an address only through
-  `contactEmail()` before showing it or sending to it, and expect null. Anything
-  that changes how someone signs in goes through `requireRecentSignIn` or
-  `guardPasskeys`.
+  and `recovery-plugin.ts`, opened by `ACCOUNT_SIGN_UPS` in
+  `workers/web/cloudflare.config.ts`. Such an account stores a placeholder
+  address, so read an address only through `contactEmail()` before showing it or
+  sending to it, and expect null. Anything that changes how someone signs in
+  goes through `requireRecentSignIn` or `guardPasskeys`.
 - Favorites: `packages/db/src/favorites.ts` and `favorite-list.ts`. Only their
   owner may see them, so never show or count them on admin pages, in MCP tools,
   the public API, downloads or logs, and never add them to a cached route. Pages
@@ -202,8 +204,8 @@ same on every push, with the e2e specs split over three runners
   caption lookup (`src/captions.ts`) that imports Internet Archive captions as
   transcripts, then transcription jobs for recordings without any, with the
   engine an admin picks at `/admin/transcription` (`src/whisper-schedule.ts`):
-  Workers AI Whisper within the minutes budget in `wrangler.jsonc`, or Cohere's
-  API (`COHERE_API_KEY` secret), one Workflow step per audio chunk
+  Workers AI Whisper within the minutes budget in `cloudflare.config.ts`, or
+  Cohere's API (`COHERE_API_KEY` secret), one Workflow step per audio chunk
   (`src/engines.ts`, `src/transcribe-workflow.ts`); or queued for a
   transcription worker, a computer such as an admin's Mac running
   `tools/transcribe-worker`, which claims jobs from
@@ -226,9 +228,9 @@ same on every push, with the e2e specs split over three runners
 
 - Create a migration with `pnpm db:migration <snake_case_name>`, which names it
   for the current UTC time (`YYYYMMDDHHMMSS_name.sql`), so parallel PRs never
-  collide. Update `packages/db/src/schema.ts` in the same commit. Wrangler
-  applies unapplied migrations in order of that leading number and tracks them
-  by file name; the original `0001`–`0017` files keep their names.
+  collide. Update `packages/db/src/schema.ts` in the same commit. `cf` applies
+  unapplied migrations in order of that leading number and tracks them by file
+  name; the original `0001`–`0017` files keep their names.
 - Migrations are append-only: once merged, fix forward with a new file. If yours
   depends on one that merged after you created it, recreate yours so its
   timestamp is later.

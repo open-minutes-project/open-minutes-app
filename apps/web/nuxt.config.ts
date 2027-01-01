@@ -1,4 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { writeLocalConfig } from "../../scripts/lib/wrangler.ts";
 
 /** Asks search engines not to list a page; crawlers read it on any response. */
 const noindex = { "x-robots-tag": "noindex" };
@@ -63,13 +64,16 @@ export default defineNuxtConfig({
     // Preserve the metadata polyfill imported by WebAuthn’s X.509 library.
     moduleSideEffects: ["reflect-metadata"],
     // Builds a Workers module (`.output/server/index.mjs`) plus static assets
-    // (`.output/public`); `wrangler.jsonc` points `wrangler deploy` at both.
-    // In `nuxt dev`, Nitro reads the same config to emulate bindings like D1.
+    // (`.output/public`), which `workers/web` deploys.
     preset: "cloudflare_module",
     cloudflare: {
       nodeCompat: true,
       // The same local data as `cf dev` in `workers/web`.
-      dev: { persistDir: "../../workers/web/.cloudflare/state/v3" },
+      dev: {
+        // Nitro emulates bindings like D1 from a Wrangler config.
+        configPath: writeLocalConfig(),
+        persistDir: "../../workers/web/.cloudflare/state/v3",
+      },
     },
     typescript: {
       tsConfig: {

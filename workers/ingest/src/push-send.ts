@@ -16,7 +16,7 @@ import {
 
 import { TEST_NOTE, type PushNote } from "./push-message.ts";
 
-/** The queue of notifications, in `wrangler.jsonc`. */
+/** The queue of notifications, in `cloudflare.config.ts`. */
 export const PUSH_QUEUE = "public-meetings-notifications";
 
 /** Tries for one notification, the first included; one more than `max_retries`. */

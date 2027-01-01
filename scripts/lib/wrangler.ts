@@ -1,294 +1,168 @@
 /**
- * Helpers for scripts that run wrangler against the app's Workers (the web
- * app and the ingest Worker) and their D1 database, R2 bucket and queue,
- * locally or in the Cloudflare account.
+ * Runs Wrangler for what `cf` can't do: loading the national directory, which
+ * is too big for one query, and giving `nuxt dev` its bindings. Both need a
+ * Wrangler config, which is written from the web app's `cloudflare.config.ts`.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-interface D1Binding {
-  binding: string;
-  database_name: string;
-  database_id?: string;
-}
-
-interface D1ListEntry {
-  name: string;
-  uuid: string;
-}
+import { LOCAL_DATABASE_ID } from "../../workers/deploy-settings.ts";
+import webConfig from "../../workers/web/cloudflare.config.ts";
 
 export const webDir = join(import.meta.dirname, "..", "..", "apps", "web");
-export const ingestDir = join(
-  import.meta.dirname,
-  "..",
-  "..",
-  "workers",
-  "ingest",
-);
 
 /** The local database and other local data, shared with `cf dev`. */
-const localState = join(ingestDir, "..", "web", ".cloudflare", "state");
+const localState = join(webDir, "../../workers/web/.cloudflare/state");
 
-/**
- * Config written by `writeDeployConfig`, relative to the Worker's directory.
- * Gitignored.
- */
+/** Config naming the production database, in `apps/web`. Gitignored. */
 export const deployConfig = "wrangler.deploy.json";
 
-/** The two Workers deployed together. */
-export type DeploymentTarget = "ingest" | "web";
+/** Config naming the local database, in `apps/web`. Gitignored. */
+const localConfig = "wrangler.local.json";
+
+type Binding = { type: string } & Record<string, string>;
+
+/** How each kind of binding the web app has reads in a Wrangler config. */
+const kinds: Record<string, (binding: string, b: Binding) => object> = {
+  // `nuxt dev` serves the files itself.
+  assets: () => ({}),
+  d1: (binding, b) => ({
+    d1_databases: [{ binding, database_name: b.name, database_id: b.id }],
+  }),
+  queue: (binding, b) => ({
+    queues: { producers: [{ binding, queue: b.name }] },
+  }),
+  "send-email": (name) => ({ send_email: [{ name }] }),
+  text: (name, b) => ({ vars: { [name]: b.value } }),
+  worker: (binding, b) => ({
+    services: [{ binding, service: b.worker, entrypoint: b.exportName }],
+  }),
+};
 
 /**
- * Orders deployments so an old API never sees jobs it cannot understand.
- * @param ingestExists Whether the ingest Worker is already deployed.
- * @returns The Worker directories in deployment order.
+ * Merges settings, joining lists.
+ * @param into Settings so far.
+ * @param from More of them.
+ * @returns Both.
  */
-export function deploymentOrder(ingestExists: boolean): DeploymentTarget[] {
-  return ingestExists ? ["web", "ingest"] : ["ingest", "web"];
+function merge(
+  into: Record<string, unknown>,
+  from: Record<string, unknown>,
+): Record<string, unknown> {
+  const result = { ...into };
+  for (const [key, value] of Object.entries(from)) {
+    const before = result[key];
+    if (Array.isArray(before)) result[key] = before.concat(value);
+    else if (before && typeof before === "object") {
+      result[key] = merge(
+        before as Record<string, unknown>,
+        value as object as Record<string, unknown>,
+      );
+    } else result[key] = value;
+  }
+  return result;
 }
 
 /**
- * Runs wrangler, from `apps/web` unless `cwd` says otherwise.
- * @param args Arguments for wrangler.
- * @param options `capture` returns stdout instead of printing it; `input`
- *   is written to stdin; `cwd` is the Worker's directory.
+ * Describes the web app's bindings for Wrangler.
+ * @param databaseId The database to use.
+ * @returns The config.
+ */
+export function wranglerConfig(databaseId: string): Record<string, unknown> {
+  const { worker } = webConfig as unknown as {
+    worker: {
+      name: string;
+      compatibilityDate: string;
+      compatibilityFlags: string[];
+      env: Record<string, Binding>;
+    };
+  };
+  let config: Record<string, unknown> = {
+    name: worker.name,
+    compatibility_date: worker.compatibilityDate,
+    compatibility_flags: worker.compatibilityFlags,
+  };
+  for (const [name, binding] of Object.entries(worker.env)) {
+    const convert = kinds[binding.type];
+    if (!convert) {
+      throw new Error(
+        `Say in scripts/lib/wrangler.ts how nuxt dev gets ${name}, a ${binding.type} binding`,
+      );
+    }
+    const own =
+      binding.type === "d1" ? { ...binding, id: databaseId } : binding;
+    config = merge(
+      config,
+      convert(name, own as Binding) as Record<string, unknown>,
+    );
+  }
+  return config;
+}
+
+/**
+ * Writes a config to `apps/web`.
+ * @param file Its name.
+ * @param databaseId The database to use.
+ * @returns The file's path.
+ */
+function write(file: string, databaseId: string): string {
+  const path = join(webDir, file);
+  writeFileSync(
+    path,
+    `${JSON.stringify(wranglerConfig(databaseId), null, 2)}\n`,
+  );
+  return path;
+}
+
+/**
+ * Writes `wrangler.deploy.json`, for commands on the production database.
+ * @param databaseId The database's ID.
+ */
+export function writeDeployConfig(databaseId: string): void {
+  write(deployConfig, databaseId);
+}
+
+/**
+ * Writes `wrangler.local.json`, for `nuxt dev` and the local database.
+ * @returns Its path.
+ */
+export function writeLocalConfig(): string {
+  return write(localConfig, LOCAL_DATABASE_ID);
+}
+
+/**
+ * Runs Wrangler in `apps/web`.
+ * @param args Arguments for Wrangler. With `--local` it uses the local database.
+ * @param options `capture` returns stdout instead of printing it.
  * @returns Captured stdout, or an empty string.
  */
 export function wrangler(
   args: string[],
-  options: { capture?: boolean; input?: string; cwd?: string } = {},
+  options: { capture?: boolean } = {},
 ): string {
+  const local = args.includes("--local")
+    ? ["--config", writeLocalConfig(), "--persist-to", localState]
+    : [];
+  const stream = options.capture ? "pipe" : "inherit";
   try {
-    // Local data is where `cf` keeps it.
-    const state = args.includes("--local") ? ["--persist-to", localState] : [];
-    const command = ["exec", "wrangler", ...args, ...state];
-    const output = execFileSync("pnpm", command, {
-      cwd: options.cwd ?? webDir,
-      encoding: "utf8",
-      // Keeps wrangler's banner out of captured `--json` output.
-      env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
-      ...(options.input === undefined ? {} : { input: options.input }),
-      stdio: [
-        options.input === undefined ? "ignore" : "pipe",
-        options.capture ? "pipe" : "inherit",
-        options.capture ? "pipe" : "inherit",
-      ],
-    });
+    const output = execFileSync(
+      "pnpm",
+      ["exec", "wrangler", ...args, ...local],
+      {
+        cwd: webDir,
+        encoding: "utf8",
+        // Keeps Wrangler's banner out of captured `--json` output.
+        env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
+        stdio: ["ignore", stream, stream],
+      },
+    );
     return output ?? "";
   } catch (error) {
-    if (
-      options.capture &&
-      error &&
-      typeof error === "object" &&
-      "stderr" in error
-    ) {
+    if (options.capture && error instanceof Error && "stderr" in error) {
       const stderr = String(error.stderr).trim();
       if (stderr) throw new Error(stderr, { cause: error });
     }
     throw error;
   }
-}
-
-/**
- * Looks up a D1 database in the account by name.
- * @param name The database name.
- * @returns Its ID, or `undefined` if there is none.
- */
-function findDatabaseId(name: string): string | undefined {
-  const list = JSON.parse(
-    wrangler(["d1", "list", "--json"], { capture: true }),
-  ) as D1ListEntry[] | undefined;
-  return list?.find((db) => db.name === name)?.uuid;
-}
-
-/**
- * Parses wrangler's JSONC, which only uses whole-line `//` comments and
- * trailing commas.
- * @param text The contents of a `wrangler.jsonc` file.
- * @returns The parsed config.
- */
-function parseJsonc(text: string): Record<string, unknown> {
-  const json = text
-    .split("\n")
-    .filter((line) => !line.trimStart().startsWith("//"))
-    .join("\n")
-    .replaceAll(/,(\s*[}\]])/gu, "$1");
-  return JSON.parse(json) as Record<string, unknown>;
-}
-
-/**
- * Reads a Worker's `wrangler.jsonc`.
- * @param dir The Worker's directory.
- * @returns The parsed config.
- */
-export function readConfig(dir: string): Record<string, unknown> {
-  return parseJsonc(readFileSync(join(dir, "wrangler.jsonc"), "utf8"));
-}
-
-/**
- * The web app's custom domains, from its routes.
- * @returns Hostnames, such as `openminutesproject.org`.
- */
-export function webHostnames(): string[] {
-  const routes = (readConfig(webDir).routes ?? []) as { pattern: string }[];
-  return routes.map((route) => route.pattern);
-}
-
-/**
- * Checks whether a wrangler lookup succeeds, without printing its output.
- * @param args Arguments for wrangler, such as `["queues", "info", name]`.
- * @returns Whether wrangler exited cleanly.
- */
-function exists(args: string[]): boolean {
-  try {
-    wrangler(args, { capture: true });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Checks whether a Worker described by a local config already exists.
- * @param dir The Worker's directory.
- * @returns Whether the account has that Worker.
- */
-export function workerExists(dir: string): boolean {
-  const name = readConfig(dir).name;
-  if (typeof name !== "string") {
-    throw new TypeError(`No Worker name in ${join(dir, "wrangler.jsonc")}`);
-  }
-  try {
-    wrangler(["deployments", "list", "--name", name], { capture: true });
-    return true;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (/\b10007\b|script.*not found|does not exist/iu.test(message)) {
-      return false;
-    }
-    throw error;
-  }
-}
-
-/**
- * Creates the R2 buckets and queues a Worker's config names, if missing.
- * @param dir The Worker's directory.
- */
-export function ensureResources(dir: string): void {
-  const config = readConfig(dir);
-  const buckets = (config.r2_buckets ?? []) as { bucket_name: string }[];
-  const queueConfig = (config.queues ?? {}) as {
-    producers?: { queue: string }[];
-    consumers?: { queue: string }[];
-  };
-  const queues = new Set(
-    [...(queueConfig.producers ?? []), ...(queueConfig.consumers ?? [])].map(
-      (q) => q.queue,
-    ),
-  );
-  for (const { bucket_name: name } of buckets) {
-    if (!exists(["r2", "bucket", "info", name])) {
-      console.log(`Creating R2 bucket "${name}"…`);
-      wrangler(["r2", "bucket", "create", name]);
-    }
-  }
-  for (const name of queues) {
-    if (!exists(["queues", "info", name])) {
-      console.log(`Creating queue "${name}"…`);
-      wrangler(["queues", "create", name]);
-    }
-  }
-}
-
-/**
- * Explains a missing database. The usual cause is wrangler pointing at a
- * different account from the one CI deploys to, so name the account searched.
- * @param name The database name.
- * @returns A message that says how to point wrangler at the right account.
- */
-function missingDatabaseMessage(name: string): string {
-  const account = process.env.CLOUDFLARE_ACCOUNT_ID;
-  return [
-    `No D1 database named "${name}" in ${account ? `account ${account}` : "the account wrangler chose"}.`,
-    "It's created by the first deploy, in the account set by the repo's CLOUDFLARE_ACCOUNT_ID variable.",
-    "Point wrangler at that account and try again:",
-    "  export CLOUDFLARE_ACCOUNT_ID=<the repo variable's value>",
-    "and either run `pnpm --filter @pma/web exec wrangler login` with a user who can reach it,",
-    "or export CLOUDFLARE_API_TOKEN=<a token for that account with D1 Edit>.",
-    "`pnpm --filter @pma/web exec wrangler whoami` shows which accounts wrangler can see.",
-  ].join("\n");
-}
-
-/**
- * The binding for the vendor tunnel (ADR 0023), from the `VENDOR_TUNNEL_ID`
- * variable. Without it the ingest Worker deploys with no tunnel and sends every
- * request directly.
- * @param id The tunnel's ID, if set.
- * @returns Config to merge into the ingest Worker's.
- */
-export function vendorTunnelConfig(
-  id: string | undefined,
-): Record<string, unknown> {
-  if (!id) return {};
-  if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu.test(id)) {
-    throw new Error("VENDOR_TUNNEL_ID isn't a tunnel ID (a UUID)");
-  }
-  return { vpc_networks: [{ binding: "VENDOR_TUNNEL", tunnel_id: id }] };
-}
-
-/** Stands in for a database's ID in a rehearsal. */
-const REHEARSAL_ID = "00000000-0000-4000-8000-000000000000";
-
-/**
- * Writes `wrangler.deploy.json` with a made-up database ID, to build a
- * Worker without reaching Cloudflare.
- * @param dir The Worker's directory.
- * @returns Nothing.
- */
-export function writeRehearsalConfig(dir: string): void {
-  const config = readConfig(dir);
-  for (const db of (config.d1_databases ?? []) as D1Binding[]) {
-    db.database_id = REHEARSAL_ID;
-  }
-  writeFileSync(
-    join(dir, deployConfig),
-    `${JSON.stringify(config, undefined, 2)}\n`,
-  );
-}
-
-/**
- * Writes `wrangler.deploy.json` next to a Worker's `wrangler.jsonc`, with
- * each D1 database's ID filled in, looked up by name, so IDs never have to be
- * copied into the repo. The ingest Worker also gets the vendor tunnel.
- * @param create Create a database that doesn't exist yet (the first deploy).
- * @param dir The Worker's directory; the web app by default.
- * @returns The D1 bindings, with IDs.
- */
-export function writeDeployConfig(
-  create: boolean,
-  dir: string = webDir,
-): D1Binding[] {
-  const config = readConfig(dir);
-  const databases = (config.d1_databases ?? []) as D1Binding[];
-  for (const db of databases) {
-    let id = findDatabaseId(db.database_name);
-    if (!id && create) {
-      console.log(`Creating D1 database "${db.database_name}"…`);
-      wrangler(["d1", "create", db.database_name]);
-      id = findDatabaseId(db.database_name);
-    }
-    if (!id) {
-      throw new Error(missingDatabaseMessage(db.database_name));
-    }
-    db.database_id = id;
-  }
-  if (dir === ingestDir) {
-    Object.assign(config, vendorTunnelConfig(process.env.VENDOR_TUNNEL_ID));
-  }
-  writeFileSync(
-    join(dir, deployConfig),
-    `${JSON.stringify(config, undefined, 2)}\n`,
-  );
-  return databases;
 }

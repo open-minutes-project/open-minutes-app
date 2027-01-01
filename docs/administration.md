@@ -6,10 +6,10 @@ How admins get an account, protect it, and connect AI apps to the admin tools.
 
 The owner signs in at `/admin/sign-in`. Admin accounts are made with
 `pnpm admin:create`, which hashes the password and writes the account straight
-into D1. Add `--remote` to create the production admin. It needs wrangler
-pointed at the account CI deploys to: export `CLOUDFLARE_ACCOUNT_ID` (the repo
-variable's value), then either `wrangler login` or export
-`CLOUDFLARE_API_TOKEN`. Without the account ID, wrangler may search another
+into D1. Add `--remote` to create the production admin. It needs `cf` pointed at
+the account CI deploys to: export `CLOUDFLARE_ACCOUNT_ID` (the repo variable's
+value), then either run `pnpm --filter @pma/web-worker exec cf auth login` or
+export `CLOUDFLARE_API_TOKEN`. Without the account ID, `cf` may search another
 account you belong to and report that the database doesn't exist. Running it
 again for the same email resets the password and signs out every session. How
 Better Auth's tables fit with the migrations is in
@@ -30,8 +30,8 @@ password leaves passkeys registered. Turning off the second factor or using
 
 ## Accounts for everyone else
 
-`ACCOUNT_SIGN_UPS` in `apps/web/wrangler.jsonc` decides whether visitors can
-create an account with a passkey or a recovery code
+`ACCOUNT_SIGN_UPS` in `workers/web/cloudflare.config.ts` decides whether
+visitors can create an account with a passkey or a recovery code
 ([ADR 0026](adr/0026-accounts-without-an-email-address.md)). `open` lets them.
 Anything else closes it. People who already have an account can sign in either
 way.
@@ -60,10 +60,11 @@ in the last 30 days. Nothing shows admins who gets them or about what.
 ### Restoring the database
 
 Restoring D1 to an earlier time brings back accounts deleted since then. Save
-the list of deleted accounts first:
+the list of deleted accounts first. `cf` can't export, so this uses Wrangler,
+which signs in with its own `wrangler login` or `CLOUDFLARE_API_TOKEN`:
 
 ```sh
-pnpm --filter @pma/web exec wrangler d1 export DB --remote --no-schema \
+pnpm --filter @pma/web exec wrangler d1 export public-meetings --remote --no-schema \
   --table account_deletion --output account-deletions.sql
 ```
 
@@ -71,7 +72,7 @@ After restoring, put it back. Rows that are already there cause an error, so
 change `INSERT INTO` to `INSERT OR IGNORE INTO` in the file:
 
 ```sh
-pnpm --filter @pma/web exec wrangler d1 execute DB --remote \
+pnpm --filter @pma/web exec wrangler d1 execute public-meetings --remote \
   --file account-deletions.sql
 ```
 
@@ -116,9 +117,10 @@ hours ([ADR 0024](adr/0024-admin-second-factor.md)).
 
 An admin without a second factor can only reach the page that sets one up. That
 includes an account just made with `pnpm admin:create`. `ADMIN_MFA` in
-`apps/web/wrangler.jsonc` sets this: `required` on the live site, or `enroll` to
-let such an admin in and ask them to set one up. `apps/web/.dev.vars.example`
-uses `enroll`, so add that line to an older `apps/web/.dev.vars`.
+`workers/web/cloudflare.config.ts` sets this: `required` on the live site, or
+`enroll` to let such an admin in and ask them to set one up.
+`apps/web/.dev.vars.example` uses `enroll`, so add that line to an older
+`apps/web/.dev.vars`.
 
 ### Getting back in
 

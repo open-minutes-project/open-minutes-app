@@ -1,6 +1,6 @@
 /**
  * The ingest Worker's schedules (issue #144): the cron strings in its
- * wrangler.jsonc, what each queues, and when each runs next. A test in the
+ * cloudflare.config.ts, what each queues, and when each runs next. A test in the
  * ingest Worker checks that these crons match its config.
  */
 import type { JobKind } from "./schema-imports.ts";

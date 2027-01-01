@@ -23,15 +23,20 @@ versions pinned by mise.
 6. `pnpm dev`, then open <http://localhost:3000>. Admin pages are under
    `/admin`.
 
-`nuxt dev` emulates the Cloudflare bindings in `apps/web/wrangler.jsonc`
-locally. It reads the same local D1 as the production build that
-`pnpm --filter @pma/web preview` serves with
+`nuxt dev` emulates the Cloudflare bindings in
+`workers/web/cloudflare.config.ts` locally. It reads the same local D1 as the
+production build that `pnpm --filter @pma/web preview` serves with
 [`cf`](https://developers.cloudflare.com/cf/), the Cloudflare CLI. Both take
 secrets from `apps/web/.dev.vars`.
 
-`cf` is replacing Wrangler here (issue #107). Deploys still use Wrangler, and so
-does `pnpm directory:load`, because `cf` has no bulk import. The unit tests and
-`nuxt dev` get their bindings from it too.
+Wrangler, the older CLI, still does what `cf` can't:
+
+- `cf` bundles the Workers with it.
+- `pnpm directory:load` and deploys load the national directory with it, and
+  [restoring the database](administration.md#restoring-the-database) exports a
+  table. `cf` has no bulk import or export.
+- `nuxt dev` and the unit tests get their bindings from it. For `nuxt dev`,
+  `scripts/lib/wrangler.ts` writes its config from `cloudflare.config.ts`.
 
 ## Layout
 
@@ -39,7 +44,7 @@ does `pnpm directory:load`, because `cf` has no bulk import. The unit tests and
 | ------------------ | --------------------------------------------- |
 | `apps/web`         | Nuxt app (public site and admin)              |
 | `workers/ingest`   | Import Worker for scheduled source runs       |
-| `workers/web`      | Config to bundle the web app with `cf`        |
+| `workers/web`      | Config to serve and deploy the web app        |
 | `packages/db`      | Schema types, queries, and D1 migrations      |
 | `packages/auth`    | Admin sign-in (Better Auth)                   |
 | `packages/email`   | Email sending, logging, and templates         |
@@ -75,8 +80,7 @@ Worker uses Workers AI, which has no local version, so sign in with
 ## Migrations
 
 Migrations are plain SQL files in `packages/db/migrations`, applied with
-[wrangler's D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/).
-Each Worker's `wrangler.jsonc` points its `migrations_dir` there.
+[`cf d1 migrations`](https://developers.cloudflare.com/d1/reference/migrations/).
 
 - New migration: `pnpm db:migration <snake_case_name>` creates
   `YYYYMMDDHHMMSS_name.sql` (UTC), so parallel branches never pick the same

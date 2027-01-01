@@ -10,16 +10,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { findDatabase, liveVersions } from "./lib/account.ts";
 import {
   compareRecord,
   effectivePlugins,
   lastMigration,
-  liveVersions,
   uploadedPlugins,
   type ReleaseRecord,
 } from "./lib/release-record.ts";
 import { saveManifest, verifyRelease } from "./lib/release.ts";
-import { deployConfig, writeDeployConfig } from "./lib/wrangler.ts";
 
 const root = join(import.meta.dirname, "..");
 
@@ -51,12 +50,12 @@ async function pluginVersions(): Promise<Record<string, string>> {
  */
 function compare(file: string): void {
   const record = JSON.parse(readFileSync(file, "utf8")) as ReleaseRecord;
-  writeDeployConfig(false);
+  const databaseId = findDatabase(false);
   const differences = compareRecord(record, {
-    migration: lastMigration(deployConfig),
+    migration: lastMigration(databaseId),
     effectivePlugins: effectivePlugins(
       record.pluginVersions,
-      uploadedPlugins(deployConfig),
+      uploadedPlugins(databaseId),
     ),
     workers: Object.fromEntries(
       Object.keys(record.workers).map((name) => [name, liveVersions(name)]),
